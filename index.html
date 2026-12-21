@@ -39,17 +39,48 @@ rocky(body,0,1.34,0,.52,.48,.31,65);part(new T.SphereGeometry(1,20,12),blue,0,.9
 // Head local coordinates: +Z is forward. Each plate is a beveled polygon, not a sphere.
 
 // Continuous sculpt with surface-conforming polygon tiles, based on Annual 17 closeups.
+
 const head=new T.Group();head.position.set(0,1.89,.035);body.add(head);
-const ink=mat(0x352017),gold=mat(0xeaa02b),ochre=mat(0xd78a22),lightStone=mat(0xf2ad36);
-const profile=[[-.31,.13,.15],[-.27,.205,.20],[-.18,.225,.235],[-.08,.245,.25],[.04,.28,.255],[.12,.285,.245],[.22,.235,.205],[.29,.145,.13],[.32,.025,.025]];
-function surface(u,y,extra=0){let j=0;while(j<profile.length-2&&y>profile[j+1][0])j++;let a=profile[j],b=profile[j+1],t=T.MathUtils.clamp((y-a[0])/(b[0]-a[0]),0,1),rx=T.MathUtils.lerp(a[1],b[1],t),rz=T.MathUtils.lerp(a[2],b[2],t);let front=Math.max(0,Math.cos(u)),brow=.067*Math.exp(-Math.pow((y-.045)/.065,2))*Math.pow(front,2);return new T.Vector3(Math.sin(u)*(rx+extra),y,Math.cos(u)*(rz+extra)+brow)}
-function tile(poly,material,relief=.018){let center=poly.reduce((a,p)=>[a[0]+p[0]/poly.length,a[1]+p[1]/poly.length],[0,0]),v=[],idx=[],n=poly.length;for(let ring=0;ring<2;ring++)for(const p of poly){let f=ring?.82:1,q=surface(center[0]+(p[0]-center[0])*f,center[1]+(p[1]-center[1])*f,ring?relief:.002);v.push(q.x,q.y,q.z)}let q=surface(center[0],center[1],relief+.006);v.push(q.x,q.y,q.z);for(let i=0;i<n;i++){let j=(i+1)%n;idx.push(i,j,i+n,j,j+n,i+n,i+n,j+n,2*n)}let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();let m=new T.Mesh(g,material);m.material.side=T.DoubleSide;m.castShadow=true;head.add(m)}
-let coreV=[],coreI=[],N=48;for(let j=0;j<=40;j++)for(let i=0;i<N;i++){let p=surface(i/N*Math.PI*2,-.31+j*.63/40);coreV.push(p.x,p.y,p.z)}for(let j=0;j<40;j++)for(let i=0;i<N;i++){let a=j*N+i,b=j*N+(i+1)%N;coreI.push(a,b,a+N,b,b+N,a+N)}let cg=new T.BufferGeometry();cg.setAttribute('position',new T.Float32BufferAttribute(coreV,3));cg.setIndex(coreI);cg.computeVertexNormals();ink.side=T.DoubleSide;head.add(new T.Mesh(cg,ink));
-const rows=[-.31,-.22,-.115,-.015,.09,.19,.27,.32];for(let j=0;j<rows.length-1;j++){let count=[8,10,12,12,12,10,7][j],step=2*Math.PI/count;for(let i=0;i<count;i++){let u=(i+(j%2)*.5)*step;let front=Math.abs(Math.atan2(Math.sin(u),Math.cos(u)));if(front<1.04&&j>=1&&j<=3)continue;let lo=rows[j],hi=rows[j+1],w=step*.48;tile([[u-w,lo+.007],[u+w*.55,lo+.004],[u+w,lo+(hi-lo)*.48],[u+w*.62,hi-.005],[u-w*.52,hi-.005],[u-w,lo+(hi-lo)*.52]],(i+j)%5===0?ochre:gold)}}
-function facePlate(points,z,depth,material=gold){let s=new T.Shape();points.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.closePath();let g=new T.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelThickness:.012,bevelSize:.009,bevelSegments:2,steps:1});let m=new T.Mesh(g,material);m.position.z=z;head.add(m);m.castShadow=true}
-for(const s of [-1,1]){let m=p=>p.map(([x,y])=>[s*x,y]);facePlate(m([[.015,.075],[.105,.105],[.21,.08],[.30,.005],[.285,-.045],[.21,-.02],[.12,-.025],[.035,-.005]]),.235,.082,lightStone);facePlate(m([[.045,-.03],[.19,-.025],[.235,-.075],[.16,-.10],[.065,-.085]]),.25,.012,ink);part(new T.SphereGeometry(1,16,10),mat(0xfff3d7),s*.13,-.06,.279,.059,.021,.012,head);part(new T.SphereGeometry(1,12,8),mat(0x4b799b),s*.13,-.06,.289,.017,.017,.007,head);part(new T.SphereGeometry(1,10,8),ink,s*.13,-.06,.296,.008,.012,.003,head);facePlate(m([[.10,-.105],[.19,-.09],[.235,-.14],[.20,-.205],[.11,-.19],[.07,-.14]]),.207,.055);facePlate(m([[.02,-.14],[.085,-.13],[.12,-.20],[.065,-.222],[.015,-.20]]),.244,.031);facePlate(m([[.015,-.245],[.09,-.23],[.18,-.235],[.17,-.285],[.08,-.31],[.015,-.30]]),.18,.057)}
-facePlate([[-.045,-.035],[.045,-.035],[.06,-.10],[.025,-.125],[-.035,-.12],[-.06,-.09]],.265,.048,ochre);
-facePlate([[-.16,-.224],[-.07,-.208],[.05,-.208],[.16,-.224],[.13,-.24],[.02,-.228],[-.12,-.24]],.248,.012,ink);
+const faceOrange=mat(0xe98732),faceDark=mat(0x402318),socketMat=mat(0x211711),lipMat=mat(0xc66b29);
+function sculpt(x,y,z,rx,ry,rz,material=faceOrange,tilt=0){let m=part(new T.SphereGeometry(1,24,16),material,x,y,z,rx,ry,rz,head);m.rotation.z=tilt;return m}
+// Continuous skull and broad lower facial mass.
+sculpt(0,.035,-.035,.31,.30,.265);
+sculpt(0,-.17,.015,.285,.20,.25);
+sculpt(0,-.27,.075,.235,.105,.225);
+for(const s of [-1,1]){
+sculpt(s*.147,-.025,.205,.143,.084,.072,socketMat,s*.12);
+sculpt(s*.145,-.029,.255,.070,.040,.027,mat(0xfff7e4),s*.12);
+sculpt(s*.145,-.025,.278,.029,.029,.009,mat(0x75b4a8));
+sculpt(s*.145,-.025,.285,.014,.019,.005,socketMat);
+sculpt(s*.151,-.015,.289,.006,.007,.003,mat(0xffffff));
+// Overhanging continuous brow and prominent cheek.
+sculpt(s*.151,.074,.205,.181,.084,.126,faceOrange,-s*.15);
+sculpt(s*.203,-.103,.175,.105,.092,.125,faceOrange,s*.23);
+sculpt(s*.119,-.159,.215,.119,.108,.095,faceOrange,-s*.08);
+sculpt(s*.245,-.17,.065,.070,.13,.135);
+}
+sculpt(0,.102,.194,.106,.125,.108);
+sculpt(0,-.043,.277,.067,.087,.095);
+sculpt(0,-.091,.298,.081,.043,.066);
+sculpt(0,-.125,.270,.063,.021,.045,socketMat);
+// Heavy curved upper lip, recessed mouth seam and lower lip.
+function tube(points,r,material){let curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));let m=new T.Mesh(new T.TubeGeometry(curve,24,r,8,false),material);head.add(m);m.castShadow=true;return m}
+tube([[-.222,-.233,.21],[-.12,-.214,.288],[0,-.205,.31],[.12,-.214,.288],[.222,-.233,.21]],.032,lipMat);
+tube([[-.22,-.247,.213],[-.12,-.236,.305],[0,-.228,.326],[.12,-.236,.305],[.22,-.247,.213]],.008,socketMat);
+sculpt(0,-.28,.219,.20,.060,.10);
+// Thin irregular fissures laid on the sculpted volumes, not detached rock tiles.
+const crackMat=mat(0x66371e);
+function fissure(points,r=.0035){tube(points,r,crackMat)}
+fissure([[-.19,.253,.073],[-.14,.267,.135],[-.11,.224,.202],[-.13,.166,.264],[-.11,.126,.308]]);
+fissure([[.035,.322,-.02],[.062,.288,.113],[.038,.235,.202],[.067,.178,.268],[.052,.136,.308]]);
+fissure([[.22,.207,.10],[.195,.169,.205],[.23,.12,.302],[.205,.076,.324]]);
+for(const s of [-1,1]){
+fissure([[s*.263,-.073,.249],[s*.24,-.118,.278],[s*.19,-.149,.297],[s*.19,-.198,.285]]);
+fissure([[s*.085,-.118,.298],[s*.069,-.158,.307],[s*.09,-.194,.301]]);
+fissure([[s*.18,-.265,.269],[s*.12,-.282,.307],[s*.105,-.327,.257]]);
+}
+// Curved scalp fissures wrap around the sides and rear.
+for(let i=0;i<9;i++){let angle=i*Math.PI*2/9+.35;if(Math.cos(angle)>.62)continue;let pts=[];for(let j=0;j<6;j++){let lat=-.65+j*.31,theta=angle+Math.sin(i*2+j*1.8)*.075;pts.push([.313*Math.cos(lat)*Math.sin(theta),.035+.302*Math.sin(lat),-.035+.269*Math.cos(lat)*Math.cos(theta)])}fissure(pts,.003)}
 const arms=[],legs=[],feet=[],elbows=[];for(const s of [-1,1]){let arm=new T.Group();arm.position.set(s*.53,1.57,0);body.add(arm);rocky(arm,s*.07,-.14,0,.22,.30,.23,24);let elbow=new T.Group();elbow.position.set(s*.12,-.38,0);arm.add(elbow);rocky(elbow,0,-.12,0,.20,.24,.20,20);rocky(elbow,0,-.34,.035,.23,.20,.22,18);arms.push(arm);elbows.push(elbow);
 let leg=new T.Group();leg.position.set(s*.19,.85,0);body.add(leg);rocky(leg,0,-.18,0,.20,.26,.20,22);let knee=new T.Group();knee.position.y=-.38;leg.add(knee);rocky(knee,0,-.14,0,.17,.22,.18,18);let foot=new T.Group();foot.position.set(0,-.36,0);knee.add(foot);rocky(foot,0,.02,.09,.20,.13,.27,18);feet.push(foot);legs.push({leg,knee});}
 const enemies=[];function spawnSkrull(x,z){const g=new T.Group();scene.add(g);g.position.set(x,0,z);const green=mat(0x639744),purple=mat(0x65378b),black=mat(0x292033),yellow=mat(0xe3c455);function mesh(geo,m,x,y,z,sx=1,sy=1,sz=1,parent=g){let o=new T.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);o.castShadow=true;return o}mesh(new T.CapsuleGeometry(.28,.43,5,12),purple,0,1.15,0,1,.95,.72);mesh(new T.BoxGeometry(.53,.12,.38),black,0,.83,0);mesh(new T.BoxGeometry(.15,.12,.04),yellow,0,.83,.21);mesh(new T.SphereGeometry(.24,16,12),green,0,1.77,0,1,1.25,.9);mesh(new T.BoxGeometry(.25,.15,.22),green,0,1.59,.08);for(const s of [-1,1]){let ear=mesh(new T.ConeGeometry(.09,.25,5),green,s*.24,1.81,0);ear.rotation.z=-s*1.1;mesh(new T.BoxGeometry(.105,.035,.045),yellow,s*.10,1.80,.20);mesh(new T.BoxGeometry(.035,.10,.035),black,s*.055,1.58,.20)}let arms=[],legs=[];for(const s of [-1,1]){let arm=new T.Group();arm.position.set(s*.32,1.43,0);g.add(arm);mesh(new T.CapsuleGeometry(.105,.35,4,10),purple,0,-.22,0,1,1,1,arm);mesh(new T.SphereGeometry(.12,10,8),green,0,-.49,0,1,1,1,arm);arms.push(arm);let leg=new T.Group();leg.position.set(s*.15,.82,0);g.add(leg);mesh(new T.CapsuleGeometry(.12,.40,4,10),purple,0,-.25,0,1,1,1,leg);mesh(new T.BoxGeometry(.23,.20,.34),black,0,-.65,.07,1,1,1,leg);legs.push(leg)}enemies.push({g,arms,legs,hp:100,phase:0,stun:0,attack:0})}let playerHP=100;function updateEnemies(dt,p){for(const e of enemies){if(e.hp<=0)continue;e.stun=Math.max(0,e.stun-dt);e.attack=Math.max(0,e.attack-dt);let dx=p.x-e.g.position.x,dz=p.z-e.g.position.z,d=Math.hypot(dx,dz);if(d<3.2&&smashTime>.42&&smashTime<.65&&(d<.6||(-dx*chargeDir.x-dz*chargeDir.z)/d>.35)&&e.lastClobber!==clobberId&&Math.abs(p.y-e.g.position.y)<1.8){e.lastClobber=clobberId;e.hp-=100;e.stun=.85;e.g.position.x-=dx/Math.max(d,.01)*1.2;e.g.position.z-=dz/Math.max(d,.01)*1.2;if(e.hp<=0){e.g.rotation.z=Math.PI/2;e.g.position.y=.25;continue}}if(punchTime>0&&punchTime<.32&&!punchHit&&d<2.0&&Math.abs(p.y-e.g.position.y)<1.2&&(dx*Math.sin(player.rotation.y)+dz*Math.cos(player.rotation.y))<-d*.25){punchHit=true;e.hp-=35;e.stun=.45;shake=.045;crashAge=0;if(e.hp<=0){e.g.rotation.z=Math.PI/2;e.g.position.y=.25;continue}}if(d>.01)e.g.rotation.y=Math.atan2(dx,dz);let moving=d>1.3&&d<22&&e.stun===0;if(moving){let nx=e.g.position.x+dx/d*dt*2.1,nz=e.g.position.z+dz/d*dt*2.1;if(!obstacles.some(o=>Math.abs(nx-o.x)<o.w/2+.25&&Math.abs(nz-o.z)<o.d/2+.25)){e.g.position.x=nx;e.g.position.z=nz;e.phase+=dt*8}}if(d<1.4&&e.attack===0&&e.stun===0&&p.y<1.2){e.attack=1.2;playerHP=Math.max(0,playerHP-5)}e.legs.forEach((l,i)=>l.rotation.x=moving?Math.sin(e.phase+i*Math.PI)*.45:0);e.arms.forEach((l,i)=>l.rotation.x=e.attack> .85?-.95:moving?-Math.sin(e.phase+i*Math.PI)*.4:0)}} 
