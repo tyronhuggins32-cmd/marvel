@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Fantastic Four: Legacy</title><style>*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#182533;color:white;font:14px system-ui;touch-action:none}canvas{display:block}#hud{position:absolute;top:12px;left:14px;pointer-events:none;text-shadow:0 2px 4px #000}#pad{position:absolute;bottom:24px;left:24px;width:126px;height:126px;border:2px solid #fff5;border-radius:50%;background:#0003;touch-action:none}#stick{position:absolute;left:39px;top:39px;width:44px;height:44px;background:#fff8;border-radius:50%;pointer-events:none}#buttons{position:absolute;right:20px;bottom:24px;display:flex;gap:12px}button{border:1px solid #fff7;background:#172b40bb;color:white;border-radius:50%;width:66px;height:66px;font-weight:bold;touch-action:none}#error{position:absolute;top:40%;left:10%;right:10%;text-align:center}*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#pad,#buttons{z-index:5;touch-action:none}button{appearance:none;-webkit-appearance:none}#buttons{flex-wrap:wrap;max-width:300px;justify-content:flex-end}#smash{background:#93451e}#attack{background:#314b70}#run.active{background:#b65d25}</style></head><body><div id="hud"><b>FANTASTIC FOUR: LEGACY • v0.28</b><div>WASD • Drag camera • Space jump • F Clobber • E attack • R camera</div><div id="speed"></div><div id="mission" style="max-width:330px;background:#102338dd;padding:10px;border-left:4px solid orange;margin-top:8px"></div><div id="dialogue" style="max-width:330px;margin-top:8px"></div></div><div id="pad"><div id="stick"></div></div><div id="buttons"><button id="run">RUN</button><button id="jump">JUMP</button><button id="attack">ATTACK</button><button id="smash">CLOBBER</button></div><div id="error"></div><button id="restart" style="display:none;position:absolute;left:45%;top:48%;width:110px;border-radius:8px;z-index:9" onclick="location.reload()">RETRY</button><script type="module">
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Fantastic Four: Legacy</title><style>*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#182533;color:white;font:14px system-ui;touch-action:none}canvas{display:block}#hud{position:absolute;top:12px;left:14px;pointer-events:none;text-shadow:0 2px 4px #000}#pad{position:absolute;bottom:24px;left:24px;width:126px;height:126px;border:2px solid #fff5;border-radius:50%;background:#0003;touch-action:none}#stick{position:absolute;left:39px;top:39px;width:44px;height:44px;background:#fff8;border-radius:50%;pointer-events:none}#buttons{position:absolute;right:20px;bottom:24px;display:flex;gap:12px}button{border:1px solid #fff7;background:#172b40bb;color:white;border-radius:50%;width:66px;height:66px;font-weight:bold;touch-action:none}#error{position:absolute;top:40%;left:10%;right:10%;text-align:center}*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#pad,#buttons{z-index:5;touch-action:none}button{appearance:none;-webkit-appearance:none}#buttons{flex-wrap:wrap;max-width:300px;justify-content:flex-end}#smash{background:#93451e}#attack{background:#314b70}#run.active{background:#b65d25}</style></head><body><div id="hud"><b>FANTASTIC FOUR: LEGACY • v0.29</b><div>WASD • Drag camera • Space jump • F Clobber • E attack • R camera</div><div id="speed"></div><div id="mission" style="max-width:330px;background:#102338dd;padding:10px;border-left:4px solid orange;margin-top:8px"></div><div id="dialogue" style="max-width:330px;margin-top:8px"></div></div><div id="pad"><div id="stick"></div></div><div id="buttons"><button id="run">RUN</button><button id="jump">JUMP</button><button id="attack">ATTACK</button><button id="smash">CLOBBER</button></div><div id="error"></div><button id="restart" style="display:none;position:absolute;left:45%;top:48%;width:110px;border-radius:8px;z-index:9" onclick="location.reload()">RETRY</button><script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import RAPIER from 'https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.17.3/+esm';
 try{await RAPIER.init()}catch(e){document.querySelector("#error").textContent="Physics initialization failed: "+e.message;throw e}
@@ -68,47 +68,23 @@ part(new T.SphereGeometry(1,20,12),blue,0,.94,0,.39,.27,.29);
 
 // Continuous sculpt with surface-conforming polygon tiles, based on Annual 17 closeups.
 
-const head=new T.Group();head.position.set(0,1.89,.035);body.add(head);
-const faceOrange=mat(0xe98732),faceDark=mat(0x402318),socketMat=mat(0x211711),lipMat=mat(0xc66b29);
-function sculpt(x,y,z,rx,ry,rz,material=faceOrange,tilt=0){let m=part(new T.SphereGeometry(1,24,16),material,x,y,z,rx,ry,rz,head);m.rotation.z=tilt;return m}
-// Continuous skull and broad lower facial mass.
-sculpt(0,.035,-.035,.31,.30,.265);
-sculpt(0,-.17,.015,.285,.20,.25);
-sculpt(0,-.27,.075,.235,.105,.225);
-for(const s of [-1,1]){
-sculpt(s*.147,-.025,.205,.143,.084,.072,socketMat,s*.12);
-sculpt(s*.145,-.029,.255,.070,.040,.027,mat(0xfff7e4),s*.12);
-sculpt(s*.145,-.025,.278,.029,.029,.009,mat(0x75b4a8));
-sculpt(s*.145,-.025,.285,.014,.019,.005,socketMat);
-sculpt(s*.151,-.015,.289,.006,.007,.003,mat(0xffffff));
-// Overhanging continuous brow and prominent cheek.
-sculpt(s*.151,.074,.205,.181,.084,.126,faceOrange,-s*.15);
-sculpt(s*.203,-.103,.175,.105,.092,.125,faceOrange,s*.23);
-sculpt(s*.119,-.159,.215,.119,.108,.095,faceOrange,-s*.08);
-sculpt(s*.245,-.17,.065,.070,.13,.135);
-}
-sculpt(0,.102,.194,.106,.125,.108);
-sculpt(0,-.043,.277,.067,.087,.095);
-sculpt(0,-.091,.298,.081,.043,.066);
-sculpt(0,-.125,.270,.063,.021,.045,socketMat);
-// Heavy curved upper lip, recessed mouth seam and lower lip.
-function tube(points,r,material){let curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));let m=new T.Mesh(new T.TubeGeometry(curve,24,r,8,false),material);head.add(m);m.castShadow=true;return m}
-tube([[-.222,-.233,.21],[-.12,-.214,.288],[0,-.205,.31],[.12,-.214,.288],[.222,-.233,.21]],.032,lipMat);
-tube([[-.22,-.247,.213],[-.12,-.236,.305],[0,-.228,.326],[.12,-.236,.305],[.22,-.247,.213]],.008,socketMat);
-sculpt(0,-.28,.219,.20,.060,.10);
-// Thin irregular fissures laid on the sculpted volumes, not detached rock tiles.
-const crackMat=mat(0x66371e);
-function fissure(points,r=.0035){tube(points,r,crackMat)}
-fissure([[-.19,.253,.073],[-.14,.267,.135],[-.11,.224,.202],[-.13,.166,.264],[-.11,.126,.308]]);
-fissure([[.035,.322,-.02],[.062,.288,.113],[.038,.235,.202],[.067,.178,.268],[.052,.136,.308]]);
-fissure([[.22,.207,.10],[.195,.169,.205],[.23,.12,.302],[.205,.076,.324]]);
-for(const s of [-1,1]){
-fissure([[s*.263,-.073,.249],[s*.24,-.118,.278],[s*.19,-.149,.297],[s*.19,-.198,.285]]);
-fissure([[s*.085,-.118,.298],[s*.069,-.158,.307],[s*.09,-.194,.301]]);
-fissure([[s*.18,-.265,.269],[s*.12,-.282,.307],[s*.105,-.327,.257]]);
-}
-// Curved scalp fissures wrap around the sides and rear.
-for(let i=0;i<9;i++){let angle=i*Math.PI*2/9+.35;if(Math.cos(angle)>.62)continue;let pts=[];for(let j=0;j<6;j++){let lat=-.65+j*.31,theta=angle+Math.sin(i*2+j*1.8)*.075;pts.push([.313*Math.cos(lat)*Math.sin(theta),.035+.302*Math.sin(lat),-.035+.269*Math.cos(lat)*Math.cos(theta)])}fissure(pts,.003)}
+
+const head=new T.Group();head.position.set(0,1.91,.035);body.add(head);
+const skin=mat(0xe47b29),darkEye=mat(0x352017);
+const rings=[[-.30,.19,.19],[-.27,.255,.235],[-.20,.285,.25],[-.12,.28,.24],[-.04,.29,.24],[.04,.315,.25],[.12,.30,.25],[.20,.275,.235],[.25,.22,.19],[.27,.10,.09],[.275,.001,.001]];
+function interp(y,k){for(let j=1;j<rings.length;j++)if(y<=rings[j][0]){let a=rings[j-1],b=rings[j],t=(y-a[0])/(b[0]-a[0]);return a[k]+(b[k]-a[k])*t}return rings.at(-1)[k]}
+function bump(x,y,cx,cy,wx,wy){return Math.exp(-Math.pow((x-cx)/wx,2)-Math.pow((y-cy)/wy,2))}
+function surface(y,t){let s=Math.sin(t),c=Math.cos(t),x=interp(y,1)*Math.sign(s)*Math.pow(Math.abs(s),.83),z=interp(y,2)*Math.sign(c)*Math.pow(Math.abs(c),.82)-.015;if(c>0)z+=Math.pow(c,.65)*(.085*bump(x,y,0,-.045,.065,.095)+.045*bump(x,y,0,-.09,.10,.035)+.10*bump(Math.abs(x),y,.145,.055,.17,.048)-.085*bump(Math.abs(x),y,.14,-.025,.092,.052)+.065*bump(Math.abs(x),y,.19,-.11,.10,.07)+.05*bump(x,y,0,-.175,.22,.07)+.035*bump(x,y,0,-.218,.22,.024)-.035*bump(x,y,0,-.244,.22,.014)+.045*bump(x,y,0,-.275,.20,.035));return [x,y,z]}
+let vertices=[],indices=[],uv=[],N=96,M=72;
+for(let j=0;j<=M;j++)for(let i=0;i<=N;i++){vertices.push(...surface(-.30+.575*j/M,i/N*Math.PI*2));uv.push(i/N,j/M)}
+for(let j=0;j<M;j++)for(let i=0;i<N;i++){let a=j*(N+1)+i,b=a+1,c=a+N+1,d=c+1;indices.push(a,b,c,b,d,c)}
+for(let i=1;i<N-1;i++)indices.push(0,i+1,i);
+let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();
+let tex=document.createElement('canvas');tex.width=512;tex.height=256;let ctx=tex.getContext('2d'),img=ctx.createImageData(512,256),seed=71;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+let sites=[];for(let j=0;j<5;j++)for(let i=0;i<12;i++)sites.push([(i+.15+.7*rnd())*512/12,(j+.15+.7*rnd())*256/5]);
+for(let y=0;y<256;y++)for(let x=0;x<512;x++){let d1=1e9,d2=1e9;for(let [sx,sy] of sites){let dx=Math.abs(x+1.5*Math.sin(y*.22)-sx);dx=Math.min(dx,512-dx);let d=dx*dx+(y+1.5*Math.sin(x*.18)-sy)**2;if(d<d1){d2=d1;d1=d}else if(d<d2)d2=d}let edge=Math.sqrt(d2)-Math.sqrt(d1),v=edge<.65?65:edge<1.3?155:245;let k=(y*512+x)*4;img.data[k]=img.data[k+1]=img.data[k+2]=v;img.data[k+3]=255}ctx.putImageData(img,0,0);let map=new T.CanvasTexture(tex);map.colorSpace=T.SRGBColorSpace;skin.map=map;skin.needsUpdate=true;
+let skull=new T.Mesh(geo,skin);skull.castShadow=true;head.add(skull);
+for(let s of [-1,1]){let eye=part(new T.SphereGeometry(1,20,12),mat(0xfff4dc),s*.14,-.025,.194,.068,.025,.024,head);eye.rotation.z=s*.10;part(new T.SphereGeometry(1,16,10),mat(0x69a79f),s*.14,-.025,.215,.021,.021,.008,head);part(new T.SphereGeometry(1,12,8),darkEye,s*.14,-.025,.222,.009,.013,.004,head)}
 const arms=[],legs=[],feet=[],elbows=[];for(const s of [-1,1]){let arm=new T.Group();arm.position.set(s*.53,1.57,0);body.add(arm);rocky(arm,s*.07,-.14,0,.22,.30,.23,24);let elbow=new T.Group();elbow.position.set(s*.12,-.38,0);arm.add(elbow);rocky(elbow,0,-.12,0,.20,.24,.20,20);rocky(elbow,0,-.34,.035,.23,.20,.22,18);arms.push(arm);elbows.push(elbow);
 let leg=new T.Group();leg.position.set(s*.19,.85,0);body.add(leg);rocky(leg,0,-.18,0,.20,.26,.20,22);let knee=new T.Group();knee.position.y=-.38;leg.add(knee);rocky(knee,0,-.14,0,.17,.22,.18,18);let foot=new T.Group();foot.position.set(0,-.36,0);knee.add(foot);rocky(foot,0,.02,.09,.20,.13,.27,18);feet.push(foot);legs.push({leg,knee});}
 const enemies=[];function spawnSkrull(x,z){const g=new T.Group();scene.add(g);g.position.set(x,0,z);const green=mat(0x639744),purple=mat(0x65378b),black=mat(0x292033),yellow=mat(0xe3c455);function mesh(geo,m,x,y,z,sx=1,sy=1,sz=1,parent=g){let o=new T.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);o.castShadow=true;return o}mesh(new T.CapsuleGeometry(.28,.43,5,12),purple,0,1.15,0,1,.95,.72);mesh(new T.BoxGeometry(.53,.12,.38),black,0,.83,0);mesh(new T.BoxGeometry(.15,.12,.04),yellow,0,.83,.21);mesh(new T.SphereGeometry(.24,16,12),green,0,1.77,0,1,1.25,.9);mesh(new T.BoxGeometry(.25,.15,.22),green,0,1.59,.08);for(const s of [-1,1]){let ear=mesh(new T.ConeGeometry(.09,.25,5),green,s*.24,1.81,0);ear.rotation.z=-s*1.1;mesh(new T.BoxGeometry(.105,.035,.045),yellow,s*.10,1.80,.20);mesh(new T.BoxGeometry(.035,.10,.035),black,s*.055,1.58,.20)}let arms=[],legs=[];for(const s of [-1,1]){let arm=new T.Group();arm.position.set(s*.32,1.43,0);g.add(arm);mesh(new T.CapsuleGeometry(.105,.35,4,10),purple,0,-.22,0,1,1,1,arm);mesh(new T.SphereGeometry(.12,10,8),green,0,-.49,0,1,1,1,arm);arms.push(arm);let leg=new T.Group();leg.position.set(s*.15,.82,0);g.add(leg);mesh(new T.CapsuleGeometry(.12,.40,4,10),purple,0,-.25,0,1,1,1,leg);mesh(new T.BoxGeometry(.23,.20,.34),black,0,-.65,.07,1,1,1,leg);legs.push(leg)}enemies.push({g,arms,legs,hp:100,phase:0,stun:0,attack:0})}let playerHP=100;function updateEnemies(dt,p){for(const e of enemies){if(e.hp<=0)continue;e.stun=Math.max(0,e.stun-dt);e.attack=Math.max(0,e.attack-dt);let dx=p.x-e.g.position.x,dz=p.z-e.g.position.z,d=Math.hypot(dx,dz);if(d<3.2&&smashTime>.42&&smashTime<.65&&(d<.6||(-dx*chargeDir.x-dz*chargeDir.z)/d>.35)&&e.lastClobber!==clobberId&&Math.abs(p.y-e.g.position.y)<1.8){e.lastClobber=clobberId;e.hp-=100;e.stun=.85;e.g.position.x-=dx/Math.max(d,.01)*1.2;e.g.position.z-=dz/Math.max(d,.01)*1.2;if(e.hp<=0){e.g.rotation.z=Math.PI/2;e.g.position.y=.25;continue}}if(punchTime>0&&punchTime<.32&&!punchHit&&d<2.0&&Math.abs(p.y-e.g.position.y)<1.2&&(dx*Math.sin(player.rotation.y)+dz*Math.cos(player.rotation.y))<-d*.25){punchHit=true;e.hp-=35;e.stun=.45;shake=.045;crashAge=0;if(e.hp<=0){e.g.rotation.z=Math.PI/2;e.g.position.y=.25;continue}}if(d>.01)e.g.rotation.y=Math.atan2(dx,dz);let moving=d>1.3&&d<22&&e.stun===0;if(moving){let nx=e.g.position.x+dx/d*dt*2.1,nz=e.g.position.z+dz/d*dt*2.1;if(!obstacles.some(o=>Math.abs(nx-o.x)<o.w/2+.25&&Math.abs(nz-o.z)<o.d/2+.25)){e.g.position.x=nx;e.g.position.z=nz;e.phase+=dt*8}}if(d<1.4&&e.attack===0&&e.stun===0&&p.y<1.2){e.attack=1.2;playerHP=Math.max(0,playerHP-5)}e.legs.forEach((l,i)=>l.rotation.x=moving?Math.sin(e.phase+i*Math.PI)*.45:0);e.arms.forEach((l,i)=>l.rotation.x=e.attack> .85?-.95:moving?-Math.sin(e.phase+i*Math.PI)*.4:0)}} 
