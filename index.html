@@ -37,5 +37,27 @@ function showScene(){let a=scenes[scene.i],j=scene.line*2+1;overlay.style.displa
 function closeScene(){scene=null;overlay.style.display='none';keys={}}
 const sprint=document.createElement('button');sprint.textContent='SPRINT';$('actions').prepend(sprint);sprint.onpointerdown=e=>{sprint.setPointerCapture(e.pointerId);sprinting=true};sprint.onpointerup=sprint.onpointercancel=sprint.onlostpointercapture=()=>sprinting=false;addEventListener('keydown',e=>{if(e.key==='Shift')sprinting=true});addEventListener('keyup',e=>{if(e.key==='Shift')sprinting=false});addEventListener('blur',()=>sprinting=false);
 function polish(){let w=c.width/devicePixelRatio,h=c.height/devicePixelRatio;g.save();let v=g.createRadialGradient(w/2,h/2,Math.min(w,h)*.2,w/2,h/2,Math.max(w,h)*.75);v.addColorStop(0,'#0000');v.addColorStop(1,'#10132699');g.fillStyle=v;g.fillRect(0,0,w,h);g.fillStyle='#14151c18';for(let y=0;y<h;y+=5)for(let x=(y%10);x<w;x+=10)g.fillRect(x,y,1.1,1.1);g.restore()}
+
+// Campaign director: objectives are sequential and checkpoints retain progress.
+const campaign=[
+{title:'Prologue • The missing traveler',hero:0,x:480,y:330,task:'Investigate the hotel room',line:'A traveler has vanished in King’s Crossing. The team follows her trail.'},
+{title:'Chapter 1 • Something in the milk',hero:1,x:1060,y:340,task:'Examine the diner',line:'Sue investigates the strange behavior of the townspeople.'},
+{title:'Chapter 2 • The town’s secret',hero:0,x:1600,y:350,task:'Examine the sheriff’s records',line:'Reed searches for an explanation behind the transformations.'},
+{title:'Chapter 3 • The abandoned car',hero:3,x:480,y:960,task:'Investigate the garage',line:'Ben follows the missing traveler’s trail.'},
+{title:'Chapter 4 • Living fields',hero:2,x:1100,y:1330,task:'Investigate the mutated crops',line:'Johnny discovers the contamination has spread beyond the people.'},
+{title:'Chapter 5 • Find Sharon',hero:1,x:570,y:350,task:'Reach Sharon and interact',line:'The team returns to the hotel to rescue the missing woman.'},
+{title:'Chapter 6 • Alien legacy',hero:0,x:1750,y:1000,task:'Investigate the dairy equipment',line:'The source of the strange transformations lies within the dairy.'},
+{title:'Chapter 7 • Containment',hero:0,x:1750,y:1000,task:'Use Reed to contain the contamination',line:'Reed must use the evidence to find a solution.'},
+{title:'Chapter 8 • Escape',hero:3,x:1100,y:650,task:'Return to the van',line:'The Fantastic Four regroup and leave King’s Crossing.'}
+];
+let stage=0;const objective=document.createElement('div');objective.style.cssText='background:#f4e7b9;color:#152031;text-shadow:none;border:2px solid #151923;padding:7px;margin-top:5px;font-weight:bold';$('hud').append(objective);
+const originalReset=reset,originalDraw=draw,originalHud=hud;
+function campaignHud(){let q=campaign[stage];objective.textContent=q?q.title+' | '+q.task:'Campaign complete';}
+hud=function(){originalHud();campaignHud()};
+function campaignScene(){let q=campaign[stage];if(!q)return;select(q.hero);scene={i:0,line:0};overlay.style.display='flex';overlay.innerHTML='';let title=document.createElement('h2');title.textContent=q.title;let desc=document.createElement('p');desc.textContent=q.line;let task=document.createElement('p');task.textContent='OBJECTIVE: '+q.task;let b=document.createElement('button');b.textContent='Begin scene ▸';b.onclick=closeScene;overlay.append(title,desc,task,b)}
+reset=function(){stage=0;originalReset();campaignScene();campaignHud()};
+interact=function(){if(scene||won||failed)return;let q=campaign[stage];if(!q)return;if(dist(p,q)>95){msg='Follow the gold objective marker. '+q.task;hud();return}if(stage===7&&active!==0){msg='Switch to Reed to complete the scientific investigation.';hud();return}if(stage===5){sharon=true;msg='Sharon has been rescued.'}else if(stage===7){cured=true;msg='The contamination is contained.'}else if(stage===8){won=true;msg='The team has completed its mission.'}else{let evidence=clues.find(c=>dist(c,q)<30);if(evidence){evidence.done=true;msg=evidence.text}}stage++;hud();if(!won)campaignScene();else cut(4)};
+$('interact').onclick=interact;$('restart').onclick=reset;
+draw=function(){originalDraw();let q=campaign[stage];if(!q||scene)return;let w=c.width/devicePixelRatio,h=c.height/devicePixelRatio,x=q.x-cam.x,y=q.y-cam.y;g.save();if(x>30&&x<w-30&&y>100&&y<h-40){g.strokeStyle='#ffdc58';g.lineWidth=3;g.beginPath();g.arc(x,y,22+Math.sin(clock*4)*5,0,7);g.stroke();label('OBJECTIVE',x,y-35,'#ffe083')}else{let xx=Math.max(30,Math.min(w-30,x)),yy=Math.max(125,Math.min(h-55,y));g.translate(xx,yy);g.rotate(Math.atan2(y-yy,x-xx));ink([[15,0],[-10,-10],[-5,0],[-10,10]],'#ffdc58')}g.restore()};
 reset();
 </script></html>
