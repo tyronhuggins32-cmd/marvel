@@ -1,5 +1,6 @@
 import {buildTrafficVehicle,buildSharonRoadster,PERIOD_TRAFFIC} from './vehicle-models.js?v=156';
 import {steerBody,clearMotion} from './movement-physics.js?v=156';
+import {createAdvancedNPCBehavior} from './advanced-npc-behavior.js?v=156';
 // Annual 17, pp. 7–11. Original playable interpretation of the reference panels.
 // No comic art embedded. Town streets and interiors use the same camera/rig as Stranded.
 export function createKingsCrossing(T, scene, {player, mobile, onUpdate, onFinish, onResponse, onPart3, onMood}) {
@@ -196,6 +197,7 @@ export function createKingsCrossing(T, scene, {player, mobile, onUpdate, onFinis
   }
   const crowd=[];for(let i=0;i<(mobile?6:10);i++){const person=npc('Silent resident',-5+(i%5)*2.3,43+Math.floor(i/5)*2.0,[0x786f63,0x546f70,0x6e6476,0x416577][i%4]);person.root.visible=false;crowd.push(person);}
   function moveTo(x,z,angle=0){player.position.set(x,0,z);player.rotation.y=angle;clearMotion(player);}
+  const npcBehavior=createAdvancedNPCBehavior({actors,player,canOccupy:(x,z)=>fits(x,z,.24),onStateChange:(actor,from,to)=>{actor.root.userData.npcState=to;},onSignal:(type,x,z)=>{town.userData.lastNPCSignal={type,x,z,time:performance.now()};}});
   const dialog=document.createElement('section');dialog.id='townDialogue';dialog.hidden=true;dialog.style.cssText='position:fixed;z-index:30;left:50%;bottom:24%;transform:translateX(-50%);width:min(550px,90vw);background:#172537f5;color:#eee;border:2px solid #e9c88c;border-radius:10px;padding:14px;box-shadow:0 10px 30px #0008';document.body.append(dialog);
   let beat=0, responseOpen=false, selected=0, lastNav=0, lastConfirm=false, morph=-1, finish=false,night=false,part3=false;
   const events=[
@@ -220,6 +222,7 @@ export function createKingsCrossing(T, scene, {player, mobile, onUpdate, onFinis
   function open(){if(responseOpen||finish)return;const e=events[beat];responseOpen=true;selected=0;dialog.replaceChildren();const heading=document.createElement('strong'),p=document.createElement('p');heading.textContent=e.actor.name+' · PAGE '+e.page;p.textContent=e.speech;dialog.append(heading,p);e.choices.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c[0];b.style.cssText='display:block;width:100%;margin-top:8px;padding:10px';b.onclick=()=>choose(i);dialog.append(b)});dialog.hidden=false;drawChoice();}
   function drawChoice(){[...dialog.querySelectorAll('button')].forEach((b,i)=>{b.style.borderColor=i===selected?'#f6d287':'#ffffff60';b.style.background=i===selected?'#4b637b':'#253e58'});}
   function update(dt,t,interactEdge,pad,keys){
+    npcBehavior.update(dt,t);
     for(const it of interiors){const inside=Math.abs(player.position.x-it.x)<it.d/2+.2&&Math.abs(player.position.z-it.z)<it.w/2;it.roofGroup.visible=!inside;it.frontWalls.forEach(w=>w.visible=!inside);}
     for(const a of actors){const delta=player.position.clone().sub(a.root.position);if(delta.length()<8)a.root.rotation.y=Math.atan2(delta.x,delta.z);a.trunk.rotation.z=Math.sin(t*.001+(a.baseX+a.baseZ))*.018;a.trunk.position.y=Math.sin(t*.002)*.007;}
     if(morph>=0){if(morph>0||Math.hypot(player.position.x-child.root.position.x,player.position.z-child.root.position.z)<11)morph+=dt;if(morph<1.1){child.root.scale.setScalar(.62*(1-.55*morph));child.root.rotation.x=morph*.55;}else if(!dog.visible){dog.position.copy(child.root.position);child.root.visible=false;dog.visible=true;}if(dog.visible){const d=player.position.clone().sub(dog.position);d.y=0;{steerBody(dog,dt,player.position.x,player.position.z,2.25,3.5,(x,z)=>fits(x,z,.16),{acceleration:6,braking:8,facingOffset:Math.PI});}for(let i=0;i<dogLegs.length;i++)dogLegs[i].rotation.x=Math.sin(t*.008+i*Math.PI)*.35;tail.rotation.z=Math.sin(t*.006)*.2;}}
@@ -245,5 +248,5 @@ export function createKingsCrossing(T, scene, {player, mobile, onUpdate, onFinis
   batchArchitecture();
   player.position.set(-7.4,0,14);player.rotation.y=Math.PI/2;
   objective();
-  return {fits,update,get talking(){return responseOpen},get beat(){return beat},get finished(){return finish},get part(){return beat>=5?3:2},get target(){return events[beat]},town};
+  return {fits,update,npcBehavior,get talking(){return responseOpen},get beat(){return beat},get finished(){return finish},get part(){return beat>=5?3:2},get target(){return events[beat]},town};
 }
