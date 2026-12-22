@@ -49,17 +49,30 @@ ell(head,mat(0xa75c58),0,-.205,-.211,.082,.015,.012);
 const frame=mat(0x4a4645),lens=new THREE.MeshStandardMaterial({color:0x656562,metalness:.10,roughness:.22,transparent:true,opacity:.76,side:THREE.DoubleSide});
 for(const side of [-1,1]){part(head,new THREE.TorusGeometry(.148,.012,10,36),frame,side*.146,.052,-.225,1.04,1.08,1);part(head,new THREE.CircleGeometry(.143,36),lens,side*.146,.052,-.236,1.04,1.08,1);tube(head,frame,[[side*.276,.078,-.20],[side*.295,.075,-.07],[side*.215,.035,.045]],.009)}
 part(head,new THREE.BoxGeometry(.062,.016,.018),frame,0,.079,-.238);
-// Hair is a layered articulated rig. Crown is stable; side/back locks lag behind head motion.
+// Hair route 2: overlapping feathered ribbon meshes. Each ribbon is a tapered surface
+// with a root hinge and weighted tip, producing a cohesive shag rather than dangling capsules.
 const hairRoot=new THREE.Group();hairRoot.position.set(0,.02,.025);head.add(hairRoot);
-ell(hairRoot,hair,0,.205,.04,.296,.174,.263);
-ell(hairRoot,hair,0,-.075,.145,.275,.255,.145);
+ell(hairRoot,hair,0,.205,.045,.296,.17,.26);
+ell(hairRoot,hair,0,-.055,.15,.278,.245,.14);
 const hairLocks=[];
-function hairLock(x,y,z,len,rad,rz,rx=0,shade=false){const pivot=new THREE.Group();pivot.position.set(x,y,z);pivot.rotation.z=rz;pivot.rotation.x=rx;hairRoot.add(pivot);const lock=part(pivot,new THREE.CapsuleGeometry(rad,len,6,10),shade?hairShade:hair,0,-len*.46,0,.9,1,.72);hairLocks.push({pivot,baseZ:rz,baseX:rx,side:Math.sign(x)||1,phase:hairLocks.length*.73});return pivot}
-// Swept fringe and feathered crown.
-for(let i=0;i<9;i++){const u=i/8,x=-.23+u*.46;hairLock(x,.245,-.17,.16+Math.abs(u-.5)*.07,.034,(u-.5)*-.72,-.48,i%4===0)}
-// Side layers and nape, matching Sharon's shaggy outward feather.
-for(const side of [-1,1])for(let i=0;i<6;i++){hairLock(side*(.22+i*.008),.10-i*.065,.045+i*.018,.20+i*.035,.045,side*(.18+i*.075),-.08,i===4)}
-for(let i=0;i<7;i++){const u=i/6;hairLock(-.19+u*.38,-.14,.17,.23+Math.abs(u-.5)*.08,.042,(u-.5)*-.28,.18,i===1||i===5)}
+function ribbon(points,width,material,side=1){
+ const g=new THREE.BufferGeometry(),v=[],idx=[],n=points.length;
+ for(let i=0;i<n;i++){const p=points[i],w=width*(1-i/(n-1)*.72);v.push(p[0]-w,p[1],p[2],p[0]+w,p[1],p[2]);if(i<n-1){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}}
+ g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();
+ const pivot=new THREE.Group();hairRoot.add(pivot);const m=new THREE.Mesh(g,material);m.material.side=THREE.DoubleSide;m.castShadow=true;pivot.add(m);hairLocks.push({pivot,baseZ:0,baseX:0,side,phase:hairLocks.length*.61,weight:.45+points.length*.08});return pivot;
+}
+// Side-swept fringe forms one readable mass over the forehead.
+ribbon([[-.25,.29,-.205],[-.15,.22,-.235],[-.02,.16,-.245],[.12,.12,-.225]],.07,hair,-1);
+ribbon([[-.12,.31,-.19],[.00,.25,-.235],[.15,.19,-.22],[.25,.14,-.17]],.075,hair,1);
+ribbon([[.02,.32,-.16],[.12,.27,-.20],[.23,.22,-.15],[.29,.13,-.08]],.06,hairShade,1);
+// Feathered side panels. Broad overlapping ribbons keep a comic-book silhouette.
+for(const side of [-1,1]){
+ ribbon([[side*.25,.22,-.08],[side*.29,.10,-.07],[side*.30,-.03,-.02],[side*.27,-.18,.03]],.072,hair,side);
+ ribbon([[side*.27,.13,.01],[side*.31,.01,.02],[side*.31,-.13,.07],[side*.25,-.28,.10]],.068,hair,side);
+ ribbon([[side*.24,.02,.10],[side*.29,-.10,.12],[side*.27,-.25,.15],[side*.18,-.35,.18]],.064,hairShade,side);
+}
+// Back/nape layers sweep outward at the ends.
+for(const x of [-.20,-.10,0,.10,.20]){const side=Math.sign(x)||1;ribbon([[x,.05,.20],[x*1.10,-.08,.23],[x*1.22,-.21,.25],[x*1.35,-.34,.20]],.058,hair,side)}
 let hairVelX=0,hairVelZ=0,hairTurn=0;
 const shoulderL=new THREE.Group(),shoulderR=new THREE.Group();shoulderL.position.set(-.30,1.75,0);shoulderR.position.set(.30,1.75,0);bean.add(shoulderL,shoulderR);
 // Brown canvas bag at the hip, strap crosses the torso continuously.
@@ -114,9 +127,9 @@ const facingDelta=Math.atan2(Math.sin(bean.rotation.y-previousFacing),Math.cos(b
 const accelX=(velocity.x-prevVX)/Math.max(dt,.001),accelZ=(velocity.z-prevVZ)/Math.max(dt,.001);
 const localAccelSide=accelX*Math.cos(bean.rotation.y)-accelZ*Math.sin(bean.rotation.y);
 const localAccelForward=accelX*(-Math.sin(bean.rotation.y))+accelZ*(-Math.cos(bean.rotation.y));
-hairVelZ+=((-localAccelSide*.012-hairVelZ*5.8))*dt;hairVelX+=((localAccelForward*.009-hairVelX*5.4))*dt;hairTurn+=((-turnVelocity*.055-hairTurn*6.2))*dt;
-hairVelZ=THREE.MathUtils.clamp(hairVelZ,-.18,.18);hairVelX=THREE.MathUtils.clamp(hairVelX,-.13,.13);hairTurn=THREE.MathUtils.clamp(hairTurn,-.16,.16);
-for(const h of hairLocks){const flutter=Math.sin(t*.006+h.phase)*Math.min(.025,actualSpeed*.0035);h.pivot.rotation.z=THREE.MathUtils.damp(h.pivot.rotation.z,h.baseZ+hairVelZ+h.side*hairTurn+flutter,7+h.phase%3,dt);h.pivot.rotation.x=THREE.MathUtils.damp(h.pivot.rotation.x,h.baseX+hairVelX+Math.abs(verticalSpeed)*.008,7,dt);}
+hairVelZ+=((-localAccelSide*.006-hairVelZ*8.5))*dt;hairVelX+=((localAccelForward*.004-hairVelX*8.2))*dt;hairTurn+=((-turnVelocity*.026-hairTurn*9))*dt;
+hairVelZ=THREE.MathUtils.clamp(hairVelZ,-.075,.075);hairVelX=THREE.MathUtils.clamp(hairVelX,-.055,.055);hairTurn=THREE.MathUtils.clamp(hairTurn,-.065,.065);
+for(const h of hairLocks){const flutter=Math.sin(t*.004+h.phase)*Math.min(.008,actualSpeed*.0012);const tipFactor=h.weight*.12;h.pivot.rotation.z=THREE.MathUtils.damp(h.pivot.rotation.z,h.baseZ+(hairVelZ+h.side*hairTurn)*tipFactor+flutter,11,dt);h.pivot.rotation.x=THREE.MathUtils.damp(h.pivot.rotation.x,h.baseX+hairVelX*tipFactor+Math.abs(verticalSpeed)*.0025,10,dt);}
 
 const actualSpeed=Math.hypot(velocity.x,velocity.z),moving=actualSpeed>.2;
 walkPhase+=actualSpeed*dt*2.6;
