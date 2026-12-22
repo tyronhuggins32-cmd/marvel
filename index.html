@@ -575,7 +575,8 @@ let townClock=0;
 const townBirds=[];for(let i=0;i<9;i++){let g=new T.Group();scene.add(g);let wings=[];for(let s of [-1,1]){let w=new T.Group();g.add(w);let m=prop(new T.SphereGeometry(1,8,5),0x38454c,s*.22,0,0,w);m.scale.set(.28,.025,.10);wings.push(w)}townBirds.push({g,wings,i})}
 // Ambient life beyond front-yard loops: cross-town walkers, moving traffic and animals.
 const streetWalkers=[];for(let i=0;i<8;i++){let g=new T.Group(),side=i%2?1:-1;scene.add(g);let rig=buildCivilian(g,i+14);g.position.set(side*5.35,0,-32+i*6.2);inkCharacter(g,.002);streetWalkers.push({g,rig,side,dir:i%3===0?-1:1,phase:i*.9,speed:.76+(i%4)*.17,wait:0})}
-const livingTraffic=[];for(let i=0;i<6;i++){const color=[0x7f4e3e,0x52667b,0xd5b48b,0x678276,0x8b5652,0xb3b5ad][i];const car=buildRoadCar(i,color);scene.add(car);car.rotation.y=i%2?Math.PI:0;livingTraffic.push({g:car,dir:i%2?-1:1,lane:i%2?1.10:-1.10,z:-40+i*12,offset:i*8,speed:3.5+(i%3)*.65,stopped:false})}
+// Sparse sandbox traffic: four vehicles, wider spacing, main-road-only routing.
+const livingTraffic=[];for(let i=0;i<4;i++){const color=[0x455d73,0x8b493b,0xb8b1a0,0x526b59][i];const type=[1,2,3,0][i];const car=buildRoadCar(type,color);scene.add(car);car.rotation.y=i%2?Math.PI:0;livingTraffic.push({g:car,dir:i%2?-1:1,lane:i%2?1.42:-1.42,z:-38+i*19,offset:i*14,speed:2.8+(i%3)*.45,stopped:false})}
 const sidewalkPets=[];for(let i=0;i<3;i++){let g=new T.Group();scene.add(g);const fur=envMat([0xa47f59,0x70574a,0xd5c6ac][i]),eyes=envMat(0x201d1b);const b=detailMesh(g,new T.SphereGeometry(1,12,8),fur,0,.36,0);b.scale.set(.22,.17,.38);const head=detailMesh(g,new T.SphereGeometry(1,10,8),fur,0,.44,.37);head.scale.set(.21,.19,.19);for(let s of [-1,1]){const ear=detailMesh(g,new T.ConeGeometry(.065,.16,7),fur,s*.13,.65,.39);ear.rotation.z=s*.25;const eye=detailMesh(g,new T.SphereGeometry(.026,8,6),eyes,s*.087,.48,.52)}const legs=[];for(let s of [-1,1])for(let z of [-.22,.24]){const leg=detailMesh(g,new T.CylinderGeometry(.035,.044,.26,7),fur,s*.15,.15,z);legs.push(leg)}const tail=detailMesh(g,new T.CylinderGeometry(.025,.045,.38,7),fur,0,.49,-.46);tail.rotation.x=-.7;g.position.set(i%2?7.4:-7.4,0,-20+i*16);sidewalkPets.push({g,legs,tail,baseZ:g.position.z,phase:i*2,dir:i%2?1:-1})}
 // The extra actors use shared materials and simple paths, not costly physics bodies.
 function updateLivingTown(p,dt){dt=Math.min(.05,Math.max(0,dt));townClock+=dt;
@@ -588,12 +589,13 @@ for(const v of livingTraffic){
  const pedestrian=streetWalkers.some(n=>Math.abs(n.g.position.x-x)<1.8&&Math.abs(n.g.position.z-v.z)<5.5);
  const playerGap=Math.hypot(p.x-x,p.z-v.z);
  const crossing=Math.abs(v.z+18)<4||Math.abs(v.z-15)<4;
- let desired=v.speed*(crossing?.55:1);
- if(ahead<9)desired*=T.MathUtils.clamp((ahead-2.8)/6.2,0,1);
- if(pedestrian||playerGap<4.8)desired=0;
+ let desired=v.speed*(crossing?.48:1);
+ if(ahead<13)desired*=T.MathUtils.clamp((ahead-4.5)/8.5,0,1);
+ if(pedestrian||playerGap<5.6)desired=0;
  v.currentSpeed=T.MathUtils.clamp((v.currentSpeed??v.speed)+T.MathUtils.clamp(desired-(v.currentSpeed??v.speed),-9*dt,3.2*dt),0,v.speed);
  v.z+=v.dir*v.currentSpeed*dt;
- if(v.z>26||v.z< -45){const spawn=v.dir>0?-45:26;const occupied=livingTraffic.some(o=>o!==v&&o.dir===v.dir&&Math.abs(o.z-spawn)<10);if(!occupied){v.z=spawn;v.currentSpeed=0}else{v.z=v.dir>0?26:-45;v.currentSpeed=0}}
+ // Cars remain on the public north/south street. The industrial yard is not a traffic portal.
+ if(v.z>20||v.z< -42){const spawn=v.dir>0?-42:20;const occupied=livingTraffic.some(o=>o!==v&&o.dir===v.dir&&Math.abs(o.z-spawn)<10);if(!occupied){v.z=spawn;v.currentSpeed=0}else{v.z=v.dir>0?20:-42;v.currentSpeed=0}}
  v.g.position.set(x,0,v.z);v.g.rotation.y=v.dir>0?0:Math.PI;v.stopped=v.currentSpeed<.15;
  const spin=v.dir*v.currentSpeed*dt/(ROAD_CAR_TYPES.find(t=>t.name===v.g.userData.vehicleType)?.wheel||.36);
  for(const wheel of v.g.userData.wheels||[])wheel.rotation.x+=spin;
