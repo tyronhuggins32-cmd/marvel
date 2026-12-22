@@ -38,9 +38,9 @@ const {chromium}=require('playwright');
    assert.ok(Number.isFinite(state.fov)&&state.fov>=42&&state.fov<=87,'camera FOV sane');
   }
   await page.evaluate(()=>{window.__qaPad.axes[1]=0;window.__chapterOneQA.startFlight(1);window.__qaPad.buttons[15].pressed=true});
-  await page.waitForTimeout(125);
+  await page.waitForFunction(()=>window.__chapterOneQA.snapshot().flightTier===2,null,{timeout:5000});
   await page.evaluate(()=>{window.__qaPad.buttons[15].pressed=false});
-  await page.waitForTimeout(150);
+  await page.waitForTimeout(200);
   assert.equal((await page.evaluate(()=>window.__chapterOneQA.snapshot())).flightTier,2,'PS5 D-pad right increases flight speed');
   await page.evaluate(()=>{window.__qaPad.buttons[9].pressed=true});
   await page.waitForTimeout(130);
