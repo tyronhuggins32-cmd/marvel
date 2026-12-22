@@ -18,6 +18,7 @@ function road(x,z,w,d){slab(x,z,w,d,.035,0x41464b)}
 road(0,-9,8,68);road(0,-18,76,7);road(0,15,76,6);road(-23,-1.5,6,33);road(23,-1.5,6,33);road(-38,-1.5,5,33);road(38,-1.5,5,33);
 for(let s of [-1,1]){slab(s*5,-6,1.8,48,.09,0xb9b5a7);for(let z=-29;z<18;z+=2){if(Math.abs(z+18)<4||Math.abs(z-13)<3)continue;slab(s*4.1,z,.18,1.95,.12,0xc6c1b3)}}
 for(let z=-29;z<18;z+=4){if(Math.abs(z+18)<5||Math.abs(z-13)<3)continue;slab(0,z,.12,1.8,.075,0xd9b65c)}
+const finishCache=new Map();function houseFinish(kind){if(finishCache.has(kind))return finishCache.get(kind);let c=document.createElement("canvas");c.width=c.height=512;let q=c.getContext("2d");q.fillStyle="#d2d0c9";q.fillRect(0,0,512,512);let seed=123;for(let y=0;y<512;y+=32){for(let x=-32;x<512;x+=64){seed=(seed*1664525+1013904223)>>>0;let v=180+seed%65;let xx=x+(y%64?32:0);q.fillStyle="rgb("+v+","+v+","+v+")";q.fillRect(xx+1,y+1,62,30);q.fillStyle="#ffffff35";q.fillRect(xx+2,y+2,60,2);q.fillStyle="#00000035";q.fillRect(xx+2,y+28,60,2)}}if(kind==="siding"){q.fillStyle="#dedbd4";q.fillRect(0,0,512,512);for(let y=0;y<512;y+=32){q.fillStyle="#00000028";q.fillRect(0,y,512,3);q.fillStyle="#ffffff60";q.fillRect(0,y+3,512,2)}}let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;finishCache.set(kind,t);return t}
 const townHomes=[],townResidents=[];let townTrust=100,townClues=0;const houseLots=[];function house(x,z,i){if(houseLots.some(q=>Math.abs(q.x-x)<10&&Math.abs(q.z-z)<9))return;houseLots.push({x,z});let color=[0xb7a58c,0xc3c6b5,0x9d6550][i%3],s=x>0?-1:1;let home={x,z,walls:[],roof:null,layout:i%4,inspected:false,clue:i%4};function wall(a,b,w,d){box(a,b,w,d,3.4,color);home.walls.push(obstacles.at(-1))}wall(x-s*3.2,z,.25,6);wall(x,z-2.9,6.6,.25);wall(x,z+2.9,6.6,.25);wall(x+s*3.2,z-1.83,.25,2.34);wall(x+s*3.2,z+1.83,.25,2.34);home.roof=new T.Group();home.roof.position.set(x,3.4,z);scene.add(home.roof);for(let k of [-1,1]){let panel=prop(new T.BoxGeometry(7.1,.18,3.65),0x55453e,0,.72,k*1.62,home.roof);panel.rotation.x=k*.39}for(let k of [-1,1]){let g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute([k*3.3,0,-3.15,k*3.3,0,3.15,k*3.3,1.40,0],3));g.computeVertexNormals();let m=new T.Mesh(g,new T.MeshStandardMaterial({color,side:T.DoubleSide}));home.roof.add(m)}let door=new T.Group();door.position.set(x+s*3.2,0,z-.64);scene.add(door);prop(new T.BoxGeometry(.10,2.12,1.26),0x68442e,0,1.06,.63,door);for(let q of [.35,1.15,1.85])prop(new T.BoxGeometry(.12,.48,.98),0x80583b,0,q,.63,door);prop(new T.SphereGeometry(.055,8,6),0xc9a15b,s*.08,1.05,1.14,door);home.door=door;home.side=s;prop(new T.BoxGeometry(.25,1.18,1.32),color,x+s*3.2,2.81,z);prop(new T.BoxGeometry(.65,1.4,.65),0x8c5442,1.8,1.05,-1,home.roof);let frame=home.walls.at(-1).mesh;for(let k of [-1,1]){prop(new T.BoxGeometry(.32,.12,2.45),0xe2d6bd,0,-1.6,0,home.walls[k===1?4:3].mesh);let win=prop(new T.BoxGeometry(.06,1.12,1.18),0x537986,s*.16,.25,0,home.walls[k===1?4:3].mesh);prop(new T.BoxGeometry(.08,.06,1.18),0xe2d6bd,s*.20,.25,0,home.walls[k===1?4:3].mesh)}prop(new T.BoxGeometry(.34,.24,1.5),0xe2d6bd,x+s*3.2,2.25,z,home.roof.parent);slab(x,z,6.3,5.7,.045,0x9b8064);prop(new T.BoxGeometry(2,.55,.85),0x596f72,x-s*1.8,.35,z-1.9);prop(new T.BoxGeometry(1.1,.65,1.4),0x79583e,x,.36,z+1.6);prop(new T.BoxGeometry(1.4,.8,.65),0xddd3bb,x-s*2,.4,z+1.8);slab(x+s*4,z,2,1.8,.06,0xb9b5a7);prop(new T.BoxGeometry(1.8,.12,.85),0x9d7651,x-s*1.8,.68,z-1.9);for(let k of [-1,1]){prop(new T.BoxGeometry(.55,.45,.55),0x765b42,x+k*.8,.24,z+1.6);prop(new T.BoxGeometry(.55,.65,.12),0x765b42,x+k*.8,.68,z+1.9)}prop(new T.BoxGeometry(.75,1.65,.75),0xe0e3df,x-s*2.45,.83,z+.6);prop(new T.BoxGeometry(1.5,.04,1.4),0x9e4940,x,.09,z-.6);prop(new T.BoxGeometry(.45,.55,.45),0x70533a,x-s*2.5,.28,z-2.4);prop(new T.SphereGeometry(.25,8,6),0xf3dba2,x-s*2.5,.85,z-2.4);// Interior layout variations, scaled to the existing house dimensions.
 const partitions=[[-1.85,.43,1.85,.13],[-1.75,-.72,2.20,.13],[-1.45,.9,2.3,.13],[-1.95,-1.05,1.7,.13]];
 let [ax,az,aw,ad]=partitions[i%4];box(x+s*ax,z+az,aw,ad,2.3,0xbeb0a0);home.partition=obstacles.at(-1);
@@ -30,9 +31,32 @@ prop(new T.CylinderGeometry(.045,.055,1.1,8),0x7c6753,x-s*.65,1.10,z+2.25);
 prop(new T.ConeGeometry(.37,.32,10),0xe6cc8a,x-s*.65,1.79,z+2.25);
 if(i%4===1||i%4===3){prop(new T.BoxGeometry(.95,1.1,.65),0x738187,x-s*2.05,.56,z+.75);prop(new T.BoxGeometry(.84,.035,.55),0xcbd2ca,x-s*2.05,1.13,z+.75)}
 else{prop(new T.BoxGeometry(1.2,.36,1.7),0x59707a,x-s*1.35,.27,z-1.15);prop(new T.BoxGeometry(1.2,.14,1.7),0xc9bcb2,x-s*1.35,.46,z-1.15)}
+// Architectural finish: wall-attached details follow destruction and roof visibility.
+const trim=[0xe6d8bd,0xf0e8d5,0xcbbda5,0xd9e0d5][i%4], roofColor=[0x514a45,0x53606a,0x785345,0x444d48][i%4];
+for(const [n,o] of home.walls.entries()){
+ const m=o.mesh,alongZ=o.d>o.w,face=alongZ?(n===0?-s:s):(n===1?-1:1),span=alongZ?o.d:o.w;
+ const detail=(w,h,d,a,b,c,col)=>prop(new T.BoxGeometry(w,h,d),col,a,b,c,m);
+ for(const y of [-1.48,1.48])detail(alongZ?.32:span,.14,alongZ?span:.32,0,y,0,trim);
+ if(n<3){for(const u of [-span*.25,span*.25]){
+ const X=alongZ?face*.16:u,Z=alongZ?u:face*.16;
+ detail(alongZ?.09:1.38,1.36,alongZ?1.38:.09,X,.12,Z,trim);
+ detail(alongZ?.11:1.18,1.16,alongZ?1.18:.11,X+ (alongZ?face*.045:0),.12,Z+(!alongZ?face*.045:0),0x385564);
+ detail(alongZ?.14:1.25,.065,alongZ?1.25:.14,X,.12,Z,trim);
+ detail(alongZ?.14:.065,1.22,alongZ?.065:.14,X,.12,Z,trim);
+ }}
+ if(n>=3){for(const y of [-.31,.82])detail(.12,.08,1.42,s*.22,y,0,trim);detail(.10,1.22,.075,s*.22,.25,0,trim)}
+}
+for(const child of home.roof.children){if(child.geometry?.type==="BoxGeometry"&&child.geometry.parameters.width===7.1){child.material=envMat(roofColor);child.material.map=houseFinish("shingle");child.material.needsUpdate=true;}}
+prop(new T.BoxGeometry(7.25,.16,.24),roofColor,0,1.43,0,home.roof);
+for(const k of [-1,1])prop(new T.BoxGeometry(7.25,.16,.16),trim,0,.07,k*3.28,home.roof);
+prop(new T.BoxGeometry(.82,.13,.82),0x514b45,1.8,1.79,-1,home.roof);
+for(const k of [-1,1]){prop(new T.BoxGeometry(.12,2.18,.10),trim,x+s*3.38,1.09,z+k*.72);prop(new T.BoxGeometry(.30,.13,.42),0x6a5540,x+s*3.42,.15,z+k*2.25);}
+prop(new T.BoxGeometry(.30,.12,1.55),trim,x+s*3.38,2.19,z);
+prop(new T.BoxGeometry(.55,.12,1.6),0x9d9a8d,x+s*3.55,.07,z);
+for(const k of [-1,1]){let planter=prop(new T.BoxGeometry(.40,.28,.85),0x8d6046,x+s*3.55,.20,z+k*2.1);for(let j=0;j<3;j++)prop(new T.IcosahedronGeometry(.20,0),[0x4f743d,0x698a49,0x547b45][j],0,.25,(j-1)*.23,planter);}
 townHomes.push(home)}
 for(let s of [-1,1])for(let i=0;i<3;i++)house(s*32,9-i*10,i+(s>0?1:0));for(let s of [-1,1])for(let i=0;i<2;i++)house(s*17,8-i*11,i+2);for(let s of [-1,1])for(let z of [-10,0,10]){slab(s*27,z,1.5,8,.09,0xb9b5a7);slab(s*19,z,1.5,8,.09,0xb9b5a7)}
-function tree(x,z,k){prop(new T.CylinderGeometry(.13,.23,2.6,7),0x6e5037,x,1.3,z);for(let j=0;j<3;j++)prop(new T.IcosahedronGeometry(1.15+j*.13,1),[0x4e693b,0x607d43,0x718b4a][j],x+Math.sin(k+j*2)*.55,2.7+j*.42,z+Math.cos(k+j*2)*.55)}
+function tree(x,z,k){prop(new T.CylinderGeometry(.12,.25,2.8,9),0x6e5037,x,1.4,z);for(let j=0;j<5;j++){let a=k+j*2.4,dx=Math.sin(a)*.78,dz=Math.cos(a)*.78;let branch=prop(new T.CylinderGeometry(.045,.10,1.15,6),0x72563c,x+dx*.42,2.05+j*.12,z+dz*.42);branch.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(dx,.85,dz).normalize());let crown=prop(new T.IcosahedronGeometry(.85+(j%3)*.15,1),[0x4e693b,0x607d43,0x718b4a,0x54763d,0x829452][j],x+dx,2.8+j*.24,z+dz);crown.scale.set(1.12,.86,1.05)} }
 for(let s of [-1,1])for(let i=0;i<8;i++)tree(s*43,-14+i*4,i);
 for(let s of [-1,1])for(let z=-10;z<=10;z+=10){prop(new T.CylinderGeometry(.07,.1,4,8),0x555b59,s*5.7,2,z);prop(new T.BoxGeometry(.65,.12,.25),0xe2d9b7,s*5.45,4,z)}
 // Residential streetscape: parked cars, front lawns and utility poles.
@@ -42,7 +66,7 @@ for(const home of townHomes){let s=Math.sign(home.x);slab(home.x+s*4.6,home.z,2.
 function shop(x,z,w,d,color,name){let m=box(x,z,w,d,4.5,color),s=Math.sign(x);prop(new T.BoxGeometry(w+.25,.24,d+.25),0x66584e,0,2.35,0,m);for(let k of [-1,1]){prop(new T.BoxGeometry(.07,1.65,d*.28),0x344f60,-s*(w/2+.04),-.45,k*d*.27,m);prop(new T.BoxGeometry(.10,.08,d*.28),0xe3d9c2,-s*(w/2+.09),-.45,k*d*.27,m)}prop(new T.BoxGeometry(.09,2.2,1.1),0x493e34,-s*(w/2+.06),-1.1,0,m);let c=document.createElement("canvas");c.width=512;c.height=96;let q=c.getContext("2d");q.fillStyle="#e9dfc4";q.fillRect(0,0,512,96);q.fillStyle="#283b49";q.font="bold 52px serif";q.textAlign="center";q.textBaseline="middle";q.fillText(name,256,48);let sign=new T.Mesh(new T.PlaneGeometry(d*.85,.72),new T.MeshBasicMaterial({map:new T.CanvasTexture(c)}));sign.position.set(-s*(w/2+.12),1.2,0);sign.rotation.y=-s*Math.PI/2;m.add(sign);prop(new T.BoxGeometry(1.25,.14,d*.94),0x8c5344,-s*(w/2+.55),.65,0,m)}
 shop(-9,-11,4,6,0xb29a7b,"GROCERY");shop(9,-11,4,6,0x9b7d69,"DINER");shop(-9,-1,4,6,0xb7a88d,"PHARMACY");shop(9,-1,4,6,0x8f9991,"HARDWARE");slab(0,10,12,6,.075,0xb5ad9c);for(let s of [-1,1]){slab(s*8,10,4,5,.07,0x718550);tree(s*8,10,s+2);prop(new T.BoxGeometry(1.8,.12,.55),0x795b40,s*5, .55,11);for(let k of [-1,1])prop(new T.BoxGeometry(.12,.55,.12),0x44484a,s*5+k*.65,.27,11)}for(let s of [-1,1]){road(s*22,-25,6,12);slab(s*24,-33,14,13,.04,0x82916a);for(let j=0;j<4;j++)tree(s*(18+j*4),-40,j)}
 
-// v1.42 town extension. 144x144 playable metres instead of 100x100.
+// v1.43 town extension. 144x144 playable metres instead of 100x100.
 const explorationItems=[],rooftopChecks=[],explorationStats={homes:0,clues:0,air:0};
 const roadLinks=[
  {x:50,z:-18,w:44,d:7},{x:-50,z:-18,w:44,d:7},
@@ -94,7 +118,7 @@ const attilanMeshes=scene.children.filter(m=>!attilanBefore.has(m));const attila
 function surfaceTexture(base,kind){let c=document.createElement('canvas');c.width=c.height=256;let q=c.getContext('2d');q.fillStyle=base;q.fillRect(0,0,256,256);let seed=91;for(let i=0;i<3500;i++){seed=(seed*1664525+1013904223)>>>0;let x=seed%256;seed=(seed*1664525+1013904223)>>>0;let y=seed%256;q.fillStyle=i%2?'#ffffff12':'#00000015';q.fillRect(x,y,1+i%4,1+i%3)}if(kind==='brick'){q.strokeStyle='#33291f55';for(let y=0;y<256;y+=16){q.beginPath();q.moveTo(0,y);q.lineTo(256,y);q.stroke();for(let x=(y%32?16:0);x<256;x+=32){q.beginPath();q.moveTo(x,y);q.lineTo(x,y+16);q.stroke()}}}let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;return t}
 ground.material.map=surfaceTexture('#85936b','grass');ground.material.map.repeat.set(50,50);ground.material.color.set(0xffffff);ground.material.needsUpdate=true;
 let asphalt=envMat(0x41464b);asphalt.map=surfaceTexture('#b4b4b4','road');asphalt.map.repeat.set(8,20);asphalt.needsUpdate=true;
-for(const o of obstacles){if(o.h===3.4){o.mesh.material.map=surfaceTexture('#d7c6ad','brick');o.mesh.material.needsUpdate=true}}
+for(const [i,home] of townHomes.entries())for(const o of home.walls){o.mesh.material=o.mesh.material.clone();o.mesh.material.map=houseFinish(i%3===0?"brick":"siding");o.mesh.material.needsUpdate=true;}
 for(let s of [-1,1])for(let z of [-12,0,12]){let x=s*7.1;prop(new T.BoxGeometry(.75,.65,1.5),0x52604d,x,.325,z);for(let k=0;k<3;k++)prop(new T.IcosahedronGeometry(.45,1),0x42653a,x,.8,z+(k-1)*.45)}
 const extraAttilanStart=new Set(scene.children),extraAttilanObs=obstacles.length;for(let s of [-1,1])for(let j=0;j<5;j++){let x=s*(16+j%2*5),z=23+j*4;let height=7+(j%3)*3;let tower=box(x,z,3.8,3.8,height,0x6e7998);for(let k=1;k<height;k+=1.4)prop(new T.BoxGeometry(3.9,.14,3.9),0xc5aa77,0,k-height/2,0,tower);prop(new T.CylinderGeometry(.35,1.9,2.8,8),0x9a7b50,0,height/2+1.4,0,tower)}
 for(let s of [-1,1])for(let j=0;j<5;j++){let x=s*(3.8+j*.25),z=24+j*2.6;prop(new T.BoxGeometry(.65,.4,1.2),0xb69e79,x,.2,z);prop(new T.IcosahedronGeometry(.32,1),0x527e68,x,.65,z)}
