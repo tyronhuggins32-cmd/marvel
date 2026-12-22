@@ -33,6 +33,48 @@ const milkRoot=new THREE.Group();milkRoot.position.set(fieldCenter.x-1.5,.02,fie
 const truck=new THREE.Group();truck.position.set(1,0,-25);scene.add(truck);localBox(truck,2.4,1.2,5.2,mat(0x465747),0,1,0);localBox(truck,2.1,1.25,1.9,mat(0x303a32),0,2,.8);localBox(truck,2.25,1.55,2.6,mat(0x776f51),0,1.65,-2.5);for(const x of [-1.18,1.18])for(const z of [-1.55,1.55]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.28,14),mat(0x232629));w.rotation.z=Math.PI/2;w.position.set(x,.52,z);truck.add(w)}truck.visible=false;
 const farmer=new THREE.Group();farmer.position.set(fieldCenter.x+8,0,fieldCenter.z+11);scene.add(farmer);localBox(farmer,.9,1.55,.48,mat(0x575745),0,1.25,0);const farmerHead=new THREE.Mesh(new THREE.SphereGeometry(.38,14,10),mat(0xc88d6a));farmerHead.position.y=2.35;farmer.add(farmerHead);farmer.visible=false;
 const bean=new THREE.Group();scene.add(bean);bean.scale.setScalar(.88);
+const sharonSculptState={ready:false,root:null,bones:{},mixer:null};
+// Sculpted textured GLB, Mixamo-compatible humanoid skinning. Keep the old rig
+// as a fallback only when the external asset cannot load (e.g. offline).
+async function loadSculptedSharon(){
+ try{
+  const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/loaders/GLTFLoader.js');
+  const url='https://api.thrixel.com/api/v1/378c7fb0-1f1d-4a53-b0c8-e81e9a9af994/download?format=glb&textures=webp&draco=false&quality=full&texture_size=1024';
+  const gltf=await new GLTFLoader().loadAsync(url);
+  const model=gltf.scene;model.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
+  if(size.y<.05)throw new Error('Invalid Sharon mesh dimensions');
+  const uniform=2.48/size.y;model.scale.setScalar(uniform);
+  model.updateMatrixWorld(true);
+  const scaled=new THREE.Box3().setFromObject(model);
+  model.position.y-=scaled.min.y;
+  const center=scaled.getCenter(new THREE.Vector3());
+  model.position.x-=center.x;model.position.z-=center.z;
+  model.traverse(o=>{
+   if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}
+   if(o.isBone){sharonSculptState.bones[o.name.replace(/^mixamorig:?/i,'').toLowerCase()]=o;}
+  });
+  // Preserve a reversible fallback: the legacy pieces are hidden only once
+  // the replacement asset is completely decoded and ready.
+  const previous=[...bean.children];bean.add(model);
+  previous.forEach(o=>o.visible=false);
+  sharonSculptState.root=model;sharonSculptState.ready=true;
+  if(gltf.animations?.length){sharonSculptState.mixer=new THREE.AnimationMixer(model);}
+ }catch(error){console.warn('Sculpted Sharon unavailable; using legacy rig:',error);}
+}
+loadSculptedSharon();
+function animateSculptedSharon(speed,phase,dt){
+ if(!sharonSculptState.ready)return;
+ const bones=sharonSculptState.bones,amount=THREE.MathUtils.clamp(speed/4.5,0,1);
+ const swing=Math.sin(phase)*.48*amount;
+ for(const [name,value] of [['leftupleg',swing],['rightupleg',-swing],['leftleg',Math.max(0,-swing)*.75],['rightleg',Math.max(0,swing)*.75],['leftarm',-swing*.7],['rightarm',swing*.7]]){
+  const bone=bones[name];if(!bone)continue;
+  if(bone.userData.restX===undefined)bone.userData.restX=bone.rotation.x;
+  bone.rotation.x=THREE.MathUtils.damp(bone.rotation.x,bone.userData.restX+value,12,dt);
+ }
+ const hips=bones.hips;if(hips){if(hips.userData.restY===undefined)hips.userData.restY=hips.position.y;hips.position.y=hips.userData.restY+Math.abs(Math.sin(phase))*.018*amount;}
+}
+
 // Sharon Selleck, Fantastic Four Annual #17, opening roadside panels.
 // Silhouette: athletic slender adult, feathered blonde shag, enormous round smoked glasses,
 // red-and-white bandeau crop top, ragged blue denim shorts, red heels, brown satchel.
@@ -296,6 +338,7 @@ body.scale.x=THREE.MathUtils.damp(body.scale.x,grounded?1:1.02,8,dt);
 const strideLength=THREE.MathUtils.clamp(actualSpeed*.21,.24,1.3);
 const cadence=actualSpeed>0.2?actualSpeed/(strideLength*1.65):0;
 stepCadence+=cadence*dt*Math.PI*2;
+animateSculptedSharon(actualSpeed,stepCadence,dt);
 const forwardDir=new THREE.Vector3(-Math.sin(bean.rotation.y),0,-Math.cos(bean.rotation.y));
 const rightDir=new THREE.Vector3(Math.cos(bean.rotation.y),0,-Math.sin(bean.rotation.y));
 // Hip, knee, ankle and shoes share one local-space gait.
