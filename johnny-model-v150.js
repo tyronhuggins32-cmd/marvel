@@ -67,7 +67,16 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
   const l=new T.Bone();l.name=s<0?'left hip':'right hip';l.position.set(s*.103,.885,0);root.add(l);bones.push(l);
   const k=new T.Bone();k.name=s<0?'left knee':'right knee';k.position.set(0,-.440,0);l.add(k);bones.push(k);jLegs.push({l,k});
  }
+ // Additional spine and ankle joints preserve the sculpt while allowing
+ // counter-rotation, breathing, heel strike and toe-off.
+ const spine=new T.Bone();spine.name='Johnny chest';spine.position.set(0,.985,0);root.add(spine);bones.push(spine);
+ for(const {a} of jArms){root.remove(a);spine.add(a);a.position.y-=spine.position.y;}
+ for(let i=0;i<2;i++){const {k}=jLegs[i],f=new T.Bone();f.name=i?'right ankle':'left ankle';f.position.set(0,-.380,0);k.add(f);bones.push(f);jLegs[i].f=f;}
  const bodyGeo=geometry(T,JOHNNY_BODY);
+ const pos=bodyGeo.attributes.position,ji=bodyGeo.attributes.skinIndex,ww=bodyGeo.attributes.skinWeight;
+ function transfer(i,from,to,amount){const ids=[],weights=[];for(let j=0;j<4;j++){ids.push(ji.array[i*4+j]);weights.push(ww.array[i*4+j]);}let source=ids.indexOf(from);if(source<0||amount<=0)return;let moved=weights[source]*amount;if(moved<.001)return;weights[source]-=moved;ids.push(to);weights.push(moved);const pairs=ids.map((id,k)=>[id,weights[k]]).sort((a,b)=>b[1]-a[1]).slice(0,4),sum=pairs.reduce((a,b)=>a+b[1],0);for(let j=0;j<4;j++){ji.array[i*4+j]=pairs[j][0];ww.array[i*4+j]=pairs[j][1]/sum;}}
+ for(let i=0;i<pos.count;i++){const y=pos.getY(i),x=pos.getX(i);transfer(i,0,9,T.MathUtils.smoothstep(y,1.00,1.36));if(y<.19)transfer(i,x<0?6:8,x<0?10:11,1-T.MathUtils.smoothstep(y,.055,.18));}
+
  const body=new T.SkinnedMesh(bodyGeo,jSuit);body.name='Johnny continuous skinned costume mesh';body.userData.annualCharacter=true;body.userData.sculptedSurface=true;body.userData.skinnedAsset=true;body.castShadow=body.receiveShadow=true;body.frustumCulled=false;johnny.add(body);
  johnny.updateMatrixWorld(true);body.bind(new T.Skeleton(bones));body.normalizeSkinWeights();
  // Separate fitted garment shell shares the anatomical skeleton, not its vertices.
@@ -77,10 +86,12 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
  const garment=new T.SkinnedMesh(garmentGeo,jSuit);garment.name='Independent fitted uniform shell';garment.userData.annualCharacter=true;garment.userData.sculptedSurface=true;garment.userData.skinnedAsset=true;garment.userData.garment=true;garment.frustumCulled=false;garment.castShadow=garment.receiveShadow=true;johnny.add(garment);johnny.updateMatrixWorld(true);garment.bind(body.skeleton,body.bindMatrix);garment.normalizeSkinWeights();
  body.material=new T.MeshStandardMaterial({color:0xb97c60,roughness:.8});body.visible=false;
  const jParts=[{mesh:garment,m:jSuit}],jHuman=[],jHairRig=[];
- const jHead=new T.Group();jHead.name='Johnny head joint';jHead.position.set(0,1.727,.004);johnny.add(jHead);
+ const jHead=new T.Group();jHead.name='Johnny head joint';jHead.position.set(0,1.727-spine.position.y,.004);spine.add(jHead);
  const faceGeo=geometry(T,JOHNNY_HEAD.face),hairGeo=geometry(T,JOHNNY_HEAD.hair),eyesGeo=geometry(T,JOHNNY_HEAD.eyes);
  const humanFace=attachedMesh(T,jHead,faceGeo,jSkin,'sculpted face and ears');const hair=attachedMesh(T,jHead,hairGeo,jHair,'swept golden scalp sculpt');const eye=attachedMesh(T,jHead,eyesGeo,new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.48,side:T.DoubleSide}),'surface-fitted blue irises and eyes');eye.castShadow=false;
- jHuman.push(humanFace,hair,eye,makeBadge(T,johnny));
+ const badge=makeBadge(T,johnny);johnny.updateMatrixWorld(true);spine.attach(badge);jHuman.push(humanFace,hair,eye,badge);
+ const eyeCenter=eyesGeo.boundingBox.getCenter(new T.Vector3()).y;let blinkClock=0;
+ function updateExpression(dt,active=true){blinkClock+=dt;let blinkAt=3.7+Math.sin(Math.floor(blinkClock/4)*8.31)*.15,phase=blinkClock%4,closed=active?Math.max(0,1-Math.abs(phase-blinkAt)/.10):0;eye.scale.y=1-closed*.84;eye.position.y=(1-eye.scale.y)*eyeCenter;}
  // The fire form uses the *same sculpt* for a consistent identity and silhouette.
  // Do not hide the head joint or depend on billboard particles to replace it.
  const jBurningHead=new T.Group();jBurningHead.name='Johnny sculpted flame head';jBurningHead.visible=false;jHead.add(jBurningHead);
@@ -104,8 +115,8 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
   const attr=hairGeo.attributes.position;for(let i=0;i<attr.count;i++){const x=hairRest[i*3],y=hairRest[i*3+1],z=hairRest[i*3+2],pin=T.MathUtils.smoothstep(y,.045,.18);attr.setXYZ(i,x+pin*hairLag*.10,y,z+pin*(flight?-.003:0));}attr.needsUpdate=true;
  }
  function updateBurningHead(time,flight=false){for(const q of tongues){const t=time*8+q.phase;q.g.rotation.x=(flight?-.4:-.12)+.13*Math.sin(t);q.g.rotation.z=.09*Math.cos(t*.83);q.g.scale.y=1+.12*Math.sin(t);}}
- johnny.userData.modelVersion='1.57 Blender continuous skin';johnny.userData.comicReference='Annual 17 pages 19–21; Annual 19 pages 11 and 22';
- return {jSuit,jWhite,jSkin,jHair,jFlame,jParts,jHuman,jArms,jLegs,jHairRig,jHead,jBurningHead,updateBurningHead,updateHairMotion,body};
+ johnny.userData.modelVersion='1.59 Blender articulated spine and ankle rig';johnny.userData.comicReference='Annual 17 pages 19–21; Annual 19 pages 11 and 22';
+ return {jSuit,jWhite,jSkin,jHair,jFlame,jParts,jHuman,jArms,jLegs,jHairRig,jHead,jBurningHead,updateBurningHead,updateHairMotion,updateExpression,root,spine,body};
 }
 export function setJohnnyFlameForm(model,on,flameMaterial){
  for(const o of model.jParts)o.mesh.material=on?flameMaterial:o.m;

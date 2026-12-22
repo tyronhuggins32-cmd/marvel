@@ -1,3 +1,4 @@
+import {createPerformance,stepPerformance,sampleFoot,solveLeg,poseSecondary} from './motion-quality.js?v=159';
 import {buildTrafficVehicle,buildSharonRoadster,PERIOD_TRAFFIC} from './vehicle-models.js?v=156';
 import {steerBody,clearMotion} from './movement-physics.js?v=156';
 import {createHorrorAtmosphere} from './horror-atmosphere.js?v=157';
@@ -178,18 +179,22 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
     if(name==='Café cook')box(trunk,.31,.52,.025,cream,0,1.08,.142);
     if(name==='Garage mechanic'){for(const side of [-1,1])box(trunk,.14,.095,.017,m(0x40593b),side*.105,1.23,.146);}
     for(let j=0;j<3;j++)ell(trunk,0,1.10+j*.10,.145,.010,.010,.004,dark);
-    const legs=[],arms=[];
+    const legs=[],arms=[],knees=[],feet=[],elbows=[];
     for(const side of [-1,1]){
       const leg=new T.Group();leg.position.set(side*.096,.83,0);root.add(leg);
-      profile(leg,[[-.73,.057,.059],[-.64,.064,.068],[-.44,.071,.072],[-.30,.087,.09],[-.12,.10,.10],[.03,.10,.095]],slacks,20);
-      profile(leg,[[-.83,.065,.105,0,.03],[-.79,.073,.113,0,.028],[-.73,.065,.066,0,0]],dark,20);legs.push(leg);
+      profile(leg,[[-.405,.071,.074],[-.30,.087,.09],[-.12,.10,.10],[.03,.10,.095]],slacks,20);
+      const knee=new T.Group();knee.position.y=-.395;leg.add(knee);knees.push(knee);
+      profile(knee,[[-.34,.057,.059],[-.24,.064,.068],[-.045,.071,.072],[.035,.074,.074]],slacks,20);
+      const foot=new T.Group();foot.position.y=-.375;knee.add(foot);feet.push(foot);
+      profile(foot,[[-.06,.065,.105,0,.03],[-.02,.073,.113,0,.028],[.045,.065,.066,0,0]],dark,20);legs.push(leg);
       const arm=new T.Group();arm.position.set(side*.222,1.36,0);trunk.add(arm);
       profile(arm,[[-.28,.055,.055],[-.14,.073,.074],[-.01,.081,.077],[.04,.054,.052]],cloth,20);
-      profile(arm,[[-.51,.041,.044],[-.43,.049,.049],[-.29,.055,.059]],name==='Café cook'?sk:cloth,20);
-      profile(arm,[[-.59,.037,.029],[-.55,.048,.035],[-.50,.041,.044]],sk,16);
+      const elbow=new T.Group();elbow.position.y=-.275;arm.add(elbow);elbows.push(elbow);
+      profile(elbow,[[-.235,.041,.044],[-.155,.049,.049],[-.009,.055,.059],[.023,.056,.056]],name==='Café cook'?sk:cloth,20);
+      profile(elbow,[[-.315,.037,.029],[-.275,.048,.035],[-.225,.041,.044]],sk,16);
       arm.rotation.z=side*.10;arms.push(arm);
     }
-    const a={name,root,trunk,legs,arms,head,baseX:x,baseZ:z};actors.push(a);return a;
+    const a={name,root,trunk,legs,arms,head,knees,feet,elbows,baseX:x,baseZ:z,performance:createPerformance("Civilian",Math.abs(x+z)%5),lastPosition:null};actors.push(a);return a;
   }
   const chief=npc('Chief Rollins',police.x-3.1,police.z,0x35668e);
   const clerk=npc('Barney White',hotel.x-1.45,hotel.z-1.2,0xb1b0b6);
@@ -349,13 +354,16 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
     alleyLamp.intensity=night&&Math.hypot(p.x-22.1,p.z-windowZ)<13?9*flicker:0;
     boothLamp.intensity=night?(mood==='call'?6:15)*flicker:0;
     const pace=p.distanceTo(previousPosition)/Math.max(dt,.001);previousPosition.copy(p);
+    function animateResident(a,speed){const p=stepPerformance(a.performance,dt,speed),b=poseSecondary(p),d=(o,k,v)=>{if(o)o.rotation[k]=T.MathUtils.damp(o.rotation[k],v,13,dt)};
+      for(let j=0;j<2;j++){const f=sampleFoot(p.phase+j*.5,p.g,p.motion),q=solveLeg(Math.max(-.30,Math.min(.30,f.z)),.73-f.lift,.395,.375);d(a.legs[j],'x',q.hip);d(a.knees[j],'x',q.knee);d(a.feet[j],'x',-q.hip-q.knee+f.roll);d(a.arms[j],'x',f.arm+(night?0:j?p.secondary.right:p.secondary.left));d(a.elbows[j],'x',f.elbow-(night?0:p.secondary.elbow));}
+      const y=night?b.bob*.42:b.bob; a.trunk.position.y=y;d(a.trunk,'z',night?b.roll*.3:b.roll);d(a.trunk,'y',night?b.twist*.3:b.twist);d(a.head,'y',night?Math.sin(t*.0006+a.baseX)*.12:b.headYaw);d(a.head,'x',night?-.035:b.headPitch);
+    }
     let closest=Infinity;for(const a of actors){
       if(!a.root.visible)continue;
       const d=p.clone().sub(a.root.position),distance=d.length();
       if(a.name!=='Silent resident'&&distance<8){const target=Math.atan2(d.x,d.z);const turn=Math.atan2(Math.sin(target-a.root.rotation.y),Math.cos(target-a.root.rotation.y));a.root.rotation.y+=Math.max(-dt*1.6,Math.min(dt*1.6,turn));}
-      a.trunk.rotation.z=night?Math.sin(t*.001+a.baseZ)*.006:Math.sin(t*.001+(a.baseX+a.baseZ))*.018;
-      a.trunk.position.y=night?Math.sin(t*.0014)*.004:Math.sin(t*.002)*.007;
-      if(night&&a.name==='Resident'&&distance<8){a.head.rotation.y=Math.sin(t*.0006+a.baseX)*.12;}
+      const speed=a.lastPosition?Math.hypot(a.root.position.x-a.lastPosition.x,a.root.position.z-a.lastPosition.z)/Math.max(.001,dt):0;a.lastPosition={x:a.root.position.x,z:a.root.position.z};
+      if(!chase||!crowd.includes(a))animateResident(a,speed>8?0:speed);
     }
     if(morph>=0&&!chase&&beat<10){if(morph>0||Math.hypot(p.x-child.root.position.x,p.z-child.root.position.z)<11)morph+=dt;
       if(morph<1.1){child.root.scale.setScalar(.62*(1-.55*morph));child.root.rotation.x=morph*.55;}
@@ -367,7 +375,7 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
       const a=crowd[i],d=Math.hypot(p.x-a.root.position.x,p.z-a.root.position.z);closest=Math.min(closest,d);
       const allowed=(x,z)=>fits(x,z,.24)&&!crowd.some(b=>b!==a&&Math.hypot(x-b.root.position.x,z-b.root.position.z)<.47);
       const motion=steerBody(a.root,dt,p.x,p.z,1.55+(i%3)*.08,6.8,allowed,{acceleration:2.2,braking:5.1,turnRate:1.8,maxSpeed:1.9});
-      a.phase=(a.phase||0)+motion.speed*dt*4.8;for(let j=0;j<2;j++){const phase=a.phase+j*Math.PI;a.legs[j].rotation.x=Math.sin(phase)*.23*Math.min(1,motion.speed);a.arms[j].rotation.x=-Math.sin(phase)*.11*Math.min(1,motion.speed);}
+      animateResident(a,motion.speed);
     }}
     sound.update(dt,{pace:Math.min(pace,6.5),crowd:chase?Math.max(0,1-(closest-6.8)/22):0});
     creep=T.MathUtils.damp(creep,chase?Math.max(.26,Math.min(.85,1-(closest-7)/52)):mood==='dream'?.62:night?.23:0,1.9,dt);

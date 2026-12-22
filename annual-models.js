@@ -1,3 +1,4 @@
+import {createPerformance,stepPerformance,sampleFoot,solveLeg,poseSecondary} from './motion-quality.js?v=159';
 // Sculpted character art from Fantastic Four Annual #17 pp.21,24,38,
 // #18 pp.17,29 and #19 pp.22,39.  Chapter One uses the #17 silhouettes.
 // Smooth profiles + surface-fit features and material regions keep costume
@@ -273,28 +274,32 @@ function buildHero(T,scene,male){
 }
 export function buildReedV156(T,scene){return buildHero(T,scene,true);}
 export function buildSueV155(T,scene){return buildHero(T,scene,false);}
-export function updateAnnualGait(T,actor,dt,speed){
+export function updateAnnualGait(T,actor,dt,speed,grounded=true){
  const rig=actor.walkRig;if(!rig||!Number.isFinite(dt)||dt<=0)return;
- const speedN=clamp(speed/3,0,1),length=actor.name==='REED'?.53:.49;
- rig.phase+=(speed>.06?speed/(2*length):0)*dt*Math.PI*2;
+ rig.performance??=createPerformance(actor.name==='REED'?'Reed':'Sue',actor.name==='REED'?0:2);
+ const p=stepPerformance(rig.performance,dt,speed,grounded),b=poseSecondary(p),d=(o,k,v)=>{if(o)o.rotation[k]=T.MathUtils.damp(o.rotation[k],v,16,dt)};
+ actor.g.userData.walkAnimation=p.walkName;actor.g.userData.idleAnimation=p.idleName;
+ // Pelvis leads movement; chest rotates about the pelvis rather than the floor.
+ const pivotY=rig.baseY??(rig.baseY=rig.legs[0].position.y),origin=new T.Vector3(0,pivotY,0);
+ d(rig.body,'x',grounded?b.lean:-.12);d(rig.body,'y',b.twist);d(rig.body,'z',b.roll);
+ const spun=origin.clone().applyEuler(rig.body.rotation);
+ rig.body.position.copy(origin.sub(spun));
+ const length=-rig.legs[0].userData.knee.position.y-rig.legs[0].userData.foot.position.y;
+ const reach=Math.max(...[0,.5].map(o=>Math.abs(sampleFoot(p.phase+o,p.g,p.motion).z)));
+ const pelvisY=Math.min(Math.sqrt(Math.max(.12,(length-.008)**2-reach*reach))-(length-.015),0)+.004*p.secondary.breath;
+ rig.body.position.y+=pelvisY;
  for(let i=0;i<2;i++){
-  const t=rig.phase+i*Math.PI,leg=rig.legs[i],arm=rig.arms[i],cycle=((t/(2*Math.PI))%1+1)%1,stance=.61;
-  const swing=clamp((cycle-stance)/(1-stance),0,1),phase=cycle<stance?1-2*cycle/stance:-1+2*smooth(swing);
-  const lift=cycle<stance?0:Math.sin(Math.PI*swing);
-  const swingAngle=phase*.38*speedN,kneeAngle=lift*.68*speedN;
-  leg.rotation.x=T.MathUtils.damp(leg.rotation.x,swingAngle,15,dt);
-  if(leg.userData.knee)leg.userData.knee.rotation.x=T.MathUtils.damp(leg.userData.knee.rotation.x,kneeAngle,18,dt);
-  if(leg.userData.foot)leg.userData.foot.rotation.x=T.MathUtils.damp(leg.userData.foot.rotation.x,-swingAngle*.75-kneeAngle*.8,18,dt);
-  arm.rotation.x=T.MathUtils.damp(arm.rotation.x,-swingAngle*.75,14,dt);
-  arm.rotation.y=T.MathUtils.damp(arm.rotation.y,Math.sin(t)*.06*speedN,14,dt);
-  if(arm.userData.elbow)arm.userData.elbow.rotation.x=T.MathUtils.damp(arm.userData.elbow.rotation.x,-.12-Math.max(0,-Math.sin(t))*.31*speedN,14,dt);
+  const leg=rig.legs[i],arm=rig.arms[i],knee=leg.userData.knee,foot=leg.userData.foot;
+  const f=sampleFoot(p.phase+i*.5,p.g,p.motion),L=-knee.position.y,M=-foot.position.y;
+  // Shorten stride only at extreme reach; no stretching of the leg itself.
+  const z=clamp(f.z,-.33,.33),down=L+M-.015+pelvisY-f.lift;
+  const pose=solveLeg(z,Math.max(.3,down),L,M);
+  leg.position.y=pivotY+pelvisY;d(leg,'x',grounded?pose.hip:-.20+(i?.22:-.12));d(knee,'x',grounded?pose.knee:.58);
+  d(foot,'x',grounded?-pose.hip-pose.knee+f.roll:.15);d(leg,'z',(i?1:-1)*Math.abs(b.roll)*.20);
+  d(arm,'x',grounded?f.arm+(i?p.secondary.right:p.secondary.left):-.50);d(arm,'y',Math.sin((p.phase+i*.5)*Math.PI*2)*.055*p.motion);
+  d(arm,'z',(i?1:-1)*(.095+Math.abs(p.secondary.shift)*.45));d(arm.userData.elbow,'x',grounded?f.elbow-p.secondary.elbow:-.45);
  }
- if(rig.body){
-  rig.body.position.y=T.MathUtils.damp(rig.body.position.y,Math.abs(Math.sin(rig.phase))*.023*speedN,11,dt);
-  rig.body.rotation.y=T.MathUtils.damp(rig.body.rotation.y,-Math.sin(rig.phase)*.042*speedN,12,dt);
-  rig.body.rotation.z=T.MathUtils.damp(rig.body.rotation.z,Math.cos(rig.phase)*.018*speedN,12,dt);
- }
- if(rig.head){rig.head.rotation.y=T.MathUtils.damp(rig.head.rotation.y,Math.sin(rig.phase)*.022*speedN,12,dt);rig.head.rotation.z=T.MathUtils.damp(rig.head.rotation.z,-Math.cos(rig.phase)*.016*speedN,12,dt);}
+ d(rig.head,'y',b.headYaw);d(rig.head,'x',b.headPitch);d(rig.head,'z',b.headRoll);
 }
 
 // Chapter One's ordinary civilian uses a different face, shag haircut and

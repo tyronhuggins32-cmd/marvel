@@ -1,9 +1,10 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Fantastic Four: Legacy · Chapter One · Part 1 · Stranded</title><style>
 *{box-sizing:border-box}html,body{width:100%;height:100%}body{margin:0;overflow:hidden;background:#172534;color:#fff;font:14px system-ui;-webkit-user-select:none;user-select:none}canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:0}#hud,#controls,#actions,#crosshair,#storyFlash,#storyCaption{z-index:2}#hud{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));max-width:min(460px,72vw);background:#162537e8;border:1px solid #ffffff55;border-radius:9px;padding:11px;pointer-events:none;box-shadow:0 6px 24px #0003}#hud small{color:#f5cb85;letter-spacing:1.6px}#hud p{margin:6px 0 0;line-height:1.32}#controls{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:max(14px,env(safe-area-inset-left));display:grid;grid-template-columns:repeat(3,48px);gap:4px}button{background:#253e58e8;color:white;border:1px solid #ffffff80;border-radius:9px;font-weight:750;touch-action:none;min-height:46px;-webkit-tap-highlight-color:transparent}#controls button{height:48px}#actions{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));right:max(14px,env(safe-area-inset-right));display:flex;gap:7px}#actions button{padding:0 12px}#controls span{visibility:hidden}#crosshair{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);opacity:.26;pointer-events:none}@media(pointer:fine){#controls{opacity:.45}}@media(max-width:760px){#hud{max-width:68vw;padding:9px;font-size:12px}#hud small{font-size:10px;letter-spacing:1.25px}#hud p:last-child{font-size:10px!important}#controls{grid-template-columns:repeat(3,44px)}#controls button{height:44px;min-height:44px}#actions button{min-height:44px;padding:0 10px;font-size:12px}}#chapterProgress{margin-top:7px;height:5px;background:#ffffff25;border-radius:4px;overflow:hidden}#chapterProgress i{display:block;height:100%;width:0;background:#f5cb85;transition:width .35s}#beat{margin-top:6px!important;color:#f5cb85;font-weight:800}#storyFlash{position:fixed;inset:0;z-index:12;pointer-events:none;background:#f4e2b5;opacity:0}#storyFlash.pop{animation:storyFlash .42s ease-out}@keyframes storyFlash{0%{opacity:.55}100%{opacity:0}}#storyCaption{position:fixed;left:50%;bottom:12%;transform:translateX(-50%);z-index:13;max-width:min(620px,82vw);padding:12px 16px;background:#fff4ce;color:#201b24;border:2px solid #211a25;box-shadow:4px 4px 0 #211a25;font-weight:850;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}#storyCaption.show{opacity:1}#horrorVeil{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 52%,transparent 26%,rgba(4,8,20,.20) 59%,rgba(0,3,15,.88) 100%);opacity:0;transition:opacity .8s ease}#horrorVeil.dream{background:radial-gradient(ellipse at 50% 52%,transparent 10%,rgba(24,36,58,.45) 44%,rgba(7,7,15,.95) 100%)}#soundToggle{position:fixed;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));z-index:16;min-height:35px;font-size:12px;padding:0 10px;background:#162537c9}#soundToggle[hidden]{display:none}#sprint{position:fixed;z-index:4;right:max(14px,env(safe-area-inset-right));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 56px);min-height:42px;padding:0 15px}#sprint.active{background:#87582b;border-color:#f5cb85}#chapterTransition{position:fixed;inset:0;pointer-events:none;z-index:14;background:#091322;opacity:0;transition:opacity .55s}#chapterTransition.show{opacity:.62}@media(prefers-reduced-motion:reduce){#horrorVeil,#chapterTransition{transition:none}}</style></head><body><div id="horrorVeil"></div><div id="chapterTransition"></div><button id="soundToggle" hidden aria-label="Mute atmosphere">SOUND ON</button><div id="hud"><small>FANTASTIC FOUR: LEGACY · CHAPTER ONE · PART 1 · STRANDED</small><p id="objective">Upstate New York. Sharon's car has died miles from town. Inspect the engine.</p><p id="beat">PANEL 01 / 21 · A17-P02-01 · STRANDED</p><div id="chapterProgress"><i></i></div><p style="opacity:.7;font-size:12px">ONE CAMPAIGN · STORY + FREE ROAM · Explore freely between story beats. Move: WASD / left stick · Run: Shift / R2 · Jump: Space / X · Camera: drag / right stick · Interact: E / △</p></div><div id="controls"><span></span><button data-move="forward">▲</button><span></span><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div><button id="sprint" aria-label="Hold to run">RUN</button><div id="actions"><button id="jump">JUMP</button><button id="interact">INTERACT</button><button id="back">BACK</button></div><div id="crosshair">+</div><div id="interactionHint" style="position:fixed;bottom:16%;left:50%;transform:translateX(-50%);padding:8px 14px;background:#101b27e0;border:1px solid #e8c66c;border-radius:7px;color:#fff;font:600 13px system-ui;pointer-events:none;display:none;z-index:8"></div><div id="storyFlash"></div><div id="storyCaption"></div><script>window.addEventListener("error",function(e){document.body.dataset.renderError=e.message;document.getElementById("objective").textContent="Chapter error: "+e.message;});window.addEventListener("unhandledrejection",function(e){document.getElementById("objective").textContent="Chapter error: "+String(e.reason);});</script><script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import {createKingsCrossing,FF17_PART3_SAVE_KEY,FF17_PART3_MESSAGE} from './kings-crossing.js?v=157';
+import {createKingsCrossing,FF17_PART3_SAVE_KEY,FF17_PART3_MESSAGE} from './kings-crossing.js?v=159';
 import {buildSharonRoadster,buildFarmTruck} from './vehicle-models.js?v=156';
-import {buildSharonHead,createStoryCharacterShell} from './annual-models.js?v=156';
+import {buildSharonHead,createStoryCharacterShell} from './annual-models.js?v=159';
+import {createPerformance,stepPerformance,sampleFoot,poseSecondary,solveLeg} from './motion-quality.js?v=159';
 const mobileGPU=matchMedia('(pointer:coarse)').matches||/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);let firstFrameRendered=false;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab2bd);scene.fog=new THREE.FogExp2(0x9ab2bd,.0075);
 const camera=new THREE.PerspectiveCamera(mobileGPU?66:62,innerWidth/innerHeight,.1,200);let renderer;
@@ -356,8 +357,7 @@ function startKingsCrossing(){
  try{localStorage.setItem('ff17.chapter1.opening','complete');localStorage.setItem('ff17.chapter1.panel','20')}catch{}
 }
 function finishChapter(delay=0){if(chapterFinished)return;chapterFinished=true;setTimeout(startKingsCrossing,delay)}
-camera.position.set(0,4.8,16);camera.lookAt(bean.position.x,1.6,bean.position.z);renderer.render(scene,camera);presentPanel(0,2600);const SHARON_WALK_STYLES=[{name:'natural',tempo:1,stride:1,stance:.60,lift:.18,arms:1,lean:0},{name:'relaxed',tempo:.91,stride:.94,stance:.64,lift:.14,arms:.72,lean:0},{name:'cautious',tempo:1.12,stride:.72,stance:.70,lift:.12,arms:.48,lean:.018},{name:'brisk',tempo:1.15,stride:1.13,stance:.56,lift:.22,arms:1.2,lean:.025},{name:'nervous',tempo:1.2,stride:.83,stance:.59,lift:.20,arms:.68,lean:.045}];
-const SHARON_RUN_STYLES=[{name:'jog',tempo:1,stride:.94,stance:.49,lift:.26,arms:1.12,lean:.035},{name:'sprint',tempo:1.18,stride:1.16,stance:.42,lift:.33,arms:1.5,lean:.09},{name:'frightened',tempo:1.22,stride:1.04,stance:.43,lift:.32,arms:1.6,lean:.075},{name:'exhausted',tempo:.88,stride:.77,stance:.57,lift:.19,arms:.8,lean:.12},{name:'escape',tempo:1.28,stride:1.19,stance:.39,lift:.36,arms:1.75,lean:.11}];
+camera.position.set(0,4.8,16);camera.lookAt(bean.position.x,1.6,bean.position.z);renderer.render(scene,camera);presentPanel(0,2600);const sharonPerformance=createPerformance('Sharon');
 function animate(t){requestAnimationFrame(animate);const dt=Math.max(0,Math.min(.05,(t-prev)/1000));prev=Math.max(prev,t);if(paused)return;if(fieldAwake){for(let i=0;i<crops.length;i++){const q=crops[i];q.rotation.z=Math.sin(t*.004+i*.91)*.08;q.rotation.x=Math.cos(t*.003+i*.47)*.045}}let pad;try{pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p&&p.connected)}catch{}yaw-=(Math.abs(pad?.axes[2]||0)>.15?pad.axes[2]:0)*dt*2;pitch=THREE.MathUtils.clamp(pitch+(Math.abs(pad?.axes[3]||0)>.15?pad.axes[3]:0)*dt,-.15,.9);let forward=(keys.has('KeyW')||keys.has('ArrowUp')||touch.has('forward')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')||touch.has('back')?1:0)-(Math.abs(pad?.axes[1]||0)>.15?pad.axes[1]:0),right=(keys.has('KeyD')||keys.has('ArrowRight')||touch.has('right')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')||touch.has('left')?1:0)+(Math.abs(pad?.axes[0]||0)>.15?pad.axes[0]:0);// A grounded, stylized human locomotion model: finite acceleration, braking, traction,
 // body inertia, turning, gravity, jumping and compression on landing.
 if(townChapter?.talking||climb){forward=right=0;}
@@ -399,45 +399,42 @@ hairVelZ=THREE.MathUtils.clamp(hairVelZ,-.18,.18);hairVelX=THREE.MathUtils.clamp
 for(const h of hairLocks){const flutter=Math.sin(t*.006+h.phase)*Math.min(.025,actualSpeed*.0035);h.pivot.rotation.z=THREE.MathUtils.damp(h.pivot.rotation.z,h.baseZ+(hairVelZ+h.side*hairTurn+flutter)*(h.flex||.45),7+h.phase%3,dt);h.pivot.rotation.x=THREE.MathUtils.damp(h.pivot.rotation.x,h.baseX+(hairVelX+Math.abs(verticalSpeed)*.005)*(h.flex||.45),7,dt);}
 
 if(sharonOutfit==='roadside'&&stage>=2)setSharonOutfit('town');
-const moving=actualSpeed>.2;const sharonCycle=Math.floor(t/7200)%5;const sharonStyle=(run&&actualSpeed>3.2?SHARON_RUN_STYLES:SHARON_WALK_STYLES)[sharonCycle];document.body.dataset.sharonGait=sharonStyle.name;
-walkPhase+=actualSpeed*dt*2.6*sharonStyle.tempo;
-const stride=moving&&grounded?Math.sin(walkPhase):0;
-const leanForward=THREE.MathUtils.clamp((actualSpeed/7.3)*.12+sharonStyle.lean,0,.25);
-const lateralAcceleration=THREE.MathUtils.clamp((velocity.x*Math.cos(bean.rotation.y)+velocity.z*-Math.sin(bean.rotation.y))*.012,-.11,.11);
-body.rotation.x=THREE.MathUtils.damp(body.rotation.x,grounded?leanForward+stride*.045:-.11,9,dt);
-body.rotation.z=THREE.MathUtils.damp(body.rotation.z,grounded?lateralAcceleration+Math.cos(walkPhase)*.035*(actualSpeed/7.3):0,8,dt);
-body.position.y=THREE.MathUtils.damp(body.position.y,1.47+(grounded?Math.abs(stride)*.023*(actualSpeed/5):.04),11,dt);
-body.scale.y=THREE.MathUtils.damp(body.scale.y,grounded?1-landImpact*.08:.96,8,dt);
-body.scale.x=THREE.MathUtils.damp(body.scale.x,grounded?1:1.02,8,dt);
-// Stance lasts ~60% of each step. Feet remain planted in world coordinates until toe-off.
-// Swing foot follows an elevated arc, then lands ahead of the moving body.
-const strideLength=(run?THREE.MathUtils.clamp(.60+actualSpeed*.075,.65,1.02):THREE.MathUtils.clamp(.38+actualSpeed*.105,.40,.68))*sharonStyle.stride;
-const cadence=actualSpeed>0.15?actualSpeed/(strideLength*2):0;
-stepCadence+=cadence*dt*Math.PI*2;
+// One distance-driven phase controls limbs and full-body counter-rotation.
+const perf=stepPerformance(sharonPerformance,dt,actualSpeed,grounded&&!climb),secondary=poseSecondary(perf);
+const moving=actualSpeed>.15,gesture=!climb&&grounded?1:0;document.body.dataset.sharonGait=perf.walkName;document.body.dataset.sharonIdle=perf.idleName;
+stepCadence=perf.phase*Math.PI*2;walkPhase=stepCadence;
+const bob=secondary.bob-landImpact*.022,turn=THREE.MathUtils.clamp(-turnVelocity*.055,-.18,.18);
+const targetY=1.47+(grounded?bob-.040*perf.motion:.029);
+body.position.y=THREE.MathUtils.damp(body.position.y,targetY,15,dt);
+body.rotation.x=THREE.MathUtils.damp(body.rotation.x,grounded?secondary.lean:-.12,12,dt);
+body.rotation.y=THREE.MathUtils.damp(body.rotation.y,grounded?secondary.twist:0,12,dt);
+body.rotation.z=THREE.MathUtils.damp(body.rotation.z,grounded?secondary.roll+turn:0,12,dt);
+body.scale.y=THREE.MathUtils.damp(body.scale.y,grounded?1-landImpact*.035:.99,12,dt);
+body.scale.x=THREE.MathUtils.damp(body.scale.x,1,12,dt);
+hips.position.y=body.position.y-1.47;hips.rotation.y=THREE.MathUtils.damp(hips.rotation.y,-secondary.twist*.58,11,dt);
+head.rotation.x=THREE.MathUtils.damp(head.rotation.x,grounded?secondary.headPitch-.025:-.11,10,dt);
+head.rotation.y=THREE.MathUtils.damp(head.rotation.y,THREE.MathUtils.clamp(turn*1.2+secondary.headYaw,-.75,.75),10,dt);
+head.rotation.z=THREE.MathUtils.damp(head.rotation.z,secondary.headRoll,10,dt);
 animateSculptedSharon(actualSpeed,stepCadence,dt);
-const forwardDir=new THREE.Vector3(-Math.sin(bean.rotation.y),0,-Math.cos(bean.rotation.y));
-const rightDir=new THREE.Vector3(Math.cos(bean.rotation.y),0,-Math.sin(bean.rotation.y));
-// Hip, knee, ankle and shoes share one local-space gait.
 for(const leg of legRig){
- const phase=stepCadence+(leg.side>0?Math.PI:0),movement=grounded?THREE.MathUtils.clamp(actualSpeed/3,0,1):.55;
- const cycle=((phase/(2*Math.PI))%1+1)%1,stance=sharonStyle.stance;
- const swing=Math.max(0,(cycle-stance)/(1-stance)),smoothSwing=swing*swing*(3-2*swing);
- const reach=Math.min(.46,strideLength*.52)*movement;
- const strideZ=cycle<stance?reach*(1-2*cycle/stance):reach*(-1+2*smoothSwing);
- const lift=grounded?Math.sin(Math.PI*swing)*sharonStyle.lift*movement:.16;
- const hip=new THREE.Vector3(leg.side*.117,1.015,0),ankle=new THREE.Vector3(leg.side*.128,.035+lift,-strideZ),knee=new THREE.Vector3(leg.side*.123,.51+lift*.40,-strideZ*.52-.06);
- placeBone(leg.thigh,hip,knee);placeBone(leg.calf,knee,ankle);placeBone(leg.jeansTop,hip,knee);placeBone(leg.jeansBottom,knee,ankle);leg.foot.position.copy(ankle);leg.foot.rotation.set((cycle<stance?0:Math.sin(Math.PI*swing)*-.24)*movement,0,leg.side*.025);
+ const f=sampleFoot(perf.phase+(leg.side>0?.5:0),perf.g,perf.motion),z=THREE.MathUtils.clamp(f.z,-.36,.36),hipY=1.015+hips.position.y;
+ const ankleY=grounded?.045+f.lift:.23,forward=grounded?z:leg.side*.13;
+ const hip=new THREE.Vector3(leg.side*.117,hipY,0),ankle=new THREE.Vector3(leg.side*.128,ankleY,-forward);
+ const down=hipY-ankleY,dist=Math.min(.977,Math.hypot(down,forward)),bend=Math.sqrt(Math.max(0,.49*.49-dist*dist*.25)),norm=Math.max(.001,Math.hypot(down,forward));
+ const knee=new THREE.Vector3(leg.side*.124,hipY-down*.5+bend*forward/norm,-forward*.5-bend*down/norm);
+ // Knees flex toward the visible front of the connected limb; both clothing
+ // and skin use the same endpoints, including during a jump.
+
+ placeBone(leg.thigh,hip,knee);placeBone(leg.calf,knee,ankle);placeBone(leg.jeansTop,hip,knee);placeBone(leg.jeansBottom,knee,ankle);leg.foot.position.copy(ankle);leg.foot.rotation.set(grounded?-f.roll:-.16,0,leg.side*.018);
 }
 for(const arm of armRig){
- const phase=stepCadence+(arm.side>0?Math.PI:0),swing=grounded?Math.sin(phase)*THREE.MathUtils.clamp(actualSpeed/6,0,.34):-.10;
- const shoulder=new THREE.Vector3(0,0,0),elbow=climb?new THREE.Vector3(arm.side*.05,.19,-.24):new THREE.Vector3(arm.side*.032,-.305,-swing*.50*sharonStyle.arms),wrist=climb?new THREE.Vector3(arm.side*.05,.40,-.36):new THREE.Vector3(arm.side*.046,-.585,-swing*sharonStyle.arms);
+ const f=sampleFoot(perf.phase+(arm.side>0?.5:0),perf.g,perf.motion),idle=arm.side>0?perf.secondary.right:perf.secondary.left;
+ const shoulder=new THREE.Vector3(),upperAngle=grounded?f.arm+idle*gesture:-.30,bend=Math.min(1.62,Math.abs(f.elbow)+perf.secondary.elbow*gesture);
+ const elbow=climb?new THREE.Vector3(arm.side*.05,.19,-.24):new THREE.Vector3(arm.side*.033,-.303*Math.cos(upperAngle),-.303*Math.sin(-upperAngle));
+ const wrist=climb?new THREE.Vector3(arm.side*.05,.40,-.36):new THREE.Vector3(elbow.x+arm.side*.012,elbow.y-.28*Math.cos(upperAngle-bend),elbow.z+.28*Math.sin(upperAngle-bend));
  placeBone(arm.upper,shoulder,elbow);placeBone(arm.lower,elbow,wrist);placeBone(arm.jacketUpper,shoulder,elbow);placeBone(arm.jacketLower,elbow,wrist);arm.hand.position.copy(wrist);arm.hand.quaternion.copy(arm.lower.quaternion);
 }
-const gait=grounded?Math.sin(stepCadence):0;const localForward=velocity.x*(-Math.sin(bean.rotation.y))+velocity.z*(-Math.cos(bean.rotation.y));const localSide=velocity.x*Math.cos(bean.rotation.y)-velocity.z*Math.sin(bean.rotation.y);const strafe=Math.abs(localSide)/(actualSpeed+.001);
-body.rotation.y=THREE.MathUtils.damp(body.rotation.y,grounded?gait*.075*(actualSpeed/7.3):0,10,dt);head.rotation.y=THREE.MathUtils.damp(head.rotation.y,THREE.MathUtils.clamp(-turnVelocity*.065,-.28,.28),8,dt);
-body.rotation.z=THREE.MathUtils.damp(body.rotation.z,THREE.MathUtils.clamp(-turnVelocity*.06-localSide*.025,-.23,.23)+Math.cos(stepCadence)*.025,8,dt);
 landImpact=Math.max(0,landImpact-dt*3.8);
-body.position.y=THREE.MathUtils.clamp(body.position.y-landImpact*.012,1.39,1.58);head.rotation.x=THREE.MathUtils.damp(head.rotation.x,grounded?-.025:-.11,7,dt);hips.rotation.y=THREE.MathUtils.damp(hips.rotation.y,-gait*.06,8,dt);
 
 contactShadow.position.set(bean.position.x,.016,bean.position.z);
 const sh=1+bean.position.y*.22;contactShadow.scale.set(sh,sh,sh);
