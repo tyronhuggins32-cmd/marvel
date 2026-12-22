@@ -70,7 +70,13 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
  const bodyGeo=geometry(T,JOHNNY_BODY);
  const body=new T.SkinnedMesh(bodyGeo,jSuit);body.name='Johnny continuous skinned costume mesh';body.userData.annualCharacter=true;body.userData.sculptedSurface=true;body.userData.skinnedAsset=true;body.castShadow=body.receiveShadow=true;body.frustumCulled=false;johnny.add(body);
  johnny.updateMatrixWorld(true);body.bind(new T.Skeleton(bones));body.normalizeSkinWeights();
- const jParts=[{mesh:body,m:jSuit}],jHuman=[],jHairRig=[];
+ // Separate fitted garment shell shares the anatomical skeleton, not its vertices.
+ const garmentGeo=bodyGeo.clone(),gp=garmentGeo.attributes.position,gn=garmentGeo.attributes.normal;
+ for(let i=0;i<gp.count;i++){const y=gp.getY(i),gap=.009*(1-T.MathUtils.smoothstep(y,1.57,1.615));gp.setXYZ(i,gp.getX(i)+gn.getX(i)*gap,y+gn.getY(i)*gap,gp.getZ(i)+gn.getZ(i)*gap);}
+ gp.needsUpdate=true;garmentGeo.computeVertexNormals();garmentGeo.computeBoundingSphere();
+ const garment=new T.SkinnedMesh(garmentGeo,jSuit);garment.name='Independent fitted uniform shell';garment.userData.annualCharacter=true;garment.userData.sculptedSurface=true;garment.userData.skinnedAsset=true;garment.userData.garment=true;garment.frustumCulled=false;garment.castShadow=garment.receiveShadow=true;johnny.add(garment);johnny.updateMatrixWorld(true);garment.bind(body.skeleton,body.bindMatrix);garment.normalizeSkinWeights();
+ body.material=new T.MeshStandardMaterial({color:0xb97c60,roughness:.8});body.visible=false;
+ const jParts=[{mesh:garment,m:jSuit}],jHuman=[],jHairRig=[];
  const jHead=new T.Group();jHead.name='Johnny head joint';jHead.position.set(0,1.727,.004);johnny.add(jHead);
  const faceGeo=geometry(T,JOHNNY_HEAD.face),hairGeo=geometry(T,JOHNNY_HEAD.hair),eyesGeo=geometry(T,JOHNNY_HEAD.eyes);
  const humanFace=attachedMesh(T,jHead,faceGeo,jSkin,'sculpted face and ears');const hair=attachedMesh(T,jHead,hairGeo,jHair,'swept golden scalp sculpt');const eye=attachedMesh(T,jHead,eyesGeo,new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.48,side:T.DoubleSide}),'surface-fitted blue irises and eyes');eye.castShadow=false;
