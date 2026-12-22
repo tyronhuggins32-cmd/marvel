@@ -1,0 +1,43 @@
+name: Chapter One Playwright QA
+on:
+  push:
+    branches:
+      - chapter-one-expansion-v142
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scene-and-gamepad-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify JavaScript syntax
+        run: |
+          node --check qa/chapter-one-smoke.cjs
+          node - <<'NODE'
+          const fs=require('node:fs');
+          const html=fs.readFileSync('index.html','utf8');
+          const src=html.split('<script type="module">')[1]?.split('</script>')[0];
+          if(!src)throw new Error('Module missing');
+          new Function('return async function(){'+src.replace(/^\s*import[^;]+;/gm,'')+'}');
+          console.log('Main game module parses successfully');
+          NODE
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save playwright@latest
+          npx playwright install --with-deps chromium
+      - name: Run game and simulated PS5 controller checks
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/chapter-one-http.log 2>&1 &
+          sleep 3
+          node qa/chapter-one-smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chapter-one-screenshot
+          path: chapter-one-smoke.png
+          if-no-files-found: ignore

@@ -1,0 +1,32 @@
+name: Johnny Storm gait QA
+on:
+  push:
+    branches: [chapter-one-expansion-v142]
+  workflow_dispatch:
+
+jobs:
+  gait-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Playwright with Chromium
+        run: |
+          npm install --no-save @playwright/test
+          npx playwright install --with-deps chromium
+      - name: Launch game and test 20 walks in Chromium
+        env:
+          CI: true
+        run: |
+          python3 -m http.server 8765 > /tmp/marvel-gait-server.log 2>&1 &
+          npx playwright test tests/gait-qa.spec.mjs --reporter=line --workers=1
+      - name: Upload full rendered gait screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: johnny-storm-gait-screenshots
+          path: test-results/
+          if-no-files-found: warn
