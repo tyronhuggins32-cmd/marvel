@@ -2,6 +2,7 @@ name: Chapter One Playwright QA
 on:
   push:
     branches:
+      - main
       - chapter-one-expansion-v142
   workflow_dispatch:
 permissions:
