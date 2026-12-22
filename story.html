@@ -66,15 +66,40 @@ const head=new THREE.Group();head.position.y=2.23;bean.add(head);
 // HEAD V2: rebuild from the town civilian NPC's seven-ring face topology,
 // scaled to Sharon's rig, then individually reshape the jaw, cheeks and forehead.
 // The town NPC uses +Z for its face; Sharon's existing animation rig faces -Z.
-const npcHeadRings=[[-.14,.055,.06,0,.02],[-.11,.085,.08],[-.06,.105,.10],[.02,.113,.105],[.09,.105,.10],[.14,.075,.075],[.17,.015,.02]];
-const sharonHeadRings=npcHeadRings.map(([y,rx,rz,cx=0,cz=0],i)=>[
- y*1.98-.005,
- rx*1.81*[.78,.88,.98,1,1.02,.96,.88][i],
- rz*1.87*[.82,.92,1,1,1.02,.94,.85][i],
- cx,
- -cz*1.7
-]);
-const face=sculpt(head,skinTone,sharonHeadRings,48);
+// Sharon Selleck head v3: dedicated continuous facial mesh, not the old seven-ring NPC head.
+// Landmark-driven topology sculpts cheekbone width, brow, nasal bridge, jaw and chin
+// into the surface itself; retained NPC neck/animation rig anchors.
+function sharonFaceGeometry(){
+ const rows=35,cols=56,vertices=[],indices=[];
+ for(let i=0;i<=rows;i++){
+  const v=i/rows,y=-.325+v*.675;
+  const jaw=THREE.MathUtils.smoothstep(v,.03,.38);
+  const temple=THREE.MathUtils.smoothstep(v,.56,.83);
+  const width=.104+(.109*jaw)-(.087*temple);
+  const cheek=Math.exp(-Math.pow((v-.51)/.15,2))*.016;
+  const chin=Math.exp(-Math.pow((v-.09)/.10,2))*.011;
+  for(let j=0;j<=cols;j++){
+   const a=j/cols*Math.PI*2,c=Math.cos(a),front=-Math.sin(a);
+   const x=c*(width+cheek-chin);
+   const nose=Math.exp(-Math.pow(x/.047,2))*Math.exp(-Math.pow((y+.07)/.115,2))*.041;
+   const brow=Math.exp(-Math.pow((Math.abs(x)-.090)/.045,2))*Math.exp(-Math.pow((y-.105)/.047,2))*.011;
+   const eyeSocket=Math.exp(-Math.pow((Math.abs(x)-.085)/.047,2))*Math.exp(-Math.pow((y-.045)/.043,2))*.012;
+   const lip=Math.exp(-Math.pow(x/.076,2))*Math.exp(-Math.pow((y+.215)/.019,2))*.011;
+   const depth=(.146+(.055*jaw)-(.058*temple))*(1+.12*Math.cos(a));
+   const z=-front*depth-front*(nose+brow-eyeSocket+lip);
+   vertices.push(x,y,z);
+  }
+ }
+ for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){
+  const a=i*(cols+1)+j,b=a+1,c=a+cols+1,d=c+1;
+  indices.push(a,c,b,b,c,d);
+ }
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+ geometry.setIndex(indices);geometry.computeVertexNormals();
+ return geometry;
+}
+const face=part(head,sharonFaceGeometry(),skinTone,0,0,0);
 const earMat=skinTone,lipMat=mat(0xb87971),browMat=mat(0x977540);
 for(const side of [-1,1]){
  // NPC ears, brows and visible eye anatomy, adjusted to sit under the lenses.
@@ -100,8 +125,25 @@ part(head,new THREE.BoxGeometry(.060,.014,.019),frame,0,.071,-.246);
 const hairRoot=new THREE.Group();hairRoot.position.set(0,.015,.025);head.add(hairRoot);
 ell(hairRoot,hair,0,.231,.051,.246,.115,.214);
 ell(hairRoot,hair,0,.128,.117,.244,.139,.166);
-// Sculpted hairline: small tapered overlapping strands replace the round helmet edge.
-for(let j=0;j<17;j++){const u=j/16,x=(u-.5)*.465;const lock=part(hairRoot,new THREE.ConeGeometry(.018+(j%3)*.003,.115+(j%4)*.013,7),j%5===0?hairShade:hair,x,.228-Math.abs(x)*.17,-.171+Math.abs(x)*.14);lock.rotation.z=(u-.5)*.35;lock.rotation.x=-.30;}
+// Layered tapered polygon hair cards follow the comic's uneven blonde fringe.
+function hairCard(parent,points,width,material){
+ const verts=[],uv=[],indices=[];
+ for(let i=0;i<points.length;i++){
+  const p=new THREE.Vector3(...points[i]),prev=new THREE.Vector3(...points[Math.max(0,i-1)]),next=new THREE.Vector3(...points[Math.min(points.length-1,i+1)]);
+  const side=new THREE.Vector3().subVectors(next,prev).cross(new THREE.Vector3(0,0,1)).normalize();
+  const taper=1-i/(points.length-1)*.96;
+  for(const sign of [-1,1]){const q=p.clone().addScaledVector(side,sign*width*taper);verts.push(q.x,q.y,q.z);uv.push((sign+1)/2,i/(points.length-1));}
+  if(i<points.length-1){const n=i*2;indices.push(n,n+2,n+1,n+1,n+2,n+3);}
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,material);mesh.castShadow=true;parent.add(mesh);return mesh;
+}
+const hairCardGold=new THREE.MeshStandardMaterial({color:0xe5c65a,roughness:.86,side:THREE.DoubleSide});
+const hairCardDark=new THREE.MeshStandardMaterial({color:0xbba04c,roughness:.9,side:THREE.DoubleSide});
+for(let j=0;j<25;j++){
+ const u=j/24,x=(u-.5)*.47,fall=.095+.042*Math.sin(j*1.8);
+ hairCard(hairRoot,[[x,.324,-.065],[x+.015,.257,-.172],[x+(u-.5)*.035,.225-fall,-.217]],.019,j%6===0?hairCardDark:hairCardGold);
+}
 const hairLocks=[];
 function hairLock(x,y,z,len,rad,rz,rx=0,shade=false){const pivot=new THREE.Group();pivot.position.set(x,y,z);pivot.rotation.z=rz;pivot.rotation.x=rx;hairRoot.add(pivot);const lock=part(pivot,new THREE.ConeGeometry(rad*1.45,len+rad*2,8),shade?hairShade:hair,0,-len*.43,0,.90,1,.70);lock.rotation.z=Math.sin(hairLocks.length*1.7)*.10;hairLocks.push({pivot,baseZ:rz,baseX:rx,side:Math.sign(x)||1,phase:hairLocks.length*.73});return pivot}
 // Jagged forward fringe breaks the helmet-like crown outline.
