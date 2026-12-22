@@ -17,7 +17,8 @@ const assert = require('node:assert/strict');
   await page.evaluate(()=>window.__storyQA.enterTown());
   await page.waitForFunction(()=>document.body.dataset.chapter==='1'&&document.body.dataset.part==='2');
   await page.screenshot({path:'/tmp/kings-crossing-street.png'});
-  for(let i=0;i<11;i++){
+  for(let i=0;i<14;i++){
+   await page.waitForFunction(()=>!window.__storyQA.snapshot().talking);
    await page.evaluate(()=>window.__storyQA.moveToTarget());
    await page.waitForTimeout(200);
    await page.keyboard.press('e',{delay:100});
@@ -29,6 +30,6 @@ const assert = require('node:assert/strict');
   assert.equal((await page.evaluate(()=>window.__storyQA.snapshot())).finished,true);
   assert.equal(await page.locator('#objective').innerText(),'Chapter One · Part 3 complete. The Fantastic Four have received Sharon’s message.');
   assert.deepEqual(errors,[]);
-  console.log('PASS: initial scene, native movement, Chapter One Parts 2 and 3, eleven interactive encounters and completion',await page.evaluate(()=>window.__storyQA.snapshot()));
+  console.log('PASS: initial scene, native movement, Chapter One Parts 2 and 3, fourteen interactive encounters and completion',await page.evaluate(()=>window.__storyQA.snapshot()));
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

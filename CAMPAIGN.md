@@ -25,3 +25,8 @@ QA: test from the normal launcher; validate body transform and render boot, vehi
 
 ## Build 1.56 checkpoint
 Annual 17 is one chapter with ten parts; Parts 1–3 now form Sharon’s opening arc. Part 3 (pages 12–18) introduces the hotel nightmare, closed garage, interrupted call, unnerving street and public telephone; subsequent parts remain planned. Vehicle geometries and hero rigs are reference-led. Ground movement uses acceleration, braking, velocity integration and collision sweeps rather than assigning route positions; scene transitions remain scripted.
+
+## Build 1.57
+- Johnny was rebuilt by volume-remeshing original anatomical sculpt surfaces in Blender, followed by bone-heat weight solve: a single closed 22,000-triangle connected body, real nine-bone rig, separately sculpted head and single fused hairstyle; suit boundary shader follows the skin. Flame-on retains the same sculpted features. No source comic page is distributed.
+- Chapter One Parts 1–3 remain Sharon’s playable opening. Part Two and Three use the same town; the hero campaign imports the exact same central landmark mesh builder and collision layout. Part Three adds the connected hotel guest room, night/dream mood changes, quiet suspense and the public phone sequence. The same-origin completion signal starts a playable Johnny flight into the existing hero campaign, with landing and investigation objectives.
+- The campaign remains in Chapter One, Parts 1–4. The existing hero mechanics and later annual content are retained, not presented as complete panel-by-panel adaptations. Real Manhattan, Julie and Baxter-specific Part 4 scenes remain future work.
