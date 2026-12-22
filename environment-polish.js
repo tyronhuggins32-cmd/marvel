@@ -32,10 +32,10 @@ export function createRoadsideMeadow(T,mobile=false){
  let seed=1702;const r=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},pos=[],col=[];
  const hues=[0x889346,0x79894a,0xa6a958,0x54723a,0xb3aa61];
  function tri(a,b,c,color){for(const v of [a,b,c]){pos.push(...v);col.push(color.r,color.g,color.b)}}
- for(const side of [-1,1])for(let i=0;i<(mobile?115:210);i++){
-  const x=side*(8.0+r()*3.6),z=-87+r()*174;
+ for(const side of [-1,1])for(let i=0;i<(mobile?440:720);i++){
+  const x=side*(7.55+r()*6.2),z=-87+r()*174;
   for(let j=0;j<(mobile?6:9);j++){
-   const h=.35+r()*.72,w=.018+r()*.038,az=r()*Math.PI*2,dx=Math.cos(az),dz=Math.sin(az),nx=-dz*w,nz=dx*w,xx=x+(r()-.5)*.75,zz=z+(r()-.5)*.75,lean=.08+r()*.22;
+   const h=.43+r()*.91,w=.018+r()*.038,az=r()*Math.PI*2,dx=Math.cos(az),dz=Math.sin(az),nx=-dz*w,nz=dx*w,xx=x+(r()-.5)*.75,zz=z+(r()-.5)*.75,lean=.08+r()*.22;
    const a=[xx+nx,0,zz+nz],b=[xx-nx,0,zz-nz],c=[xx+dx*lean*.34+nx*.66,h*.51,zz+dz*lean*.34+nz*.66],d=[xx+dx*lean*.34-nx*.66,h*.51,zz+dz*lean*.34-nz*.66],e=[xx+dx*lean,h,zz+dz*lean],color=new T.Color(hues[Math.floor(r()*hues.length)]);tri(a,b,c,color);tri(b,d,c,color);tri(c,d,e,color);
   }
  }
