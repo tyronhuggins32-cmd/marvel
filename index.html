@@ -138,6 +138,9 @@ function buildRoadCar(type=0,color=0x60778b){
  g.userData.vehicleType=spec.name;
  const paint=new T.MeshStandardMaterial({color,metalness:.38,roughness:.32}),glass=new T.MeshStandardMaterial({color:0x1e3948,metalness:.15,roughness:.16,transparent:true,opacity:.88}),rubber=new T.MeshStandardMaterial({color:0x111417,roughness:.94}),trim=new T.MeshStandardMaterial({color:0x272c30,metalness:.28,roughness:.46}),chrome=new T.MeshStandardMaterial({color:0xbac3c5,metalness:.82,roughness:.2}),lamp=new T.MeshStandardMaterial({color:0xf3e6bd,emissive:0xb49a54,emissiveIntensity:.28}),tailLamp=new T.MeshStandardMaterial({color:0xa91920,emissive:0x59070a,emissiveIntensity:.32});
  const add=(geo,m,x,y,z)=>{const q=new T.Mesh(geo,m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;g.add(q);return q};
+ const panelMat=new T.MeshStandardMaterial({color:0x11161a,roughness:.62}),brakeMat=new T.MeshStandardMaterial({color:0x777b7d,metalness:.72,roughness:.34}),caliperMat=new T.MeshStandardMaterial({color:0x8c2721,metalness:.35,roughness:.4});
+ function sidePanel(side,z0,z1,y0,y1,m=glass){let w=.018,h=y1-y0,d=z1-z0,q=box(w,h,d,side*W*.493,y0+h/2,z0+d/2,m);return q}
+ function realWheel(side,z){const root=new T.Group();root.position.set(side*(W*.515),spec.wheel,z);g.add(root);const tire=new T.Mesh(new T.TorusGeometry(spec.wheel*.79,spec.wheel*.20,10,32),rubber);tire.rotation.y=Math.PI/2;root.add(tire);const rim=new T.Mesh(new T.CylinderGeometry(spec.wheel*.57,spec.wheel*.57,.10,32),chrome);rim.rotation.z=Math.PI/2;rim.position.x=side*.018;root.add(rim);const disc=new T.Mesh(new T.CylinderGeometry(spec.wheel*.42,spec.wheel*.42,.105,28),brakeMat);disc.rotation.z=Math.PI/2;disc.position.x=side*.025;root.add(disc);const hub=new T.Mesh(new T.CylinderGeometry(spec.wheel*.13,spec.wheel*.13,.12,20),trim);hub.rotation.z=Math.PI/2;hub.position.x=side*.055;root.add(hub);for(let k=0;k<5;k++){let spoke=box(spec.wheel*.055,spec.wheel*.62,.045,0,0,0,chrome);root.add(spoke);spoke.position.set(side*.07,0,0);spoke.rotation.x=k*Math.PI*2/5}const cal=box(.055,spec.wheel*.25,.10,0,0,0,caliperMat);root.add(cal);cal.position.set(side*.075,spec.wheel*.24,0);return root}
  const box=(w,h,d,x,y,z,m=paint,r=.05)=>{const q=add(new T.BoxGeometry(w,h,d,3,2,5),m,x,y,z);return q};
  const profile=(rings,m=paint)=>{const verts=[],idx=[],seg=16;for(const [z,y,w] of rings)for(let j=0;j<seg;j++){let a=j*Math.PI*2/seg;verts.push(Math.cos(a)*w,y+Math.sin(a)*Math.min(.20,w*.16),z)}for(let i=0;i<rings.length-1;i++)for(let j=0;j<seg;j++){let A=i*seg+j,B=i*seg+(j+1)%seg,C=(i+1)*seg+j,D=(i+1)*seg+(j+1)%seg;idx.push(A,B,C,B,D,C)}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setIndex(idx);geo.computeVertexNormals();return add(geo,m,0,0,0)};
  let hood=.95,deck=.72,cabH=1.24,cabFront=.68,cabRear=-.88;
@@ -167,15 +170,29 @@ function buildRoadCar(type=0,color=0x60778b){
  if(spec.shape==="van"){box(W*.94,1.28,L*.70,0,1.25,-.40,paint);box(W*.82,.52,.035,0,1.52,F-.10,glass)}
  if(spec.shape==="suv"){for(const side of [-1,1])box(.045,.05,cabinLen*.82,side*W*.31,roofY+.09,cabinCenter,chrome)}
  if(spec.shape==="coupe"){box(W*.64,.045,.18,0,.75,R+.28,trim);box(W*.56,.08,.04,0,.53,F+.055,rubber)}
- // Wheels: tire, recessed alloy rim, hub and brake disc.
+ // Real wheel assemblies: toroidal rubber tire, alloy rim, brake disc, hub, five spokes and caliper.
  const wheels=[],wheelZ=spec.wheelbase/2;
- for(const side of [-1,1])for(const z of [-wheelZ,wheelZ]){const tire=add(new T.CylinderGeometry(spec.wheel,spec.wheel,.22,28),rubber,side*(W*.505),spec.wheel,z);tire.rotation.z=Math.PI/2;const rim=add(new T.CylinderGeometry(spec.wheel*.61,spec.wheel*.61,.235,20),chrome,side*(W*.512),spec.wheel,z);rim.rotation.z=Math.PI/2;const hub=add(new T.CylinderGeometry(spec.wheel*.20,spec.wheel*.20,.245,16),trim,side*(W*.515),spec.wheel,z);hub.rotation.z=Math.PI/2;wheels.push(tire,rim,hub)}
+ for(const side of [-1,1])for(const z of [-wheelZ,wheelZ])wheels.push(realWheel(side,z));
+ // Actual side glazing and door anatomy. Windows are separate panes framed by painted pillars.
+ const doors=spec.shape==="coupe"||spec.shape==="pickup"?1:2;
+ for(const side of [-1,1]){
+   const split=doors===2?cabinCenter:cabRear;
+   if(doors===2){sidePanel(side,cabRear+.12,cabinCenter-.055,.88,roofY-.12,glass);sidePanel(side,cabinCenter+.055,cabFront-.12,.88,roofY-.12,glass)}
+   else sidePanel(side,cabRear+.12,cabFront-.12,.88,roofY-.12,glass);
+   for(const z of doors===2?[cabRear+.06,cabinCenter,cabFront-.06]:[cabRear+.06,cabFront-.06])box(.028,Math.max(.34,roofY-.78),.035,side*W*.498,(roofY+.82)/2,z,panelMat);
+   const doorBottom=.48,doorTop=.84;
+   if(doors===2){for(const [z0,z1] of [[cabRear-.10,cabinCenter],[cabinCenter,cabFront+.08]]){box(.014,doorTop-doorBottom,.018,side*W*.501,(doorTop+doorBottom)/2,(z0+z1)/2,paint);box(.026,.035,.18,side*W*.514,.77,z1-.20,chrome)}}
+   else {box(.014,doorTop-doorBottom,.018,side*W*.501,(doorTop+doorBottom)/2,cabinCenter,paint);box(.026,.035,.18,side*W*.514,.77,cabFront-.24,chrome)}
+ }
+ // Windshield and rear glass are explicit panes rather than a transparent cabin blob.
+ const windshield=box(W*.76,Math.max(.28,roofY-.91),.028,0,(roofY+.88)/2,cabFront+.012,glass);windshield.rotation.x=-.16;
+ if(spec.shape!=="pickup"){const rearWindow=box(W*.75,Math.max(.25,roofY-.94),.028,0,(roofY+.88)/2,cabRear-.012,glass);rearWindow.rotation.x=.13}
  // Front/rear identity: grille, lamps, bumper, plate and rear light clusters.
  box(W*.54,.17,.045,0,.47,F+.055,trim);for(let i=-3;i<=3;i++)box(.018,.12,.052,i*W*.065,.47,F+.082,chrome);
  for(const side of [-1,1]){box(W*.20,.12,.055,side*W*.32,.56,F+.065,lamp);box(W*.21,.13,.055,side*W*.31,.56,R-.065,tailLamp)}
  box(W*.82,.09,.09,0,.29,F+.075,trim);box(W*.82,.09,.09,0,.29,R-.075,trim);box(W*.24,.10,.025,0,.39,F+.13,chrome);box(W*.24,.10,.025,0,.39,R-.13,chrome);
- // Door seams, handles and side character line.
- for(const side of [-1,1]){box(.015,.34,.018,side*W*.497,.64,cabinCenter,trim);box(.025,.035,.18,side*W*.505,.79,cabinCenter+.25,chrome);box(.018,.025,L*.57,side*W*.498,.55,0,chrome)}
+ // Rocker panel and body character line.
+ for(const side of [-1,1]){box(.025,.07,L*.62,side*W*.502,.43,0,trim);box(.018,.025,L*.57,side*W*.505,.59,0,chrome)}
  if(spec.shape==="pickup")box(W*.72,.32,.06,0,.65,R-.055,paint);
  if(spec.shape==="van"){box(.018,.90,.03,W*.502,1.15,-.65,trim);box(.018,.90,.03,0,1.15,R-.055,trim)}
  g.userData.paint=paint;g.userData.wheels=wheels;g.userData.length=L;g.userData.width=W;return g;
