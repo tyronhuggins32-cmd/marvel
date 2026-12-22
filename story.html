@@ -5,7 +5,7 @@ const mobileGPU=matchMedia('(pointer:coarse)').matches||/iPhone|iPad|iPod|Androi
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab2bd);scene.fog=new THREE.FogExp2(0x9ab2bd,.0075);
 const camera=new THREE.PerspectiveCamera(mobileGPU?66:62,innerWidth/innerHeight,.1,200);let renderer;
 try{renderer=new THREE.WebGLRenderer({antialias:!mobileGPU,powerPreference:mobileGPU?'default':'high-performance',alpha:false,stencil:false,depth:true});}catch(err){document.body.dataset.renderState='webgl-init-failed';throw err}
-renderer.setSize(innerWidth,innerHeight,false);renderer.setPixelRatio(Math.min(devicePixelRatio,mobileGPU?1:1.5));renderer.shadowMap.enabled=!mobileGPU;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.domElement.id='chapterWorld';renderer.domElement.setAttribute('aria-label','Chapter 1 rendered world');document.body.prepend(renderer.domElement);document.body.dataset.renderState='booting';
+renderer.setSize(innerWidth,innerHeight,false);renderer.setPixelRatio(Math.min(devicePixelRatio,mobileGPU?1:1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.32;renderer.shadowMap.enabled=!mobileGPU;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.domElement.id='chapterWorld';renderer.domElement.setAttribute('aria-label','Chapter 1 rendered world');document.body.prepend(renderer.domElement);document.body.dataset.renderState='booting';
 renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();document.body.dataset.renderState='context-lost';location.reload()},{passive:false});
 scene.add(new THREE.HemisphereLight(0xe8f3ff,0x65784b,2.2));const sun=new THREE.DirectionalLight(0xffe4b5,2.5);sun.position.set(-25,45,25);sun.castShadow=!mobileGPU;sun.shadow.mapSize.set(mobileGPU?512:1024,mobileGPU?512:1024);sun.shadow.camera.left=-60;sun.shadow.camera.right=60;sun.shadow.camera.top=60;sun.shadow.camera.bottom=-60;scene.add(sun);
 
@@ -95,6 +95,38 @@ const windshield=carPart(new THREE.PlaneGeometry(1.74,.68),roadsterGlass,0,1.54,
 const rearGlass=carPart(new THREE.PlaneGeometry(1.60,.60),roadsterGlass,0,1.54,-.98);rearGlass.rotation.y=Math.PI;
 const hood=carPart(new THREE.BoxGeometry(1.95,.075,1.38),roadsterYellow,0,1.33,1.42);hood.rotation.x=-.12;
 const hoodHinge=new THREE.Group();hoodHinge.position.set(0,1.26,.76);car.add(hoodHinge);
+
+// Rural detail pass: textured fields, roadside wire fence, poles, distant barn
+// and small wind-responsive grass patches. Keep mobile draw calls bounded.
+const fenceWood=mat(0x897b62),hay=mat(0x9e9966),fieldGreen=mat(0x69834a);
+for(const side of [-1,1]){
+ for(let z=-84;z<=84;z+=6){
+  const x=side*10.3;
+  box(.12,1.18,.13,fenceWood,x,.59,z);
+  for(const y of [.50,.95])box(.07,.07,6.1,fenceWood,x,y,z+3);
+ }
+ for(let i=0;i<7;i++){
+  const z=-70+i*22,x=side*8.9;
+  const pole=mesh(new THREE.CylinderGeometry(.12,.19,7.8,8),mat(0x615546),x,3.9,z);
+  box(2.2,.13,.13,fenceWood,x,7.2,z);
+  for(const dx of [-.8,.8])ball(.13,mat(0xb2b4a8),x+dx,7.28,z);
+ }
+}
+for(let i=0;i<90;i++){
+ const x=(i*47%165)-82,z=(i*67%180)-90;
+ if(Math.abs(x)<8.2||Math.abs(x-20)<6&&Math.abs(z+28)<8)continue;
+ const tuft=new THREE.Group();tuft.position.set(x,0,z);scene.add(tuft);
+ const m=i%3===0?hay:fieldGreen;
+ for(let j=0;j<3;j++){
+  const blade=new THREE.Mesh(new THREE.ConeGeometry(.07,.46+(i%4)*.08,4),m);
+  blade.position.set((j-1)*.15,.25,Math.sin(j*2)*.12);blade.rotation.z=(j-1)*.19;tuft.add(blade);
+ }
+}
+const barn=new THREE.Group();barn.position.set(-42,0,24);scene.add(barn);
+const barnRed=mat(0x794839),barnTrim=mat(0xc4bca6);
+const barnBase=new THREE.Mesh(new THREE.BoxGeometry(10,6,12),barnRed);barnBase.position.y=3;barnBase.castShadow=true;barn.add(barnBase);
+const barnRoof=new THREE.Mesh(new THREE.ConeGeometry(8.4,3.6,4),roof);barnRoof.position.y=7.1;barnRoof.rotation.y=Math.PI/4;barnRoof.scale.z=1.2;barnRoof.castShadow=true;barn.add(barnRoof);
+for(const x of [-2.8,2.8]){const d=new THREE.Mesh(new THREE.BoxGeometry(2.4,3.8,.1),barnTrim);d.position.set(x,1.9,6.05);barn.add(d);}
 const sign=new THREE.Group();sign.position.set(4,0,-41);scene.add(sign);function signBox(w,h,d,m,x,y,z){let a=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);a.position.set(x,y,z);sign.add(a)}signBox(.25,3,.25,trunk,0,1.5,0);signBox(4,1,.22,mat(0x425c43),0,3.15,0);const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=128;let sc=signCanvas.getContext('2d');sc.fillStyle='#f6ebd6';sc.font='bold 38px sans-serif';sc.textAlign='center';sc.fillText("KING'S CROSSING",256,76);let signText=new THREE.Mesh(new THREE.PlaneGeometry(3.8,.95),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(signCanvas),transparent:true,side:THREE.DoubleSide}));signText.position.set(0,3.15,.13);sign.add(signText);
 // Annual #17 Chapter 1 playable panel spaces: roadside, shortcut fence, anomalous field and encounter.
 const fieldMat=mat(0x6f9148),cropMat=mat(0x71405f),cropDark=mat(0x4e2947),gravelMat=mat(0x77766c),milkMat=new THREE.MeshStandardMaterial({color:0xf3f0db,roughness:.35});
