@@ -277,7 +277,7 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
     const pos=p.position||p;
     for(const it of interiors){
       const inside=Math.abs(pos.x-it.x)<it.d/2+.2&&Math.abs(pos.z-it.z)<it.w/2&&Math.abs(pos.y||0)<3.1;
-      it.roofGroup.visible=!inside;it.frontWalls.forEach(w=>w.visible=!inside);
+      it.roofGroup.visible=true;it.frontWalls.forEach(w=>w.visible=true);
     }
   }
   if(heroes){
