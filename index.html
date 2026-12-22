@@ -122,7 +122,96 @@ function tree(x,z,k){prop(new T.CylinderGeometry(.12,.25,2.8,9),0x6e5037,x,1.4,z
 for(let s of [-1,1])for(let i=0;i<8;i++)tree(s*43,-14+i*4,i);
 for(let s of [-1,1])for(let z=-10;z<=10;z+=10){prop(new T.CylinderGeometry(.07,.1,4,8),0x555b59,s*5.7,2,z);prop(new T.BoxGeometry(.65,.12,.25),0xe2d9b7,s*5.45,4,z)}
 // Residential streetscape: parked cars, front lawns and utility poles.
-const streetCars=[];for(let s of [-1,1])for(let z of [3,-8,-26]){let x=s*3.1,c=[0x526b79,0x8b493b,0xb8b1a0][Math.abs(z)%3];let car=box(x,z,1.78,4.25,.85,c),o=obstacles.at(-1);let add=(w,h,d,col,x,y,z)=>prop(new T.BoxGeometry(w,h,d),col,x,y,z,car);add(1.85,.18,4.35,c,0,.30,0);add(1.64,.20,1.18,c,0,.46,1.47);add(1.64,.18,.95,c,0,.45,-1.65);let cabin=add(1.48,.58,1.85,0x344b58,0,.76,-.12);add(1.48,.12,1.7,c,0,1.10,-.12);for(let k of [-1,1]){let glass=add(1.46,.57,.09,0x526d7e,0,.77,k*.91-.12);glass.rotation.x=k*.27;add(.07,.59,.10,c,k*.72,.77,-.12);add(.06,.07,.33,0xc7c4b8,k*.92,.35,.22);add(.21,.14,.28,c,k*.98,.63,.65);add(.34,.20,.08,0xf3e8b4,k*.60,.20,2.16);add(.34,.18,.08,0x9e2929,k*.60,.20,-2.16);add(1.84,.15,.13,0xb9b9b2,0,.04,k*2.17);for(let j of [-1,1]){let tire=prop(new T.CylinderGeometry(.36,.36,.23,18),0x25262a,k*.88,-.10,j*1.32,car);tire.rotation.z=Math.PI/2;let hub=prop(new T.CylinderGeometry(.19,.19,.025,14),0xb5b8b9,k*1.005,-.10,j*1.32,car);hub.rotation.z=Math.PI/2}}add(.85,.16,.09,0x30383b,0,.18,2.17);streetCars.push({m:car,o,y:.425,car:true,flight:null})}
+
+/* Six original road-car silhouettes inspired by real automotive proportions.
+   All geometry is local to the car root; parked and moving vehicles share assets. */
+const ROAD_CAR_TYPES=[
+ {name:"Metro hatchback",length:3.55,width:1.68,height:1.48,roof:1.28,cabin:1.72,hood:.66,tail:.43,wheelbase:2.32,wheel:.32,shape:"hatch"},
+ {name:"Executive sedan",length:4.72,width:1.82,height:1.44,roof:1.31,cabin:2.12,hood:1.08,tail:.93,wheelbase:2.82,wheel:.35,shape:"sedan"},
+ {name:"Classic muscle coupe",length:4.85,width:1.91,height:1.32,roof:1.19,cabin:1.76,hood:1.38,tail:.89,wheelbase:2.91,wheel:.37,shape:"coupe"},
+ {name:"Family SUV",length:4.64,width:1.98,height:1.83,roof:1.65,cabin:2.70,hood:.86,tail:.64,wheelbase:2.80,wheel:.39,shape:"suv"},
+ {name:"Utility pickup",length:5.18,width:1.94,height:1.77,roof:1.61,cabin:1.63,hood:1.02,tail:1.78,wheelbase:3.18,wheel:.41,shape:"pickup"},
+ {name:"Delivery van",length:5.04,width:1.96,height:2.16,roof:1.99,cabin:3.46,hood:.55,tail:.43,wheelbase:3.18,wheel:.39,shape:"van"}
+];
+function buildRoadCar(type=0,color=0x60778b){
+ const spec=ROAD_CAR_TYPES[((type%6)+6)%6],g=new T.Group();
+ g.userData.vehicleType=spec.name;
+ const paint=new T.MeshStandardMaterial({color,metalness:.48,roughness:.36});
+ const glass=new T.MeshStandardMaterial({color:0x294454,metalness:.20,roughness:.18,transparent:true,opacity:.84,side:T.DoubleSide});
+ const trim=new T.MeshStandardMaterial({color:0x22262c,metalness:.20,roughness:.57});
+ const chrome=new T.MeshStandardMaterial({color:0xb6c1c5,metalness:.77,roughness:.24});
+ const red=new T.MeshStandardMaterial({color:0xb3262b,emissive:0x4d0808,emissiveIntensity:.23});
+ const white=new T.MeshStandardMaterial({color:0xf2e9c9,emissive:0x8a7c48,emissiveIntensity:.17});
+ function block(w,h,d,x,y,z,m=paint){const p=new T.Mesh(new T.BoxGeometry(w,h,d),m);p.position.set(x,y,z);g.add(p);return p}
+ function panel(points,m=paint){const sh=new T.Shape();points.forEach(([x,y],i)=>i?sh.lineTo(x,y):sh.moveTo(x,y));sh.closePath();const geo=new T.ExtrudeGeometry(sh,{depth:spec.width*.91,bevelEnabled:true,bevelThickness:.035,bevelSize:.035,bevelSegments:1});geo.rotateY(Math.PI/2);const mesh=new T.Mesh(geo,m);mesh.position.x=-spec.width*.455;g.add(mesh);return mesh}
+ const L=spec.length,W=spec.width,front=L/2,rear=-L/2,base=.48;
+ block(W,.38,L,0,base+.10,0);
+ block(W*.96,.18,L*.96,0,base+.34,0);
+ // Raised hood and trunk are deliberately different on each body style.
+ const hoodStart=front-spec.hood;
+ block(W*.92,.10,spec.hood,0,base+.46,front-spec.hood/2);
+ if(spec.shape==="pickup"){
+   block(W*.90,.12,spec.tail,0,base+.47,rear+spec.tail/2);
+   for(const s of [-1,1])block(.10,.34,spec.tail,s*W*.43,base+.57,rear+spec.tail/2);
+   block(W*.90,.30,.10,0,base+.55,rear+.05);
+ }else if(spec.shape==="sedan"||spec.shape==="coupe"){
+   block(W*.91,.12,spec.tail,0,base+.46,rear+spec.tail/2);
+ }else if(spec.shape==="van"||spec.shape==="suv"||spec.shape==="hatch"){
+   block(W*.94,.15,.12,0,base+.63,rear+.09);
+ }
+ const top=spec.roof,roofLength=spec.cabin;
+ const center=(front-spec.hood+rear+spec.tail)/2;
+ const cabFront=center+roofLength/2,cabRear=center-roofLength/2;
+ const windshieldFront=cabFront+(spec.shape==="coupe"?.20:.10);
+ const windshieldRear=cabRear-(spec.shape==="hatch"?.10:.04);
+ block(W*.83,.085,roofLength*.79,0,top,center);
+ // Cabin side pillars, roof rails, and large tinted glazing.
+ for(const s of [-1,1]){
+  const side=s*W*.445;
+  block(.045,Math.max(.20,top-base-.59),.07,side,(top+base+.57)/2,windshieldFront,trim);
+  block(.045,Math.max(.20,top-base-.59),.07,side,(top+base+.57)/2,windshieldRear,trim);
+  block(.035,.065,roofLength*.78,side,top-.02,center,chrome);
+  block(.026,.035,roofLength*.67,side,base+.68,center,chrome);
+  const mid=center+(spec.shape==="pickup"?.0:-.12);
+  block(.046,top-base-.58,.055,side,(top+base+.58)/2,mid,paint);
+  for(const [a,b] of [[cabRear+.12,mid-.07],[mid+.07,cabFront-.12]]){
+   const pane=block(.023,Math.max(.14,top-base-.75),Math.max(.1,b-a),side, (top+base+.68)/2,(a+b)/2,glass);
+   pane.rotation.x=0;
+  }
+  // Handles, mirrors, fender lines, running trim.
+  block(.055,.045,.22,s*(W*.49),base+.65,center+.24,chrome);
+  block(.16,.10,.20,s*(W*.53),base+.90,cabFront-.13,trim);
+  block(.055,.045,L*.74,s*(W*.49),base+.35,0,trim);
+ }
+ const windshield=block(W*.81,Math.max(.16,top-base-.68),.055,0,(top+base+.66)/2,cabFront-.035,glass);
+ windshield.rotation.x=-.19;
+ const rearGlass=block(W*.80,Math.max(.14,top-base-.69),.052,0,(top+base+.66)/2,cabRear+.035,glass);
+ rearGlass.rotation.x=.16;
+ const wheelZ=spec.wheelbase/2;
+ const wheels=[];
+ for(const s of [-1,1])for(const z of [-wheelZ,wheelZ]){
+  const tire=new T.Mesh(new T.CylinderGeometry(spec.wheel,spec.wheel,.19,20),trim);
+  tire.rotation.z=Math.PI/2;tire.position.set(s*(W/2+.025),spec.wheel,z);g.add(tire);
+  const rim=new T.Mesh(new T.CylinderGeometry(spec.wheel*.56,spec.wheel*.56,.205,12),chrome);
+  rim.rotation.z=Math.PI/2;rim.position.set(s*(W/2+.037),spec.wheel,z);g.add(rim);
+  const hub=new T.Mesh(new T.CylinderGeometry(spec.wheel*.19,spec.wheel*.19,.212,12),trim);
+  hub.rotation.z=Math.PI/2;hub.position.copy(rim.position);g.add(hub);wheels.push(tire,rim,hub);
+ }
+ for(const s of [-1,1]){
+  block(W*.22,.12,.075,s*W*.31,base+.40,front+.025,white);
+  block(W*.21,.12,.075,s*W*.31,base+.40,rear-.025,red);
+  block(.05,.07,.20,s*(W/2+.02),base+.43,front-.36,white);
+ }
+ block(W*.49,.19,.065,0,base+.32,front+.035,trim);
+ for(let i=-2;i<=2;i++)block(.025,.13,.068,i*W*.075,base+.32,front+.07,chrome);
+ block(W*.80,.10,.13,0,base+.15,front+.07,chrome);
+ block(W*.80,.10,.13,0,base+.15,rear-.07,chrome);
+ if(spec.shape==="pickup"||spec.shape==="suv")for(const s of [-1,1])block(.045,.06,roofLength*.76,s*W*.32,top+.06,center,chrome);
+ if(spec.shape==="coupe"){block(W*.66,.055,.21,0,base+.56,rear+.20,paint);block(W*.82,.035,.09,0,base+.64,rear+.20,trim)}
+ g.userData.wheels=wheels;g.userData.length=L;g.userData.width=W;
+ return g;
+}
+const streetCars=[];let parkedIndex=0;for(let s of [-1,1])for(let z of [3,-8,-26]){const type=parkedIndex++,x=s*3.1,c=[0x526b79,0x8b493b,0xb8b1a0,0x4e684d,0xb19a70,0x6e5968][type];const car=buildRoadCar(type,c);car.position.set(x,0,z);scene.add(car);const o={x,z,w:ROAD_CAR_TYPES[type].width,d:ROAD_CAR_TYPES[type].length};obstacles.push(o);streetCars.push({m:car,o,y:.425,car:true,flight:null})}
 for(const home of townHomes){let s=Math.sign(home.x);slab(home.x+s*4.6,home.z,2.5,5.5,.04,0x62794b);for(let k of [-1,1]){prop(new T.BoxGeometry(.12,.85,.12),0xd5c6ad,home.x+s*5.5,.43,home.z+k*2.6)}prop(new T.BoxGeometry(.12,.12,5.2),0xd5c6ad,home.x+s*5.5,.65,home.z)}
 // Roadside details: utility poles, lamp glass, kerb cuts, garden beds and drains.
 for(let s of [-1,1])for(let z of [-12,-1,10]){const pole=prop(new T.CylinderGeometry(.058,.09,3.85,10),0x68717a,s*6.13,1.93,z);
@@ -424,10 +513,7 @@ let townClock=0;
 const townBirds=[];for(let i=0;i<9;i++){let g=new T.Group();scene.add(g);let wings=[];for(let s of [-1,1]){let w=new T.Group();g.add(w);let m=prop(new T.SphereGeometry(1,8,5),0x38454c,s*.22,0,0,w);m.scale.set(.28,.025,.10);wings.push(w)}townBirds.push({g,wings,i})}
 // Ambient life beyond front-yard loops: cross-town walkers, moving traffic and animals.
 const streetWalkers=[];for(let i=0;i<8;i++){let g=new T.Group(),side=i%2?1:-1;scene.add(g);let rig=buildCivilian(g,i+14);g.position.set(side*5.35,0,-32+i*6.2);inkCharacter(g,.002);streetWalkers.push({g,rig,side,dir:i%3===0?-1:1,phase:i*.9,speed:.76+(i%4)*.17,wait:0})}
-const livingTraffic=[];for(let i=0;i<4;i++){let car=new T.Group();scene.add(car);const color=[0x7f4e3e,0x52667b,0xd5b48b,0x678276][i];const add=(geo,col,x,y,z)=>prop(geo,col,x,y,z,car);
-add(new T.BoxGeometry(1.30,.48,3.28),color,0,.57,0);add(new T.BoxGeometry(1.12,.52,1.55),0x445e6e,0,1.04,-.12);add(new T.BoxGeometry(1.24,.12,1.52),color,0,1.33,-.12);for(const s of [-1,1])for(const z of [-1.05,1.08]){let wheel=add(new T.CylinderGeometry(.30,.30,.16,10),0x27282b,s*.67,.38,z);wheel.rotation.z=Math.PI/2}
-for(const s of [-1,1]){add(new T.BoxGeometry(.3,.12,.08),0xffdf9a,s*.46,.61,1.66);add(new T.BoxGeometry(.29,.12,.08),0xb33f32,s*.46,.61,-1.66)}
-car.rotation.y=i%2?Math.PI:0;livingTraffic.push({g:car,dir:i%2?-1:1,lane:i%2?1.10:-1.10,z:-40+i*17,offset:i*8,speed:3.5+(i%3)*.65,stopped:false})}
+const livingTraffic=[];for(let i=0;i<6;i++){const color=[0x7f4e3e,0x52667b,0xd5b48b,0x678276,0x8b5652,0xb3b5ad][i];const car=buildRoadCar(i,color);scene.add(car);car.rotation.y=i%2?Math.PI:0;livingTraffic.push({g:car,dir:i%2?-1:1,lane:i%2?1.10:-1.10,z:-40+i*12,offset:i*8,speed:3.5+(i%3)*.65,stopped:false})}
 const sidewalkPets=[];for(let i=0;i<3;i++){let g=new T.Group();scene.add(g);const fur=envMat([0xa47f59,0x70574a,0xd5c6ac][i]),eyes=envMat(0x201d1b);const b=detailMesh(g,new T.SphereGeometry(1,12,8),fur,0,.36,0);b.scale.set(.22,.17,.38);const head=detailMesh(g,new T.SphereGeometry(1,10,8),fur,0,.44,.37);head.scale.set(.21,.19,.19);for(let s of [-1,1]){const ear=detailMesh(g,new T.ConeGeometry(.065,.16,7),fur,s*.13,.65,.39);ear.rotation.z=s*.25;const eye=detailMesh(g,new T.SphereGeometry(.026,8,6),eyes,s*.087,.48,.52)}const legs=[];for(let s of [-1,1])for(let z of [-.22,.24]){const leg=detailMesh(g,new T.CylinderGeometry(.035,.044,.26,7),fur,s*.15,.15,z);legs.push(leg)}const tail=detailMesh(g,new T.CylinderGeometry(.025,.045,.38,7),fur,0,.49,-.46);tail.rotation.x=-.7;g.position.set(i%2?7.4:-7.4,0,-20+i*16);sidewalkPets.push({g,legs,tail,baseZ:g.position.z,phase:i*2,dir:i%2?1:-1})}
 // The extra actors use shared materials and simple paths, not costly physics bodies.
 function updateLivingTown(p,dt){dt=Math.min(.05,Math.max(0,dt));townClock+=dt;
