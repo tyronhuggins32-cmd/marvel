@@ -1,0 +1,34 @@
+name: Chapter One map and flight quality checks
+on:
+  push:
+    branches: [chapter-one-expansion-flight-qa]
+  pull_request:
+    paths:
+      - index.html
+      - qa/**
+      - .github/workflows/chapter-one-qa.yml
+permissions:
+  contents: read
+jobs:
+  browser-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Inspect all 22 homes, flight tiers, missions and controller input
+        run: node qa/verify.mjs
+      - name: Upload screenshots and audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chapter-one-visual-qa
+          path: qa-artifacts/
+          if-no-files-found: ignore
+          retention-days: 7
