@@ -142,7 +142,9 @@ function buildRoadCar(type=0,color=0x60778b){
  function sidePanel(side,z0,z1,y0,y1,m=glass){let w=.018,h=y1-y0,d=z1-z0,q=box(w,h,d,side*W*.493,y0+h/2,z0+d/2,m);return q}
  function realWheel(side,z){const root=new T.Group();root.position.set(side*(W*.515),spec.wheel,z);g.add(root);const tire=new T.Mesh(new T.TorusGeometry(spec.wheel*.79,spec.wheel*.20,10,32),rubber);tire.rotation.y=Math.PI/2;root.add(tire);const rim=new T.Mesh(new T.CylinderGeometry(spec.wheel*.57,spec.wheel*.57,.10,32),chrome);rim.rotation.z=Math.PI/2;rim.position.x=side*.018;root.add(rim);const disc=new T.Mesh(new T.CylinderGeometry(spec.wheel*.42,spec.wheel*.42,.105,28),brakeMat);disc.rotation.z=Math.PI/2;disc.position.x=side*.025;root.add(disc);const hub=new T.Mesh(new T.CylinderGeometry(spec.wheel*.13,spec.wheel*.13,.12,20),trim);hub.rotation.z=Math.PI/2;hub.position.x=side*.055;root.add(hub);for(let k=0;k<5;k++){let spoke=box(spec.wheel*.055,spec.wheel*.62,.045,0,0,0,chrome);root.add(spoke);spoke.position.set(side*.07,0,0);spoke.rotation.x=k*Math.PI*2/5}const cal=box(.055,spec.wheel*.25,.10,0,0,0,caliperMat);root.add(cal);cal.position.set(side*.075,spec.wheel*.24,0);return root}
  const box=(w,h,d,x,y,z,m=paint,r=.05)=>{const q=add(new T.BoxGeometry(w,h,d,3,2,5),m,x,y,z);return q};
- const profile=(rings,m=paint)=>{const verts=[],idx=[],seg=16;for(const [z,y,w] of rings)for(let j=0;j<seg;j++){let a=j*Math.PI*2/seg;verts.push(Math.cos(a)*w,y+Math.sin(a)*Math.min(.20,w*.16),z)}for(let i=0;i<rings.length-1;i++)for(let j=0;j<seg;j++){let A=i*seg+j,B=i*seg+(j+1)%seg,C=(i+1)*seg+j,D=(i+1)*seg+(j+1)%seg;idx.push(A,B,C,B,D,C)}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setIndex(idx);geo.computeVertexNormals();return add(geo,m,0,0,0)};
+ const profile=(rings,m=paint)=>{const verts=[],idx=[],seg=24;for(const [z,y,w,h=.18] of rings)for(let j=0;j<seg;j++){let a=j*Math.PI*2/seg,c=Math.cos(a),sn=Math.sin(a),shoulder=Math.sign(c)*Math.pow(Math.abs(c),.72);verts.push(shoulder*w,y+sn*h,z)}for(let i=0;i<rings.length-1;i++)for(let j=0;j<seg;j++){let A=i*seg+j,B=i*seg+(j+1)%seg,C=(i+1)*seg+j,D=(i+1)*seg+(j+1)%seg;idx.push(A,B,C,B,D,C)}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setIndex(idx);geo.computeVertexNormals();return add(geo,m,0,0,0)};
+ function arch(side,z){const m=new T.Mesh(new T.TorusGeometry(spec.wheel*1.10,.045,8,30,Math.PI),paint);m.rotation.y=Math.PI/2;m.rotation.z=Math.PI;m.position.set(side*W*.498,spec.wheel+.03,z);g.add(m);return m}
+ function curvedGlass(z0,z1,y0,y1,w0,w1,m=glass){const rings=[[z0,y0,w0,.025],[z0+(z1-z0)*.18,y1-.05,w1,.025],[z1-(z1-z0)*.18,y1,w1,.025],[z1,y0,w0,.025]];return profile(rings,m)}
  let hood=.95,deck=.72,cabH=1.24,cabFront=.68,cabRear=-.88;
  if(spec.shape==="hatch"){hood=.68;deck=.20;cabH=1.35;cabFront=.75;cabRear=-1.40}
  if(spec.shape==="coupe"){hood=1.38;deck=.83;cabH=1.14;cabFront=.50;cabRear=-.78}
@@ -150,18 +152,27 @@ function buildRoadCar(type=0,color=0x60778b){
  if(spec.shape==="pickup"){hood=1.08;deck=1.78;cabH=1.58;cabFront=.72;cabRear=-.70}
  if(spec.shape==="van"){hood=.50;deck=.15;cabH=2.00;cabFront=1.70;cabRear=-2.12}
  const bodyY=.49;
- profile([[R+.05,bodyY,W*.42],[R+.42,bodyY+.10,W*.49],[-.55,bodyY+.17,W*.50],[.65,bodyY+.17,W*.50],[F-.40,bodyY+.10,W*.48],[F-.05,bodyY,W*.40]]);
- // Fenders and lower sill give the body real automotive stance.
- for(const side of [-1,1])box(.075,.18,L*.70,side*W*.485,.39,0,rubber);
+ // Continuous body shell based on real vehicle packaging: bumper taper, shoulder line, wheelbase mass and hood taper.
+ let shell;
+ if(spec.shape==="hatch")shell=[[R+.04,.49,W*.40,.13],[R+.28,.56,W*.47,.17],[-1.18,.60,W*.49,.20],[.62,.62,W*.50,.21],[F-.58,.60,W*.48,.18],[F-.12,.50,W*.40,.12]];
+ else if(spec.shape==="sedan")shell=[[R+.05,.48,W*.39,.12],[R+.32,.57,W*.47,.17],[-1.48,.61,W*.50,.20],[.88,.62,W*.50,.20],[F-.72,.59,W*.47,.16],[F-.08,.48,W*.39,.11]];
+ else if(spec.shape==="coupe")shell=[[R+.04,.47,W*.40,.12],[R+.36,.57,W*.49,.19],[-1.38,.62,W*.51,.22],[1.02,.61,W*.51,.21],[F-.76,.55,W*.48,.15],[F-.07,.46,W*.40,.10]];
+ else if(spec.shape==="suv")shell=[[R+.04,.55,W*.42,.15],[R+.30,.65,W*.49,.20],[-1.55,.70,W*.50,.22],[.92,.70,W*.50,.22],[F-.62,.64,W*.48,.18],[F-.06,.54,W*.41,.14]];
+ else if(spec.shape==="pickup")shell=[[R+.05,.55,W*.42,.15],[R+.26,.63,W*.49,.20],[-1.50,.65,W*.50,.21],[.95,.67,W*.50,.22],[F-.68,.62,W*.48,.18],[F-.07,.53,W*.41,.13]];
+ else shell=[[R+.04,.56,W*.43,.16],[R+.22,.68,W*.49,.20],[-1.75,.72,W*.50,.22],[1.42,.72,W*.50,.22],[F-.40,.64,W*.47,.18],[F-.05,.54,W*.41,.14]];
+ profile(shell);
+ // Proper wheel-arch lips and lower rocker instead of a black slab running the full vehicle.
+ const wheelZ=spec.wheelbase/2;for(const side of [-1,1]){arch(side,-wheelZ);arch(side,wheelZ);box(.045,.10,Math.max(.35,spec.wheelbase-2*spec.wheel*1.18),side*W*.493,.31,0,paint)}
  const roofY=cabH;
  if(spec.shape==="pickup"){
   box(W*.88,.12,deck,0,.55,R+deck*.5,paint);box(W*.78,.035,deck*.82,0,.61,R+deck*.5,rubber);
   for(const side of [-1,1])box(.10,.46,deck,side*W*.43,.68,R+deck*.5,paint);
  }
- // Cabin is a tapered glasshouse, not a rectangular cube.
+ // Realistic glasshouse follows roof curvature and narrows toward the roof.
  const cabinLen=Math.max(.75,cabFront-cabRear),cabinCenter=(cabFront+cabRear)/2;
- profile([[cabRear,.83,W*.39],[cabRear+.20,roofY-.08,W*.38],[cabinCenter,roofY,W*.40],[cabFront-.18,roofY-.06,W*.37],[cabFront,.82,W*.39]],glass);
- box(W*.72,.055,cabinLen*.72,0,roofY+.02,cabinCenter,paint);
+ const roofHalf=W*(spec.shape==="coupe"?.35:spec.shape==="van"?.43:.38);
+ curvedGlass(cabRear,cabFront,.82,roofY, W*.405,roofHalf,glass);
+ profile([[cabRear+.10,roofY-.03,roofHalf,.035],[cabinCenter,roofY+.035,roofHalf*.98,.035],[cabFront-.10,roofY-.03,roofHalf,.035]],paint);
  // Pillars and belt line.
  for(const side of [-1,1]){for(const z of [cabRear+.08,cabFront-.08])box(.045,Math.max(.35,roofY-.77),.055,side*W*.405,(roofY+.78)/2,z,trim);box(.035,.035,cabinLen*.90,side*W*.445,.78,cabinCenter,chrome);box(.055,.055,.20,side*W*.52,.91,cabFront-.16,trim)}
  // Hood/deck surfaces vary strongly by class.
@@ -171,7 +182,7 @@ function buildRoadCar(type=0,color=0x60778b){
  if(spec.shape==="suv"){for(const side of [-1,1])box(.045,.05,cabinLen*.82,side*W*.31,roofY+.09,cabinCenter,chrome)}
  if(spec.shape==="coupe"){box(W*.64,.045,.18,0,.75,R+.28,trim);box(W*.56,.08,.04,0,.53,F+.055,rubber)}
  // Real wheel assemblies: toroidal rubber tire, alloy rim, brake disc, hub, five spokes and caliper.
- const wheels=[],wheelZ=spec.wheelbase/2;
+ const wheels=[];
  for(const side of [-1,1])for(const z of [-wheelZ,wheelZ])wheels.push(realWheel(side,z));
  // Actual side glazing and door anatomy. Windows are separate panes framed by painted pillars.
  const doors=spec.shape==="coupe"||spec.shape==="pickup"?1:2;
@@ -185,8 +196,8 @@ function buildRoadCar(type=0,color=0x60778b){
    else {box(.014,doorTop-doorBottom,.018,side*W*.501,(doorTop+doorBottom)/2,cabinCenter,paint);box(.026,.035,.18,side*W*.514,.77,cabFront-.24,chrome)}
  }
  // Windshield and rear glass are explicit panes rather than a transparent cabin blob.
- const windshield=box(W*.76,Math.max(.28,roofY-.91),.028,0,(roofY+.88)/2,cabFront+.012,glass);windshield.rotation.x=-.16;
- if(spec.shape!=="pickup"){const rearWindow=box(W*.75,Math.max(.25,roofY-.94),.028,0,(roofY+.88)/2,cabRear-.012,glass);rearWindow.rotation.x=.13}
+ const windshield=box(W*.72,Math.max(.28,roofY-.91),.022,0,(roofY+.88)/2,cabFront+.016,glass);windshield.rotation.x=spec.shape==="van"?-0.06:-0.22;
+ if(spec.shape!=="pickup"){const rearWindow=box(W*.70,Math.max(.25,roofY-.94),.022,0,(roofY+.88)/2,cabRear-.016,glass);rearWindow.rotation.x=spec.shape==="hatch"?.06:.18}
  // Front/rear identity: grille, lamps, bumper, plate and rear light clusters.
  box(W*.54,.17,.045,0,.47,F+.055,trim);for(let i=-3;i<=3;i++)box(.018,.12,.052,i*W*.065,.47,F+.082,chrome);
  for(const side of [-1,1]){box(W*.20,.12,.055,side*W*.32,.56,F+.065,lamp);box(W*.21,.13,.055,side*W*.31,.56,R-.065,tailLamp)}
