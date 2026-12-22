@@ -143,6 +143,14 @@ for(let j=0;j<25;j++){
  const u=j/24,x=(u-.5)*.47,fall=.095+.042*Math.sin(j*1.8);
  hairCard(hairRoot,[[x,.324,-.065],[x+.015,.257,-.172],[x+(u-.5)*.035,.225-fall,-.217]],.019,j%6===0?hairCardDark:hairCardGold);
 }
+// Back-of-head layers sweep around the crown and taper toward the nape.
+// Cards are double-sided and curve in three dimensions rather than hanging as rods.
+for(let j=0;j<32;j++){
+ const a=j/32*Math.PI*1.86+.10;
+ const x=Math.cos(a)*.205,z=Math.sin(a)*.162+.126;
+ const sweep=Math.sin(j*2.27)*.023;
+ hairCard(hairRoot,[[x*.68,.285,z*.78],[x,.115,z+.055],[x*1.10+sweep,-.065,z+.07],[x*.94+sweep*2,-.235,z+.04]],.030,j%7===0?hairCardDark:hairCardGold);
+}
 const hairLocks=[];
 function hairLock(x,y,z,len,rad,rz,rx=0,shade=false){const pivot=new THREE.Group();pivot.position.set(x,y,z);pivot.rotation.z=rz;pivot.rotation.x=rx;hairRoot.add(pivot);const lock=part(pivot,new THREE.ConeGeometry(rad*1.45,len+rad*2,8),shade?hairShade:hair,0,-len*.43,0,.90,1,.70);lock.rotation.z=Math.sin(hairLocks.length*1.7)*.10;hairLocks.push({pivot,baseZ:rz,baseX:rx,side:Math.sign(x)||1,phase:hairLocks.length*.73});return pivot}
 // Jagged forward fringe breaks the helmet-like crown outline.
@@ -172,11 +180,11 @@ const sleeve=part(shoulderL,new THREE.CapsuleGeometry(.105,.43,6,10),jacket,-.20
 const skin=skinTone;
 function limb(parent,r,h,m,x,y,z){const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,h,5,10),m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
 // Articulated rig: connected tapered bones, shoes parented to Sharon.
-function taperedBone(parent,r1,r2,m){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,1,16,4),m);o.castShadow=true;parent.add(o);return o;}
+function taperedBone(parent,r1,r2,m){const verts=[],idx=[],segments=20,rings=9;for(let i=0;i<=rings;i++){const v=i/rings,y=v-.5,bulge=1+.12*Math.sin(Math.PI*v);const radius=(r2+(r1-r2)*v)*bulge;for(let j=0;j<segments;j++){const a=j/segments*Math.PI*2;verts.push(Math.cos(a)*radius,y,Math.sin(a)*radius*.92);}}for(let i=0;i<rings;i++)for(let j=0;j<segments;j++){const a=i*segments+j,b=i*segments+(j+1)%segments,c=a+segments,d=b+segments;idx.push(a,c,b,b,c,d);}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(idx);geo.computeVertexNormals();const o=new THREE.Mesh(geo,m);o.castShadow=true;parent.add(o);return o;}
 const legRig=[],armRig=[];
 for(const side of [-1,1]){
  const thigh=taperedBone(bean,.115,.082,skin),calf=taperedBone(bean,.083,.054,skin);
- const foot=new THREE.Group();bean.add(foot);
+ const foot=new THREE.Group();bean.add(foot);foot.userData.attachedToRig=true;
  const soleMat=mat(0x38252a),heelMat=mat(0x9c292d);
  part(foot,new THREE.BoxGeometry(.19,.038,.39),soleMat,0,.025,-.055);
  part(foot,new THREE.SphereGeometry(1,20,12),shoe,0,.085,-.115,.108,.063,.155);
@@ -294,12 +302,12 @@ const rightDir=new THREE.Vector3(Math.cos(bean.rotation.y),0,-Math.sin(bean.rota
 for(const leg of legRig){
  const phase=stepCadence+(leg.side>0?Math.PI:0),movement=grounded?THREE.MathUtils.clamp(actualSpeed/3,0,1):.55;
  const strideZ=Math.sin(phase)*strideLength*.42*movement,lift=grounded?Math.max(0,Math.cos(phase))*.23*movement:.16;
- const hip=new THREE.Vector3(leg.side*.155,.87,0),ankle=new THREE.Vector3(leg.side*.165,.035+lift,-strideZ),knee=new THREE.Vector3(leg.side*.16,.45+lift*.42,-strideZ*.48-.095);
+ const hip=new THREE.Vector3(leg.side*.155,.86,0),ankle=new THREE.Vector3(leg.side*.165,.035+lift,-strideZ),knee=new THREE.Vector3(leg.side*.16,.43+lift*.42,-strideZ*.48-.07);
  placeBone(leg.thigh,hip,knee);placeBone(leg.calf,knee,ankle);leg.foot.position.copy(ankle);leg.foot.rotation.set(-Math.cos(phase)*.16*movement,0,leg.side*.025);
 }
 for(const arm of armRig){
  const phase=stepCadence+(arm.side>0?Math.PI:0),swing=grounded?Math.sin(phase)*THREE.MathUtils.clamp(actualSpeed/6,0,.34):-.10;
- const shoulder=new THREE.Vector3(0,0,0),elbow=new THREE.Vector3(arm.side*.045,-.30,-swing*.50),wrist=new THREE.Vector3(arm.side*.065,-.59,-swing);
+ const shoulder=new THREE.Vector3(0,0,0),elbow=new THREE.Vector3(arm.side*.032,-.305,-swing*.50),wrist=new THREE.Vector3(arm.side*.046,-.585,-swing);
  placeBone(arm.upper,shoulder,elbow);placeBone(arm.lower,elbow,wrist);arm.hand.position.copy(wrist).add(new THREE.Vector3(0,-.065,0));
 }
 const gait=grounded?Math.sin(stepCadence):0;const localForward=velocity.x*(-Math.sin(bean.rotation.y))+velocity.z*(-Math.cos(bean.rotation.y));const localSide=velocity.x*Math.cos(bean.rotation.y)-velocity.z*Math.sin(bean.rotation.y);const strafe=Math.abs(localSide)/(actualSpeed+.001);
