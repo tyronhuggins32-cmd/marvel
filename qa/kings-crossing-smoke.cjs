@@ -1,0 +1,34 @@
+// Start local server: python -m http.server 8765. Run: node qa/kings-crossing-smoke.cjs
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{}),args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ const page=await browser.newPage({viewport:{width:1024,height:700}});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ try{
+  await page.goto('http://127.0.0.1:8765/story.html?qa=1');
+  await page.waitForFunction(()=>window.__storyQA?.snapshot().state==='ready',null,{timeout:60000});
+  const initial=await page.evaluate(()=>window.__storyQA.snapshot());
+  assert.ok(initial.rigY>.95&&initial.rigY<1.61,JSON.stringify(initial));
+  assert.ok(initial.rigRotation.every(Number.isFinite));
+  await page.keyboard.down('w');await page.waitForTimeout(750);await page.keyboard.up('w');
+  const moved=await page.evaluate(()=>window.__storyQA.snapshot());
+  assert.ok(moved.z<initial.z,JSON.stringify({initial,moved}));
+  await page.evaluate(()=>window.__storyQA.enterTown());
+  await page.waitForFunction(()=>document.body.dataset.chapter==='2');
+  await page.screenshot({path:'/tmp/kings-crossing-street.png'});
+  for(let i=0;i<5;i++){
+   await page.evaluate(()=>window.__storyQA.moveToTarget());
+   await page.waitForTimeout(200);
+   await page.keyboard.press('e',{delay:100});
+   await page.waitForFunction(()=>window.__storyQA.snapshot().talking);
+   if(i===0)await page.screenshot({path:'/tmp/kings-crossing-police.png'});
+   await page.locator('#townDialogue button').first().click();
+   await page.waitForFunction(i=>window.__storyQA.snapshot().beat===i+1,i);
+  }
+  assert.equal((await page.evaluate(()=>window.__storyQA.snapshot())).finished,true);
+  assert.equal(await page.locator('#objective').innerText(),'King’s Crossing remains open for exploration. Chapter 3 is the next planned story section.');
+  assert.deepEqual(errors,[]);
+  console.log('PASS: initial scene, native movement, chapter 2 render, five interactive encounters and completion',await page.evaluate(()=>window.__storyQA.snapshot()));
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1});

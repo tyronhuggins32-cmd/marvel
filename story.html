@@ -1,13 +1,14 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Fantastic Four: Legacy · Chapter 1 Stranded</title><style>
 *{box-sizing:border-box}html,body{width:100%;height:100%}body{margin:0;overflow:hidden;background:#172534;color:#fff;font:14px system-ui;-webkit-user-select:none;user-select:none}canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:0}#hud,#controls,#actions,#crosshair,#storyFlash,#storyCaption{z-index:2}#hud{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));max-width:min(460px,72vw);background:#162537e8;border:1px solid #ffffff55;border-radius:9px;padding:11px;pointer-events:none;box-shadow:0 6px 24px #0003}#hud small{color:#f5cb85;letter-spacing:1.6px}#hud p{margin:6px 0 0;line-height:1.32}#controls{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:max(14px,env(safe-area-inset-left));display:grid;grid-template-columns:repeat(3,48px);gap:4px}button{background:#253e58e8;color:white;border:1px solid #ffffff80;border-radius:9px;font-weight:750;touch-action:none;min-height:46px;-webkit-tap-highlight-color:transparent}#controls button{height:48px}#actions{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));right:max(14px,env(safe-area-inset-right));display:flex;gap:7px}#actions button{padding:0 12px}#controls span{visibility:hidden}#crosshair{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);opacity:.26;pointer-events:none}@media(pointer:fine){#controls{opacity:.45}}@media(max-width:760px){#hud{max-width:68vw;padding:9px;font-size:12px}#hud small{font-size:10px;letter-spacing:1.25px}#hud p:last-child{font-size:10px!important}#controls{grid-template-columns:repeat(3,44px)}#controls button{height:44px;min-height:44px}#actions button{min-height:44px;padding:0 10px;font-size:12px}}#chapterProgress{margin-top:7px;height:5px;background:#ffffff25;border-radius:4px;overflow:hidden}#chapterProgress i{display:block;height:100%;width:0;background:#f5cb85;transition:width .35s}#beat{margin-top:6px!important;color:#f5cb85;font-weight:800}#storyFlash{position:fixed;inset:0;z-index:12;pointer-events:none;background:#f4e2b5;opacity:0}#storyFlash.pop{animation:storyFlash .42s ease-out}@keyframes storyFlash{0%{opacity:.55}100%{opacity:0}}#storyCaption{position:fixed;left:50%;bottom:12%;transform:translateX(-50%);z-index:13;max-width:min(620px,82vw);padding:12px 16px;background:#fff4ce;color:#201b24;border:2px solid #211a25;box-shadow:4px 4px 0 #211a25;font-weight:850;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}#storyCaption.show{opacity:1}</style></head><body><div id="hud"><small>FANTASTIC FOUR: LEGACY · CHAPTER 1 · STRANDED</small><p id="objective">Upstate New York. Sharon's car has died miles from town. Inspect the engine.</p><p id="beat">PANEL 01 / 21 · A17-P02-01 · STRANDED</p><div id="chapterProgress"><i></i></div><p style="opacity:.7;font-size:12px">ONE CAMPAIGN · STORY + FREE ROAM · Explore freely between story beats. Move: WASD / left stick · Run: Shift / R2 · Jump: Space / △ · Camera: drag / right stick · Interact: E / X</p></div><div id="controls"><span></span><button data-move="forward">▲</button><span></span><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div><div id="actions"><button id="jump">JUMP</button><button id="interact">INTERACT</button><button id="back">BACK</button></div><div id="crosshair">+</div><div id="interactionHint" style="position:fixed;bottom:16%;left:50%;transform:translateX(-50%);padding:8px 14px;background:#101b27e0;border:1px solid #e8c66c;border-radius:7px;color:#fff;font:600 13px system-ui;pointer-events:none;display:none;z-index:8"></div><div id="storyFlash"></div><div id="storyCaption"></div><script>window.addEventListener("error",function(e){document.body.dataset.renderError=e.message;document.getElementById("objective").textContent="Chapter error: "+e.message;});window.addEventListener("unhandledrejection",function(e){document.getElementById("objective").textContent="Chapter error: "+String(e.reason);});</script><script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
+import {createKingsCrossing} from './kings-crossing.js';
 const mobileGPU=matchMedia('(pointer:coarse)').matches||/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);let firstFrameRendered=false;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab2bd);scene.fog=new THREE.FogExp2(0x9ab2bd,.0075);
 const camera=new THREE.PerspectiveCamera(mobileGPU?66:62,innerWidth/innerHeight,.1,200);let renderer;
 try{renderer=new THREE.WebGLRenderer({antialias:!mobileGPU,powerPreference:mobileGPU?'default':'high-performance',alpha:false,stencil:false,depth:true});}catch(err){document.body.dataset.renderState='webgl-init-failed';throw err}
-renderer.setSize(innerWidth,innerHeight,false);renderer.setPixelRatio(Math.min(devicePixelRatio,mobileGPU?1:1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.32;renderer.shadowMap.enabled=!mobileGPU;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.domElement.id='chapterWorld';renderer.domElement.setAttribute('aria-label','Chapter 1 rendered world');document.body.prepend(renderer.domElement);document.body.dataset.renderState='booting';
-renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();document.body.dataset.renderState='context-lost';location.reload()},{passive:false});
-scene.add(new THREE.HemisphereLight(0xe8f3ff,0x65784b,2.2));const sun=new THREE.DirectionalLight(0xffe4b5,2.5);sun.position.set(-25,45,25);sun.castShadow=!mobileGPU;sun.shadow.mapSize.set(mobileGPU?512:1024,mobileGPU?512:1024);sun.shadow.camera.left=-60;sun.shadow.camera.right=60;sun.shadow.camera.top=60;sun.shadow.camera.bottom=-60;scene.add(sun);
+renderer.setSize(innerWidth,innerHeight,false);renderer.setPixelRatio(Math.min(devicePixelRatio,mobileGPU?1:1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=!mobileGPU;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.domElement.id='chapterWorld';renderer.domElement.setAttribute('aria-label','Chapter 1 rendered world');document.body.prepend(renderer.domElement);document.body.dataset.renderState='booting';
+renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();document.body.dataset.renderState='context-lost';objective.textContent='Graphics context lost. Use PAUSE CHAPTER and return to the game.'},{passive:false});
+scene.add(new THREE.HemisphereLight(0xe8f3ff,0x65784b,1.55));const sun=new THREE.DirectionalLight(0xffe4b5,2.7);sun.position.set(-25,45,25);sun.castShadow=!mobileGPU;sun.shadow.mapSize.set(mobileGPU?512:1024,mobileGPU?512:1024);sun.shadow.camera.left=-60;sun.shadow.camera.right=60;sun.shadow.camera.top=60;sun.shadow.camera.bottom=-60;scene.add(sun);
 
 const mat=(c,roughness=.84,metalness=0)=>new THREE.MeshStandardMaterial({color:c,roughness,metalness});
 const grass=mat(0x5b7b43),road=mat(0x666b70,.94),soil=mat(0x8a704b),leaf=mat(0x416a36),trunk=mat(0x705036);
@@ -19,10 +20,13 @@ const asphaltTexture=(()=>{
  x.fillStyle='#686a67';x.fillRect(0,0,256,256);
  let seed=723;const rnd=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296};
  for(let i=0;i<18000;i++){const v=70+Math.floor(rnd()*70);x.fillStyle='rgba('+v+','+v+','+v+','+(.12+rnd()*.2)+')';x.fillRect(rnd()*256,rnd()*256,1+rnd()*2,1+rnd()*2);}
- const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(5,65);t.colorSpace=THREE.SRGBColorSpace;return t;
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,30);t.anisotropy=8;t.colorSpace=THREE.SRGBColorSpace;return t;
 })();
 const asphalt=new THREE.MeshStandardMaterial({map:asphaltTexture,roughness:.99});
-box(220,.2,220,grass,0,-.16,0);
+const grassCanvas=document.createElement('canvas');grassCanvas.width=grassCanvas.height=256;const grassCtx=grassCanvas.getContext('2d');grassCtx.fillStyle='#687f4e';grassCtx.fillRect(0,0,256,256);
+let grassSeed=373;const grassRand=()=>{grassSeed=(grassSeed*1664525+1013904223)>>>0;return grassSeed/4294967296};for(let i=0;i<3500;i++){const v=grassRand();grassCtx.fillStyle=v>.6?'#8b925742':v>.3?'#353e2928':'#a8af6929';grassCtx.fillRect(grassRand()*256,grassRand()*256,1+grassRand()*8,1+grassRand()*6)}
+const grassTex=new THREE.CanvasTexture(grassCanvas);grassTex.wrapS=grassTex.wrapT=THREE.RepeatWrapping;grassTex.repeat.set(27,27);grassTex.colorSpace=THREE.SRGBColorSpace;grassTex.anisotropy=8;
+box(220,.2,220,new THREE.MeshStandardMaterial({map:grassTex,roughness:1}),0,-.16,0);
 box(12.6,.055,200,asphalt,0,.007,0);
 const shoulderMat=mat(0x8e8775),stripe=mat(0xe4d9b1);
 for(const side of [-1,1]){box(1.15,.035,200,shoulderMat,side*6.88,.02,0);box(.12,.026,200,mat(0xc8bb91),side*5.92,.042,0);}
@@ -60,6 +64,7 @@ homeBox(1.3,.25,1.3,mat(0x8b8275),0,.12,4.8);
 const car=new THREE.Group();car.position.set(-3,0,-15);scene.add(car);
 const roadsterYellow=mat(0xd5b83d,.32,.25),roadsterChrome=mat(0xc3cbd0,.24,.78),roadsterGlass=new THREE.MeshPhysicalMaterial({color:0x4b7b91,metalness:.16,roughness:.13,transparent:true,opacity:.76,side:THREE.DoubleSide});
 const tire=mat(0x202226,.96),rim=mat(0xb8b9b2,.3,.72),lampMat=new THREE.MeshStandardMaterial({color:0xffe5a3,emissive:0x7d5d22,emissiveIntensity:.35,roughness:.24});
+const leather=mat(0x26292b,.8);
 function carPart(g,m,x,y,z){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;car.add(o);return o}
 function carBox(w,h,d,m,x,y,z){return carPart(new THREE.BoxGeometry(w,h,d),m,x,y,z)}
 function shapedPanel(outline,zFront,zBack,material){
@@ -68,14 +73,15 @@ function shapedPanel(outline,zFront,zBack,material){
  return carPart(g,material,0,0,zBack);
 }
 shapedPanel([[-1.14,.56],[-1.23,.88],[-1.04,1.20],[1.04,1.20],[1.23,.88],[1.14,.56]],2.18,-2.12,roadsterYellow);
-carBox(2.08,.14,1.72,roadsterYellow,0,1.25,1.32);
+carBox(1.20,.14,1.72,leather,0,1.18,1.32);
 carBox(2.02,.12,1.0,roadsterYellow,0,1.29,-1.55);
-const cab=shapedPanel([[-1.01,1.16],[-.87,1.88],[.87,1.88],[1.01,1.16]],.73,-.95,roadsterYellow);
-carBox(1.72,.075,1.61,roadsterYellow,0,1.91,-.10);
+// Annual #17 p.2: vintage yellow open-top roadster, not a closed modern coupe.
+carBox(1.18,.12,1.28,leather,0,1.21,-.27);
+for(const side of [-1,1]){carBox(.55,.44,.18,leather,side*.33,1.45,-.86);carBox(.16,.27,1.48,roadsterYellow,side*.94,1.28,-.28);}
+const wheelArch=new THREE.Shape();wheelArch.moveTo(-.73,0);wheelArch.quadraticCurveTo(-.73,.76,0,.78);wheelArch.quadraticCurveTo(.73,.76,.73,0);wheelArch.lineTo(.53,0);wheelArch.quadraticCurveTo(.54,.57,0,.59);wheelArch.quadraticCurveTo(-.54,.57,-.53,0);wheelArch.closePath();
+for(const side of [-1,1])for(const z of [-1.42,1.46]){const f=new THREE.Mesh(new THREE.ExtrudeGeometry(wheelArch,{depth:.42,bevelEnabled:true,bevelSize:.035,bevelThickness:.035,bevelSegments:2}),roadsterYellow);f.rotation.y=Math.PI/2;f.position.set(side*.95-.21,.52,z);f.castShadow=true;car.add(f);}
 for(const side of [-1,1]){
- const window=carPart(new THREE.PlaneGeometry(.78,.53),roadsterGlass,side*.98,1.54,-.18);window.rotation.y=side*Math.PI/2;
- carBox(.045,.7,.045,roadsterChrome,side*.995,1.53,-.42);
- carBox(.06,.10,1.35,roadsterChrome,side*1.02,1.23,-.18);
+ carBox(.06,.07,1.35,roadsterChrome,side*1.02,1.23,-.18);
  carBox(.085,.035,.78,roadsterChrome,side*1.2,.90,-.15);
  const handle=carBox(.24,.065,.055,roadsterChrome,side*1.21,1.08,-.40);
  carBox(.19,.16,.31,roadsterYellow,side*1.18,1.43,.55);
@@ -92,9 +98,13 @@ carBox(2.28,.13,.12,roadsterChrome,0,.60,2.23);
 carBox(2.28,.13,.12,roadsterChrome,0,.60,-2.23);
 for(let j=0;j<8;j++)carBox(.085,.33,.055,roadsterChrome,-.35+j*.1,.90,2.245);
 const windshield=carPart(new THREE.PlaneGeometry(1.74,.68),roadsterGlass,0,1.54,.78);windshield.rotation.x=-.16;
-const rearGlass=carPart(new THREE.PlaneGeometry(1.60,.60),roadsterGlass,0,1.54,-.98);rearGlass.rotation.y=Math.PI;
+carBox(1.78,.055,.06,roadsterChrome,0,1.88,.73);for(const side of [-1,1])carBox(.055,.68,.065,roadsterChrome,side*.89,1.54,.73);
 const hood=carPart(new THREE.BoxGeometry(1.95,.075,1.38),roadsterYellow,0,1.33,1.42);hood.rotation.x=-.12;
-const hoodHinge=new THREE.Group();hoodHinge.position.set(0,1.26,.76);car.add(hoodHinge);
+const hoodHinge=new THREE.Group();hoodHinge.position.set(0,1.26,.76);car.add(hoodHinge);hoodHinge.add(hood);hood.position.set(0,.07,.66);hood.rotation.x=0;hoodHinge.rotation.x=-.88;
+carBox(.66,.26,.80,mat(0x525659,.4,.4),0,1.23,1.4);
+for(let j=0;j<5;j++)carBox(.65,.035,.07,roadsterChrome,0,1.39,1.05+j*.15);
+for(const x of [-.58,.58])carBox(.16,.13,1.25,roadsterYellow,x,1.28,1.36);
+const plate=document.createElement('canvas');plate.width=256;plate.height=64;const pc=plate.getContext('2d');pc.fillStyle='#dbbd82';pc.fillRect(0,0,256,64);pc.fillStyle='#332d24';pc.font='bold 39px monospace';pc.textAlign='center';pc.fillText('JULIE 2',128,46);const plateTex=new THREE.CanvasTexture(plate);plateTex.colorSpace=THREE.SRGBColorSpace;carPart(new THREE.PlaneGeometry(.65,.17),new THREE.MeshBasicMaterial({map:plateTex}),0,.45,2.30);
 
 // Rural detail pass: textured fields, roadside wire fence, poles, distant barn
 // and small wind-responsive grass patches. Keep mobile draw calls bounded.
@@ -132,7 +142,10 @@ const sign=new THREE.Group();sign.position.set(4,0,-41);scene.add(sign);function
 const fieldMat=mat(0x6f9148),cropMat=mat(0x71405f),cropDark=mat(0x4e2947),gravelMat=mat(0x77766c),milkMat=new THREE.MeshStandardMaterial({color:0xf3f0db,roughness:.35});
 const shortcut=new THREE.Group();shortcut.position.set(-18,0,-47);scene.add(shortcut);
 function localBox(parent,w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;parent.add(o);return o}
-for(let z=-10;z<=10;z+=2.5){localBox(shortcut,.18,1.35,.18,trunk,0,.68,z);localBox(shortcut,.18,.16,2.6,trunk,0,1.18,z)}
+const fenceMetal=mat(0x777f80,.6,.45);
+for(let z=-12;z<=12;z+=3){localBox(shortcut,.13,2.4,.13,fenceMetal,0,1.2,z);if(z<12){localBox(shortcut,.045,.045,3.05,fenceMetal,0,2.33,z+1.5);localBox(shortcut,.045,.045,3.05,fenceMetal,0,.10,z+1.5);}}
+const lattice=[];for(let i=-12;i<12;i+=.31){for(const sign of [-1,1]){const z2=i+sign*2.1;if(z2< -12||z2>12)continue;lattice.push(0,.12,i,0,2.30,z2);}}
+const fenceLines=new THREE.BufferGeometry();fenceLines.setAttribute('position',new THREE.Float32BufferAttribute(lattice,3));shortcut.add(new THREE.LineSegments(fenceLines,new THREE.LineBasicMaterial({color:0x50595e,transparent:true,opacity:.78})));
 const fieldCenter=new THREE.Vector3(-29,0,-52);
 box(27,.08,35,gravelMat,fieldCenter.x,.02,fieldCenter.z);
 const crops=[];
@@ -210,7 +223,7 @@ const hips=sculpt(bean,pants,[[.66,.19,.12],[.72,.27,.17],[.85,.30,.19],[.96,.29
 // Shorts use the hip surface, avoiding a separate cylinder over the pelvis.
 for(const side of [-1,1]){const cuff=part(bean,new THREE.CylinderGeometry(.14,.15,.17,14),pants,side*.15,.71,0);cuff.rotation.z=side*.07;}
 const neck=part(bean,new THREE.CylinderGeometry(.085,.105,.19,14),skinTone,0,1.95,0);
-const head=new THREE.Group();head.position.y=2.23;bean.add(head);
+const head=new THREE.Group();head.position.y=2.24;head.scale.setScalar(.81);bean.add(head);
 // Rebuilt from the existing procedural NPC rig, using Annual #17 pages 3–8 as silhouette reference.
 // Narrow chin, prominent upper cheeks, short pointed nose, oversized circular smoke lenses.
 // HEAD V2: rebuild from the town civilian NPC's seven-ring face topology,
@@ -264,7 +277,7 @@ sculpt(head,skinTone,[[-.150,.015,.023,0,-.188],[-.102,.029,.038,0,-.216],[-.044
 ell(head,lipMat,0,-.214,-.162,.073,.010,.012);
 ell(head,skinTone,0,-.254,-.136,.060,.016,.016);
 // Separate eyewear frame and curved dark lenses, positioned in front of the actual face.
-const frame=mat(0x49403d),lens=new THREE.MeshStandardMaterial({color:0x62666a,metalness:.08,roughness:.27,transparent:true,opacity:.69,side:THREE.DoubleSide});
+const frame=mat(0x49403d),lens=new THREE.MeshStandardMaterial({color:0x62666a,metalness:.08,roughness:.27,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false});
 for(const side of [-1,1]){
  const rim=part(head,new THREE.TorusGeometry(.145,.010,12,48),frame,side*.146,.046,-.244,1.03,1.07,1);
  const glass=part(head,new THREE.SphereGeometry(1,28,18),lens,side*.146,.046,-.252,.142,.149,.009);
@@ -313,8 +326,8 @@ sculpt(hairRoot,hairDark,[[-.13,.14,.115,0,.045],[-.04,.205,.165,0,.034],[.07,.2
 for(let j=0;j<42;j++){
  const a=j*2.39996,r=.065+.155*Math.sqrt((j+.5)/42);
  const x=Math.cos(a)*r,z=Math.sin(a)*r*.82+.024;
- const h=.355+.037*Math.sin(j*2.17),spread=.026+.025*Math.sin(j*1.43);
- featherLock([[x*.72,.225,z*.74],[x,h-.035,z],[x+Math.cos(a)*spread,h+.015+Math.sin(j)*.020,z+Math.sin(a)*spread]],.022,.010,j%7===0?hairDark:j%3===0?hairLight:hairGold,.015);
+ const h=.315+.029*Math.sin(j*2.17),spread=.055+.022*Math.sin(j*1.43);
+ featherLock([[x*.72,.225,z*.74],[x,h-.035,z],[x+Math.cos(a)*spread,h-.015+Math.sin(j)*.018,z+Math.sin(a)*spread]],.022,.010,j%7===0?hairDark:j%3===0?hairLight:hairGold,.015);
 }
 // Short, uneven forehead fringe hangs across the sunglasses, without a straight edge.
 for(let j=0;j<31;j++){
@@ -328,14 +341,14 @@ for(const side of [-1,1])for(let j=0;j<23;j++){
 }
 // Shoulder-length back: staggered rows of dense, overlapping feathered locks.
 // Crucially, the lower outline is long and broad in the original comic.
-for(let row=0;row<5;row++)for(let j=0;j<29;j++){
- const u=j/28,x=(u-.5)*(.42+row*.024);
+for(let row=0;row<4;row++)for(let j=0;j<20;j++){
+ const u=j/19,x=(u-.5)*(.42+row*.035);
  const z=.12+row*.018+.028*Math.cos(u*Math.PI*2);
  const length=.34+.13*Math.sin(u*Math.PI)+.035*Math.sin(j*2.3+row);
- featherLock([[x*.78,.23-row*.025,z-.025],[x,.07-row*.036,z+.025],[x*1.12,-.10-row*.035,z+.055],[x*1.14+.012*Math.sin(j*1.9),-.13-length,z+.018]],.015+row*.002,.010,(j+row)%7===0?hairDark:(j+row)%4===0?hairLight:hairGold,.085);
+ featherLock([[x*.78,.23-row*.025,z-.025],[x,.07-row*.036,z+.025],[x*1.12,-.10-row*.035,z+.055],[x*1.14+.012*Math.sin(j*1.9),-.13-length,z+.018]],.031+row*.002,.014,(j+row)%7===0?hairDark:(j+row)%4===0?hairLight:hairGold,.085);
 }
 let hairVelX=0,hairVelZ=0,hairTurn=0;
-const shoulderL=new THREE.Group(),shoulderR=new THREE.Group();shoulderL.position.set(-.30,1.75,0);shoulderR.position.set(.30,1.75,0);bean.add(shoulderL,shoulderR);
+const shoulderL=new THREE.Group(),shoulderR=new THREE.Group();shoulderL.position.set(-.255,.38,0);shoulderR.position.set(.255,.38,0);body.add(shoulderL,shoulderR);
 // Brown canvas bag at the hip, strap crosses the torso continuously.
 const bag=sculpt(bean,bagMat,[[.73,.13,.065,.42,.19],[.78,.22,.09,.42,.19],[.99,.22,.10,.42,.19],[1.18,.19,.085,.42,.19],[1.22,.10,.05,.42,.19]]);
 
@@ -372,8 +385,9 @@ function placeBone(mesh,start,end){const d=new THREE.Vector3().subVectors(end,st
 const shadowMat=new THREE.MeshBasicMaterial({color:0x18271b,transparent:true,opacity:.19,depthWrite:false});
 const contactShadow=new THREE.Mesh(new THREE.CircleGeometry(.8,24),shadowMat);contactShadow.rotation.x=-Math.PI/2;contactShadow.position.y=.014;scene.add(contactShadow);
 const feet=legRig.map(({side,foot})=>({mesh:foot,side,phase:side<0?0:Math.PI,planted:new THREE.Vector3(),init:false}));
-let turnVelocity=0,previousFacing=0,landImpact=0,airTime=0,stepCadence=0;
-bean.position.set(0,0,9);bean.rotation.y=Math.PI;let yaw=0,pitch=.27,stage=0,prev=performance.now(),pressed=false,clicked=false,jumpTap=false,jumpHeld=false,grounded=true,verticalSpeed=0,walkPhase=0,truckTimer=0,fieldAwake=false,chapterFinished=false;const velocity=new THREE.Vector3(),heading=new THREE.Vector3(0,0,-1);const keys=new Set(),touch=new Set();addEventListener('keydown',e=>{keys.add(e.code);if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});addEventListener('keyup',e=>keys.delete(e.code));document.querySelectorAll('[data-move]').forEach(b=>{const dir=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();touch.add(dir);b.setPointerCapture(e.pointerId)});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>touch.delete(dir))});document.querySelector('#interact').onclick=()=>clicked=true;document.querySelector('#jump').onclick=()=>jumpTap=true;document.querySelector('#back').onclick=()=>parent.document.getElementById('exitStory')?.click();
+let turnVelocity=0,previousFacing=0,landImpact=0,airTime=0,stepCadence=0,climb=null;
+bean.position.set(0,0,9);bean.rotation.y=0;let yaw=0,pitch=.27,stage=0,prev=performance.now(),pressed=false,clicked=false,jumpTap=false,jumpHeld=false,grounded=true,verticalSpeed=0,walkPhase=0,truckTimer=0,fieldAwake=false,chapterFinished=false;const velocity=new THREE.Vector3(),heading=new THREE.Vector3(0,0,-1);const keys=new Set(),touch=new Set();addEventListener('keydown',e=>{keys.add(e.code);if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});addEventListener('keyup',e=>keys.delete(e.code));document.querySelectorAll('[data-move]').forEach(b=>{const dir=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();touch.add(dir);b.setPointerCapture(e.pointerId)});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>touch.delete(dir))});document.querySelector('#interact').onclick=()=>clicked=true;document.querySelector('#jump').onclick=()=>jumpTap=true;document.querySelector('#back').onclick=()=>{try{parent.document.getElementById('exitStory')?.click()}catch{}};
+let paused=false;addEventListener('message',e=>{if(e.source!==parent||e.origin!==location.origin)return;if(e.data?.type==='ff17Pause'){paused=!!e.data.paused;keys.clear();touch.clear();clicked=false;jumpTap=false;velocity.set(0,0,0)}});addEventListener('blur',()=>{keys.clear();touch.clear();dragging=false});addEventListener('keydown',e=>{if(e.code==='Escape'&&!e.repeat)document.querySelector('#back').click()});
 let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;yaw-=(e.clientX-lastX)*.006;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-lastY)*.004,-.15,.9);lastX=e.clientX;lastY=e.clientY});renderer.domElement.addEventListener('pointerup',()=>dragging=false);
 const interactionHint=document.querySelector('#interactionHint');const objective=document.querySelector('#objective'),beatEl=document.querySelector('#beat'),progressEl=document.querySelector('#chapterProgress i'),caption=document.querySelector('#storyCaption'),flash=document.querySelector('#storyFlash');
 const PANEL_DIRECTOR=[
@@ -399,7 +413,7 @@ const PANEL_DIRECTOR=[
 {id:'A17-P06-03',name:'NOT ALONE',text:'A hand reaches into her path. Someone has been watching.'},
 {id:'A17-P06-04',name:'THE FARMER',text:'A huge local farmer blocks Sharon’s escape and demands to know why she crossed the fence.'}
 ];
-let panelCursor=0,panelTimers=[];
+let panelCursor=0,panelTimers=[],townChapter=null,townFinished=false;
 function presentPanel(index,hold=1500){
  index=THREE.MathUtils.clamp(index,0,PANEL_DIRECTOR.length-1);panelCursor=index;
  const p=PANEL_DIRECTOR[index];beatEl.textContent='PANEL '+String(index+1).padStart(2,'0')+' / '+PANEL_DIRECTOR.length+' · '+p.id+' · '+p.name;
@@ -410,21 +424,43 @@ function presentPanel(index,hold=1500){
 }
 function playPanels(indices,spacing=1150){panelTimers.forEach(clearTimeout);panelTimers=[];indices.forEach((id,n)=>panelTimers.push(setTimeout(()=>presentPanel(id,Math.max(900,spacing)),n*spacing)))}
 function setBeat(next,text,captionText='',panels=[]){stage=next;objective.textContent=text;if(panels.length)playPanels(panels);else if(captionText){caption.textContent=captionText;caption.classList.add('show');setTimeout(()=>caption.classList.remove('show'),2200)}}
-function finishChapter(delay=0){if(chapterFinished)return;chapterFinished=true;setTimeout(()=>{progressEl.style.width='100%';beatEl.textContent='21 / 21 PANELS COMPLETE · CHAPTER 1 CONTINUES IN FREE ROAM';objective.textContent='The Stranded sequence is complete. Continue directly into King’s Crossing without changing modes.';caption.textContent='CHAPTER 1 CONTINUES · STORY AND FREE ROAM ARE ONE CAMPAIGN';caption.classList.add('show');try{localStorage.setItem('ff17.chapter1.opening','complete');localStorage.setItem('ff17.chapter1.panel','20')}catch{}setTimeout(()=>{try{parent.postMessage({type:'ff17Chapter1Complete',panelCount:21},'*')}catch{}},1300)},delay)}
-camera.position.set(0,4.8,16);camera.lookAt(bean.position.x,1.6,bean.position.z);renderer.render(scene,camera);presentPanel(0,2600);function animate(t){requestAnimationFrame(animate);const dt=Math.min(.05,(t-prev)/1000);prev=t;if(fieldAwake){for(let i=0;i<crops.length;i++){const q=crops[i];q.rotation.z=Math.sin(t*.004+i*.91)*.08;q.rotation.x=Math.cos(t*.003+i*.47)*.045}}let pad;try{pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p&&p.connected)}catch{}yaw-=(Math.abs(pad?.axes[2]||0)>.15?pad.axes[2]:0)*dt*2;pitch=THREE.MathUtils.clamp(pitch+(Math.abs(pad?.axes[3]||0)>.15?pad.axes[3]:0)*dt,-.15,.9);let forward=(keys.has('KeyW')||keys.has('ArrowUp')||touch.has('forward')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')||touch.has('back')?1:0)-(pad?.axes[1]||0),right=(keys.has('KeyD')||keys.has('ArrowRight')||touch.has('right')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')||touch.has('left')?1:0)+(pad?.axes[0]||0);// A grounded, stylized human locomotion model: finite acceleration, braking, traction,
+function startKingsCrossing(){
+ if(townChapter)return;
+ panelTimers.forEach(clearTimeout);panelTimers=[];fieldAwake=false;
+ scene.children.forEach(o=>{if(o!==bean&&o!==contactShadow&&!o.isLight)o.visible=false});
+ sun.position.set(-15,36,10);scene.background.setHex(0xb2b9bd);scene.fog.color.setHex(0xb2b9bd);
+ velocity.set(0,0,0);verticalSpeed=0;grounded=true;yaw=Math.PI/2;
+ townChapter=createKingsCrossing(THREE,scene,{player:bean,mobile:mobileGPU,onUpdate(index,total,objectiveText,page){
+  document.querySelector('#hud small').textContent='FANTASTIC FOUR: LEGACY · CHAPTER 2 · KING’S CROSSING';
+  objective.textContent=objectiveText;beatEl.textContent='PAGES '+page+' · '+Math.min(index+1,total)+' / '+total+' ENCOUNTERS';progressEl.style.width=(index/total*100)+'%';
+  document.body.dataset.townBeat=String(index);
+ },onResponse(message){caption.textContent=message;caption.classList.add('show');setTimeout(()=>caption.classList.remove('show'),4200);},onFinish(){
+  townFinished=true;document.body.dataset.chapterTwo='complete';
+  caption.textContent='CHAPTER 2 COMPLETE · THE TOWN IS NOT WHAT IT SEEMS';caption.classList.add('show');
+  setTimeout(()=>caption.classList.remove('show'),3500);
+  try{localStorage.setItem('ff17.chapter2','complete')}catch{}
+ }});
+ stage=7;document.title='Fantastic Four: Legacy · King’s Crossing';renderer.domElement.setAttribute('aria-label','King’s Crossing rendered world');document.body.dataset.chapter='2';camera.position.copy(bean.position).add(new THREE.Vector3(4.2,3.4,0));
+ caption.textContent='CHAPTER 2 · KING’S CROSSING';caption.classList.add('show');setTimeout(()=>caption.classList.remove('show'),2600);
+ try{localStorage.setItem('ff17.chapter1.opening','complete');localStorage.setItem('ff17.chapter1.panel','20')}catch{}
+}
+function finishChapter(delay=0){if(chapterFinished)return;chapterFinished=true;setTimeout(startKingsCrossing,delay)}
+camera.position.set(0,4.8,16);camera.lookAt(bean.position.x,1.6,bean.position.z);renderer.render(scene,camera);presentPanel(0,2600);function animate(t){requestAnimationFrame(animate);const dt=Math.max(0,Math.min(.05,(t-prev)/1000));prev=Math.max(prev,t);if(paused)return;if(fieldAwake){for(let i=0;i<crops.length;i++){const q=crops[i];q.rotation.z=Math.sin(t*.004+i*.91)*.08;q.rotation.x=Math.cos(t*.003+i*.47)*.045}}let pad;try{pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p&&p.connected)}catch{}yaw-=(Math.abs(pad?.axes[2]||0)>.15?pad.axes[2]:0)*dt*2;pitch=THREE.MathUtils.clamp(pitch+(Math.abs(pad?.axes[3]||0)>.15?pad.axes[3]:0)*dt,-.15,.9);let forward=(keys.has('KeyW')||keys.has('ArrowUp')||touch.has('forward')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')||touch.has('back')?1:0)-(Math.abs(pad?.axes[1]||0)>.15?pad.axes[1]:0),right=(keys.has('KeyD')||keys.has('ArrowRight')||touch.has('right')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')||touch.has('left')?1:0)+(Math.abs(pad?.axes[0]||0)>.15?pad.axes[0]:0);// A grounded, stylized human locomotion model: finite acceleration, braking, traction,
 // body inertia, turning, gravity, jumping and compression on landing.
+if(townChapter?.talking||climb){forward=right=0;}
 const len=Math.hypot(forward,right),input=Math.min(1,len);
 const run=keys.has('ShiftLeft')||keys.has('ShiftRight')||!!pad?.buttons[7]?.pressed;
-const maxSpeed=run?7.3:4.4,accel=grounded?(run?16:13):4.3,brake=grounded?19:1.2;
+const maxSpeed=run?5.8:2.65,accel=grounded?(run?16:13):4.3,brake=grounded?19:1.2;
 let desiredX=0,desiredZ=0;
 if(input>.15){forward/=Math.max(1,len);right/=Math.max(1,len);desiredX=(-Math.sin(yaw)*forward+Math.cos(yaw)*right)*maxSpeed*input;desiredZ=(-Math.cos(yaw)*forward-Math.sin(yaw)*right)*maxSpeed*input;}
+const prevVX=velocity.x,prevVZ=velocity.z;
 const step=(v,target,limit)=>v+THREE.MathUtils.clamp(target-v,-limit,limit);
 velocity.x=step(velocity.x,desiredX,(input>.15?accel:brake)*dt);
 velocity.z=step(velocity.z,desiredZ,(input>.15?accel:brake)*dt);
-const speed=Math.hypot(velocity.x,velocity.z);const actualSpeed=speed;
+let speed=Math.hypot(velocity.x,velocity.z),actualSpeed=speed;
 const jumpRequest=jumpTap||keys.has('Space')||!!pad?.buttons[3]?.pressed;
 jumpTap=false;
-if(jumpRequest&&!jumpHeld&&grounded){verticalSpeed=5.8;grounded=false;}
+if(jumpRequest&&!jumpHeld&&grounded&&!townChapter?.talking&&!climb){verticalSpeed=5.8;grounded=false;}
 jumpHeld=jumpRequest;
 verticalSpeed-=17.5*dt;
 const oldY=bean.position.y;
@@ -434,10 +470,11 @@ const oldX=bean.position.x,oldZ=bean.position.z;
 bean.position.x=THREE.MathUtils.clamp(oldX+velocity.x*dt,-52,52);
 bean.position.z=THREE.MathUtils.clamp(oldZ+velocity.z*dt,-82,82);
 // Simple solid-body collision with parked car and building. Slide along blocked axes.
-const blocked=(x,z)=>((Math.abs(x-car.position.x)<1.9&&Math.abs(z-car.position.z)<3.15)||(x>14.8&&x<25.2&&z>-32.5&&z<-23.3));
+const blocked=(x,z)=>townChapter?!townChapter.fits(x,z):((Math.abs(x+18)<.42&&Math.abs(z+47)<12.35&&!climb)||(Math.abs(x-car.position.x)<1.9&&Math.abs(z-car.position.z)<3.15)||(x>14.8&&x<25.2&&z>-32.5&&z<-23.3));
 if(blocked(bean.position.x,bean.position.z)){if(!blocked(oldX,bean.position.z)){bean.position.x=oldX;velocity.x=0;}else if(!blocked(bean.position.x,oldZ)){bean.position.z=oldZ;velocity.z=0;}else{bean.position.x=oldX;bean.position.z=oldZ;velocity.x=velocity.z=0;}}
+if(climb){climb.time+=dt;const a=Math.min(1,climb.time/1.65),ease=a*a*(3-2*a);bean.position.x=THREE.MathUtils.lerp(climb.x,-19.4,ease);bean.position.z=climb.z;bean.position.y=Math.sin(Math.PI*a)*2.35;velocity.set(0,0,0);verticalSpeed=0;grounded=false;if(a>=1){bean.position.y=0;grounded=true;climb=null;setBeat(4,'Explore the cultivated rows and inspect the irrigation system.','',[11,12,13,14]);}}
+speed=actualSpeed=Math.hypot(bean.position.x-oldX,bean.position.z-oldZ)/Math.max(dt,.001);
 if(speed>.12){const targetAngle=Math.atan2(-velocity.x,-velocity.z);let delta=Math.atan2(Math.sin(targetAngle-bean.rotation.y),Math.cos(targetAngle-bean.rotation.y));bean.rotation.y+=THREE.MathUtils.clamp(delta,-dt*(speed>3?8:5.5),dt*(speed>3?8:5.5));}
-const prevVX=velocity.x,prevVZ=velocity.z;
 const facingDelta=Math.atan2(Math.sin(bean.rotation.y-previousFacing),Math.cos(bean.rotation.y-previousFacing));turnVelocity=THREE.MathUtils.damp(turnVelocity,facingDelta/Math.max(dt,.001),9,dt);previousFacing=bean.rotation.y;
 // Secondary hair dynamics: spring-damped lag from lateral acceleration, forward acceleration,
 // turning and gravity. Each lock has a slightly different response so the hairstyle does not move as one rigid helmet.
@@ -456,12 +493,12 @@ const lateralAcceleration=THREE.MathUtils.clamp((velocity.x*Math.cos(bean.rotati
 body.rotation.x=THREE.MathUtils.damp(body.rotation.x,grounded?leanForward+stride*.045:-.11,9,dt);
 body.rotation.z=THREE.MathUtils.damp(body.rotation.z,grounded?lateralAcceleration+Math.cos(walkPhase)*.035*(actualSpeed/7.3):0,8,dt);
 body.position.y=THREE.MathUtils.damp(body.position.y,1.37+(grounded?Math.abs(stride)*.045*(actualSpeed/5):.08),11,dt);
-body.scale.y=THREE.MathUtils.damp(body.scale.y,grounded?1:.96,8,dt);
+body.scale.y=THREE.MathUtils.damp(body.scale.y,grounded?1-landImpact*.08:.96,8,dt);
 body.scale.x=THREE.MathUtils.damp(body.scale.x,grounded?1:1.02,8,dt);
 // Stance lasts ~60% of each step. Feet remain planted in world coordinates until toe-off.
 // Swing foot follows an elevated arc, then lands ahead of the moving body.
-const strideLength=THREE.MathUtils.clamp(actualSpeed*.21,.24,1.3);
-const cadence=actualSpeed>0.2?actualSpeed/(strideLength*1.65):0;
+const strideLength=run?THREE.MathUtils.clamp(.60+actualSpeed*.075,.65,1.02):THREE.MathUtils.clamp(.38+actualSpeed*.105,.40,.68);
+const cadence=actualSpeed>0.15?actualSpeed/(strideLength*2):0;
 stepCadence+=cadence*dt*Math.PI*2;
 animateSculptedSharon(actualSpeed,stepCadence,dt);
 const forwardDir=new THREE.Vector3(-Math.sin(bean.rotation.y),0,-Math.cos(bean.rotation.y));
@@ -469,24 +506,30 @@ const rightDir=new THREE.Vector3(Math.cos(bean.rotation.y),0,-Math.sin(bean.rota
 // Hip, knee, ankle and shoes share one local-space gait.
 for(const leg of legRig){
  const phase=stepCadence+(leg.side>0?Math.PI:0),movement=grounded?THREE.MathUtils.clamp(actualSpeed/3,0,1):.55;
- const strideZ=Math.sin(phase)*strideLength*.42*movement,lift=grounded?Math.max(0,Math.cos(phase))*.23*movement:.16;
- const hip=new THREE.Vector3(leg.side*.155,.86,0),ankle=new THREE.Vector3(leg.side*.165,.035+lift,-strideZ),knee=new THREE.Vector3(leg.side*.16,.43+lift*.42,-strideZ*.48-.07);
- placeBone(leg.thigh,hip,knee);placeBone(leg.calf,knee,ankle);leg.foot.position.copy(ankle);leg.foot.rotation.set(-Math.cos(phase)*.16*movement,0,leg.side*.025);
+ const cycle=((phase/(2*Math.PI))%1+1)%1,stance=run?.48:.60;
+ const swing=Math.max(0,(cycle-stance)/(1-stance)),smoothSwing=swing*swing*(3-2*swing);
+ const reach=Math.min(.46,strideLength*.52)*movement;
+ const strideZ=cycle<stance?reach*(1-2*cycle/stance):reach*(-1+2*smoothSwing);
+ const lift=grounded?Math.sin(Math.PI*swing)*(run?.29:.18)*movement:.16;
+ const hip=new THREE.Vector3(leg.side*.155,.86,0),ankle=new THREE.Vector3(leg.side*.165,.035+lift,-strideZ),knee=new THREE.Vector3(leg.side*.16,.43+lift*.40,-strideZ*.52-.06);
+ placeBone(leg.thigh,hip,knee);placeBone(leg.calf,knee,ankle);leg.foot.position.copy(ankle);leg.foot.rotation.set((cycle<stance?0:Math.sin(Math.PI*swing)*-.24)*movement,0,leg.side*.025);
 }
 for(const arm of armRig){
  const phase=stepCadence+(arm.side>0?Math.PI:0),swing=grounded?Math.sin(phase)*THREE.MathUtils.clamp(actualSpeed/6,0,.34):-.10;
- const shoulder=new THREE.Vector3(0,0,0),elbow=new THREE.Vector3(arm.side*.032,-.305,-swing*.50),wrist=new THREE.Vector3(arm.side*.046,-.585,-swing);
+ const shoulder=new THREE.Vector3(0,0,0),elbow=climb?new THREE.Vector3(arm.side*.05,.19,-.24):new THREE.Vector3(arm.side*.032,-.305,-swing*.50),wrist=climb?new THREE.Vector3(arm.side*.05,.40,-.36):new THREE.Vector3(arm.side*.046,-.585,-swing);
  placeBone(arm.upper,shoulder,elbow);placeBone(arm.lower,elbow,wrist);arm.hand.position.copy(wrist).add(new THREE.Vector3(0,-.065,0));
 }
 const gait=grounded?Math.sin(stepCadence):0;const localForward=velocity.x*(-Math.sin(bean.rotation.y))+velocity.z*(-Math.cos(bean.rotation.y));const localSide=velocity.x*Math.cos(bean.rotation.y)-velocity.z*Math.sin(bean.rotation.y);const strafe=Math.abs(localSide)/(actualSpeed+.001);
 body.rotation.y=THREE.MathUtils.damp(body.rotation.y,grounded?gait*.075*(actualSpeed/7.3):0,10,dt);head.rotation.y=THREE.MathUtils.damp(head.rotation.y,THREE.MathUtils.clamp(-turnVelocity*.065,-.28,.28),8,dt);
 body.rotation.z=THREE.MathUtils.damp(body.rotation.z,THREE.MathUtils.clamp(-turnVelocity*.06-localSide*.025,-.23,.23)+Math.cos(stepCadence)*.025,8,dt);
 landImpact=Math.max(0,landImpact-dt*3.8);
-body.position.y-=landImpact*.07;head.rotation.x=THREE.MathUtils.damp(head.rotation.x,grounded?-.025:-.11,7,dt);hips.rotation.y=THREE.MathUtils.damp(hips.rotation.y,-gait*.06,8,dt);
-body.scale.y-=landImpact*.10;
+body.position.y=THREE.MathUtils.clamp(body.position.y-landImpact*.025,.99,1.6);head.rotation.x=THREE.MathUtils.damp(head.rotation.x,grounded?-.025:-.11,7,dt);hips.rotation.y=THREE.MathUtils.damp(hips.rotation.y,-gait*.06,8,dt);
+
 contactShadow.position.set(bean.position.x,.016,bean.position.z);
 const sh=1+bean.position.y*.22;contactShadow.scale.set(sh,sh,sh);
 shadowMat.opacity=.18/(1+bean.position.y*.45);
 
-const interact=clicked||keys.has('KeyE')||!!pad?.buttons[0]?.pressed;clicked=false;if(stage===1){truckTimer+=dt;if(truckTimer>.75&&truckTimer<3.2){truck.visible=true;truck.position.z-=dt*17;if(truckTimer>1.05&&panelCursor<3)presentPanel(3,1250);if(truckTimer>2.05&&panelCursor<4)presentPanel(4,1250)}else if(truckTimer>=3.2){truck.visible=false;setBeat(2,'The truck ignored you. Head toward the distant town and look for a shorter route through the farmland.','', [5,6,7,8]);truckTimer=-999}}if(stage===2&&bean.position.z<-40&&bean.position.x<-10)setBeat(3,'The shortcut is blocked by a tall fence. Get over it and enter the field.','',[9,10,11]);if(stage===3&&bean.position.distanceTo(new THREE.Vector3(fieldCenter.x,0,fieldCenter.z))<12)setBeat(4,'Explore the cultivated rows and inspect the irrigation system.','',[12,13,14]);let hint='';if(stage===0&&Math.hypot(bean.position.x-car.position.x,bean.position.z-car.position.z)<5)hint='E / X · Inspect the roadster engine';else if(stage===4&&bean.position.distanceTo(milkRoot.position)<4.2)hint='E / X · Inspect the irrigation liquid';else if(stage===5&&bean.position.z>-43)hint='E / X · Confront the farmer';interactionHint.textContent=hint;interactionHint.style.display=hint?'block':'none';if(interact&&!pressed){if(stage===0&&Math.hypot(bean.position.x-car.position.x,bean.position.z-car.position.z)<5){setBeat(1,'The engine will not restart. Check the map, then try to flag down the approaching truck.','',[1,2]);truckTimer=0}else if(stage===4&&bean.position.distanceTo(milkRoot.position)<3.6){milkDrop.visible=true;fieldAwake=true;setBeat(5,'The irrigation liquid is milk-like and the field is reacting. Run back toward the road.','',[15,16,17,18])}else if(stage===5&&bean.position.z>-39){farmer.visible=true;setBeat(6,'The farmer has cut off your escape. Chapter 1 will continue seamlessly in King’s Crossing.','',[19,20]);finishChapter(2600)}}pressed=interact;const target=bean.position.clone().add(new THREE.Vector3(Math.sin(yaw)*7,3.6+Math.sin(pitch)*6,Math.cos(yaw)*7));camera.position.lerp(target,1-Math.exp(-dt*8));camera.lookAt(bean.position.x,1.6,bean.position.z);renderer.render(scene,camera);if(!firstFrameRendered){firstFrameRendered=true;document.body.dataset.renderState='ready';try{parent.postMessage({type:'ff17Chapter1RenderReady'},'*')}catch{}}}requestAnimationFrame(animate);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight,false)});
+const interact=clicked||keys.has('KeyE')||!!pad?.buttons[0]?.pressed;clicked=false;if(townChapter){const hint=townChapter.update(dt,t,interact&&!pressed,pad,keys);interactionHint.textContent=hint;interactionHint.style.display=hint?'block':'none';}else{if(stage>0)hoodHinge.rotation.x=THREE.MathUtils.damp(hoodHinge.rotation.x,0,3,dt);if(stage===1){truckTimer+=dt;if(truckTimer>.75&&truckTimer<3.2){truck.visible=true;truck.position.z-=dt*17;if(truckTimer>1.05&&panelCursor<3)presentPanel(3,1250);if(truckTimer>2.05&&panelCursor<4)presentPanel(4,1250)}else if(truckTimer>=3.2){truck.visible=false;setBeat(2,'The truck ignored you. Head toward the distant town and look for a shorter route through the farmland.','', [5,6,7,8]);truckTimer=-999}}if(stage===2&&bean.position.z<-40&&bean.position.x<-10)setBeat(3,'The shortcut is blocked by a tall chain-link fence. Approach and climb it.','',[9]);let hint='';if(stage===0&&Math.hypot(bean.position.x-car.position.x,bean.position.z-car.position.z)<5)hint='E / X · Inspect the roadster engine';else if(stage===3&&!climb&&Math.abs(bean.position.x+18)<2.3&&Math.abs(bean.position.z+47)<10.5)hint='E / X · Climb chain-link fence';else if(stage===4&&bean.position.distanceTo(milkRoot.position)<4.2)hint='E / X · Inspect the irrigation liquid';else if(stage===5&&Math.hypot(bean.position.x-farmer.position.x,bean.position.z-farmer.position.z)<3.4)hint='E / X · Speak with the farmer';interactionHint.textContent=hint;interactionHint.style.display=hint?'block':'none';if(interact&&!pressed){if(stage===0&&Math.hypot(bean.position.x-car.position.x,bean.position.z-car.position.z)<5){setBeat(1,'The engine will not restart. Check the map, then try to flag down the approaching truck.','',[1,2]);truckTimer=0}else if(stage===3&&!climb&&Math.abs(bean.position.x+18)<2.3&&Math.abs(bean.position.z+47)<10.5){climb={x:bean.position.x,z:bean.position.z,time:0};presentPanel(10,1650)}else if(stage===4&&bean.position.distanceTo(milkRoot.position)<3.6){milkDrop.visible=true;fieldAwake=true;farmer.visible=true;setBeat(5,'The irrigation liquid is milk-like. Follow the field path back toward the road and speak to the farmer.','',[15,16,17,18])}else if(stage===5&&Math.hypot(bean.position.x-farmer.position.x,bean.position.z-farmer.position.z)<3.4){farmer.visible=true;setBeat(6,'The farmer has cut off your escape. Chapter 1 will continue seamlessly in King’s Crossing.','',[19,20]);finishChapter(2600)}}}pressed=interact;const target=bean.position.clone().add(new THREE.Vector3(Math.sin(yaw)*(townChapter?4.2:5.6),2.55+Math.sin(pitch)*3.8,Math.cos(yaw)*(townChapter?4.2:5.6)));camera.position.lerp(target,1-Math.exp(-dt*8));camera.lookAt(bean.position.x,bean.position.y+1.25,bean.position.z);renderer.render(scene,camera);if(!firstFrameRendered){firstFrameRendered=true;document.body.dataset.renderState='ready';try{parent.postMessage({type:'ff17Chapter1RenderReady'},'*')}catch{}}}requestAnimationFrame(animate);
+if(new URLSearchParams(location.search).has('qa'))window.__storyQA={enterTown:startKingsCrossing,moveToTarget(){const e=townChapter?.target;if(e){bean.position.set(e.x,0,e.z);velocity.set(0,0,0);}},snapshot(){return {stage,x:bean.position.x,z:bean.position.z,speed:velocity.length(),rigY:body.position.y,rigScaleY:body.scale.y,rigRotation:[body.rotation.x,body.rotation.y,body.rotation.z],chapter:townChapter?2:1,beat:townChapter?.beat??0,talking:townChapter?.talking??false,finished:townFinished,state:document.body.dataset.renderState,paused}},getTarget(){return townChapter?.target?.name}};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight,false)});
 </script></body></html>
