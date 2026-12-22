@@ -2,23 +2,99 @@
 *{box-sizing:border-box}html,body{width:100%;height:100%}body{margin:0;overflow:hidden;background:#172534;color:#fff;font:14px system-ui;-webkit-user-select:none;user-select:none}canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:0}#hud,#controls,#actions,#crosshair,#storyFlash,#storyCaption{z-index:2}#hud{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));max-width:min(460px,72vw);background:#162537e8;border:1px solid #ffffff55;border-radius:9px;padding:11px;pointer-events:none;box-shadow:0 6px 24px #0003}#hud small{color:#f5cb85;letter-spacing:1.6px}#hud p{margin:6px 0 0;line-height:1.32}#controls{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:max(14px,env(safe-area-inset-left));display:grid;grid-template-columns:repeat(3,48px);gap:4px}button{background:#253e58e8;color:white;border:1px solid #ffffff80;border-radius:9px;font-weight:750;touch-action:none;min-height:46px;-webkit-tap-highlight-color:transparent}#controls button{height:48px}#actions{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));right:max(14px,env(safe-area-inset-right));display:flex;gap:7px}#actions button{padding:0 12px}#controls span{visibility:hidden}#crosshair{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);opacity:.26;pointer-events:none}@media(pointer:fine){#controls{opacity:.45}}@media(max-width:760px){#hud{max-width:68vw;padding:9px;font-size:12px}#hud small{font-size:10px;letter-spacing:1.25px}#hud p:last-child{font-size:10px!important}#controls{grid-template-columns:repeat(3,44px)}#controls button{height:44px;min-height:44px}#actions button{min-height:44px;padding:0 10px;font-size:12px}}#chapterProgress{margin-top:7px;height:5px;background:#ffffff25;border-radius:4px;overflow:hidden}#chapterProgress i{display:block;height:100%;width:0;background:#f5cb85;transition:width .35s}#beat{margin-top:6px!important;color:#f5cb85;font-weight:800}#storyFlash{position:fixed;inset:0;z-index:12;pointer-events:none;background:#f4e2b5;opacity:0}#storyFlash.pop{animation:storyFlash .42s ease-out}@keyframes storyFlash{0%{opacity:.55}100%{opacity:0}}#storyCaption{position:fixed;left:50%;bottom:12%;transform:translateX(-50%);z-index:13;max-width:min(620px,82vw);padding:12px 16px;background:#fff4ce;color:#201b24;border:2px solid #211a25;box-shadow:4px 4px 0 #211a25;font-weight:850;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}#storyCaption.show{opacity:1}</style></head><body><div id="hud"><small>FANTASTIC FOUR: LEGACY · CHAPTER 1 · STRANDED</small><p id="objective">Upstate New York. Sharon's car has died miles from town. Inspect the engine.</p><p id="beat">PANEL 01 / 21 · A17-P02-01 · STRANDED</p><div id="chapterProgress"><i></i></div><p style="opacity:.7;font-size:12px">ONE CAMPAIGN · STORY + FREE ROAM · Explore freely between story beats. Move: WASD / left stick · Run: Shift / R2 · Jump: Space / △ · Camera: drag / right stick · Interact: E / X</p></div><div id="controls"><span></span><button data-move="forward">▲</button><span></span><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div><div id="actions"><button id="jump">JUMP</button><button id="interact">INTERACT</button><button id="back">BACK</button></div><div id="crosshair">+</div><div id="interactionHint" style="position:fixed;bottom:16%;left:50%;transform:translateX(-50%);padding:8px 14px;background:#101b27e0;border:1px solid #e8c66c;border-radius:7px;color:#fff;font:600 13px system-ui;pointer-events:none;display:none;z-index:8"></div><div id="storyFlash"></div><div id="storyCaption"></div><script>window.addEventListener("error",function(e){document.body.dataset.renderError=e.message;document.getElementById("objective").textContent="Chapter error: "+e.message;});window.addEventListener("unhandledrejection",function(e){document.getElementById("objective").textContent="Chapter error: "+String(e.reason);});</script><script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 const mobileGPU=matchMedia('(pointer:coarse)').matches||/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);let firstFrameRendered=false;
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x93b5d2);scene.fog=new THREE.Fog(0x93b5d2,40,115);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab2bd);scene.fog=new THREE.FogExp2(0x9ab2bd,.0075);
 const camera=new THREE.PerspectiveCamera(mobileGPU?66:62,innerWidth/innerHeight,.1,200);let renderer;
 try{renderer=new THREE.WebGLRenderer({antialias:!mobileGPU,powerPreference:mobileGPU?'default':'high-performance',alpha:false,stencil:false,depth:true});}catch(err){document.body.dataset.renderState='webgl-init-failed';throw err}
 renderer.setSize(innerWidth,innerHeight,false);renderer.setPixelRatio(Math.min(devicePixelRatio,mobileGPU?1:1.5));renderer.shadowMap.enabled=!mobileGPU;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.domElement.id='chapterWorld';renderer.domElement.setAttribute('aria-label','Chapter 1 rendered world');document.body.prepend(renderer.domElement);document.body.dataset.renderState='booting';
 renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();document.body.dataset.renderState='context-lost';location.reload()},{passive:false});
 scene.add(new THREE.HemisphereLight(0xe8f3ff,0x65784b,2.2));const sun=new THREE.DirectionalLight(0xffe4b5,2.5);sun.position.set(-25,45,25);sun.castShadow=!mobileGPU;sun.shadow.mapSize.set(mobileGPU?512:1024,mobileGPU?512:1024);sun.shadow.camera.left=-60;sun.shadow.camera.right=60;sun.shadow.camera.top=60;sun.shadow.camera.bottom=-60;scene.add(sun);
-const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.95});const grass=mat(0x759653),road=mat(0x9e9989),soil=mat(0x8a704b),leaf=mat(0x416a36),trunk=mat(0x705036);
-function mesh(g,m,x,y,z,shadow=true){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;scene.add(o);return o}function box(w,h,d,m,x,y,z){return mesh(new THREE.BoxGeometry(w,h,d),m,x,y,z)}function ball(r,m,x,y,z){return mesh(new THREE.SphereGeometry(r,12,10),m,x,y,z)}
-box(180,.2,180,grass,0,-.15,0);box(14,.04,180,road,0,.005,0);for(let z=-80;z<80;z+=9)box(.14,.025,4,mat(0xdcd3b2),0,.035,z);
-for(let i=0;i<45;i++){let side=i%2?-1:1,x=side*(11+(i*7%20)),z=(i*37%140)-70;box(.55,3.5,.55,trunk,x,1.7,z);ball(2.4,leaf,x,4.1,z);ball(1.8,leaf,x+1,4.6,z+.5)}
-const house=mat(0xbeb09a),roof=mat(0x704b42);box(9,5,8,house,20,2.5,-28);const r=box(10,.8,9,roof,20,5.5,-28);r.rotation.z=.13;box(2,3,.15,mat(0x493f36),20,1.5,-23.95);
-const car=new THREE.Group();car.position.set(-3,0,-15);scene.add(car);function carBox(w,h,d,m,x,y,z){let a=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);a.position.set(x,y,z);a.castShadow=true;car.add(a)}
-const roadsterYellow=mat(0xd9c34d),roadsterChrome=mat(0xd8ddd7),roadsterGlass=new THREE.MeshStandardMaterial({color:0x607c8d,metalness:.08,roughness:.2,transparent:true,opacity:.72});
-carBox(2.45,.72,4.55,roadsterYellow,0,.78,0);carBox(2.08,.50,2.05,roadsterYellow,0,1.34,.32);carBox(1.82,.64,.08,roadsterGlass,0,1.58,.12);
-carBox(2.52,.12,.16,roadsterChrome,0,.58,2.22);carBox(2.52,.12,.16,roadsterChrome,0,.58,-2.22);
-for(const x of [-.72,.72]){const lamp=new THREE.Mesh(new THREE.SphereGeometry(.24,12,8),mat(0xf5e6b0));lamp.position.set(x,1.02,2.28);lamp.scale.z=.45;car.add(lamp)}
-const hood=new THREE.Mesh(new THREE.BoxGeometry(2.03,.10,1.52),roadsterYellow);hood.position.set(0,1.35,1.16);hood.rotation.x=-1.02;hood.position.z=1.52;hood.castShadow=true;car.add(hood);for(const x of [-1.18,1.18])for(const z of [-1.5,1.5]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.47,.47,.22,12),mat(0x252b31));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.5,z);car.add(wheel)}
+
+const mat=(c,roughness=.84,metalness=0)=>new THREE.MeshStandardMaterial({color:c,roughness,metalness});
+const grass=mat(0x5b7b43),road=mat(0x666b70,.94),soil=mat(0x8a704b),leaf=mat(0x416a36),trunk=mat(0x705036);
+function mesh(g,m,x,y,z,shadow=true){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;scene.add(o);return o}
+function box(w,h,d,m,x,y,z){return mesh(new THREE.BoxGeometry(w,h,d),m,x,y,z)}
+function ball(r,m,x,y,z){return mesh(new THREE.SphereGeometry(r,16,12),m,x,y,z)}
+const asphaltTexture=(()=>{
+ const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+ x.fillStyle='#686a67';x.fillRect(0,0,256,256);
+ let seed=723;const rnd=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296};
+ for(let i=0;i<18000;i++){const v=70+Math.floor(rnd()*70);x.fillStyle='rgba('+v+','+v+','+v+','+(.12+rnd()*.2)+')';x.fillRect(rnd()*256,rnd()*256,1+rnd()*2,1+rnd()*2);}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(5,65);t.colorSpace=THREE.SRGBColorSpace;return t;
+})();
+const asphalt=new THREE.MeshStandardMaterial({map:asphaltTexture,roughness:.99});
+box(220,.2,220,grass,0,-.16,0);
+box(12.6,.055,200,asphalt,0,.007,0);
+const shoulderMat=mat(0x8e8775),stripe=mat(0xe4d9b1);
+for(const side of [-1,1]){box(1.15,.035,200,shoulderMat,side*6.88,.02,0);box(.12,.026,200,mat(0xc8bb91),side*5.92,.042,0);}
+for(let z=-96;z<96;z+=8)box(.12,.027,3.4,stripe,0,.045,z);
+const foliage=[mat(0x315b35),mat(0x3b6939),mat(0x557c42),mat(0x708347)];
+function roadsideTree(x,z,seed){
+ const group=new THREE.Group();group.position.set(x,0,z);scene.add(group);
+ const height=3.6+(seed%7)*.31;
+ const stem=new THREE.Mesh(new THREE.CylinderGeometry(.14,.30,height,9,6),trunk);stem.position.y=height*.5;stem.castShadow=true;group.add(stem);
+ for(let j=0;j<5;j++){
+  const a=j*2.399+seed*.6,r=j===0?0:.5+(j%2)*.32;
+  const branch=new THREE.Mesh(new THREE.CylinderGeometry(.055,.11,1.7,6),trunk);
+  branch.position.set(Math.cos(a)*r*.5,height*.76+j*.07,Math.sin(a)*r*.5);branch.rotation.z=Math.cos(a)*-.46;branch.rotation.x=Math.sin(a)*.46;group.add(branch);
+  const canopy=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),foliage[(seed+j)%foliage.length]);
+  canopy.scale.set(1.25+(j%3)*.14,1.38+(j%2)*.16,1.12+(j%4)*.09);
+  canopy.position.set(Math.cos(a)*r,height+.18+(j%3)*.22,Math.sin(a)*r);
+  canopy.castShadow=true;group.add(canopy);
+ }
+ return group;
+}
+for(let i=0;i<68;i++){
+ const side=i%2?-1:1,x=side*(12+(i*13%29)),z=(i*43%180)-90;
+ roadsideTree(x,z,i);
+}
+const wallMat=mat(0xc3b6a2),roof=mat(0x5a453d),timber=mat(0x4d3a2e),windowMat=new THREE.MeshStandardMaterial({color:0x567c8c,metalness:.18,roughness:.19});
+const home=new THREE.Group();home.position.set(20,0,-28);scene.add(home);
+function homeBox(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;home.add(o);return o}
+homeBox(9,4.8,8,wallMat,0,2.4,0);
+const roofShape=new THREE.Shape();roofShape.moveTo(-5,0);roofShape.lineTo(0,2.8);roofShape.lineTo(5,0);roofShape.closePath();
+const roofGeo=new THREE.ExtrudeGeometry(roofShape,{depth:8.8,bevelEnabled:false});
+const roofMesh=new THREE.Mesh(roofGeo,roof);roofMesh.rotation.x=0;roofMesh.position.set(0,4.75,-4.4);roofMesh.castShadow=true;home.add(roofMesh);
+homeBox(1.25,2.7,.16,timber,0,1.35,4.07);
+for(const x of [-3,3]){homeBox(1.6,1.6,.12,windowMat,x,2.7,4.09);homeBox(.11,1.75,.16,timber,x,2.7,4.2);homeBox(1.75,.10,.17,timber,x,2.7,4.2);}
+homeBox(1.3,.25,1.3,mat(0x8b8275),0,.12,4.8);
+const car=new THREE.Group();car.position.set(-3,0,-15);scene.add(car);
+const roadsterYellow=mat(0xd5b83d,.32,.25),roadsterChrome=mat(0xc3cbd0,.24,.78),roadsterGlass=new THREE.MeshPhysicalMaterial({color:0x4b7b91,metalness:.16,roughness:.13,transparent:true,opacity:.76,side:THREE.DoubleSide});
+const tire=mat(0x202226,.96),rim=mat(0xb8b9b2,.3,.72),lampMat=new THREE.MeshStandardMaterial({color:0xffe5a3,emissive:0x7d5d22,emissiveIntensity:.35,roughness:.24});
+function carPart(g,m,x,y,z){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;car.add(o);return o}
+function carBox(w,h,d,m,x,y,z){return carPart(new THREE.BoxGeometry(w,h,d),m,x,y,z)}
+function shapedPanel(outline,zFront,zBack,material){
+ const shape=new THREE.Shape();shape.moveTo(outline[0][0],outline[0][1]);for(const p of outline.slice(1))shape.lineTo(p[0],p[1]);shape.closePath();
+ const g=new THREE.ExtrudeGeometry(shape,{depth:zFront-zBack,bevelEnabled:true,bevelSize:.055,bevelThickness:.05,bevelSegments:2,steps:1});
+ return carPart(g,material,0,0,zBack);
+}
+shapedPanel([[-1.14,.56],[-1.23,.88],[-1.04,1.20],[1.04,1.20],[1.23,.88],[1.14,.56]],2.18,-2.12,roadsterYellow);
+carBox(2.08,.14,1.72,roadsterYellow,0,1.25,1.32);
+carBox(2.02,.12,1.0,roadsterYellow,0,1.29,-1.55);
+const cab=shapedPanel([[-1.01,1.16],[-.87,1.88],[.87,1.88],[1.01,1.16]],.73,-.95,roadsterYellow);
+carBox(1.72,.075,1.61,roadsterYellow,0,1.91,-.10);
+for(const side of [-1,1]){
+ const window=carPart(new THREE.PlaneGeometry(.78,.53),roadsterGlass,side*.98,1.54,-.18);window.rotation.y=side*Math.PI/2;
+ carBox(.045,.7,.045,roadsterChrome,side*.995,1.53,-.42);
+ carBox(.06,.10,1.35,roadsterChrome,side*1.02,1.23,-.18);
+ carBox(.085,.035,.78,roadsterChrome,side*1.2,.90,-.15);
+ const handle=carBox(.24,.065,.055,roadsterChrome,side*1.21,1.08,-.40);
+ carBox(.19,.16,.31,roadsterYellow,side*1.18,1.43,.55);
+ for(const z of [-1.42,1.46]){
+  const wheel=carPart(new THREE.TorusGeometry(.42,.125,12,28),tire,side*1.18,.54,z);wheel.rotation.y=Math.PI/2;
+  const hub=carPart(new THREE.CylinderGeometry(.32,.32,.11,24),rim,side*1.20,.54,z);hub.rotation.z=Math.PI/2;
+  const center=carPart(new THREE.CylinderGeometry(.085,.085,.13,12),roadsterChrome,side*1.26,.54,z);center.rotation.z=Math.PI/2;
+  for(let k=0;k<7;k++){const a=k*Math.PI*2/7,spoke=carBox(.025,.25,.045,roadsterChrome,side*1.265,.54+Math.sin(a)*.12,z+Math.cos(a)*.12);spoke.rotation.x=a;}
+ }
+ const headlight=carPart(new THREE.CylinderGeometry(.20,.20,.09,24),lampMat,side*.79,1.08,2.20);headlight.rotation.x=Math.PI/2;
+ const tail=carBox(.27,.14,.065,mat(0xb7312b,.28),side*.85,.91,-2.19);
+}
+carBox(2.28,.13,.12,roadsterChrome,0,.60,2.23);
+carBox(2.28,.13,.12,roadsterChrome,0,.60,-2.23);
+for(let j=0;j<8;j++)carBox(.085,.33,.055,roadsterChrome,-.35+j*.1,.90,2.245);
+const windshield=carPart(new THREE.PlaneGeometry(1.74,.68),roadsterGlass,0,1.54,.78);windshield.rotation.x=-.16;
+const rearGlass=carPart(new THREE.PlaneGeometry(1.60,.60),roadsterGlass,0,1.54,-.98);rearGlass.rotation.y=Math.PI;
+const hood=carPart(new THREE.BoxGeometry(1.95,.075,1.38),roadsterYellow,0,1.33,1.42);hood.rotation.x=-.12;
+const hoodHinge=new THREE.Group();hoodHinge.position.set(0,1.26,.76);car.add(hoodHinge);
 const sign=new THREE.Group();sign.position.set(4,0,-41);scene.add(sign);function signBox(w,h,d,m,x,y,z){let a=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);a.position.set(x,y,z);sign.add(a)}signBox(.25,3,.25,trunk,0,1.5,0);signBox(4,1,.22,mat(0x425c43),0,3.15,0);const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=128;let sc=signCanvas.getContext('2d');sc.fillStyle='#f6ebd6';sc.font='bold 38px sans-serif';sc.textAlign='center';sc.fillText("KING'S CROSSING",256,76);let signText=new THREE.Mesh(new THREE.PlaneGeometry(3.8,.95),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(signCanvas),transparent:true,side:THREE.DoubleSide}));signText.position.set(0,3.15,.13);sign.add(signText);
 // Annual #17 Chapter 1 playable panel spaces: roadside, shortcut fence, anomalous field and encounter.
 const fieldMat=mat(0x6f9148),cropMat=mat(0x71405f),cropDark=mat(0x4e2947),gravelMat=mat(0x77766c),milkMat=new THREE.MeshStandardMaterial({color:0xf3f0db,roughness:.35});
