@@ -61,26 +61,38 @@ const hips=sculpt(bean,pants,[[.66,.19,.12],[.72,.27,.17],[.85,.30,.19],[.96,.29
 for(const side of [-1,1]){const cuff=part(bean,new THREE.CylinderGeometry(.14,.15,.17,14),pants,side*.15,.71,0);cuff.rotation.z=side*.07;}
 const neck=part(bean,new THREE.CylinderGeometry(.085,.105,.19,14),skinTone,0,1.95,0);
 const head=new THREE.Group();head.position.y=2.23;bean.add(head);
-// Sharon Selleck head study from Annual #17. Continuous face shell with a narrower jaw,
-// high cheek line, small projected nose and the huge smoked glasses Byrne uses as her key landmark.
-const face=sculpt(head,skinTone,[[-.315,.018,.035,0,.02],[-.285,.082,.095,0,.018],[-.235,.135,.145,0,.008],[-.165,.176,.184],[ -.07,.205,.205],[.04,.222,.214],[.145,.215,.205],[.235,.175,.174],[.295,.11,.125],[.325,.025,.035]],32);
-for(const side of [-1,1])ell(head,skinTone,side*.215,-.025,.018,.045,.064,.042);
-const nose=sculpt(head,skinTone,[[-.13,.026,.025,0,-.205],[-.07,.038,.040,0,-.224],[-.015,.041,.052,0,-.244],[.045,.026,.035,0,-.255]],18);
-ell(head,mat(0xa75c58),0,-.205,-.211,.082,.015,.012);
-const frame=mat(0x4a4645),lens=new THREE.MeshStandardMaterial({color:0x4b555e,metalness:.10,roughness:.16,transparent:true,opacity:.65,side:THREE.DoubleSide});
-for(const side of [-1,1]){part(head,new THREE.TorusGeometry(.148,.012,10,36),frame,side*.146,.052,-.225,1.04,1.08,1);part(head,new THREE.CircleGeometry(.143,36),lens,side*.146,.052,-.236,1.04,1.08,1);tube(head,frame,[[side*.276,.078,-.20],[side*.295,.075,-.07],[side*.215,.035,.045]],.009)}
-part(head,new THREE.BoxGeometry(.062,.016,.018),frame,0,.079,-.238);for(const side of [-1,1]){ell(head,mat(0xe5bfa1),side*.16,-.195,-.18,.045,.016,.013);}
-// Hair is a layered articulated rig. Crown is stable; side/back locks lag behind head motion.
-const hairRoot=new THREE.Group();hairRoot.position.set(0,.02,.025);head.add(hairRoot);
-ell(hairRoot,hair,0,.205,.04,.287,.157,.245);
-ell(hairRoot,hair,0,-.075,.145,.265,.225,.135);
+// Rebuilt from the existing procedural NPC rig, using Annual #17 pages 3–8 as silhouette reference.
+// Narrow chin, prominent upper cheeks, short pointed nose, oversized circular smoke lenses.
+const face=sculpt(head,skinTone,[[-.335,.012,.022,0,.032],[-.305,.063,.080,0,.023],[-.255,.105,.122,0,.013],[-.185,.153,.167,0,0],[-.10,.186,.194,0,-.005],[.005,.203,.210,0,-.004],[.105,.207,.206,0,0],[.20,.180,.182,0,.012],[.278,.128,.139,0,.026],[.335,.034,.047,0,.034]],40);
+const earMat=skinTone,lipMat=mat(0xa96d66),browMat=mat(0x94733d);
+for(const side of [-1,1]){ell(head,earMat,side*.204,-.02,.012,.033,.068,.035);ell(head,skinTone,side*.136,-.135,-.142,.062,.029,.033);}
+sculpt(head,skinTone,[[-.148,.016,.026,0,-.196],[-.097,.034,.041,0,-.221],[-.047,.038,.047,0,-.235],[.008,.026,.035,0,-.228]],20);
+ell(head,lipMat,0,-.219,-.174,.071,.011,.011);
+ell(head,skinTone,0,-.260,-.145,.063,.020,.022);
+for(const side of [-1,1])tube(head,browMat,[[side*.062,.123,-.197],[side*.12,.131,-.191],[side*.174,.111,-.165]],.009);
+// Separate eyewear frame and curved dark lenses, positioned in front of the actual face.
+const frame=mat(0x49403d),lens=new THREE.MeshStandardMaterial({color:0x62666a,metalness:.13,roughness:.19,transparent:true,opacity:.77,side:THREE.DoubleSide});
+for(const side of [-1,1]){
+ const rim=part(head,new THREE.TorusGeometry(.151,.012,12,48),frame,side*.148,.045,-.223,1.04,1.08,1);
+ const glass=part(head,new THREE.SphereGeometry(1,28,18,0,Math.PI*2,0,Math.PI),lens,side*.148,.045,-.230,.149,.155,.018);
+ tube(head,frame,[[side*.292,.076,-.211],[side*.307,.070,-.100],[side*.205,.043,.027]],.009);
+}
+part(head,new THREE.BoxGeometry(.068,.017,.024),frame,0,.071,-.231);
+// Feathered hair cap and individual tapered locks, animated by the existing hair physics.
+const hairRoot=new THREE.Group();hairRoot.position.set(0,.015,.025);head.add(hairRoot);
+ell(hairRoot,hair,0,.221,.037,.270,.132,.236);
+ell(hairRoot,hair,0,.112,.117,.268,.179,.188);
 const hairLocks=[];
-function hairLock(x,y,z,len,rad,rz,rx=0,shade=false){const pivot=new THREE.Group();pivot.position.set(x,y,z);pivot.rotation.z=rz;pivot.rotation.x=rx;hairRoot.add(pivot);const lock=part(pivot,new THREE.CapsuleGeometry(rad,len,6,10),shade?hairShade:hair,0,-len*.46,0,.9,1,.72);hairLocks.push({pivot,baseZ:rz,baseX:rx,side:Math.sign(x)||1,phase:hairLocks.length*.73});return pivot}
-// Swept fringe and feathered crown.
-for(let i=0;i<9;i++){const u=i/8,x=-.23+u*.46;hairLock(x,.245,-.17,.16+Math.abs(u-.5)*.07,.034,(u-.5)*-.72,-.48,i%4===0)}
-// Side layers and nape, matching Sharon's shaggy outward feather.
-for(const side of [-1,1])for(let i=0;i<6;i++){hairLock(side*(.22+i*.008),.10-i*.065,.045+i*.018,.20+i*.035,.045,side*(.18+i*.075),-.08,i===4)}
-for(let i=0;i<7;i++){const u=i/6;hairLock(-.19+u*.38,-.14,.17,.23+Math.abs(u-.5)*.08,.042,(u-.5)*-.28,.18,i===1||i===5)}
+function hairLock(x,y,z,len,rad,rz,rx=0,shade=false){const pivot=new THREE.Group();pivot.position.set(x,y,z);pivot.rotation.z=rz;pivot.rotation.x=rx;hairRoot.add(pivot);const lock=part(pivot,new THREE.CapsuleGeometry(rad,len,6,10),shade?hairShade:hair,0,-len*.46,0,.83,1,.70);hairLocks.push({pivot,baseZ:rz,baseX:rx,side:Math.sign(x)||1,phase:hairLocks.length*.73});return pivot}
+// Jagged forward fringe breaks the helmet-like crown outline.
+for(let i=0;i<13;i++){const u=i/12;hairLock(-.238+u*.476,.277,-.147,.115+.11*Math.abs(u-.52),.026+(i%3)*.003,(u-.5)*-.64,-.62,i%5===0)}
+// Temple wings and flyaway layers: volume at the cheek, then narrow at the neck.
+for(const side of [-1,1]){
+ for(let i=0;i<8;i++)hairLock(side*(.206+i*.007),.171-i*.060,.012+i*.016,.16+i*.025,.032+(i%3)*.004,side*(.24+i*.09),-.10,i%4===2);
+ hairLock(side*.24,.11,-.08,.18,.037,side*.68,-.32,true);
+ hairLock(side*.23,-.12,-.11,.20,.035,side*.50,-.20,false);
+}
+for(let i=0;i<11;i++){const u=i/10;hairLock(-.22+u*.44,-.105,.184,.23+.085*Math.abs(u-.5),.034,(u-.5)*-.37,.19,i%4===0)}
 let hairVelX=0,hairVelZ=0,hairTurn=0;
 const shoulderL=new THREE.Group(),shoulderR=new THREE.Group();shoulderL.position.set(-.30,1.75,0);shoulderR.position.set(.30,1.75,0);bean.add(shoulderL,shoulderR);
 // Brown canvas bag at the hip, strap crosses the torso continuously.
