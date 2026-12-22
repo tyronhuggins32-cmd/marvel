@@ -665,6 +665,34 @@ accumulator+=dt;const ds=1/60;
 while(accumulator>=ds){accumulator-=ds;if(torchActive&&torchFlying){vy=airVertical;if(p.y>58&&vy>0)vy=0;if(p.y<.12&&vy<0){torchFlying=false;vy=0}}else if(groundPound){vy=Math.max(-37,vy-75*ds);vel.multiplyScalar(Math.exp(-ds*11))}else vy-=9.81*ds;let pos={x:p.x,y:p.y+1.12,z:p.z},requested={x:vel.x*ds,y:vy*ds,z:vel.z*ds};
 
 const speedNow=Math.hypot(vel.x,vel.z);
+// Ben can smash through individual house wall segments at sprint speed.
+// Remove both the visible wall and its Rapier collider, preserving the rest
+// of the building until enough supports have been broken.
+if(!torchActive&&!reedActive&&benSprint&&speedNow>10&&grounded){
+ for(const home of townHomes){
+  if(Math.hypot(home.x-p.x,home.z-p.z)>8)continue;
+  for(const wall of home.walls){
+   if(!obstacles.includes(wall))continue;
+   const nearX=Math.max(wall.x-wall.w/2,Math.min(p.x,wall.x+wall.w/2));
+   const nearZ=Math.max(wall.z-wall.d/2,Math.min(p.z,wall.z+wall.d/2));
+   const dist=Math.hypot(nearX-p.x,nearZ-p.z);
+   const towards=(wall.x-p.x)*vel.x+(wall.z-p.z)*vel.z;
+   if(dist>1.25||towards<0)continue;
+   obstacles.splice(obstacles.indexOf(wall),1);
+   if(wall.mesh){scene.remove(wall.mesh);wall.mesh.geometry?.dispose();}
+   for(const [handle,obj] of rocks)if(obj===wall){
+    const collider=world.getCollider(handle);
+    if(collider)world.removeCollider(collider,true);
+    rocks.delete(handle);
+   }
+   thingImpactFX(wall.x,wall.z,.85);
+   shake=Math.max(shake,.22);impact=Math.max(impact,7);
+   combatMessage("BOULDER BREAKTHROUGH");
+   if(home.walls.filter(w=>obstacles.includes(w)).length<2&&home.roof)home.roof.visible=false;
+   break;
+  }
+ }
+}
 if(dashClobber?smashTime>0:smashTime>.42&&smashTime<.65){
 let nx=chargeDir.x,nz=chargeDir.z;
 for(const [handle,o] of [...rocks]){
