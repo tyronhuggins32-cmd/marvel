@@ -115,12 +115,12 @@ const sharonSculptState={ready:false,root:null,bones:{},mixer:null};
 async function loadSculptedSharon(){
  try{
   const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/loaders/GLTFLoader.js');
-  const url='https://api.thrixel.com/api/v1/378c7fb0-1f1d-4a53-b0c8-e81e9a9af994/download?format=glb&textures=webp&draco=false&quality=full&texture_size=1024';
+  const url='https://api.thrixel.com/api/v1/ad3b62ba-da74-4081-88aa-b71bd1d00356/download?format=glb&textures=webp&draco=false&quality=full&texture_size=1024';
   const gltf=await new GLTFLoader().loadAsync(url);
   const model=gltf.scene;model.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
   if(size.y<.05)throw new Error('Invalid Sharon mesh dimensions');
-  const uniform=2.48/size.y;model.scale.setScalar(uniform);
+  const uniform=2.70/size.y;model.scale.setScalar(uniform);
   model.updateMatrixWorld(true);
   const scaled=new THREE.Box3().setFromObject(model);
   model.position.y-=scaled.min.y;
@@ -134,7 +134,7 @@ async function loadSculptedSharon(){
   // the replacement asset is completely decoded and ready.
   const previous=[...bean.children];bean.add(model);
   previous.forEach(o=>o.visible=false);
-  sharonSculptState.root=model;sharonSculptState.ready=true;
+  sharonSculptState.root=model;sharonSculptState.ready=true;document.body.dataset.sharonAsset='sculpted-v2';
   if(gltf.animations?.length){sharonSculptState.mixer=new THREE.AnimationMixer(model);}
  }catch(error){console.warn('Sculpted Sharon unavailable; using legacy rig:',error);}
 }
