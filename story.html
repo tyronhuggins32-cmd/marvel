@@ -148,7 +148,7 @@ if(input>.15){forward/=Math.max(1,len);right/=Math.max(1,len);desiredX=(-Math.si
 const step=(v,target,limit)=>v+THREE.MathUtils.clamp(target-v,-limit,limit);
 velocity.x=step(velocity.x,desiredX,(input>.15?accel:brake)*dt);
 velocity.z=step(velocity.z,desiredZ,(input>.15?accel:brake)*dt);
-const speed=Math.hypot(velocity.x,velocity.z);
+const speed=Math.hypot(velocity.x,velocity.z);const actualSpeed=speed;
 const jumpRequest=jumpTap||keys.has('Space')||!!pad?.buttons[3]?.pressed;
 jumpTap=false;
 if(jumpRequest&&!jumpHeld&&grounded){verticalSpeed=5.8;grounded=false;}
@@ -175,7 +175,7 @@ hairVelZ+=((-localAccelSide*.012-hairVelZ*5.8))*dt;hairVelX+=((localAccelForward
 hairVelZ=THREE.MathUtils.clamp(hairVelZ,-.18,.18);hairVelX=THREE.MathUtils.clamp(hairVelX,-.13,.13);hairTurn=THREE.MathUtils.clamp(hairTurn,-.16,.16);
 for(const h of hairLocks){const flutter=Math.sin(t*.006+h.phase)*Math.min(.025,actualSpeed*.0035);h.pivot.rotation.z=THREE.MathUtils.damp(h.pivot.rotation.z,h.baseZ+hairVelZ+h.side*hairTurn+flutter,7+h.phase%3,dt);h.pivot.rotation.x=THREE.MathUtils.damp(h.pivot.rotation.x,h.baseX+hairVelX+Math.abs(verticalSpeed)*.008,7,dt);}
 
-const actualSpeed=Math.hypot(velocity.x,velocity.z),moving=actualSpeed>.2;
+const moving=actualSpeed>.2;
 walkPhase+=actualSpeed*dt*2.6;
 const stride=moving&&grounded?Math.sin(walkPhase):0;
 const leanForward=THREE.MathUtils.clamp((actualSpeed/7.3)*.12,0,.12);
