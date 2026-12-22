@@ -62,7 +62,7 @@ async function loadSculptedSharon(){
   if(gltf.animations?.length){sharonSculptState.mixer=new THREE.AnimationMixer(model);}
  }catch(error){console.warn('Sculpted Sharon unavailable; using legacy rig:',error);}
 }
-loadSculptedSharon();
+// Disabled: externally hosted GLB has unverified hair silhouette; comic-authored Sharon is authoritative.\n// loadSculptedSharon();
 function animateSculptedSharon(speed,phase,dt){
  if(!sharonSculptState.ready)return;
  const bones=sharonSculptState.bones,amount=THREE.MathUtils.clamp(speed/4.5,0,1);
@@ -164,50 +164,67 @@ for(const side of [-1,1]){
 }
 part(head,new THREE.BoxGeometry(.060,.014,.019),frame,0,.071,-.246);
 // Feathered hair cap and individual tapered locks, animated by the existing hair physics.
+
 const hairRoot=new THREE.Group();hairRoot.position.set(0,.015,.025);head.add(hairRoot);
-sculpt(hairRoot,hair,[[-.20,.185,.13,0,.083],[-.12,.238,.188,0,.065],[0,.261,.211,0,.047],[.12,.260,.217,0,.039],[.22,.240,.205,0,.035],[.31,.188,.145,0,.031],[.36,.035,.036,0,.025]],40);
-// Layered tapered polygon hair cards follow the comic's uneven blonde fringe.
-function hairCard(parent,points,width,material){
- const verts=[],uv=[],indices=[];
- for(let i=0;i<points.length;i++){
-  const p=new THREE.Vector3(...points[i]),prev=new THREE.Vector3(...points[Math.max(0,i-1)]),next=new THREE.Vector3(...points[Math.min(points.length-1,i+1)]);
-  const side=new THREE.Vector3().subVectors(next,prev).cross(new THREE.Vector3(0,0,1)).normalize();
-  const taper=1-i/(points.length-1)*.96;
-  for(const sign of [-1,1]){const q=p.clone().addScaledVector(side,sign*width*taper);verts.push(q.x,q.y,q.z);uv.push((sign+1)/2,i/(points.length-1));}
-  if(i<points.length-1){const n=i*2;indices.push(n,n+2,n+1,n+1,n+2,n+3);}
- }
- const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();
- const mesh=new THREE.Mesh(geo,material);mesh.castShadow=true;parent.add(mesh);return mesh;
-}
-const hairCardGold=new THREE.MeshStandardMaterial({color:0xe5c65a,roughness:.86,side:THREE.DoubleSide});
-const hairCardDark=new THREE.MeshStandardMaterial({color:0xbba04c,roughness:.9,side:THREE.DoubleSide});
-for(let j=0;j<25;j++){
- const u=j/24,x=(u-.5)*.47,fall=.095+.042*Math.sin(j*1.8);
- hairCard(hairRoot,[[x,.324,-.065],[x+.015,.257,-.172],[x+(u-.5)*.035,.225-fall,-.217]],.019,j%6===0?hairCardDark:hairCardGold);
-}
-// Back-of-head layers sweep around the crown and taper toward the nape.
-// Cards are double-sided and curve in three dimensions rather than hanging as rods.
-for(let j=0;j<32;j++){
- const a=j/32*Math.PI*1.86+.10;
- const x=Math.cos(a)*.205,z=Math.sin(a)*.162+.126;
- const sweep=Math.sin(j*2.27)*.023;
- hairCard(hairRoot,[[x*.68,.285,z*.78],[x,.115,z+.055],[x*1.10+sweep,-.065,z+.07],[x*.94+sweep*2,-.235,z+.04]],.030,j%7===0?hairCardDark:hairCardGold);
-}
+// Annual #17 pp. 3-4: Sharon's hair is a two-tier, feathered 1980s shag.
+// Short explosive crown + broken forehead bangs; wide, layered cheek wings;
+// dense shoulder-length mullet at the nape. It is NOT a bob or smooth helmet.
+const hairGold=new THREE.MeshStandardMaterial({color:0xf1d35d,roughness:.88,side:THREE.DoubleSide});
+const hairLight=new THREE.MeshStandardMaterial({color:0xffe77b,roughness:.89,side:THREE.DoubleSide});
+const hairDark=new THREE.MeshStandardMaterial({color:0xb59a37,roughness:.91,side:THREE.DoubleSide});
 const hairLocks=[];
-function hairLock(x,y,z,len,rad,rz,rx=0,shade=false){const pivot=new THREE.Group();pivot.position.set(x,y,z);pivot.rotation.z=rz;pivot.rotation.x=rx;hairRoot.add(pivot);const lock=part(pivot,new THREE.ConeGeometry(rad*1.45,len+rad*2,8),shade?hairShade:hair,0,-len*.43,0,.90,1,.70);lock.rotation.z=Math.sin(hairLocks.length*1.7)*.10;hairLocks.push({pivot,baseZ:rz,baseX:rx,side:Math.sign(x)||1,phase:hairLocks.length*.73});return pivot}
-// Jagged forward fringe breaks the helmet-like crown outline.
-for(let i=0;i<13;i++){const u=i/12;hairLock(-.238+u*.476,.277,-.147,.115+.11*Math.abs(u-.52),.026+(i%3)*.003,(u-.5)*-.64,-.62,i%5===0)}
-// Temple wings and flyaway layers: volume at the cheek, then narrow at the neck.
-for(const side of [-1,1]){
- for(let i=0;i<8;i++)hairLock(side*(.206+i*.007),.171-i*.060,.012+i*.016,.16+i*.025,.032+(i%3)*.004,side*(.24+i*.09),-.10,i%4===2);
- hairLock(side*.24,.11,-.08,.18,.037,side*.68,-.32,true);
- hairLock(side*.23,-.12,-.11,.20,.035,side*.50,-.20,false);
+function featherLock(points,width,thickness,material,flex=.05){
+ const segments=points.length-1,around=8,verts=[],indices=[];
+ const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
+ for(let i=0;i<=segments*4;i++){
+  const t=i/(segments*4),p=curve.getPoint(t),dir=curve.getTangent(t);
+  let side=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,0,1)).normalize();
+  if(side.lengthSq()<.01)side.set(1,0,0);
+  const depth=new THREE.Vector3().crossVectors(dir,side).normalize();
+  const taper=Math.pow(Math.max(.004,1-t),.67),root=.70+.30*Math.sin(Math.PI*t);
+  for(let j=0;j<around;j++){
+   const angle=j/around*Math.PI*2;
+   const strand=p.clone().addScaledVector(side,Math.cos(angle)*width*taper*root)
+      .addScaledVector(depth,Math.sin(angle)*thickness*taper*root);
+   verts.push(strand.x,strand.y,strand.z);
+  }
+ }
+ for(let i=0;i<segments*4;i++)for(let j=0;j<around;j++){
+  const p=i*around+j,q=i*around+(j+1)%around;
+  indices.push(p,p+around,q,q,p+around,q+around);
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();
+ const pivot=new THREE.Group();hairRoot.add(pivot);
+ const mesh=new THREE.Mesh(geo,material);mesh.castShadow=true;mesh.receiveShadow=true;pivot.add(mesh);
+ hairLocks.push({pivot,baseZ:0,baseX:0,side:Math.sign(points[0][0])||1,phase:hairLocks.length*.73,flex});
+ return pivot;
 }
-for(let i=0;i<11;i++){const u=i/10;hairLock(-.22+u*.44,-.105,.184,.23+.085*Math.abs(u-.5),.034,(u-.5)*-.37,.19,i%4===0)}
-// Layered nape hair strips, overlapping the sculpted scalp.
-for(let row=0;row<3;row++)for(let j=0;j<15;j++){
- const u=j/14,x=(u-.5)*(.42-row*.025),z=.204-row*.018,length=.14+row*.09+.035*Math.sin(j*2.2);
- hairCard(hairRoot,[[x,.235-row*.068,z],[x*1.10,.11-row*.07,z+.034],[x*1.17,-.005-row*.08-length*.35,z+.014],[x*1.28,-.025-row*.08-length,z-.005]],.018+row*.004,(j+row)%5===0?hairCardDark:hairCardGold);
+// Undersculpted root mass stays close to skull; no oversized cone cap.
+sculpt(hairRoot,hairDark,[[-.13,.14,.115,0,.045],[-.04,.205,.165,0,.034],[.07,.226,.180,0,.025],[.18,.216,.174,0,.022],[.29,.175,.133,0,.017],[.335,.045,.045,0,.014]],48);
+// Crown: upward-facing, irregular pointed tufts visible in every side profile.
+for(let j=0;j<42;j++){
+ const a=j*2.39996,r=.065+.155*Math.sqrt((j+.5)/42);
+ const x=Math.cos(a)*r,z=Math.sin(a)*r*.82+.024;
+ const h=.355+.037*Math.sin(j*2.17),spread=.026+.025*Math.sin(j*1.43);
+ featherLock([[x*.72,.225,z*.74],[x,h-.035,z],[x+Math.cos(a)*spread,h+.015+Math.sin(j)*.020,z+Math.sin(a)*spread]],.022,.010,j%7===0?hairDark:j%3===0?hairLight:hairGold,.015);
+}
+// Short, uneven forehead fringe hangs across the sunglasses, without a straight edge.
+for(let j=0;j<31;j++){
+ const u=j/30,x=(u-.5)*.46,tip=.115+.052*Math.sin(j*1.97);
+ featherLock([[x*.82,.306,-.105],[x,.245,-.187],[x+(u-.5)*.023,tip,-.222]],.016,.008,j%6===0?hairDark:hairGold,.025);
+}
+// Side wings: wide, ragged feathers framing temples and flaring below the ears.
+for(const side of [-1,1])for(let j=0;j<23;j++){
+ const t=j/22,y=.24-t*.39,z=-.018+t*.10;
+ featherLock([[side*.164,y+.095,z+.025],[side*(.224+.016*Math.sin(j)),y,z],[side*(.253+.033*Math.sin(j*1.61)),y-.095-.06*t,z+.034]],.021,.010,j%6===0?hairDark:j%4===0?hairLight:hairGold,.045);
+}
+// Shoulder-length back: staggered rows of dense, overlapping feathered locks.
+// Crucially, the lower outline is long and broad in the original comic.
+for(let row=0;row<5;row++)for(let j=0;j<29;j++){
+ const u=j/28,x=(u-.5)*(.42+row*.024);
+ const z=.12+row*.018+.028*Math.cos(u*Math.PI*2);
+ const length=.34+.13*Math.sin(u*Math.PI)+.035*Math.sin(j*2.3+row);
+ featherLock([[x*.78,.23-row*.025,z-.025],[x,.07-row*.036,z+.025],[x*1.12,-.10-row*.035,z+.055],[x*1.14+.012*Math.sin(j*1.9),-.13-length,z+.018]],.015+row*.002,.010,(j+row)%7===0?hairDark:(j+row)%4===0?hairLight:hairGold,.085);
 }
 let hairVelX=0,hairVelZ=0,hairTurn=0;
 const shoulderL=new THREE.Group(),shoulderR=new THREE.Group();shoulderL.position.set(-.30,1.75,0);shoulderR.position.set(.30,1.75,0);bean.add(shoulderL,shoulderR);
