@@ -12,21 +12,37 @@ export const performances={
  Sharon:{walks:[walk('Natural',.57,.64,.095,.25,.22,.03,.030,.08),walk('Relaxed stroll',.53,.67,.075,.17,.30,.015,.04,.08),walk('Curious',.49,.65,.12,.20,.35,.07,.025,.075),walk('Nervous steps',.44,.60,.13,.12,.48,.09,.018,.05),walk('Determined',.65,.58,.115,.32,.32,.085,.023,.095)],idles:[idle('Breathing',4.3,0,0,0,0,0,0,0),idle('Uneasy glance',3.5,.57,-.04,-.035,.045,.05,.07,.07),idle('Adjust glasses',3.4,.09,.07,.025,.04,-.05,-1.08,.95),idle('Clasp hands',4.2,-.14,.09,.04,.04,-.55,-.51,.74),idle('Listen',4.1,-.38,-.065,-.032,.035,.015,.05,.17)]},
  Civilian:{walks:[walk('Stroll',.53,.65,.08,.21,.24,.02,.025,.06),walk('Brisk',.63,.60,.095,.29,.32,.07,.025,.085),walk('Careful',.44,.68,.11,.11,.42,.04,.018,.05),walk('Relaxed',.57,.69,.065,.17,.21,.015,.033,.07),walk('Purposeful',.62,.62,.09,.25,.28,.035,.025,.06)],idles:[idle('Breathing',4.2,0,0,0,0,0,0,0),idle('Look left',3.5,.50,.02,.025,.03,.04,.06,.08),idle('Look right',3.8,-.55,-.025,-.025,-.015,.02,.05,.07),idle('Rest arms',4.5,.13,.12,.04,.03,-.27,-.33,.50),idle('Shift weight',4.1,-.16,.02,-.05,.02,.11,.035,.10)]}
 };
-export function createPerformance(name,offset=0){const clips=performances[name]||performances.Civilian;return {clips,maxReach:({Johnny:.34,Reed:.33,Sue:.33,Ben:.39,Sharon:.36,Civilian:.30})[name]||.30,index:Math.floor(offset)%5,previous:Math.floor(offset)%5,blend:1,phase:offset%1,distance:0,idleTime:offset*.6,idleIndex:Math.floor(offset)%5,motion:0,run:0};}
+// Running is independently authored per performer and per intention.
+const running={
+ Johnny:[walk('Athletic jog',.95,.45,.22,.54,.66,.14,.038,.15),walk('Long sprint',1.20,.37,.27,.70,.81,.22,.032,.20),walk('Loose run',.91,.46,.19,.50,.64,.12,.052,.13),walk('Quick-footed run',.84,.39,.24,.62,.88,.20,.024,.15),walk('Hero dash',1.10,.40,.25,.72,.72,.25,.032,.17)],
+ Reed:[walk('Measured jog',.92,.47,.17,.44,.56,.14,.030,.10),walk('Long run',1.13,.41,.23,.60,.70,.18,.022,.16),walk('Urgent run',1.03,.39,.25,.65,.80,.22,.035,.17),walk('Careful jog',.80,.49,.20,.36,.62,.12,.026,.08),walk('Driven run',1.08,.42,.23,.58,.74,.20,.030,.15)],
+ Sue:[walk('Light jog',.89,.45,.21,.51,.62,.13,.034,.13),walk('Easy run',.94,.46,.17,.42,.51,.12,.040,.10),walk('Focused sprint',1.08,.38,.26,.65,.81,.21,.025,.16),walk('Quick steps',.80,.42,.22,.40,.67,.15,.030,.12),walk('Graceful sprint',1.12,.39,.23,.60,.73,.18,.033,.15)],
+ Ben:[walk('Heavy jog',.94,.52,.13,.42,.47,.15,.032,.12),walk('Boulder run',1.12,.49,.19,.55,.65,.25,.031,.15),walk('Steady power run',1.18,.45,.22,.64,.66,.22,.024,.13),walk('Braced run',.94,.52,.17,.39,.71,.18,.027,.10),walk('Hero momentum',1.22,.44,.20,.67,.68,.28,.026,.14)],
+ Sharon:[walk('Natural jog',.88,.45,.18,.48,.53,.12,.034,.10),walk('Easy jog',.85,.48,.16,.39,.52,.10,.043,.10),walk('Urgent running',.97,.40,.22,.58,.72,.19,.030,.13),walk('Anxious sprint',.86,.39,.24,.42,.75,.22,.023,.11),walk('Determined sprint',1.04,.40,.25,.65,.78,.23,.030,.15)],
+ Civilian:[walk('Jog',.80,.48,.16,.40,.51,.11,.030,.10),walk('Quick run',.92,.42,.22,.53,.63,.19,.028,.13),walk('Careful jog',.74,.50,.19,.37,.58,.12,.022,.08),walk('Easy run',.86,.47,.18,.43,.50,.09,.040,.10),walk('Brisk run',.98,.41,.22,.57,.69,.20,.027,.12)]
+};
+for(const [name,clips] of Object.entries(performances))clips.runs=running[name];
+export function createPerformance(name,offset=0){const clips=performances[name]||performances.Civilian;return {clips,feet:[null,null],maxRunReach:({Johnny:.47,Reed:.45,Sue:.45,Ben:.49,Sharon:.46,Civilian:.40})[name]||.40,maxReach:({Johnny:.34,Reed:.33,Sue:.33,Ben:.39,Sharon:.36,Civilian:.30})[name]||.30,index:Math.floor(offset)%5,previous:Math.floor(offset)%5,blend:1,phase:offset%1,distance:0,previousSpeed:0,accel:0,settle:0,wasGrounded:true,landing:0,idleTime:offset*.6,idleIndex:Math.floor(offset)%5,motion:0,run:0};}
 export function stepPerformance(s,dt,speed,grounded=true){
- dt=clamp(dt,0,.10);speed=clamp(speed,0,12);let desired=grounded?clamp(speed/.75):0;
+ dt=clamp(dt,0,.10);speed=clamp(speed,0,12);
+ const aTarget=clamp((speed-s.previousSpeed)/Math.max(dt,.001),-15,15);s.previousSpeed=speed;s.accel=mix(s.accel,aTarget,1-Math.exp(-7*dt));
+ if(grounded&&!s.wasGrounded)s.landing=1;s.wasGrounded=grounded;s.landing*=Math.exp(-dt*7);
+ let desired=grounded?clamp(speed/.75):0;
  s.motion=mix(s.motion,desired,1-Math.exp(-10*dt));s.run=mix(s.run,clamp((speed-2.6)/3.8),1-Math.exp(-5*dt));
  if(grounded&&speed>.12){s.distance+=speed*dt;if(s.distance>=4.8){s.distance-=4.8;s.previous=s.index;s.index=(s.index+1)%5;s.blend=0;}s.idleTime=0;}
  else if(grounded){s.idleTime+=dt;const clip=s.clips.idles[s.idleIndex];if(s.idleTime>=clip.duration){s.idleTime-=clip.duration;s.idleIndex=(s.idleIndex+1)%5;}}
  s.blend=Math.min(1,s.blend+dt*2.3);let a=s.clips.walks[s.previous],b=s.clips.walks[s.index],g={name:b.name};for(const key of ['step','stance','lift','arm','elbow','lean','roll','twist'])g[key]=mix(a[key],b[key],ease(s.blend));
- g.step=mix(g.step,1.08,s.run);g.stance=mix(g.stance,.48,s.run);g.lift=mix(g.lift,.205,s.run);g.arm=mix(g.arm,.72,s.run);g.elbow=mix(g.elbow,.82,s.run);g.lean=mix(g.lean,.24,s.run);
+ const ar=s.clips.runs[s.previous],br=s.clips.runs[s.index];for(const key of ['step','stance','lift','arm','elbow','lean','roll','twist'])g[key]=mix(g[key],mix(ar[key],br[key],ease(s.blend)),s.run);
  // The cycle distance is bounded by anatomical reach before advancing the phase.
  // This keeps stance-foot velocity matched to the actual ground speed.
- g.step=Math.min(g.step,s.maxReach/g.stance);
+ g.step=Math.min(g.step,mix(s.maxReach,s.maxRunReach,s.run)/g.stance);
  if(grounded)s.phase=(s.phase+speed*dt/(2*g.step))%1;
  const clip=s.clips.idles[s.idleIndex],u=clamp(s.idleTime/clip.duration),w=ease(Math.min(u/.22,(1-u)/.22,1))*(1-s.motion),breath=Math.sin(s.idleTime*2.05)*(1-s.motion);
- const secondary={look:clip.look*w,nod:clip.nod*w,shift:clip.shift*w,lean:clip.lean*w,left:clip.left*w,right:clip.right*w,elbow:clip.elbow*w,breath};
- return {g,secondary,walkName:b.name,idleName:clip.name,phase:s.phase,motion:s.motion,run:s.run};
+ // Lead with the eyes and chest; hands arrive later and release independently.
+ const envelope=(start,end)=>ease(Math.min((u-start)/.19,(end-u)/.22,1))*(1-s.motion);
+ const gaze=envelope(.02,.86),weight=envelope(.08,.97),gesture=envelope(.17,.94),rightW=envelope(.20,.91);
+ const secondary={look:clip.look*gaze,nod:clip.nod*gaze,shift:clip.shift*weight,lean:clip.lean*weight,left:clip.left*gesture,right:clip.right*rightW,elbow:clip.elbow*Math.max(gesture,rightW),breath};
+ return {g,secondary,walkName:b.name,runName:br.name,idleName:clip.name,phase:s.phase,motion:s.motion,run:s.run,accel:s.accel,landing:s.landing};
 }
 export function sampleFoot(phase,g,amount=1){
  const t=((phase%1)+1)%1,stance=g.stance,reach=g.step*stance,sw=clamp((t-stance)/(1-stance));
@@ -34,10 +50,30 @@ export function sampleFoot(phase,g,amount=1){
  const z=(t<stance?reach*(1-2*t/stance):reach*(2*ease(sw)-1))*amount;
  const lift=(t<stance?0:Math.pow(Math.sin(Math.PI*sw),1.4)*g.lift)*amount;
  const roll=(t<stance?-.13*(1-ease(t/stance/.16))+.21*ease((t/stance-.78)/.22):.18*Math.cos(Math.PI*sw))*amount;
- const arm=-Math.cos(t*tau)*g.arm*amount,elbow=-.13-g.elbow*(.45+.55*Math.max(0,-arm));
- return {z,lift,roll,arm,elbow};
+ const arm=Math.cos(t*tau)*g.arm*amount,elbow=-.13-g.elbow*(.45+.55*Math.max(0,-arm));
+ return {z,lift,roll,arm,elbow,contact:t<stance?1:0,cycle:t,stance};
 }
 export function solveLeg(z,down,L,M){const d=clamp(Math.hypot(z,down),.04,L+M-.003),knee=Math.acos(clamp((d*d-L*L-M*M)/(2*L*M),-1,1));return {hip:-Math.atan2(z,down)-Math.atan2(M*Math.sin(knee),L+M*Math.cos(knee)),knee};}
-export function poseSecondary(p){let t=p.phase*tau,w=p.motion,q=p.secondary,g=p.g;return {bob:(.013+.015*p.run)*(1-Math.cos(t*2))*w+.004*q.breath,lean:g.lean*w+q.lean,roll:Math.sin(t)*g.roll*w+q.shift,twist:Math.sin(t)*g.twist*w,headYaw:-Math.sin(t)*g.twist*.45*w+q.look,headPitch:-g.lean*.35*w+q.nod,headRoll:-Math.sin(t)*g.roll*.65*w-q.shift*.45};}
+export function poseSecondary(p){let t=p.phase*tau,w=p.motion,q=p.secondary,g=p.g;return {bob:(.013+.029*p.run)*(1-Math.cos(t*2))*w+.004*q.breath-.035*p.landing,lean:g.lean*w+q.lean+clamp(p.accel*.006,-.055,.075)*w,roll:Math.sin(t)*g.roll*w+q.shift,twist:Math.sin(t)*g.twist*w,headYaw:-Math.sin(t)*g.twist*.45*w+q.look,headPitch:-g.lean*.35*w+q.nod,headRoll:-Math.sin(t)*g.roll*.65*w-q.shift*.45};}
 // Lightweight shared adapter for the existing separate-part civilian models.
 export function poseCivilian(T,rig,state,dt,speed){const p=stepPerformance(state,dt,speed),b=poseSecondary(p),d=(o,k,v)=>{if(o)o.rotation[k]=T.MathUtils.damp(o.rotation[k],v,16,dt)};for(let i=0;i<2;i++){const l=rig.legs[i],a=rig.arms[i],f=sampleFoot(p.phase+i*.5,p.g,p.motion),h=solveLeg(f.z,.754-f.lift,.39,.38);d(l.leg,'x',h.hip);d(l.knee,'x',h.knee);d(l.foot,'x',-h.hip-h.knee+f.roll);d(a.arm,'x',f.arm+(i?p.secondary.right:p.secondary.left));d(a.elbow,'x',f.elbow-p.secondary.elbow);d(a.arm,'z',(i?1:-1)*(.035+.10*Math.abs(p.secondary.shift)));}rig.root.position.y=b.bob;d(rig.head,'y',b.headYaw);d(rig.head,'x',b.headPitch);d(rig.head,'z',b.headRoll);return p;}
+
+export function plantedFoot(state,i,pose,world,hipX,forward=1,enabled=true){
+ let anchor=state.feet[i],sin=Math.sin(world.yaw),cos=Math.cos(world.yaw),z=pose.z*forward;
+ const candidate={x:world.x+cos*hipX+sin*z,z:world.z-sin*hipX+cos*z};
+ if(!enabled||!pose.contact||state.motion<.3){
+  state.feet[i]=null;return {...pose,x:0,z:pose.z};
+ }
+ const limit=mix(state.maxReach,state.maxRunReach,state.run);
+ if(!anchor){anchor={...candidate};state.feet[i]=anchor;}
+ const dx=anchor.x-world.x,dz=anchor.z-world.z,localX=cos*dx-sin*dz-hipX,localZ=(sin*dx+cos*dz)*forward;
+ // A sharp turn or teleport releases the contact rather than twisting a limb.
+ if(Math.abs(localX)>.17||Math.abs(localZ)>limit+.085){
+  state.feet[i]={...candidate};return {...pose,x:0,z:pose.z};
+ }
+ // Feather heel strike and toe-off for smooth clip transitions.
+ const phase=pose.cycle/pose.stance;
+ const weight=ease(Math.min(phase/.13,(1-phase)/.13,1))*.94;
+ return {...pose,x:localX*weight,z:mix(pose.z,localZ,weight)};
+}
+export function clearContacts(state){state.feet[0]=state.feet[1]=null}

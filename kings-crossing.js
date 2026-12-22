@@ -1,4 +1,4 @@
-import {createPerformance,stepPerformance,sampleFoot,solveLeg,poseSecondary} from './motion-quality.js?v=159';
+import {createPerformance,stepPerformance,sampleFoot,solveLeg,poseSecondary} from './motion-quality.js?v=160';
 import {buildTrafficVehicle,buildSharonRoadster,PERIOD_TRAFFIC} from './vehicle-models.js?v=156';
 import {steerBody,clearMotion} from './movement-physics.js?v=156';
 import {createHorrorAtmosphere} from './horror-atmosphere.js?v=157';

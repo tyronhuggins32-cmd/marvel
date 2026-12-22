@@ -1,0 +1,9 @@
+// Shared mobile/desktop render-quality policy. No gameplay or physics impact.
+export const QUALITY_KEY='ff17.graphics.quality';
+export const QUALITY_PRESETS=['performance','balanced','cinematic'];
+export function readQuality(store){try{store??=globalThis.localStorage;const p=store?.getItem(QUALITY_KEY);return QUALITY_PRESETS.includes(p)?p:'balanced'}catch{return 'balanced'}}
+export function setQuality(p,store){if(!QUALITY_PRESETS.includes(p))p='balanced';try{store??=globalThis.localStorage;store?.setItem(QUALITY_KEY,p)}catch{}return p;}
+export function spec(p,mobile,dpr=1){let q=p==='performance'?{min:.72,max:mobile?1:1.1,shadow:false,size:512}:p==='cinematic'?{min:.95,max:mobile?1.60:1.85,shadow:true,size:mobile?768:1536}:{min:.85,max:mobile?1.25:1.5,shadow:!mobile,size:mobile?512:1024};return {...q,min:Math.min(q.min,dpr),max:Math.min(q.max,dpr)}}
+export function adaptableQuality(p,mobile,dpr=1){const config=spec(p,mobile,dpr);return {config,mode:p,avg:1/60,timer:0,ratio:config.max};}
+export function adjustQuality(state,rawDt){if(!Number.isFinite(rawDt)||rawDt<=0||rawDt>1.50)return null;rawDt=Math.min(.15,rawDt);state.avg=state.avg*.94+rawDt*.06;state.timer+=rawDt;if(state.timer<2.5)return null;state.timer=0;const q=state.config;let next=state.ratio;if(state.avg>.029)next=Math.max(q.min,state.ratio-.12);else if(state.avg<.019)next=Math.min(q.max,state.ratio+.06);if(Math.abs(next-state.ratio)<.01)return null;state.ratio=next;return next}
+export function applyVisualQuality(renderer,sun,mode,mobile,dpr=1){const q=adaptableQuality(mode,mobile,dpr);renderer.setPixelRatio(q.ratio);renderer.shadowMap.enabled=q.config.shadow;sun.castShadow=q.config.shadow;if(sun.shadow.mapSize.x!==q.config.size){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(q.config.size,q.config.size)}return q}

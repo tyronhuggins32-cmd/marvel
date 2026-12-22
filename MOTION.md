@@ -9,3 +9,12 @@ The movement simulation remains physics-based. The animation layer consumes actu
 - Physical surface shading, restrained silhouettes, daylight fill and soft character contact shadows. Mobile continues to avoid expensive real-time shadow maps.
 
 Check `tests/motion-quality.test.mjs` (set THREE_MODULE_PATH to the game's Three.js ES module), `tests/johnny-sculpt-smoke.mjs`, `tests/movement-physics.test.mjs` and the browser-specific gait QA in `tests/gait-qa.spec.mjs`.
+
+# Build 1.60 — performance and presentation follow-up
+- Five additional run cycles per main performer; walk-to-run blend uses different authored targets for each character.
+- Opposite arm/leg counter-swing, stance contacts anchored through actual movement and turns, release on lifts/teleports, acceleration and landing follow-through.
+- Johnny's original face sculpt has three small relative expression morphs and varied blinking; the existing skinned garment remains independent of the body.
+- Shared graphics presets: Performance, Balanced, Cinematic; adaptive resolution, optional mobile shadows, preserved physical scene materials, soft sky reflection, original organic foliage, flat road paint, and wind-blown roadside grass based on Annual 17 pages 2–4.
+- The motion layer never moves the simulation's player or changes collisions.
+- Run the motion, rig, physics and visual-quality tests for numerical verification; run the actual WebGL QA separately for visual inspection.
+- Rechecked Annual 17 pages 2–4, 7, 12, and 19–21: original countryside silhouettes, costumes, and story atmosphere remain the visual baseline. The comic scans are not bundled with the game.

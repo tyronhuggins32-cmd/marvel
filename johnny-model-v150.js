@@ -88,10 +88,30 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
  const jParts=[{mesh:garment,m:jSuit}],jHuman=[],jHairRig=[];
  const jHead=new T.Group();jHead.name='Johnny head joint';jHead.position.set(0,1.727-spine.position.y,.004);spine.add(jHead);
  const faceGeo=geometry(T,JOHNNY_HEAD.face),hairGeo=geometry(T,JOHNNY_HEAD.hair),eyesGeo=geometry(T,JOHNNY_HEAD.eyes);
+ // Small anatomical expression morphs are evaluated in the vertex shader.
+ // The original sculpt and paint stay intact; no replacement floating eyes.
+ const fp=faceGeo.attributes.position,smile=new Float32Array(fp.count*3),focus=new Float32Array(fp.count*3),breath=new Float32Array(fp.count*3);
+ const bell=(v,c,w)=>Math.exp(-(((v-c)/w)**2));
+ for(let i=0;i<fp.count;i++){const x=fp.getX(i),y=fp.getY(i),z=fp.getZ(i),front=T.MathUtils.smoothstep(z,.02,.105);
+  const mouth=bell(y,-.075,.025)*bell(x,0,.049)*front,corner=bell(Math.abs(x),.032,.019)*mouth;
+  smile[i*3]=Math.sign(x)*corner*.0038;smile[i*3+1]=corner*.0055;smile[i*3+2]=mouth*.0015;
+  focus[i*3+1]=-.0045*bell(y,.043,.018)*bell(Math.abs(x),.030,.027)*front;focus[i*3+2]=.002*bell(y,.035,.019)*bell(Math.abs(x),.04,.04)*front;
+  breath[i*3+1]=-.004*bell(y,-.096,.033)*bell(x,0,.045)*front;breath[i*3+2]=mouth*.0018;
+ }
+ faceGeo.morphAttributes.position=[new T.BufferAttribute(smile,3),new T.BufferAttribute(focus,3),new T.BufferAttribute(breath,3)];faceGeo.morphTargetsRelative=true;
  const humanFace=attachedMesh(T,jHead,faceGeo,jSkin,'sculpted face and ears');const hair=attachedMesh(T,jHead,hairGeo,jHair,'swept golden scalp sculpt');const eye=attachedMesh(T,jHead,eyesGeo,new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.48,side:T.DoubleSide}),'surface-fitted blue irises and eyes');eye.castShadow=false;
  const badge=makeBadge(T,johnny);johnny.updateMatrixWorld(true);spine.attach(badge);jHuman.push(humanFace,hair,eye,badge);
- const eyeCenter=eyesGeo.boundingBox.getCenter(new T.Vector3()).y;let blinkClock=0;
- function updateExpression(dt,active=true){blinkClock+=dt;let blinkAt=3.7+Math.sin(Math.floor(blinkClock/4)*8.31)*.15,phase=blinkClock%4,closed=active?Math.max(0,1-Math.abs(phase-blinkAt)/.10):0;eye.scale.y=1-closed*.84;eye.position.y=(1-eye.scale.y)*eyeCenter;}
+ const eyeCenter=eyesGeo.boundingBox.getCenter(new T.Vector3()).y;let blinkClock=0,blinkAt=2.9,smileAmount=0,focusAmount=0,breathAmount=0;
+ function updateExpression(dt,active=true,state={}){
+  blinkClock+=dt;while(blinkClock>blinkAt+.13){blinkClock-=blinkAt+.13;blinkAt=2.9+1.6*(.5+.5*Math.sin(blinkAt*12.9+8));}
+  const blink=active?Math.max(0,1-Math.abs(blinkClock-blinkAt)/.12):0;
+  const exertion=Math.max(0,Math.min(1,state.exertion||0)),interest=Math.max(0,Math.min(1,state.interest||0));
+  smileAmount=T.MathUtils.damp(smileAmount,active&&!exertion?.23+.23*interest:.035,4,dt);
+  focusAmount=T.MathUtils.damp(focusAmount,active?exertion*.7+interest*.23:0,5,dt);
+  breathAmount=T.MathUtils.damp(breathAmount,active?(.15+exertion*.75)*(.55+.45*Math.sin((state.time||0)*4.4)):0,8,dt);
+  if(humanFace.morphTargetInfluences){humanFace.morphTargetInfluences[0]=smileAmount;humanFace.morphTargetInfluences[1]=focusAmount;humanFace.morphTargetInfluences[2]=breathAmount;}
+  eye.scale.y=Math.max(.12,1-blink*.88-focusAmount*.10);eye.position.y=(1-eye.scale.y)*eyeCenter;
+ }
  // The fire form uses the *same sculpt* for a consistent identity and silhouette.
  // Do not hide the head joint or depend on billboard particles to replace it.
  const jBurningHead=new T.Group();jBurningHead.name='Johnny sculpted flame head';jBurningHead.visible=false;jHead.add(jBurningHead);
