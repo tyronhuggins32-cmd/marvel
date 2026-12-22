@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {stepBody,steerBody,stepHeight,clearMotion} from '../movement-physics.js';
+const actor=()=>({position:{x:0,y:0,z:0},rotation:{y:0}});
+let a=actor();
+let start=stepBody(a,.016,4,0,()=>true);assert(start.speed>0&&start.speed<.2,'acceleration cannot jump to full speed');
+for(let i=0;i<60;i++)stepBody(a,.016,4,0,()=>true);
+const x=a.position.x;let braking=stepBody(a,.016,0,0,()=>true);assert(braking.speed>0&&a.position.x>x,'inertia while braking');
+for(let i=0;i<60;i++)stepBody(a,.016,0,0,()=>true);
+let stopped=stepBody(a,.016,0,0,()=>true);assert(stopped.speed<.001);
+a=actor();for(let i=0;i<120;i++)stepBody(a,.05,5,2,(x,z)=>x<.65);
+assert(a.position.x<.65&&a.position.z>1,'collision sweep stops normal velocity and permits sliding');
+a=actor();for(let i=0;i<400;i++)steerBody(a,.016,3,0,2,.5,()=>true);
+assert(a.position.x>2.35&&a.position.x<2.65,'arrives without snapping past goal');
+clearMotion(a);a.position.y=0;for(let i=0;i<400;i++)stepHeight(a,.016,2,5,3);assert(Math.abs(a.position.y-2)<.001,'flight height settles');
+console.log('movement physics tests passed');

@@ -1,6 +1,8 @@
+import {buildTrafficVehicle,buildSharonRoadster,PERIOD_TRAFFIC} from './vehicle-models.js?v=156';
+import {steerBody,clearMotion} from './movement-physics.js?v=156';
 // Annual 17, pp. 7–11. Original playable interpretation of the reference panels.
 // No comic art embedded. Town streets and interiors use the same camera/rig as Stranded.
-export function createKingsCrossing(T, scene, {player, mobile, onUpdate, onFinish, onResponse}) {
+export function createKingsCrossing(T, scene, {player, mobile, onUpdate, onFinish, onResponse, onPart3, onMood}) {
   const town = new T.Group(); scene.add(town);
   const mats = new Map(), solids = [], actors = [], landmarks = [];
   const m = (c, rough=.83) => {const k=c+':'+rough;if(!mats.has(k))mats.set(k,new T.MeshStandardMaterial({color:c,roughness:rough}));return mats.get(k)};
@@ -93,22 +95,51 @@ export function createKingsCrossing(T, scene, {player, mobile, onUpdate, onFinis
   const cyl=new T.CylinderGeometry(.05,.07,1,8);
   for(const side of [-1,1])for(let z=-51;z<=51;z+=17){place(town,cyl,trim,side*8.3,2.1,z,1,4.2,1);box(town,.43,.17,.43,cream,side*8.3,4.27,z);}
   function parked(x,z,color){
-    const g=new T.Group();town.add(g);g.position.set(x,0,z);
-    box(g,1.8,.45,3.8,m(color),0,.64,0);box(g,1.58,.58,1.9,glass,0,1,-.25);box(g,1.6,.095,1.62,m(color),0,1.32,-.25);
-    for(const s of [-1,1])for(const k of [-1.2,1.2]){const o=place(g,new T.CylinderGeometry(.37,.37,.22,14),dark,s*.91,.39,k);o.rotation.z=Math.PI/2;}
-    for(const k of [-1.9,1.9])box(g,1.8,.09,.1,trim,0,.52,k);solids.push({x,z,w:2,d:4});return g;
+    const garageCar=color===0xd5b83d,g=garageCar?buildSharonRoadster(T,color,{hoodOpen:false}):buildTrafficVehicle(T,PERIOD_TRAFFIC[color===0x84495c?2:1],color);
+    town.add(g);g.position.set(x,0,z);g.scale.set(garageCar?.80:.82,.82,garageCar?.89:.79);solids.push({x,z,w:2,d:4});return g;
   }
   parked(3.7,24,0x637b90);parked(-3.8,-11,0x84495c);parked(garage.x,garage.z+3,0xd5b83d);
+  // Continuous silhouette mesh for town civilians, with rigged limbs and different
+  // hairstyles/uniform details drawn from Annual 17 pp.7–11.
+  function profile(parent,rings,mat,segments=22){
+    const v=[],idx=[];for(const [y,rx,rz,cx=0,cz=0] of rings)for(let i=0;i<segments;i++){const a=i/segments*Math.PI*2;v.push(cx+Math.cos(a)*rx,y,cz+Math.sin(a)*rz)}
+    for(let j=0;j<rings.length-1;j++)for(let i=0;i<segments;i++){const a=j*segments+i,b=j*segments+(i+1)%segments,c=a+segments,d=b+segments;idx.push(a,c,b,b,c,d);}
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(idx);geo.computeVertexNormals();const o=new T.Mesh(geo,mat);o.castShadow=!mobile;o.receiveShadow=true;parent.add(o);return o;
+  }
   function npc(name,x,z,shirt,skin=0xd5a18b,scale=1){
     const root=new T.Group();root.position.set(x,0,z);root.scale.setScalar(scale);town.add(root);
-    const trunk=new T.Group();root.add(trunk);
-    ell(trunk,0,1.14,0,.245,.38,.15,m(shirt));ell(trunk,0,1.65,0,.15,.21,.145,m(skin));ell(trunk,0,1.8,-.015,.155,.085,.14,m(0x39312e));
-    const legs=[],arms=[];
-    for(const s of [-1,1]){
-      const leg=new T.Group();leg.position.set(s*.12,.82,0);root.add(leg);ell(leg,0,-.28,0,.092,.30,.10,dark);box(leg,.18,.13,.27,dark,0,-.74,.045);legs.push(leg);
-      const arm=new T.Group();arm.position.set(s*.24,1.4,0);trunk.add(arm);ell(arm,0,-.21,0,.095,.23,.09,m(shirt));ell(arm,0,-.45,0,.074,.13,.075,m(skin));arms.push(arm);
+    const trunk=new T.Group();root.add(trunk);const cloth=m(shirt),sk=m(skin),hair=m(name==='Chief Rollins'?0x978377:0x302c29),slacks=m(name==='Chief Rollins'?0x2c536e:0x45464a);
+    profile(trunk,[[.79,.14,.095],[.86,.18,.12],[1.0,.17,.12],[1.16,.21,.14],[1.31,.24,.137],[1.40,.22,.11],[1.49,.075,.075]],cloth,24);
+    profile(trunk,[[1.42,.071,.069],[1.52,.065,.065]],sk,18);
+    const head=new T.Group();head.position.y=1.65;trunk.add(head);
+    profile(head,[[-.145,.047,.055,0,.025],[-.113,.077,.072,0,.015],[-.07,.10,.092],[.015,.112,.102],[.078,.105,.095],[.133,.076,.070],[.16,.005,.005]],sk,28);
+    for(const side of [-1,1]){
+      ell(head,side*.108,-.015,0,.017,.030,.022,sk);
+      ell(head,side*.043,.023,.096,.021,.008,.006,cream);
+      ell(head,side*.043,.022,.101,.007,.007,.003,dark);
+      ell(head,side*.043,.047,.096,.024,.006,.003,hair);
     }
-    const a={name,root,trunk,legs,arms,baseX:x,baseZ:z};actors.push(a);return a;
+    ell(head,0,-.018,.104,.018,.028,.022,sk);ell(head,0,-.071,.086,.032,.006,.005,m(0x854f47));
+    if(name==='Chief Rollins'){for(const side of [-1,1])ell(head,side*.096,.047,-.024,.025,.065,.079,hair);}
+    else if(name==='Café cook'){profile(head,[[.118,.105,.09],[.152,.118,.108],[.23,.12,.103],[.25,.025,.025]],cream,24);}
+    else {profile(head,[[.052,.113,.101,0,-.012],[.105,.117,.110,0,-.018],[.154,.093,.094,0,-.02],[.174,.041,.041,0,-.018],[.18,.002,.002]],hair,24);if(name==='Barney White')ell(head,.026,.113,.052,.09,.049,.053,m(0x45494b));}
+    if(name==='Chief Rollins'){for(const side of [-1,1])box(trunk,.13,.026,.10,trim,side*.16,1.405,.008);box(trunk,.048,.055,.012,m(0xd7bf77),-.12,1.27,.145);}
+    if(name==='Barney White'){box(trunk,.16,.42,.012,cream,0,1.26,.14);box(trunk,.045,.24,.014,dark,0,1.30,.154);}
+    if(name==='Café cook')box(trunk,.31,.52,.025,cream,0,1.08,.142);
+    if(name==='Garage mechanic'){for(const side of [-1,1])box(trunk,.14,.095,.017,m(0x40593b),side*.105,1.23,.146);}
+    for(let j=0;j<3;j++)ell(trunk,0,1.10+j*.10,.145,.010,.010,.004,dark);
+    const legs=[],arms=[];
+    for(const side of [-1,1]){
+      const leg=new T.Group();leg.position.set(side*.096,.83,0);root.add(leg);
+      profile(leg,[[-.73,.057,.059],[-.64,.064,.068],[-.44,.071,.072],[-.30,.087,.09],[-.12,.10,.10],[.03,.10,.095]],slacks,20);
+      profile(leg,[[-.83,.065,.105,0,.03],[-.79,.073,.113,0,.028],[-.73,.065,.066,0,0]],dark,20);legs.push(leg);
+      const arm=new T.Group();arm.position.set(side*.222,1.36,0);trunk.add(arm);
+      profile(arm,[[-.28,.055,.055],[-.14,.073,.074],[-.01,.081,.077],[.04,.054,.052]],cloth,20);
+      profile(arm,[[-.51,.041,.044],[-.43,.049,.049],[-.29,.055,.059]],name==='Café cook'?sk:cloth,20);
+      profile(arm,[[-.59,.037,.029],[-.55,.048,.035],[-.50,.041,.044]],sk,16);
+      arm.rotation.z=side*.10;arms.push(arm);
+    }
+    const a={name,root,trunk,legs,arms,head,baseX:x,baseZ:z};actors.push(a);return a;
   }
   const chief=npc('Chief Rollins',police.x-3.1,police.z,0x35668e);
   const clerk=npc('Barney White',hotel.x+3,hotel.z-.8,0xb1b0b6);
@@ -121,31 +152,98 @@ export function createKingsCrossing(T, scene, {player, mobile, onUpdate, onFinis
   const dogLegs=[];for(const x of [-.15,.15])for(const z of [-.34,.34]){const l=new T.Group();l.position.set(x,.41,z);dog.add(l);ell(l,0,-.18,0,.085,.225,.075,m(0x9b774c));dogLegs.push(l);}
   for(const x of [-.13,.13])ell(dog,x,.61,-.5,.07,.16,.09,m(0x765537));
   const tail=ell(dog,0,.61,.56,.06,.065,.33,m(0x9b774c));tail.rotation.x=-.6;
+  // Part 3, pages 12–18: the hotel room is a separate interior reached by a brief
+  // story transition; the street and its existing landmarks remain the same map.
+  const room={x:33,z:13};
+  box(town,8,.14,7,floor,room.x,.05,room.z);
+  wall(8,2.9,.18,m(0x607b77),room.x,1.45,room.z-3.5);
+  wall(.18,2.9,7,m(0x607b77),room.x-4,1.45,room.z);
+  wall(.18,2.9,7,m(0x607b77),room.x+4,1.45,room.z);
+  // A low cutaway front retains the player's collision boundary while allowing the camera through.
+  wall(8,.35,.18,m(0x607b77),room.x,.18,room.z+3.5);
+  const bedX=room.x-2.0,bedZ=room.z-.9;
+  box(town,1.75,.32,2.9,wood,bedX,.23,bedZ);
+  box(town,1.68,.26,2.78,m(0xc6d3cd),bedX,.52,bedZ);
+  box(town,1.70,.13,1.85,m(0x486b58),bedX,.72,bedZ+.35);
+  box(town,.70,.11,.47,cream,bedX,.73,bedZ-1);
+  const bedside=box(town,.73,.72,.72,wood,room.x-3.0,.37,room.z+1.25);
+  for(let j=0;j<2;j++)box(town,.75,.025,.04,trim,room.x-3.0,.29+j*.22,room.z+1.63);
+  box(town,.10,.38,.1,trim,room.x-3,.91,room.z+1.25);
+  place(town,new T.CylinderGeometry(.16,.31,.28,14),cream,room.x-3,1.16,room.z+1.25);
+  const telephoneDesk=box(town,.65,.69,.74,wood,room.x+2.6,.36,room.z-.9);
+  box(town,.41,.16,.29,dark,room.x+2.6,.80,room.z-.9);
+  box(town,.43,.07,.09,m(0x334651),room.x+2.6,.92,room.z-.94);
+  box(town,.03,1.55,1.3,glass,room.x+3.89,1.78,room.z+.5);
+  solids.push({x:bedX,z:bedZ,w:1.75,d:2.9},{x:bedside.position.x,z:bedside.position.z,w:.73,d:.72},{x:telephoneDesk.position.x,z:telephoneDesk.position.z,w:.65,d:.74});
+  const phoneX=7.7,phoneZ=-61.5,booth=new T.Group();town.add(booth);booth.position.set(phoneX,0,phoneZ);
+  const glassTrans=new T.MeshStandardMaterial({color:0x9ad5e0,roughness:.22,transparent:true,opacity:.28,depthWrite:false,side:T.DoubleSide});
+  box(booth,1.55,.12,1.55,trim,0,.1,0);box(booth,1.62,.18,1.62,trim,0,2.47,0);
+  for(const x of [-.73,.73])for(const z of [-.73,.73])box(booth,.08,2.4,.08,wood,x,1.25,z);
+  for(const x of [-.72,.72]){box(booth,.02,1.7,1.4,glassTrans,x,1.42,0);for(const y of [.63,1.45,2.26])box(booth,.07,.07,1.5,wood,x,y,0);}
+  box(booth,1.48,1.7,.02,glassTrans,0,1.42,-.72);box(booth,1.52,.1,.09,wood,0,1.45,-.72);
+  box(booth,.46,.75,.18,dark,0,1.31,-.58);
+  const dial=place(booth,new T.CylinderGeometry(.12,.12,.016,16),cream,0,1.36,-.47);dial.rotation.x=Math.PI/2;
+  box(booth,.10,.42,.11,trim,-.28,1.36,-.47);
+  textSign('TELEPHONE',1.42,.32,'#3b4851','#ffe4a2',phoneX,2.27,phoneZ+.78);
+  // Animated surreal foliage is a fictional visual event, never a real-world hazard.
+  const vines=new T.Group();booth.add(vines);vines.visible=false;
+  const vineGreen=m(0x34664d),tips=m(0x52835d);
+  for(let j=0;j<9;j++){
+   const x=(j%3-1)*.6,z=.65-((j/3)|0)*.72;
+   const curve=new T.CatmullRomCurve3([new T.Vector3(x,0,z),new T.Vector3(x+.3,.7,z-.1),new T.Vector3(x-.16,1.3,z+.18),new T.Vector3(x+.4,2.2,z)]);
+   const strand=new T.Mesh(new T.TubeGeometry(curve,18,.026,7,false),vineGreen);vines.add(strand);
+   for(let k=1;k<=4;k++){const at=curve.getPoint(k/5);ell(vines,at.x+.05,at.y,at.z,.065,.045,.11,tips);}
+  }
+  const crowd=[];for(let i=0;i<(mobile?6:10);i++){const person=npc('Silent resident',-5+(i%5)*2.3,43+Math.floor(i/5)*2.0,[0x786f63,0x546f70,0x6e6476,0x416577][i%4]);person.root.visible=false;crowd.push(person);}
+  function moveTo(x,z,angle=0){player.position.set(x,0,z);player.rotation.y=angle;clearMotion(player);}
   const dialog=document.createElement('section');dialog.id='townDialogue';dialog.hidden=true;dialog.style.cssText='position:fixed;z-index:30;left:50%;bottom:24%;transform:translateX(-50%);width:min(550px,90vw);background:#172537f5;color:#eee;border:2px solid #e9c88c;border-radius:10px;padding:14px;box-shadow:0 10px 30px #0008';document.body.append(dialog);
-  let beat=0, responseOpen=false, selected=0, lastNav=0, lastConfirm=false, morph=-1, lastHint='', finish=false;
+  let beat=0, responseOpen=false, selected=0, lastNav=0, lastConfirm=false, morph=-1, finish=false,night=false,part3=false;
   const events=[
     {name:'Police station',page:'07–08',actor:chief,x:police.x-0.4,z:police.z,objective:'Meet Chief Rollins at the police station.',speech:'You crossed a private fence. Why are you in King’s Crossing?',choices:[['Explain the breakdown','Rollins offers to recover the roadster and sends you to the hotel.'],['Ask about the crop','Rollins changes the subject. He offers to recover your car and tells you to check into the hotel.']]},
     {name:'Hotel register',page:'09',actor:clerk,x:hotel.x+0.65,z:hotel.z-.8,objective:'Walk across the street to Lord’s Hotel and register.',speech:'A room is available. Sign the register and we can settle the bill later.',choices:[['Ask about food','The hotel kitchen is closed. He suggests the café down the road.'],['Read the register','The last guest signed in more than five years ago. The clerk directs you to the café.']]},
     {name:'The café',page:'10–11',actor:cook,x:cafe.x+.85,z:cafe.z+2.4,objective:'Visit the café. Someone is watching from the sidewalk.',speech:'We have eggs, toast and milk. The menu is out of date.',choices:[['Order eggs and water','No meat is available. The cook insists the town has plenty of milk.'],['Ask about the strange menu','The cook avoids the question and asks again if you want milk.']]},
     {name:'Garage',page:'11',actor:mechanic,x:garage.x-1.0,z:garage.z-1.9,objective:'Find your recovered roadster at the garage.',speech:'The fuel pump is broken. I can’t get the part today.',choices:[['Ask for a repair estimate','He tells you to come back tomorrow.'],['Ask for a way out of town','The mechanic repeats that the car will not be ready until tomorrow.']]},
-    {name:'Return to the hotel',page:'11',actor:clerk,x:hotel.x+.65,z:hotel.z-.8,objective:'Return to the hotel. Find somewhere to rest.',speech:'Your room is ready.',choices:[['Check in for the night','You have a room, but the town’s behavior has left you uneasy.']]}
+     {name:'Return to the hotel',page:'11',actor:clerk,x:hotel.x+.65,z:hotel.z-.8,objective:'Return to the hotel. Find somewhere to rest.',speech:'Your room is ready.',choices:[['Check in for the night','You have a room, but the town’s behavior has left you uneasy.']],after(){part3=true;night=true;onPart3?.();onMood?.('night');moveTo(room.x,room.z+1.2,0);}},
+    {name:'Nightmare',page:'12',actor:{name:'Sharon'},x:room.x-.2,z:room.z-.2,objective:'Something is wrong. Approach the bed and try to rest.',speech:'An unsettling dream leaves Sharon feeling weak. The empty hotel is eerily quiet.',choices:[['Get up and look around','Morning eventually comes. You need to check on the car.']],after(){night=false;onMood?.('day');moveTo(7.3,14,Math.PI);}},
+    {name:'Closed garage',page:'12–13',actor:{name:'Garage notice'},x:-8.0,z:-28.7,objective:'Return to the garage to collect the roadster.',speech:'A sign says the garage is closed. The street is almost empty.',choices:[['Read the sign','The mechanic will not return today. Ask Chief Rollins for help.']]},
+    {name:'Police station',page:'13',actor:chief,x:police.x-.4,z:police.z,objective:'Ask Chief Rollins about leaving town.',speech:'The Chief claims his own vehicle is unavailable and tells you to stay patient.',choices:[['Ask him to arrange transport','The Chief offers no practical help. You need to call Julie.']],after(){onMood?.('night');night=true;moveTo(room.x,room.z+1.2,0);}},
+    {name:'Hotel telephone',page:'14',actor:{name:'Julie Angel'},x:room.x+1.5,z:room.z-.9,objective:'Call Julie Angel from the hotel room.',speech:'Julie answers in New York. Sharon tries to explain the breakdown and the strange town, but the connection falters.',choices:[['Ask Julie for help','The line suddenly goes quiet. Sharon is alone again.']],after(){moveTo(7.4,hotel.z-1.5,0);crowd.forEach((a,i)=>{a.root.visible=true;a.root.position.set(-4+(i%5)*1.9,0,hotel.z+6+Math.floor(i/5)*2);});}},
+    {name:'Empty main street',page:'15–16',actor:{name:'Sharon'},x:0,z:-42,objective:'Follow Main Street toward the outskirts. The silent townspeople are gathering.',speech:'The streets feel strangely still. Behind Sharon, the crowd advances in an unsettling, shared rhythm.',choices:[['Keep going toward the roadside','A light reveals a public telephone booth farther along the road.']]},
+    {name:'Public telephone',page:'17–18',actor:{name:'Baxter Building operator'},x:phoneX,z:phoneZ+1.2,objective:'Reach the illuminated public telephone and contact the Fantastic Four.',speech:'The Baxter Building answers. Sharon describes the emergency as strange plants begin moving around the booth.',choices:[['Give the operator the town name','The operator promises to alert the Fantastic Four. The phone slips from Sharon’s hand as the line cuts out.']],after(){vines.visible=true;dog.visible=false;crowd.forEach(a=>a.root.visible=false);}}
+
   ];
   const marker=new T.Group();town.add(marker);
   const ring=place(marker,new T.TorusGeometry(.65,.065,8,32),new T.MeshBasicMaterial({color:0xf4ca73}),0,.15,0);ring.rotation.x=-Math.PI/2;
   const markerGem=place(marker,new T.OctahedronGeometry(.18),new T.MeshBasicMaterial({color:0xffdf9e}),0,1.8,0);
-  function objective(){const e=events[beat];marker.visible=!!e; if(e)marker.position.set(e.x,0,e.z);onUpdate(beat,events.length,e?.objective||'King’s Crossing remains open for exploration. Chapter 3 is the next planned story section.',e?.page||'11');}
-  function choose(i){if(!responseOpen)return;const e=events[beat];const c=e.choices[i];if(!c)return;dialog.hidden=true;responseOpen=false;beat++;onResponse?.(c[1]);if(beat===2)morph=0;if(beat===events.length){finish=true;onFinish();}objective();}
+  function objective(){const e=events[beat],part=beat>=5?3:2,begin=part===3?5:0,total=part===3?events.length-5:5;marker.visible=!!e;if(e)marker.position.set(e.x,0,e.z);onUpdate(Math.min(total,beat-begin),total,e?.objective||'Chapter One · Part 3 complete. The Fantastic Four have received Sharon’s message.',e?.page||'18',part);}
+  function choose(i){if(!responseOpen)return;const e=events[beat];const c=e.choices[i];if(!c)return;dialog.hidden=true;responseOpen=false;beat++;e.after?.();onResponse?.(c[1]);if(beat===2)morph=0;if(beat===events.length){finish=true;onFinish();}objective();}
   function open(){if(responseOpen||finish)return;const e=events[beat];responseOpen=true;selected=0;dialog.replaceChildren();const heading=document.createElement('strong'),p=document.createElement('p');heading.textContent=e.actor.name+' · PAGE '+e.page;p.textContent=e.speech;dialog.append(heading,p);e.choices.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c[0];b.style.cssText='display:block;width:100%;margin-top:8px;padding:10px';b.onclick=()=>choose(i);dialog.append(b)});dialog.hidden=false;drawChoice();}
   function drawChoice(){[...dialog.querySelectorAll('button')].forEach((b,i)=>{b.style.borderColor=i===selected?'#f6d287':'#ffffff60';b.style.background=i===selected?'#4b637b':'#253e58'});}
   function update(dt,t,interactEdge,pad,keys){
     for(const it of interiors){const inside=Math.abs(player.position.x-it.x)<it.d/2+.2&&Math.abs(player.position.z-it.z)<it.w/2;it.roofGroup.visible=!inside;it.frontWalls.forEach(w=>w.visible=!inside);}
     for(const a of actors){const delta=player.position.clone().sub(a.root.position);if(delta.length()<8)a.root.rotation.y=Math.atan2(delta.x,delta.z);a.trunk.rotation.z=Math.sin(t*.001+(a.baseX+a.baseZ))*.018;a.trunk.position.y=Math.sin(t*.002)*.007;}
-    if(morph>=0){if(morph>0||Math.hypot(player.position.x-child.root.position.x,player.position.z-child.root.position.z)<11)morph+=dt;if(morph<1.1){child.root.scale.setScalar(.62*(1-.55*morph));child.root.rotation.x=morph*.55;}else if(!dog.visible){dog.position.copy(child.root.position);child.root.visible=false;dog.visible=true;}if(dog.visible){const d=player.position.clone().sub(dog.position);d.y=0;if(d.length()>3.5){const distance=d.length();dog.position.addScaledVector(d.normalize(),Math.min(2.25*dt,distance-3.5));dog.rotation.y=Math.atan2(-d.x,-d.z);}for(let i=0;i<dogLegs.length;i++)dogLegs[i].rotation.x=Math.sin(t*.008+i*Math.PI)*.35;tail.rotation.z=Math.sin(t*.006)*.2;}}
+    if(morph>=0){if(morph>0||Math.hypot(player.position.x-child.root.position.x,player.position.z-child.root.position.z)<11)morph+=dt;if(morph<1.1){child.root.scale.setScalar(.62*(1-.55*morph));child.root.rotation.x=morph*.55;}else if(!dog.visible){dog.position.copy(child.root.position);child.root.visible=false;dog.visible=true;}if(dog.visible){const d=player.position.clone().sub(dog.position);d.y=0;{steerBody(dog,dt,player.position.x,player.position.z,2.25,3.5,(x,z)=>fits(x,z,.16),{acceleration:6,braking:8,facingOffset:Math.PI});}for(let i=0;i<dogLegs.length;i++)dogLegs[i].rotation.x=Math.sin(t*.008+i*Math.PI)*.35;tail.rotation.z=Math.sin(t*.006)*.2;}}
+    if(beat===9||beat===10){for(let i=0;i<crowd.length;i++){const a=crowd[i],motion=steerBody(a.root,dt,player.position.x,player.position.z,1.45+(i%3)*.1,5.5,(x,z)=>fits(x,z,.22),{acceleration:2.8,braking:5.4});a.phase=(a.phase||0)+motion.speed*dt*5.7;for(let j=0;j<2;j++){const phase=a.phase+j*Math.PI;a.legs[j].rotation.x=Math.sin(phase)*.28*Math.min(1,motion.speed);a.arms[j].rotation.x=-Math.sin(phase)*.18*Math.min(1,motion.speed);}}}
+    if(vines.visible)vines.rotation.z=Math.sin(t*.002)*.042;
     markerGem.rotation.y+=dt;markerGem.position.y=1.65+Math.sin(t*.003)*.2;
     if(responseOpen){const nav=keys.has('ArrowDown')||pad?.buttons[13]?.pressed?1:keys.has('ArrowUp')||pad?.buttons[12]?.pressed?-1:0;if(nav&&!lastNav){selected=(selected+nav+events[beat].choices.length)%events[beat].choices.length;drawChoice();}lastNav=nav;if(interactEdge&&lastConfirm===false)choose(selected);lastConfirm=interactEdge;return '';}
     lastConfirm=false;const e=events[beat];if(!e)return '';const dist=Math.hypot(player.position.x-e.x,player.position.z-e.z);if(dist<2.15){if(interactEdge)open();return 'E / X · '+e.name;}return '';
   }
+  // Static architecture is batched by material and nearby block, retaining UVs.
+  // Do not batch facade cutaways, signage, cars or articulated actors.
+  function batchArchitecture(){
+    const excluded=new Set(interiors.flatMap(it=>it.frontWalls)),parts=new Map();
+    for(const o of town.children){if(!o.isMesh||excluded.has(o)||!o.visible||Array.isArray(o.material)||o.material.transparent||o.material.isMeshBasicMaterial)continue;
+      const key=o.material.uuid+':'+Math.floor(o.position.x/22)+':'+Math.floor(o.position.z/22);let list=parts.get(key);if(!list)parts.set(key,list=[]);list.push(o);
+    }
+    for(const list of parts.values()){
+      if(list.length<3)continue;const pos=[],norm=[],uv=[];
+      for(const o of list){o.updateMatrix();const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();geo.applyMatrix4(o.matrix);if(!geo.attributes.normal)geo.computeVertexNormals();const p=geo.attributes.position.array,n=geo.attributes.normal.array,u=geo.attributes.uv?.array;for(let j=0;j<p.length;j++){pos.push(p[j]);norm.push(n[j]);}if(u){for(const value of u)uv.push(value)}else for(let j=0;j<p.length/3;j++)uv.push(0,0);geo.dispose();town.remove(o);}
+      const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new T.Float32BufferAttribute(norm,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeBoundingSphere();const mesh=new T.Mesh(geo,list[0].material);mesh.castShadow=!mobile;mesh.receiveShadow=true;town.add(mesh);
+    }
+  }
+  batchArchitecture();
   player.position.set(-7.4,0,14);player.rotation.y=Math.PI/2;
   objective();
-  return {fits,update,get talking(){return responseOpen},get beat(){return beat},get finished(){return finish},get target(){return events[beat]},town};
+  return {fits,update,get talking(){return responseOpen},get beat(){return beat},get finished(){return finish},get part(){return beat>=5?3:2},get target(){return events[beat]},town};
 }

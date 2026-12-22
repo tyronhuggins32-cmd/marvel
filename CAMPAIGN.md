@@ -1,7 +1,7 @@
 # Annual 17 campaign overhaul
 The existing Marvel game remains the foundation. The player's campaign begins with Sharon, then the Fantastic Four enter only when the narrative reaches them. Retain the established hero controls, characters, maps and Annual 18/19 content. This is a staged implementation, not a claim that all ten chapters are playable.
 
-| Chapter | Reference pages | Playable milestone |
+| Chapter One part | Reference pages | Playable milestone |
 |---|---|---|
 | 1 Stranded | 02–06 | Existing 21-panel director; roadside inspection, open-top roadster, field exploration, chain-link climb, strange liquid, farmer encounter. |
 | 2 King's Crossing | 07–11 | Sharon remains playable. Police interview, hotel registration, café conversation, garage, return to hotel; child's canine transformation and tracking. Implemented first-pass environment/dialogue. |
@@ -14,11 +14,14 @@ The existing Marvel game remains the foundation. The player's campaign begins wi
 | 9 The Cure | 35–37 | Abstract sci-fi puzzle and cooperative restoration sequence. |
 | 10 Legacy | 38 | Epilogue, departure, unresolved implication; free exploration and next annual unlock. |
 
-Build 1.55 work-in-progress: Chapter 1/2 continuity, 5 interactive town encounters, new explorable town interiors, ordinary human gait and acceleration corrections, improved roadster and fence, animation boot safety. Chapters 3–10 are planned; the legacy superhero sequence stays accessible as a separate preview until the campaign reaches it.
+Build 1.55 work-in-progress: Chapter One Parts 1–2 continuity, 5 interactive town encounters, new explorable town interiors, ordinary human gait and acceleration corrections, improved roadster and fence, animation boot safety. Parts 3–10 were planned; the legacy superhero sequence stays accessible as a separate preview until the campaign reaches it.
 
 QA: test from the normal launcher; validate body transform and render boot, vehicle inspection, climb, fluid reveal, farmer→town transition, all town dialogue choices, door/collision, canine transformation, pause/resume, mobile frame time and physical controller compatibility. Do not treat source assertions or QA encounter shortcuts as end-to-end exploration testing.
 
 ### Character-reference anchors (all three source CBZ files inspected)
 - **Sharon Selleck:** Annual 17 pp. 2–4, 7–9, 11. Oversized smoke-tinted round spectacles, messy short feathered crown and longer layered nape, navy jacket initially carried then worn, striped red-and-white top, denim shorts, red flats, ochre satchel. Keep the ordinary human silhouette distinct from Sue.
-- **Sue Storm:** Annual 17 pp. 21, 24, 38; Annual 18 pp. 17, 29; Annual 19 pp. 22, 39. Annual 17/18's full short golden curls frame her face. In Annual 19 her longer swept-back curls are a distinct later hairstyle, not the Chapter 1 look. The era's uniform has dark/blue fabric, broad white collar, white belt/gloves/boots and circular chest badge. Preserve the distinct slim adult proportions.
+- **Sue Storm:** Annual 17 pp. 21, 24, 38; Annual 18 pp. 17, 29; Annual 19 pp. 22, 39. Annual 17/18's full short golden curls frame her face. In Annual 19 her longer swept-back curls are a distinct later hairstyle, not the Part 1 look. The era's uniform has dark/blue fabric, broad white collar, white belt/gloves/boots and circular chest badge. Preserve the distinct slim adult proportions.
 - **Reed Richards:** Annual 17 pp. 21, 24, 38; Annual 18 pp. 17, 29; Annual 19 pp. 22, 39. Mature angular face, defined cheekbones, narrow jaw, short swept brown wave and white temple hair. The reference suit shares the period white collar, white belt, forearm gloves and boots. Do not make Reed a Johnny recolor.
+
+## Build 1.56 checkpoint
+Annual 17 is one chapter with ten parts; Parts 1–3 now form Sharon’s opening arc. Part 3 (pages 12–18) introduces the hotel nightmare, closed garage, interrupted call, unnerving street and public telephone; subsequent parts remain planned. Vehicle geometries and hero rigs are reference-led. Ground movement uses acceleration, braking, velocity integration and collision sweeps rather than assigning route positions; scene transitions remain scripted.

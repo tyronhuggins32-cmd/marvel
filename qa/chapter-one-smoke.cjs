@@ -12,12 +12,13 @@ const {chromium}=require('playwright');
   await page.waitForFunction('Boolean(window.__chapterOneQA)',null,{timeout:60000});
   const audit=await page.evaluate(()=>window.__chapterOneQA.audit);
   assert.equal(audit.passed,true,JSON.stringify(audit.issues));
-  assert.match(await page.locator('#mainMenu').innerText(),/BUILD 1\.52 · ANNUAL 17 PANEL CUT/,'build label');
+  assert.match(await page.locator('#mainMenu').innerText(),/BUILD 1\.56 · CHAPTER ONE/,'build label');
   const chapterMarkup=await (await fetch('http://127.0.0.1:8765/story.html')).text();
   assert.equal((chapterMarkup.match(/id:'A17-P/g)||[]).length,21,'Annual #17 pages 02-06 map to 21 panel director entries');
   assert.match(chapterMarkup,/A17-P02-01/,'first adapted panel');
   assert.match(chapterMarkup,/A17-P06-04/,'last adapted panel');
-  assert.match(chapterMarkup,/panelCount:21/,'story-to-free-roam completion contract');
+  assert.match(chapterMarkup,/startKingsCrossing/,'Part One transitions into Part Two');
+  assert.match(chapterMarkup,/CHAPTER ONE · PART 3/,'Part Three belongs to Chapter One');
   assert.match(chapterMarkup,/mobileGPU/,'mobile GPU profile exists');
   assert.match(chapterMarkup,/ff17Chapter1RenderReady/,'first-frame health signal exists');
   assert.match(chapterMarkup,/webglcontextlost/,'WebGL context loss recovery exists');
@@ -29,6 +30,11 @@ const {chromium}=require('playwright');
   const homes=await page.evaluate(()=>window.__chapterOneQA.homes());
   assert.equal(homes.length,24);
   await page.evaluate(()=>window.__chapterOneQA.start());
+  await page.evaluate(()=>window.__chapterOneQA.setTorchForm(true));
+  await page.waitForFunction(()=>{const q=window.__chapterOneQA.torchHeadState();return q.jBurningHeadVisible&&q.humanVisible===0});
+  assert.ok((await page.evaluate(()=>window.__chapterOneQA.torchHeadState())).headMeshes>0,'burning head contains geometry');
+  await page.evaluate(()=>window.__chapterOneQA.setTorchForm(false));
+  await page.waitForFunction(()=>{const q=window.__chapterOneQA.torchHeadState();return !q.jBurningHeadVisible&&q.humanVisible>0});
   await page.waitForTimeout(600);
   for(const home of homes){
    for(const part of ['entrance','inside','roof']){
