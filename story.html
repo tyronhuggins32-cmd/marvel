@@ -89,19 +89,21 @@ sculpt(head,skinTone,[[-.150,.015,.023,0,-.188],[-.102,.029,.038,0,-.216],[-.044
 ell(head,lipMat,0,-.214,-.162,.073,.010,.012);
 ell(head,skinTone,0,-.254,-.136,.060,.016,.016);
 // Separate eyewear frame and curved dark lenses, positioned in front of the actual face.
-const frame=mat(0x49403d),lens=new THREE.MeshStandardMaterial({color:0x62666a,metalness:.13,roughness:.19,transparent:true,opacity:.77,side:THREE.DoubleSide});
+const frame=mat(0x49403d),lens=new THREE.MeshStandardMaterial({color:0x62666a,metalness:.08,roughness:.27,transparent:true,opacity:.69,side:THREE.DoubleSide});
 for(const side of [-1,1]){
- const rim=part(head,new THREE.TorusGeometry(.151,.012,12,48),frame,side*.148,.045,-.223,1.04,1.08,1);
- const glass=part(head,new THREE.SphereGeometry(1,28,18,0,Math.PI*2,0,Math.PI),lens,side*.148,.045,-.230,.149,.155,.018);
+ const rim=part(head,new THREE.TorusGeometry(.145,.010,12,48),frame,side*.146,.046,-.244,1.03,1.07,1);
+ const glass=part(head,new THREE.SphereGeometry(1,28,18),lens,side*.146,.046,-.252,.142,.149,.009);
  tube(head,frame,[[side*.292,.076,-.211],[side*.307,.070,-.100],[side*.205,.043,.027]],.009);
 }
-part(head,new THREE.BoxGeometry(.068,.017,.024),frame,0,.071,-.231);
+part(head,new THREE.BoxGeometry(.060,.014,.019),frame,0,.071,-.246);
 // Feathered hair cap and individual tapered locks, animated by the existing hair physics.
 const hairRoot=new THREE.Group();hairRoot.position.set(0,.015,.025);head.add(hairRoot);
-ell(hairRoot,hair,0,.221,.037,.270,.132,.236);
-ell(hairRoot,hair,0,.112,.117,.268,.179,.188);
+ell(hairRoot,hair,0,.231,.051,.246,.115,.214);
+ell(hairRoot,hair,0,.128,.117,.244,.139,.166);
+// Sculpted hairline: small tapered overlapping strands replace the round helmet edge.
+for(let j=0;j<17;j++){const u=j/16,x=(u-.5)*.465;const lock=part(hairRoot,new THREE.ConeGeometry(.018+(j%3)*.003,.115+(j%4)*.013,7),j%5===0?hairShade:hair,x,.228-Math.abs(x)*.17,-.171+Math.abs(x)*.14);lock.rotation.z=(u-.5)*.35;lock.rotation.x=-.30;}
 const hairLocks=[];
-function hairLock(x,y,z,len,rad,rz,rx=0,shade=false){const pivot=new THREE.Group();pivot.position.set(x,y,z);pivot.rotation.z=rz;pivot.rotation.x=rx;hairRoot.add(pivot);const lock=part(pivot,new THREE.CapsuleGeometry(rad,len,6,10),shade?hairShade:hair,0,-len*.46,0,.83,1,.70);hairLocks.push({pivot,baseZ:rz,baseX:rx,side:Math.sign(x)||1,phase:hairLocks.length*.73});return pivot}
+function hairLock(x,y,z,len,rad,rz,rx=0,shade=false){const pivot=new THREE.Group();pivot.position.set(x,y,z);pivot.rotation.z=rz;pivot.rotation.x=rx;hairRoot.add(pivot);const lock=part(pivot,new THREE.ConeGeometry(rad*1.45,len+rad*2,8),shade?hairShade:hair,0,-len*.43,0,.90,1,.70);lock.rotation.z=Math.sin(hairLocks.length*1.7)*.10;hairLocks.push({pivot,baseZ:rz,baseX:rx,side:Math.sign(x)||1,phase:hairLocks.length*.73});return pivot}
 // Jagged forward fringe breaks the helmet-like crown outline.
 for(let i=0;i<13;i++){const u=i/12;hairLock(-.238+u*.476,.277,-.147,.115+.11*Math.abs(u-.52),.026+(i%3)*.003,(u-.5)*-.64,-.62,i%5===0)}
 // Temple wings and flyaway layers: volume at the cheek, then narrow at the neck.
@@ -124,7 +126,21 @@ const sleeve=part(shoulderL,new THREE.CapsuleGeometry(.105,.43,6,10),jacket,-.20
 const skin=skinTone;
 function limb(parent,r,h,m,x,y,z){const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,h,5,10),m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
 const leftLeg=limb(bean,.087,.59,skin,-.15,.43,0),rightLeg=limb(bean,.087,.59,skin,.15,.43,0);
-const leftFoot=mesh(new THREE.SphereGeometry(.19,12,8),shoe,0,-100,0),rightFoot=mesh(new THREE.SphereGeometry(.19,12,8),shoe,0,-100,0);leftFoot.scale.set(.72,.38,1.30);rightFoot.scale.set(.72,.38,1.30);
+// Rebuilt footwear: articulated red pumps with a defined toe box, heel cup, sole and raised heel.
+// Each shoe is a world-space group driven by the existing planted-foot gait.
+const soleMat=mat(0x3d2627),heelMat=mat(0x8e292a);
+function buildSharonShoe(){
+ const g=new THREE.Group();scene.add(g);
+ ell(g,soleMat,0,.012,-.045,.116,.022,.257);
+ ell(g,shoe,0,.065,.036,.119,.079,.142);
+ ell(g,shoe,0,.050,-.153,.111,.049,.132);
+ ell(g,shoe,0,.110,.108,.115,.102,.105);
+ // Low heel behind the arch, rather than a floating oval under the foot.
+ part(g,new THREE.CylinderGeometry(.034,.044,.112,10),heelMat,0,.060,.159);
+ ell(g,skinTone,0,.155,-.008,.091,.043,.085);
+ return g;
+}
+const leftFoot=buildSharonShoe(),rightFoot=buildSharonShoe();
 const leftArm=limb(shoulderL,.083,.49,skin,0,-.29,0),rightArm=limb(shoulderR,.083,.49,skin,0,-.29,0);ell(shoulderL,skin,0,-.64,0,.08,.13,.06);ell(shoulderR,skin,0,-.64,0,.08,.13,.06);
 const shadowMat=new THREE.MeshBasicMaterial({color:0x18271b,transparent:true,opacity:.19,depthWrite:false});
 const contactShadow=new THREE.Mesh(new THREE.CircleGeometry(.8,24),shadowMat);contactShadow.rotation.x=-Math.PI/2;contactShadow.position.y=.014;scene.add(contactShadow);
@@ -237,9 +253,9 @@ for(const foot of feet){
  if(grounded&&fraction>=.98)foot.planted.copy(destination);
  // Avoid runaway stance stretch during sudden turns or when blocked.
  if(foot.planted.distanceTo(base)>strideLength*1.65+.3)foot.planted.lerp(plantedTarget,Math.min(1,dt*8));
- foot.mesh.position.lerp(desired,1-Math.exp(-dt*22));foot.mesh.position.y=Math.max(.085,foot.mesh.position.y);
+ foot.mesh.position.lerp(desired,1-Math.exp(-dt*22));foot.mesh.position.y=Math.max(.025,foot.mesh.position.y);
  foot.mesh.rotation.y=bean.rotation.y;
- foot.mesh.rotation.x=Math.PI/2+(grounded&&fraction>.60?Math.sin(Math.PI*(fraction-.60)/.40)*-.25:0);
+ foot.mesh.rotation.x=grounded&&fraction>.60?-Math.sin(Math.PI*(fraction-.60)/.40)*.19:0;
 }
 const gait=grounded?Math.sin(stepCadence):0;const localForward=velocity.x*(-Math.sin(bean.rotation.y))+velocity.z*(-Math.cos(bean.rotation.y));const localSide=velocity.x*Math.cos(bean.rotation.y)-velocity.z*Math.sin(bean.rotation.y);const strafe=Math.abs(localSide)/(actualSpeed+.001);
 leftLeg.rotation.x=THREE.MathUtils.damp(leftLeg.rotation.x,grounded?(gait*.35*(actualSpeed/7.3)+strafe*.12):-.3,12,dt);
