@@ -11,7 +11,7 @@ for(let i=0;i<45;i++){let side=i%2?-1:1,x=side*(11+(i*7%20)),z=(i*37%140)-70;box
 const house=mat(0xbeb09a),roof=mat(0x704b42);box(9,5,8,house,20,2.5,-28);const r=box(10,.8,9,roof,20,5.5,-28);r.rotation.z=.13;box(2,3,.15,mat(0x493f36),20,1.5,-23.95);
 const car=new THREE.Group();car.position.set(-3,0,-15);scene.add(car);function carBox(w,h,d,m,x,y,z){let a=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);a.position.set(x,y,z);a.castShadow=true;car.add(a)}carBox(2.5,.9,4.8,mat(0x9fb1b9),0,.8,0);carBox(2,1.1,2.4,mat(0x536b79),0,1.65,.15);for(const x of [-1.18,1.18])for(const z of [-1.5,1.5]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.47,.47,.22,12),mat(0x252b31));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.5,z);car.add(wheel)}
 const sign=new THREE.Group();sign.position.set(4,0,-41);scene.add(sign);function signBox(w,h,d,m,x,y,z){let a=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);a.position.set(x,y,z);sign.add(a)}signBox(.25,3,.25,trunk,0,1.5,0);signBox(4,1,.22,mat(0x425c43),0,3.15,0);const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=128;let sc=signCanvas.getContext('2d');sc.fillStyle='#f6ebd6';sc.font='bold 38px sans-serif';sc.textAlign='center';sc.fillText("KING'S CROSSING",256,76);let signText=new THREE.Mesh(new THREE.PlaneGeometry(3.8,.95),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(signCanvas),transparent:true,side:THREE.DoubleSide}));signText.position.set(0,3.15,.13);sign.add(signText);
-const bean=new THREE.Group();scene.add(bean);
+const bean=new THREE.Group();scene.add(bean);bean.scale.setScalar(.88);
 // Sharon Selleck, Fantastic Four Annual #17, opening roadside panels.
 // Silhouette: athletic slender adult, feathered blonde shag, enormous round smoked glasses,
 // red-and-white bandeau crop top, ragged blue denim shorts, red heels, brown satchel.
@@ -130,7 +130,7 @@ for(const foot of feet){
  if(foot.planted.distanceTo(base)>strideLength*1.65+.3)foot.planted.lerp(plantedTarget,Math.min(1,dt*8));
  foot.mesh.position.lerp(desired,1-Math.exp(-dt*22));foot.mesh.position.y=Math.max(.085,foot.mesh.position.y);
  foot.mesh.rotation.y=bean.rotation.y;
- foot.mesh.rotation.x=grounded&&fraction>.60?Math.sin(Math.PI*(fraction-.60)/.40)*-.25:0;
+ foot.mesh.rotation.x=Math.PI/2+(grounded&&fraction>.60?Math.sin(Math.PI*(fraction-.60)/.40)*-.25:0);
 }
 const gait=grounded?Math.sin(stepCadence):0;const localForward=velocity.x*(-Math.sin(bean.rotation.y))+velocity.z*(-Math.cos(bean.rotation.y));const localSide=velocity.x*Math.cos(bean.rotation.y)-velocity.z*Math.sin(bean.rotation.y);const strafe=Math.abs(localSide)/(actualSpeed+.001);
 leftLeg.rotation.x=THREE.MathUtils.damp(leftLeg.rotation.x,grounded?(gait*.35*(actualSpeed/7.3)+strafe*.12):-.3,12,dt);
