@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+test.use({video:'on'});
 test.setTimeout(180000);
 test('Johnny Storm runs all twenty full in-game gait cycles', async ({page}) => {
   const errors=[];page.on('pageerror',err=>errors.push(err.message));
