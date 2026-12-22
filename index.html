@@ -509,7 +509,7 @@ if(new URLSearchParams(location.search).has("qa"))window.__chapterOneQA={
   torchActive=true;reedActive=false;torchFlying=part==="roof";flameEnabled=part==="roof";
   player.position.set(x,y,z);rb.setTranslation({x,y:y+1.12,z},true);vel.set(0,0,0);vy=0;airVertical=0;camReady=false;
   return {house:i,part,position:{x,y,z},walls:q.walls.length,hasPartition:!!q.partition,roofParts:q.roof.children.length}},
- startFlight(i=1){this.start();torchActive=true;reedActive=false;torchFlying=true;flameEnabled=true;torchTurbo=i===4;flightTier=i;player.position.set(0,18,0);rb.setTranslation({x:0,y:19.12,z:0},true);vel.set(0,0,0);vy=0;airVertical=0;camReady=false},
+ startFlight(i=1){this.start();if(missionTrial){missionTrial.el?.remove();missionTrial=null}chapter=0;finished=false;hitFreeze=0;setMenu(false);torchActive=true;reedActive=false;torchFlying=true;flameEnabled=true;torchTurbo=i===4;flightTier=i;player.position.set(0,18,0);rb.setTranslation({x:0,y:19.12,z:0},true);vel.set(0,0,0);vy=0;airVertical=0;camReady=false},
  snapshot(){return {chapter,flightTier,torchActive,torchFlying,torchTurbo,speed:vel.length(),altitude:player.position.y,fov:camera.fov,ps5Mode:document.body.classList.contains("gamepad"),houses:explorationStats.homes,clues:explorationStats.clues,air:explorationStats.air,errors:document.getElementById("error")?.textContent||""}}
 };
 camera.position.set(0,4,8);frame();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
