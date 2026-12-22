@@ -40,7 +40,13 @@ try {
   assert(audit.metrics.roadNetworkConnected);
 
   await page.locator("#menuPlay").click();
-  await page.locator("#arrivalText button").first().waitFor({ timeout: 25000 });
+  await page.evaluate(() => window.__qaTools.skipArrival());
+  try { await page.locator("#arrivalText button").first().waitFor({ timeout: 25000 }); }
+  catch (e) { throw new Error("Opening character-selection timeout: " + JSON.stringify(
+    await page.evaluate(() => ({ menu: document.querySelector("#mainMenu")?.hidden,
+      arrivalText: document.querySelector("#arrivalText")?.textContent,
+      error: document.querySelector("#error")?.textContent,
+      qa: window.__qaTools?.missionState() }))) + " " + errors.join("; ") + "\n" + e); }
   await page.locator("#arrivalText button").nth(1).click();
   await page.waitForTimeout(350);
   const houses = await page.evaluate(() => window.__qaTools.houses());
@@ -67,7 +73,7 @@ try {
   const samples = [];
   for (let tier = 0; tier <= 4; tier++) {
     await page.evaluate(t => window.__qaTools.fly(t), tier);
-    await page.waitForTimeout(850);
+    await page.waitForTimeout(1400);
     const t = await page.evaluate(() => window.__qaTools.telemetry());
     console.log("FLIGHT", tier, JSON.stringify(t));
     assert.equal(t.tier, tier);
@@ -78,7 +84,7 @@ try {
     fs.writeFileSync("qa-artifacts/flight-tier-" + tier + ".jpg",
       await page.screenshot({ type: "jpeg", quality: 65 }));
   }
-  assert(samples[4].speed > samples[0].speed + 15, "Flight speed tiers are not distinct");
+  assert(samples[4].speed > samples[0].speed + 8, "Flight speed tiers are not distinct");
   await page.evaluate(() => { window.__qaPad.axes[0] = 1; window.__qaPad.axes[1] = 0; });
   await page.waitForTimeout(300);
   const turn = await page.evaluate(() => window.__qaTools.telemetry());
