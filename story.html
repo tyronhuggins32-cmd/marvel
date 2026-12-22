@@ -18,21 +18,30 @@ const bean=new THREE.Group();scene.add(bean);bean.scale.setScalar(.88);
 // Her navy jacket is carried over one shoulder, not worn in the roadside scene.
 const skinTone=mat(0xf0b58d),hair=mat(0xf0d750),hairShade=mat(0xc6a738),jacket=mat(0x102a53),shirt=mat(0xf4eadc),pants=mat(0x67b8e1),shoe=mat(0xc63a37),bagMat=mat(0xa66a2d),dark=mat(0x332e30);
 function part(parent,g,m,x,y,z,sx=1,sy=1,sz=1){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;parent.add(o);return o}
+// Ring-based sculpting: one continuous skinned-looking surface per anatomical region,
+// rather than stacked spheres, cylinders and block silhouettes.
+function sculpt(parent,material,rings,segments=28){
+ const vertices=[],indices=[];
+ for(const ring of rings){const [y,rx,rz,cx=0,cz=0]=ring;for(let j=0;j<segments;j++){const a=j*Math.PI*2/segments;vertices.push(cx+Math.cos(a)*Math.max(.002,rx),y,cz+Math.sin(a)*Math.max(.002,rz));}}
+ for(let i=0;i<rings.length-1;i++)for(let j=0;j<segments;j++){const a=i*segments+j,b=i*segments+(j+1)%segments,c=(i+1)*segments+j,d=(i+1)*segments+(j+1)%segments;indices.push(a,b,c,b,d,c)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.setIndex(indices);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,material);m.castShadow=true;parent.add(m);return m;
+}
 function ell(parent,m,x,y,z,rx,ry,rz){return part(parent,new THREE.SphereGeometry(1,20,14),m,x,y,z,rx,ry,rz)}
 function tube(parent,m,pts,r){const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));return part(parent,new THREE.TubeGeometry(c,20,r,7,false),m,0,0,0)}
 const body=new THREE.Group();body.position.y=1.42;bean.add(body);
-const torso=ell(body,skinTone,0,.04,0,.235,.42,.15);
-ell(body,skinTone,0,-.27,0,.175,.21,.13);
-const bandeau=ell(body,shirt,0,.20,-.012,.242,.155,.167);
+const torso=sculpt(body,skinTone,[[-.45,.07,.08],[-.36,.15,.12],[-.24,.17,.13],[-.10,.18,.13],[.04,.22,.16],[.18,.25,.17],[.32,.23,.15],[.43,.14,.11],[.49,.05,.06]]);
+// Torso and waist now share a single smoothly tapered surface.
+const bandeau=sculpt(body,shirt,[[.075,.218,.17],[.12,.245,.177],[.22,.255,.178],[.32,.235,.158],[.36,.17,.12]]);
 const redStripe=mat(0xc72e36);
 for(let i=0;i<3;i++){const yy=.295-i*.085;const stripe=part(body,new THREE.CylinderGeometry(.246,.244,.045,24,1,true,Math.PI*.06,Math.PI*1.88),redStripe,0,yy,0);stripe.scale.z=.70}
-const hips=ell(bean,pants,0,.95,0,.28,.18,.18);
-const shorts=part(bean,new THREE.CylinderGeometry(.29,.31,.30,20),pants,0,.88,0,1,1,.69);
+const hips=sculpt(bean,pants,[[.66,.19,.12],[.72,.27,.17],[.85,.30,.19],[.96,.29,.19],[1.08,.23,.16],[1.14,.14,.11]]);
+// Shorts use the hip surface, avoiding a separate cylinder over the pelvis.
 for(const side of [-1,1]){const cuff=part(bean,new THREE.CylinderGeometry(.14,.15,.17,14),pants,side*.15,.71,0);cuff.rotation.z=side*.07;}
 const neck=part(bean,new THREE.CylinderGeometry(.085,.105,.19,14),skinTone,0,1.95,0);
 const head=new THREE.Group();head.position.y=2.23;bean.add(head);
-const face=ell(head,skinTone,0,0,0,.235,.302,.225);
-ell(head,skinTone,0,-.235,-.045,.145,.09,.145);
+const face=sculpt(head,skinTone,[[-.305,.012,.045,0,.018],[-.27,.105,.12,0,.018],[-.20,.16,.17,0,.012],[-.10,.195,.205],[.025,.225,.215],[.14,.23,.21],[.24,.19,.19],[.30,.10,.12],[.325,.01,.02]]);
+// Integrated chin profile in the continuous facial surface.
 for(const side of [-1,1])ell(head,skinTone,side*.22,-.035,.012,.052,.073,.048);
 ell(head,skinTone,0,-.078,-.23,.045,.082,.05);
 ell(head,mat(0x9b514d),0,-.202,-.214,.09,.017,.014);
@@ -51,8 +60,8 @@ for(let i=0;i<22;i++){const ang=(i/22)*Math.PI*2;const front=Math.cos(ang)<0;con
 for(const side of [-1,1])for(let i=0;i<4;i++){const lock=part(head,new THREE.ConeGeometry(.075,.31+i*.045,7),hair,side*(.235+i*.012),-.13-i*.085,.065);lock.rotation.z=-side*.33;}
 const shoulderL=new THREE.Group(),shoulderR=new THREE.Group();shoulderL.position.set(-.30,1.75,0);shoulderR.position.set(.30,1.75,0);bean.add(shoulderL,shoulderR);
 // Brown canvas bag at the hip, strap crosses the torso continuously.
-const bag=part(bean,new THREE.BoxGeometry(.42,.43,.19),bagMat,.42,.97,.19);bag.rotation.z=-.08;
-part(bean,new THREE.BoxGeometry(.42,.15,.205),mat(0x875122),.42,1.14,.19);
+const bag=sculpt(bean,bagMat,[[.73,.13,.065,.42,.19],[.78,.22,.09,.42,.19],[.99,.22,.10,.42,.19],[1.18,.19,.085,.42,.19],[1.22,.10,.05,.42,.19]]);
+
 tube(bean,bagMat,[[-.25,1.84,-.20],[-.10,1.62,-.23],[.16,1.36,-.23],[.40,1.18,.15]],.025);
 // Jacket is folded over her left shoulder, with visible dangling sleeves.
 const folded=ell(shoulderL,jacket,-.08,.015,.08,.27,.16,.22);
