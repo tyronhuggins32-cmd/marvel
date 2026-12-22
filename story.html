@@ -63,13 +63,31 @@ const neck=part(bean,new THREE.CylinderGeometry(.085,.105,.19,14),skinTone,0,1.9
 const head=new THREE.Group();head.position.y=2.23;bean.add(head);
 // Rebuilt from the existing procedural NPC rig, using Annual #17 pages 3–8 as silhouette reference.
 // Narrow chin, prominent upper cheeks, short pointed nose, oversized circular smoke lenses.
-const face=sculpt(head,skinTone,[[-.335,.012,.022,0,.032],[-.305,.063,.080,0,.023],[-.255,.105,.122,0,.013],[-.185,.153,.167,0,0],[-.10,.186,.194,0,-.005],[.005,.203,.210,0,-.004],[.105,.207,.206,0,0],[.20,.180,.182,0,.012],[.278,.128,.139,0,.026],[.335,.034,.047,0,.034]],40);
-const earMat=skinTone,lipMat=mat(0xa96d66),browMat=mat(0x94733d);
-for(const side of [-1,1]){ell(head,earMat,side*.204,-.02,.012,.033,.068,.035);ell(head,skinTone,side*.136,-.135,-.142,.062,.029,.033);}
-sculpt(head,skinTone,[[-.148,.016,.026,0,-.196],[-.097,.034,.041,0,-.221],[-.047,.038,.047,0,-.235],[.008,.026,.035,0,-.228]],20);
-ell(head,lipMat,0,-.219,-.174,.071,.011,.011);
-ell(head,skinTone,0,-.260,-.145,.063,.020,.022);
-for(const side of [-1,1])tube(head,browMat,[[side*.062,.123,-.197],[side*.12,.131,-.191],[side*.174,.111,-.165]],.009);
+// HEAD V2: rebuild from the town civilian NPC's seven-ring face topology,
+// scaled to Sharon's rig, then individually reshape the jaw, cheeks and forehead.
+// The town NPC uses +Z for its face; Sharon's existing animation rig faces -Z.
+const npcHeadRings=[[-.14,.055,.06,0,.02],[-.11,.085,.08],[-.06,.105,.10],[.02,.113,.105],[.09,.105,.10],[.14,.075,.075],[.17,.015,.02]];
+const sharonHeadRings=npcHeadRings.map(([y,rx,rz,cx=0,cz=0],i)=>[
+ y*1.98-.005,
+ rx*1.81*[.78,.88,.98,1,1.02,.96,.88][i],
+ rz*1.87*[.82,.92,1,1,1.02,.94,.85][i],
+ cx,
+ -cz*1.7
+]);
+const face=sculpt(head,skinTone,sharonHeadRings,48);
+const earMat=skinTone,lipMat=mat(0xb87971),browMat=mat(0x977540);
+for(const side of [-1,1]){
+ // NPC ears, brows and visible eye anatomy, adjusted to sit under the lenses.
+ ell(head,earMat,side*.199,-.014,.004,.032,.065,.036);
+ ell(head,skinTone,side*.123,-.137,-.153,.067,.026,.024);
+ ell(head,mat(0xf7eee5),side*.082,.039,-.189,.046,.022,.009);
+ ell(head,mat(0x594d40),side*.082,.040,-.202,.014,.015,.006);
+ tube(head,browMat,[[side*.041,.130,-.180],[side*.107,.145,-.181],[side*.166,.115,-.157]],.010);
+}
+// The NPC's small nose and mouth are resculpted to match Sharon's narrower profile.
+sculpt(head,skinTone,[[-.150,.015,.023,0,-.188],[-.102,.029,.038,0,-.216],[-.044,.035,.043,0,-.229],[.015,.024,.032,0,-.215]],24);
+ell(head,lipMat,0,-.214,-.162,.073,.010,.012);
+ell(head,skinTone,0,-.254,-.136,.060,.016,.016);
 // Separate eyewear frame and curved dark lenses, positioned in front of the actual face.
 const frame=mat(0x49403d),lens=new THREE.MeshStandardMaterial({color:0x62666a,metalness:.13,roughness:.19,transparent:true,opacity:.77,side:THREE.DoubleSide});
 for(const side of [-1,1]){
