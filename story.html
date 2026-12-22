@@ -13,23 +13,32 @@ const car=new THREE.Group();car.position.set(-3,0,-15);scene.add(car);function c
 const sign=new THREE.Group();sign.position.set(4,0,-41);scene.add(sign);function signBox(w,h,d,m,x,y,z){let a=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);a.position.set(x,y,z);sign.add(a)}signBox(.25,3,.25,trunk,0,1.5,0);signBox(4,1,.22,mat(0x425c43),0,3.15,0);const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=128;let sc=signCanvas.getContext('2d');sc.fillStyle='#f6ebd6';sc.font='bold 38px sans-serif';sc.textAlign='center';sc.fillText("KING'S CROSSING",256,76);let signText=new THREE.Mesh(new THREE.PlaneGeometry(3.8,.95),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(signCanvas),transparent:true,side:THREE.DoubleSide}));signText.position.set(0,3.15,.13);sign.add(signText);
 const bean=new THREE.Group();scene.add(bean);
 // Sharon Selleck: stylized human proportions, period civilian clothing, sculpted face and hair.
-const jacket=mat(0x8e5649),shirt=mat(0xe3d6b8),pants=mat(0x394657),hair=mat(0x50382e),skinTone=mat(0xd8a47e);
+const jacket=mat(0x183c64),shirt=mat(0xd6d8d0),pants=mat(0x79c3e4),hair=mat(0xe4c45c),skinTone=mat(0xf0bfa0);
 const body=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.55,8,16),jacket);body.scale.set(1,1, .68);body.position.y=1.43;body.castShadow=true;bean.add(body);
 const hips=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),pants);hips.scale.set(1,.66,.75);hips.position.y=.93;bean.add(hips);
 const neck=new THREE.Mesh(new THREE.CylinderGeometry(.115,.13,.19,12),skinTone);neck.position.y=1.94;bean.add(neck);
-const head=new THREE.Group();head.position.y=2.24;bean.add(head);
-const face=new THREE.Mesh(new THREE.SphereGeometry(.285,20,16),skinTone);face.scale.set(.83,1.12,.88);face.castShadow=true;head.add(face);
-const nose=new THREE.Mesh(new THREE.SphereGeometry(.07,12,10),skinTone);nose.scale.set(.72,1.1,1);nose.position.set(0,-.04,-.255);head.add(nose);
-for(const x of [-.115,.115]){const white=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),mat(0xf7efe3));white.scale.set(1,.65,.35);white.position.set(x,.045,-.247);head.add(white);const iris=new THREE.Mesh(new THREE.SphereGeometry(.026,10,8),mat(0x35483d));iris.position.set(x,.045,-.27);head.add(iris);const brow=new THREE.Mesh(new THREE.BoxGeometry(.12,.024,.025),hair);brow.position.set(x,.122,-.246);head.add(brow)}
-const lips=new THREE.Mesh(new THREE.BoxGeometry(.13,.024,.018),mat(0x9b625f));lips.position.set(0,-.16,-.235);head.add(lips);
-const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.3,16,12),hair);hairCap.scale.set(.93,.63,.91);hairCap.position.y=.18;head.add(hairCap);
-for(const side of [-1,1]){const lock=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.36,5,10),hair);lock.position.set(side*.235,-.18,.025);lock.rotation.z=side*.12;head.add(lock)}
+const head=new THREE.Group();head.position.y=2.20;bean.add(head);
+// Annual #17 opening pages: short, layered blonde hair, oversized shaded glasses,
+// expressive oval face, and side-swept fringe. Geometry is deliberately faceted and light.
+const face=new THREE.Mesh(new THREE.SphereGeometry(.285,28,20),skinTone);face.scale.set(.87,1.12,.83);face.castShadow=true;head.add(face);
+const chin=new THREE.Mesh(new THREE.SphereGeometry(.18,16,12),skinTone);chin.scale.set(.85,.52,.75);chin.position.set(0,-.245,-.055);head.add(chin);
+for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),skinTone);ear.scale.set(.65,1.25,.6);ear.position.set(side*.25,-.035,0);head.add(ear)}
+const nose=new THREE.Mesh(new THREE.SphereGeometry(.065,14,10),skinTone);nose.scale.set(.65,1.1,.95);nose.position.set(0,-.065,-.25);head.add(nose);
+const mouth=new THREE.Mesh(new THREE.SphereGeometry(.09,14,8),mat(0xb66d69));mouth.scale.set(1,.18,.17);mouth.position.set(0,-.202,-.237);head.add(mouth);
+const lensMat=new THREE.MeshStandardMaterial({color:0x6d6466,metalness:.15,roughness:.3,transparent:true,opacity:.78});
+const frames=mat(0x584944);
+for(const side of [-1,1]){const rim=new THREE.Mesh(new THREE.TorusGeometry(.139,.018,8,24),frames);rim.scale.set(1.16,.91,1);rim.position.set(side*.143,.04,-.247);head.add(rim);const lens=new THREE.Mesh(new THREE.CircleGeometry(.133,24),lensMat);lens.scale.set(1.16,.91,1);lens.position.set(side*.143,.04,-.255);head.add(lens);const arm=new THREE.Mesh(new THREE.BoxGeometry(.14,.025,.025),frames);arm.position.set(side*.285,.063,-.14);arm.rotation.y=side*.65;head.add(arm)}
+const bridge=new THREE.Mesh(new THREE.BoxGeometry(.075,.025,.03),frames);bridge.position.set(0,.068,-.255);head.add(bridge);
+const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.304,24,16),hair);hairCap.scale.set(1.07,.70,1.02);hairCap.position.set(0,.225,.028);head.add(hairCap);
+const hairBack=new THREE.Mesh(new THREE.SphereGeometry(.29,20,16),hair);hairBack.scale.set(1.06,1.04,.55);hairBack.position.set(0,-.065,.17);head.add(hairBack);
+for(let i=0;i<9;i++){const angle=-1.25+i*.31;const strand=new THREE.Mesh(new THREE.ConeGeometry(.082,.30,7),hair);strand.position.set(Math.sin(angle)*.25,.205,Math.cos(angle)*-.20);strand.rotation.z=.45+angle*.45;strand.rotation.x=-.3;head.add(strand)}
+for(const side of [-1,1])for(let i=0;i<3;i++){const lock=new THREE.Mesh(new THREE.CapsuleGeometry(.065,.21+i*.055,5,8),hair);lock.position.set(side*(.245+i*.015),-.11-i*.085,.065+i*.02);lock.rotation.z=side*(.22+i*.16);head.add(lock)}
 const shoulderL=new THREE.Group(),shoulderR=new THREE.Group();shoulderL.position.set(-.43,1.75,0);shoulderR.position.set(.43,1.75,0);bean.add(shoulderL,shoulderR);
 // Procedural two-contact gait: independent planted feet, alternating swing, pelvis counter-rotation.
 const skin=skinTone,shoe=mat(0x292e35);
 function limb(parent,r,h,m,x,y,z){const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,h,5,10),m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
 const leftLeg=limb(bean,.135,.46,pants,-.19,.52,0),rightLeg=limb(bean,.135,.46,pants,.19,.52,0);
-const leftFoot=mesh(new THREE.BoxGeometry(.26,.16,.43),shoe,0,-100,0),rightFoot=mesh(new THREE.BoxGeometry(.32,.16,.48),shoe,0,-100,0);
+const leftFoot=mesh(new THREE.BoxGeometry(.26,.16,.43),shoe,0,-100,0),rightFoot=mesh(new THREE.BoxGeometry(.26,.16,.43),shoe,0,-100,0);
 const leftArm=limb(shoulderL,.115,.42,jacket,0,-.28,0),rightArm=limb(shoulderR,.115,.42,jacket,0,-.28,0);limb(shoulderL,.075,.12,skin,0,-.62,0);limb(shoulderR,.075,.12,skin,0,-.62,0);
 const shadowMat=new THREE.MeshBasicMaterial({color:0x18271b,transparent:true,opacity:.19,depthWrite:false});
 const contactShadow=new THREE.Mesh(new THREE.CircleGeometry(.8,24),shadowMat);contactShadow.rotation.x=-Math.PI/2;contactShadow.position.y=.014;scene.add(contactShadow);
@@ -105,7 +114,7 @@ leftLeg.rotation.x=THREE.MathUtils.damp(leftLeg.rotation.x,grounded?(gait*.35*(a
 rightLeg.rotation.x=THREE.MathUtils.damp(rightLeg.rotation.x,grounded?(-gait*.35*(actualSpeed/7.3)-strafe*.12):-.3,12,dt);
 leftArm.rotation.x=THREE.MathUtils.damp(leftArm.rotation.x,grounded?-gait*.4*(actualSpeed/7.3):-.35,10,dt);
 rightArm.rotation.x=THREE.MathUtils.damp(rightArm.rotation.x,grounded?gait*.4*(actualSpeed/7.3):-.35,10,dt);
-body.rotation.y=THREE.MathUtils.damp(body.rotation.y,grounded?gait*.075*(actualSpeed/7.3):0,10,dt);
+body.rotation.y=THREE.MathUtils.damp(body.rotation.y,grounded?gait*.075*(actualSpeed/7.3):0,10,dt);head.rotation.y=THREE.MathUtils.damp(head.rotation.y,THREE.MathUtils.clamp(-turnVelocity*.065,-.28,.28),8,dt);
 body.rotation.z=THREE.MathUtils.damp(body.rotation.z,THREE.MathUtils.clamp(-turnVelocity*.06-localSide*.025,-.23,.23)+Math.cos(stepCadence)*.025,8,dt);
 landImpact=Math.max(0,landImpact-dt*3.8);
 body.position.y-=landImpact*.09;head.rotation.x=THREE.MathUtils.damp(head.rotation.x,grounded?-.025:-.11,7,dt);hips.rotation.y=THREE.MathUtils.damp(hips.rotation.y,-gait*.06,8,dt);
@@ -114,5 +123,5 @@ contactShadow.position.set(bean.position.x,.016,bean.position.z);
 const sh=1+bean.position.y*.22;contactShadow.scale.set(sh,sh,sh);
 shadowMat.opacity=.18/(1+bean.position.y*.45);
 
-const interact=clicked||keys.has('KeyE')||!!pad?.buttons[0]?.pressed;clicked=false;if(interact&&!pressed){if(stage===0&&bean.position.distanceTo(car.position)<5){stage=1;objective.textContent="The car has stopped. Continue down the road toward the King's Crossing sign."}else if(stage===1&&bean.position.distanceTo(sign.position)<6){stage=2;objective.textContent="You reached King's Crossing. The next story panels will expand this scene."}}pressed=interact;const target=bean.position.clone().add(new THREE.Vector3(Math.sin(yaw)*7,3.6+Math.sin(pitch)*6,Math.cos(yaw)*7));camera.position.lerp(target,1-Math.exp(-dt*8));camera.lookAt(bean.position.x,1.6,bean.position.z);renderer.render(scene,camera)}requestAnimationFrame(animate);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+const interact=clicked||keys.has('KeyE')||!!pad?.buttons[0]?.pressed;clicked=false;if(interact&&!pressed){if(stage===0&&Math.hypot(bean.position.x-car.position.x,bean.position.z-car.position.z)<5){stage=1;objective.textContent="The car has stopped. Continue down the road toward the King's Crossing sign."}else if(stage===1&&Math.hypot(bean.position.x-sign.position.x,bean.position.z-sign.position.z)<6){stage=2;objective.textContent="You reached King's Crossing. The next story panels will expand this scene."}}pressed=interact;const target=bean.position.clone().add(new THREE.Vector3(Math.sin(yaw)*7,3.6+Math.sin(pitch)*6,Math.cos(yaw)*7));camera.position.lerp(target,1-Math.exp(-dt*8));camera.lookAt(bean.position.x,1.6,bean.position.z);renderer.render(scene,camera)}requestAnimationFrame(animate);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
