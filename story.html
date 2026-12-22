@@ -23,7 +23,7 @@ function part(parent,g,m,x,y,z,sx=1,sy=1,sz=1){const o=new THREE.Mesh(g,m);o.pos
 function sculpt(parent,material,rings,segments=28){
  const vertices=[],indices=[];
  for(const ring of rings){const [y,rx,rz,cx=0,cz=0]=ring;for(let j=0;j<segments;j++){const a=j*Math.PI*2/segments;vertices.push(cx+Math.cos(a)*Math.max(.002,rx),y,cz+Math.sin(a)*Math.max(.002,rz));}}
- for(let i=0;i<rings.length-1;i++)for(let j=0;j<segments;j++){const a=i*segments+j,b=i*segments+(j+1)%segments,c=(i+1)*segments+j,d=(i+1)*segments+(j+1)%segments;indices.push(a,b,c,b,d,c)}
+ for(let i=0;i<rings.length-1;i++)for(let j=0;j<segments;j++){const a=i*segments+j,b=i*segments+(j+1)%segments,c=(i+1)*segments+j,d=(i+1)*segments+(j+1)%segments;indices.push(a,c,b,b,c,d)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.setIndex(indices);g.computeVertexNormals();
  const m=new THREE.Mesh(g,material);m.castShadow=true;parent.add(m);return m;
 }
@@ -39,25 +39,54 @@ const hips=sculpt(bean,pants,[[.66,.19,.12],[.72,.27,.17],[.85,.30,.19],[.96,.29
 // Shorts use the hip surface, avoiding a separate cylinder over the pelvis.
 for(const side of [-1,1]){const cuff=part(bean,new THREE.CylinderGeometry(.14,.15,.17,14),pants,side*.15,.71,0);cuff.rotation.z=side*.07;}
 const neck=part(bean,new THREE.CylinderGeometry(.085,.105,.19,14),skinTone,0,1.95,0);
-const head=new THREE.Group();head.position.y=2.23;bean.add(head);
-const face=sculpt(head,skinTone,[[-.305,.012,.045,0,.018],[-.27,.105,.12,0,.018],[-.20,.16,.17,0,.012],[-.10,.195,.205],[.025,.225,.215],[.14,.23,.21],[.24,.19,.19],[.30,.10,.12],[.325,.01,.02]]);
-// Integrated chin profile in the continuous facial surface.
-for(const side of [-1,1])ell(head,skinTone,side*.22,-.035,.012,.052,.073,.048);
-ell(head,skinTone,0,-.078,-.23,.045,.082,.05);
-ell(head,mat(0x9b514d),0,-.202,-.214,.09,.017,.014);
-// The enormous round glasses are defining features of Byrne's close-up.
-const frame=mat(0x4c4544),lens=new THREE.MeshStandardMaterial({color:0x777371,metalness:.12,roughness:.22,transparent:true,opacity:.72,side:THREE.DoubleSide});
+const head=new THREE.Group();head.position.y=2.20;bean.add(head);
+const face=sculpt(head,skinTone,[[-.285,.008,.04,0,-.035],[-.267,.075,.085,0,-.035],[-.23,.125,.125,0,-.025],[-.17,.166,.158,0,-.012],[-.09,.195,.184],[.015,.211,.197],[.09,.208,.201],[.16,.197,.19],[.23,.168,.164],[.28,.109,.115],[.31,.003,.003]],48);
+// Sculpt nose bridge and cheek planes into the face itself.
+const fp=face.geometry.attributes.position;
+for(let i=0;i<fp.count;i++){let x=fp.getX(i),y=fp.getY(i),z=fp.getZ(i);if(z<0){const front=Math.max(0,-z/.2);z-=front*(.075*Math.exp(-((x/.043)**2)-(((y+.045)/.083)**2))+.018*Math.exp(-(((Math.abs(x)-.12)/.055)**2)-(((y+.055)/.065)**2)));fp.setZ(i,z)}}fp.needsUpdate=true;face.geometry.computeVertexNormals();
+const ink=mat(0x48322a),lip=mat(0xa96357),white=mat(0xffeee1),iris=mat(0x66766a);
 for(const side of [-1,1]){
- part(head,new THREE.TorusGeometry(.158,.014,10,32),frame,side*.153,.038,-.233,1.03,1.06,1);
- part(head,new THREE.CircleGeometry(.153,32),lens,side*.153,.038,-.244,1.03,1.06,1);
- tube(head,frame,[[side*.285,.09,-.22],[side*.30,.09,-.08],[side*.22,.045,.04]],.011);
+ ell(head,skinTone,side*.207,-.04,.005,.035,.068,.043);
+ ell(head,white,side*.093,.045,-.181,.055,.022,.023);
+ ell(head,iris,side*.093,.045,-.202,.019,.019,.008);
+ ell(head,ink,side*.093,.045,-.209,.009,.012,.004);
+ tube(head,ink,[[side*.04,.057,-.194],[side*.09,.074,-.205],[side*.146,.052,-.175]],.006);
+ tube(head,ink,[[side*.04,.105,-.197],[side*.092,.12,-.203],[side*.15,.095,-.178]],.007);
+ ell(head,ink,side*.027,-.108,-.219,.013,.007,.008);
 }
-part(head,new THREE.BoxGeometry(.063,.018,.024),frame,0,.075,-.247);
-// Layered shag: crown volume, pointed bangs, thick feathered nape.
-ell(head,hair,0,.23,.035,.31,.18,.275);
-ell(head,hair,0,-.10,.165,.29,.29,.16);
-for(let i=0;i<22;i++){const ang=(i/22)*Math.PI*2;const front=Math.cos(ang)<0;const y=front?.17:-.09;const len=front?.23:.30;const lock=part(head,new THREE.ConeGeometry(.055,len,7),i%5===0?hairShade:hair,Math.sin(ang)*.275,y,Math.cos(ang)*.20);lock.rotation.z=-Math.sin(ang)*.55;lock.rotation.x=Math.cos(ang)*.55+(front?-.32:0)}
-for(const side of [-1,1])for(let i=0;i<4;i++){const lock=part(head,new THREE.ConeGeometry(.075,.31+i*.045,7),hair,side*(.235+i*.012),-.13-i*.085,.065);lock.rotation.z=-side*.33;}
+tube(head,lip,[[-.064,-.177,-.161],[-.025,-.169,-.185],[0,-.177,-.19],[.026,-.169,-.185],[.064,-.177,-.161]],.009);
+tube(head,ink,[[-.058,-.182,-.165],[0,-.185,-.193],[.058,-.182,-.165]],.0035);
+const frame=mat(0x51463e),lens=new THREE.MeshStandardMaterial({color:0x96928e,roughness:.18,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide});
+for(const side of [-1,1]){
+ const rim=part(head,new THREE.TorusGeometry(.119,.009,10,48),frame,side*.124,.035,-.224,1,1.06,1);rim.rotation.y=side*-.10;
+ const glass=part(head,new THREE.CircleGeometry(.117,48),lens,side*.124,.035,-.225,1,1.06,1);glass.rotation.y=side*-.10;glass.renderOrder=5;
+ tube(head,frame,[[side*.239,.07,-.21],[side*.245,.07,-.09],[side*.207,.025,.03]],.008);
+}
+tube(head,frame,[[-.016,.064,-.23],[0,.075,-.242],[.016,.064,-.23]],.008);
+// Feathered shag built from tapered curved ribbon surfaces, with anchored roots.
+const hairLocks=[];
+const blonde=[mat(0xf6dc78),mat(0xe8c456),mat(0xd8ad45),mat(0xffe697)];
+const cap=sculpt(head,blonde[0],[[.12,.212,.203,0,.018],[.20,.229,.221,0,.025],[.29,.205,.197,0,.022],[.35,.145,.142,0,.02],[.38,.003,.003]],40);
+function lock(points,width,color,flex){
+ const root=new THREE.Vector3(...points[0]);const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p).sub(root)));
+ const g=new THREE.BufferGeometry(),v=[],idx=[],n=18,k=8;
+ for(let i=0;i<=n;i++){const u=i/n,p=curve.getPoint(u),t=curve.getTangent(u).normalize(),side=new THREE.Vector3(0,0,1).cross(t).normalize();if(side.lengthSq()<.01)side.set(1,0,0);const normal=t.clone().cross(side).normalize();const w=width*(.55+.6*Math.sin(Math.PI*u))*Math.pow(1-u,.65)+.001;
+ for(let j=0;j<k;j++){const angle=j*2*Math.PI/k,q=p.clone().addScaledVector(side,Math.cos(angle)*w).addScaledVector(normal,Math.sin(angle)*w*.28);v.push(q.x,q.y,q.z);}}
+ for(let i=0;i<n;i++)for(let j=0;j<k;j++){const a=i*k+j,b=i*k+(j+1)%k,c=a+k,d=b+k;idx.push(a,b,c,b,d,c);}
+ g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();color.side=THREE.DoubleSide;
+ const m=new THREE.Mesh(g,color);m.position.copy(root);m.castShadow=true;head.add(m);hairLocks.push({m,rest:Float32Array.from(v),n,k,flex,x:0,z:0,vx:0,vz:0,seed:hairLocks.length*.83});
+}
+for(let i=0;i<15;i++){const x=-.19+i*.026;lock([[x*.6,.34,.015],[x,.30,-.13],[x+.035,.22,-.22],[x+.055,.10+(i%3)*.018,-.222]],.033,blonde[i%4],.22);}
+for(const side of [-1,1])for(let i=0;i<12;i++){const z=-.12+i*.028;lock([[side*.14,.30,z],[side*.235,.20,z+.02],[side*.245,-.045,z+.035],[side*(.19+.025*Math.sin(i)),-.29-(i%4)*.027,z+.08]],.045,blonde[i%4],.8);}
+for(let i=0;i<17;i++){const x=-.21+i*.026;lock([[x*.6,.32,.12],[x,.15,.23],[x*1.15,-.12,.24],[x*1.15,-.37-(i%3)*.022,.19]],.046,blonde[i%4],1);}
+let lastHairVX=0,lastHairVZ=0;
+function updateHair(dt,t,v,turn){
+ const ax=(v.x-lastHairVX)/Math.max(dt,.008),az=(v.z-lastHairVZ)/Math.max(dt,.008);lastHairVX=v.x;lastHairVZ=v.z;
+ const localX=ax*Math.cos(bean.rotation.y)-az*Math.sin(bean.rotation.y),localZ=ax*Math.sin(bean.rotation.y)+az*Math.cos(bean.rotation.y);
+ for(const h of hairLocks){const tx=THREE.MathUtils.clamp(-localX*.003-turn*.012+Math.sin(t*.002+h.seed)*.009,-.075,.075)*h.flex,tz=THREE.MathUtils.clamp(-localZ*.003+Math.hypot(v.x,v.z)*.007+Math.sin(t*.003+h.seed)*.008,-.06,.085)*h.flex;
+ h.vx+=(70*(tx-h.x)-13*h.vx)*dt;h.vz+=(70*(tz-h.z)-13*h.vz)*dt;h.x+=h.vx*dt;h.z+=h.vz*dt;
+ const p=h.m.geometry.attributes.position;for(let i=0;i<p.count;i++){const u=Math.floor(i/h.k)/h.n,w=u*u;p.setXYZ(i,h.rest[i*3]+h.x*w,h.rest[i*3+1]+Math.abs(h.z)*w*.25,h.rest[i*3+2]+h.z*w);}p.needsUpdate=true;h.m.geometry.computeVertexNormals();}
+}
 const shoulderL=new THREE.Group(),shoulderR=new THREE.Group();shoulderL.position.set(-.30,1.75,0);shoulderR.position.set(.30,1.75,0);bean.add(shoulderL,shoulderR);
 // Brown canvas bag at the hip, strap crosses the torso continuously.
 const bag=sculpt(bean,bagMat,[[.73,.13,.065,.42,.19],[.78,.22,.09,.42,.19],[.99,.22,.10,.42,.19],[1.18,.19,.085,.42,.19],[1.22,.10,.05,.42,.19]]);
@@ -150,7 +179,7 @@ body.rotation.y=THREE.MathUtils.damp(body.rotation.y,grounded?gait*.075*(actualS
 body.rotation.z=THREE.MathUtils.damp(body.rotation.z,THREE.MathUtils.clamp(-turnVelocity*.06-localSide*.025,-.23,.23)+Math.cos(stepCadence)*.025,8,dt);
 landImpact=Math.max(0,landImpact-dt*3.8);
 body.position.y-=landImpact*.07;head.rotation.x=THREE.MathUtils.damp(head.rotation.x,grounded?-.025:-.11,7,dt);hips.rotation.y=THREE.MathUtils.damp(hips.rotation.y,-gait*.06,8,dt);
-body.scale.y-=landImpact*.10;
+body.scale.y-=landImpact*.10;updateHair(dt,t,velocity,turnVelocity);
 contactShadow.position.set(bean.position.x,.016,bean.position.z);
 const sh=1+bean.position.y*.22;contactShadow.scale.set(sh,sh,sh);
 shadowMat.opacity=.18/(1+bean.position.y*.45);
