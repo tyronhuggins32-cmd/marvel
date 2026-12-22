@@ -30,10 +30,16 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
  for(const s of [-1,1]){line(johnny,[[s*.155,1.24,.137],[s*.162,1.16,.129],[s*.172,1.10,.121]],ink,.0012);
  line(johnny,[[s*.172,1.48,.077],[s*.213,1.453,.081],[s*.25,1.40,.016]],hairShade,.0016)}
  // Face and head proportions are based on Annual 19 closeups, not spherical doll features.
- const jHead=new T.Group();jHead.position.set(0,1.735,.003);johnny.add(jHead);
+ // Anatomical collar: angled trapezius bridges the neck into each shoulder.
+ for(const s of [-1,1]){
+  const trapezius=body(johnny,[[1.455,.055,.050,s*.213,-.002],[1.485,.073,.055,s*.175,-.002],[1.526,.066,.055,s*.119,-.003],[1.558,.044,.046,s*.081,-.004]],jWhite,28);
+  trapezius.rotation.z=s*.045;
+  line(johnny,[[s*.075,1.566,.058],[s*.120,1.528,.076],[s*.188,1.472,.072]],ink,.0011);
+ }
+ const jHead=new T.Group();jHead.position.set(0,1.741,.013);johnny.add(jHead);
  faceMesh(jHead,[[-.170,.032,.038,0,.021],[-.147,.048,.054,0,.017],[-.121,.071,.076,0,.010],
- [-.079,.095,.093],[-.038,.105,.103],[.004,.112,.109],[.048,.112,.106],
- [.101,.105,.096],[.141,.083,.075],[.174,.044,.049],[.190,.011,.016]],jSkin,56);
+ [-.079,.091,.086],[-.038,.101,.098],[.004,.108,.104],[.048,.109,.102],
+ [.101,.104,.094],[.141,.086,.074],[.174,.050,.049],[.190,.011,.016]],jSkin,56);
  add(jHead,new T.SphereGeometry(1,20,12),jSkin,0,-.036,.117,.019,.034,.024,true);
  for(const s of [-1,1]){add(jHead,new T.SphereGeometry(1,12,8),jSkin,s*.104,-.021,-.012,.016,.031,.022,true);
  add(jHead,new T.SphereGeometry(1,24,14),jWhite,s*.047,.024,.105,.026,.010,.008,true);
@@ -45,7 +51,7 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
  line(jHead,[[-.026,-.087,.096],[0,-.093,.107],[.026,-.087,.096]],lip,.0022,true);
  line(jHead,[[-.018,-.100,.099],[0,-.104,.101],[.018,-.099,.099]],lip,.0012,true);
  line(jHead,[[-.011,-.043,.133],[0,-.045,.134],[.011,-.043,.133]],ink,.0011,true);
- // Tapered low nape and swept, layered blond locks.
+ // Sculpted jaw shadow and temple planes improve the comic-book head silhouette.\n for(const s of [-1,1]){add(jHead,new T.SphereGeometry(1,18,12),jSkin,s*.073,-.095,.033,.028,.042,.039,true);line(jHead,[[s*.073,-.114,.062],[s*.045,-.151,.049],[0,-.167,.041]],lip,.0011,true)}\n // Tapered low nape and swept, layered blond locks.
  {let N=64,R=25,v=[],idx=[];for(let j=0;j<=R;j++)for(let i=0;i<=N;i++){let a=i/N*Math.PI*2,c=Math.cos(a),s=Math.sin(a),edge=1.43+.59*Math.max(0,-c)+.16*Math.abs(s)-.27*Math.max(0,c),theta=.01+edge*j/R,r=.138+.003*Math.cos(a*13)*Math.sin(theta);
  v.push(r*Math.sin(theta)*s,.033+.155*Math.cos(theta),-.01+(r-.004)*Math.sin(theta)*c);
  if(j<R&&i<N){let k=j*(N+1)+i,b=k+N+1;idx.push(k,k+1,b,k+1,b+1,b)}}
@@ -61,10 +67,10 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
  for(let i=0;i<10;i++){let t=i/9,x=-.088+t*.156;hairLock([[x+.050,.162,.051],[x+.046,.185,.085],[x+.015,.162,.119],[x-.030,.09,.110]],.0105)}
  for(let i=0;i<6;i++){let a=1.88+i*.43,x=.116*Math.sin(a),z=.108*Math.cos(a);hairLock([[x*.7,.144,z*.6],[x,.120,z],[x*1.04,.057,z],[x*.94,.001,z*.9]],.008)}
  // Shoulder pivot, biceps, elbows and hands are all newly authored segments.
- for(const s of [-1,1]){let a=new T.Group();a.position.set(s*.255,1.416,-.009);johnny.add(a);
+ for(const s of [-1,1]){let a=new T.Group();a.position.set(s*.244,1.421,-.011);johnny.add(a);
  body(a,[[-.315,.046,.048],[-.255,.053,.057],[-.205,.064,.067],[-.147,.076,.078],
  [-.087,.083,.081],[-.025,.089,.083],[.043,.075,.071],[.089,.034,.036]],jSuit,32);
- add(a,new T.SphereGeometry(1,16,10),jSuit,0,0,0,.072,.072,.071);
+ add(a,new T.SphereGeometry(1,24,16),jSuit,0,.008,0,.083,.082,.083);
  let elbow=new T.Group();elbow.position.y=-.295;a.add(elbow);
  body(elbow,[[-.113,.050,.051],[-.050,.058,.056],[.026,.052,.052]],jSuit,26);
  body(elbow,[[-.252,.042,.044],[-.214,.046,.048],[-.150,.057,.055],[-.107,.057,.057]],jWhite,28);
@@ -90,6 +96,6 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
  const badgeGeo=new T.PlaneGeometry(.163,.163,14,14),pos=badgeGeo.attributes.position;
  for(let i=0;i<pos.count;i++){let x=pos.getX(i),y=pos.getY(i);pos.setZ(i,.012+.13*y-.8*x*x)}badgeGeo.computeVertexNormals();
  add(johnny,badgeGeo,new T.MeshBasicMaterial({map:new T.CanvasTexture(canvas),transparent:true,side:T.DoubleSide}),0,1.280,.162,1,1,1,true);
- johnny.userData.modelVersion='V1.50';johnny.userData.comicReference='Fantastic Four Annuals 17 and 19';
+ johnny.userData.modelVersion='V1.51';johnny.userData.comicReference='Fantastic Four Annuals 17 and 19';
  return {jSuit,jWhite,jSkin,jHair,jFlame,jParts,jHuman,jArms,jLegs,jHairRig,jHead};
 }
