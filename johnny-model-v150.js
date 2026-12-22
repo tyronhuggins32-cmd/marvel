@@ -57,7 +57,7 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
  }
  function hairLock(pts,thick){const curve=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p)));
  const mesh=add(jHead,new T.TubeGeometry(curve,12,thick,5,false),jHair,0,0,0,1,1,1,true);
- jHairRig.push({mesh,line:null,x:0,z:0,vx:0,vz:0});
+ const hairLine=line(jHead,pts,hairShade,.0006,true);jHairRig.push({mesh,line:hairLine,x:0,z:0,vx:0,vz:0});
  }
  for(let i=0;i<6;i++){const x=-.077+i*.030;hairLock([[x+.02,.143,.007],[x+.032,.145,.048],[x+.013,.115,.091],[x-.009,.086,.102]],.010)}
  for(const s of [-1,1])hairLock([[s*.081,.126,-.027],[s*.106,.085,.002],[s*.102,.042,.031]],.008);
