@@ -208,6 +208,50 @@ function buildRoadCar(type=0,color=0x60778b){
  block(W*.80,.10,.13,0,base+.15,rear-.07,chrome);
  if(spec.shape==="pickup"||spec.shape==="suv")for(const s of [-1,1])block(.045,.06,roofLength*.76,s*W*.32,top+.06,center,chrome);
  if(spec.shape==="coupe"){block(W*.66,.055,.21,0,base+.56,rear+.20,paint);block(W*.82,.035,.09,0,base+.64,rear+.20,trim)}
+ // Model-specific exterior detailing keeps each silhouette recognizable in traffic.
+ const seam=new T.MeshStandardMaterial({color:0x30373c,roughness:.65});
+ const rubber=new T.MeshStandardMaterial({color:0x15191c,roughness:.92});
+ const amber=new T.MeshStandardMaterial({color:0xd9882b,emissive:0x66300a,emissiveIntensity:.22});
+ for(const s of [-1,1]){
+  // Fender arch shadows, door separation, indicator housings and tire sidewalls.
+  for(const z of [-wheelZ,wheelZ]){
+   const arch=new T.Mesh(new T.TorusGeometry(spec.wheel*1.11,.018,7,28,Math.PI),rubber);
+   arch.rotation.y=Math.PI/2;arch.rotation.z=Math.PI;arch.position.set(s*(W*.502),spec.wheel+.01,z);g.add(arch);
+  }
+  block(.012,.29,.018,s*(W*.497),base+.61,center, seam);
+  block(.026,.06,.14,s*(W*.503),base+.47,front-.13,amber);
+  block(.022,.025,L*.60,s*(W*.497),base+.49,0,chrome);
+ }
+ // Hood contour lines and a more deliberate bumper treatment.
+ for(const s of [-1,1]){
+  block(.012,.014,spec.hood*.75,s*W*.35,base+.526,front-spec.hood*.49,seam);
+  block(W*.15,.055,.04,s*W*.34,base+.27,front+.10,rubber);
+ }
+ if(spec.shape==="pickup"){
+  // Open cargo bed, inset floor, rear tailgate and wheel arch cladding.
+  block(W*.76,.015,spec.tail*.82,0,base+.55,rear+spec.tail*.5,rubber);
+  block(W*.75,.035,.035,0,base+.79,rear+.08,chrome);
+ }else if(spec.shape==="van"){
+  // Tall panel van with rear cargo door seam and side loading door.
+  block(.018,.70,.028,0,base+.92,rear-.073,seam);
+  block(.02,.62,.025,W*.497,base+.96,center-.38,seam);
+  block(.07,.035,.16,W*.51,base+.88,center-.30,chrome);
+ }else if(spec.shape==="coupe"){
+  // Wide dual intake, muscular rear haunch and a subtle deck spoiler.
+  block(W*.62,.11,.03,0,base+.37,front+.084,rubber);
+  for(const s of [-1,1])block(.11,.06,.31,s*W*.39,base+.57,rear+.38,paint);
+ }else if(spec.shape==="suv"){
+  // Rugged wheel-arch trim, roof rack crossbars and raised sill.
+  for(const z of [-wheelZ,wheelZ])for(const s of [-1,1])block(.045,.11,.57,s*W*.505,spec.wheel+.27,z,rubber);
+  for(const z of [cabRear+.22,cabFront-.24])block(W*.68,.035,.045,0,top+.095,z,chrome);
+ }else if(spec.shape==="sedan"){
+  // Executive chrome beltline and broad rear deck.
+  block(W*.68,.014,.035,0,base+.53,rear+.15,chrome);
+ }else if(spec.shape==="hatch"){
+  // Compact rear hatch handle and high-mounted stop lamp.
+  block(W*.27,.04,.04,0,top-.12,rear-.075,red);
+  block(W*.18,.03,.04,0,base+.65,rear-.075,chrome);
+ }
  g.userData.paint=paint;g.userData.wheels=wheels;g.userData.length=L;g.userData.width=W;
  return g;
 }
