@@ -1,7 +1,7 @@
 // Johnny Storm rebuilt character mesh, authored for the Fantastic Four Annual 17/19 visual references.
 // Separate, explicit anatomical components retain the gameplay rig contract.
 export function createJohnnyV150(T,johnny,mat,part,loft){
- const jSuit=mat(0x175b97),jWhite=mat(0xf6f3eb),jSkin=mat(0xeeba98),jHair=mat(0xe7bd42);
+ const jSuit=mat(0x175b97),jWhite=mat(0xf6f3eb),jSkin=mat(0xeeba98),jHair=mat(0xd7a83c);
  const jFlame=new T.MeshStandardMaterial({color:0xd82b12,emissive:0xff3100,emissiveIntensity:.85,roughness:.8});
  const jParts=[],jHuman=[],jArms=[],jLegs=[],jHairRig=[],hairShade=mat(0xa37928),ink=mat(0x283a49),iris=mat(0x75a3b7),lip=mat(0xb67769);
  const add=(parent,g,m,x=0,y=0,z=0,sx=1,sy=1,sz=1,human=false)=>{
@@ -66,6 +66,18 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
  jHairRig.push({mesh,line:hairLine,x:0,z:0,vx:0,vz:0})}
  for(let i=0;i<10;i++){let t=i/9,x=-.088+t*.156;hairLock([[x+.050,.162,.051],[x+.046,.185,.085],[x+.015,.162,.119],[x-.030,.09,.110]],.0105)}
  for(let i=0;i<6;i++){let a=1.88+i*.43,x=.116*Math.sin(a),z=.108*Math.cos(a);hairLock([[x*.7,.144,z*.6],[x,.120,z],[x*1.04,.057,z],[x*.94,.001,z*.9]],.008)}
+ // Directional comic-style hair volumes: swept crown, distinct sideburns and a tapered nape.
+ for(const s of [-1,1]){
+  hairLock([[s*.071,.162,.012],[s*.120,.145,.028],[s*.126,.082,.041],[s*.104,.006,.046]],.013);
+  hairLock([[s*.070,.127,-.091],[s*.101,.070,-.111],[s*.089,-.012,-.105]],.014);
+  line(jHead,[[s*.098,.034,.064],[s*.102,-.010,.049],[s*.094,-.044,.043]],hairShade,.002,true);
+ }
+ for(let i=0;i<7;i++){let x=(i-3)*.025;hairLock([[x+.037,.186,-.017],[x+.049,.198,.041],[x+.020,.178,.103],[x-.025,.095,.111]],.013)}
+ // Collarbone highlights and shoulder seams trace the suit's anatomy.
+ for(const s of [-1,1]){
+  line(johnny,[[s*.065,1.566,.073],[s*.125,1.532,.099],[s*.198,1.474,.087]],jWhite,.003);
+  line(johnny,[[s*.215,1.477,.073],[s*.255,1.454,.049],[s*.292,1.420,.015]],ink,.0014);
+ }
  // Shoulder pivot, biceps, elbows and hands are all newly authored segments.
  for(const s of [-1,1]){let a=new T.Group();a.position.set(s*.244,1.421,-.011);johnny.add(a);
  body(a,[[-.315,.046,.048],[-.255,.053,.057],[-.205,.064,.067],[-.147,.076,.078],
@@ -96,6 +108,6 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
  const badgeGeo=new T.PlaneGeometry(.163,.163,14,14),pos=badgeGeo.attributes.position;
  for(let i=0;i<pos.count;i++){let x=pos.getX(i),y=pos.getY(i);pos.setZ(i,.012+.13*y-.8*x*x)}badgeGeo.computeVertexNormals();
  add(johnny,badgeGeo,new T.MeshBasicMaterial({map:new T.CanvasTexture(canvas),transparent:true,side:T.DoubleSide}),0,1.280,.162,1,1,1,true);
- johnny.userData.modelVersion='V1.51';johnny.userData.comicReference='Fantastic Four Annuals 17 and 19';
+ johnny.userData.modelVersion='V1.52';johnny.userData.comicReference='Fantastic Four Annuals 17 and 19';
  return {jSuit,jWhite,jSkin,jHair,jFlame,jParts,jHuman,jArms,jLegs,jHairRig,jHead};
 }
