@@ -49,14 +49,17 @@ ell(head,mat(0xa75c58),0,-.205,-.211,.082,.015,.012);
 const frame=mat(0x4a4645),lens=new THREE.MeshStandardMaterial({color:0x656562,metalness:.10,roughness:.22,transparent:true,opacity:.76,side:THREE.DoubleSide});
 for(const side of [-1,1]){part(head,new THREE.TorusGeometry(.148,.012,10,36),frame,side*.146,.052,-.225,1.04,1.08,1);part(head,new THREE.CircleGeometry(.143,36),lens,side*.146,.052,-.236,1.04,1.08,1);tube(head,frame,[[side*.276,.078,-.20],[side*.295,.075,-.07],[side*.215,.035,.045]],.009)}
 part(head,new THREE.BoxGeometry(.062,.016,.018),frame,0,.079,-.238);
-// Hair route 3: feathered shell + broad hinged perimeter sheets. No dangling strand rig.
-const hairRoot=new THREE.Group();hairRoot.position.set(0,.015,.03);head.add(hairRoot);
-sculpt(hairRoot,hair,[[-.16,.19,.13,0,.12],[-.06,.275,.205,0,.08],[.08,.305,.235,0,.04],[.20,.285,.225,0,.035],[.30,.20,.17,0,.03],[.35,.07,.055,0,.025]],30);
-const hairPanels=[];
-function feather(x,y,z,w,h,ry,rz,weight,shade=false){const sh=new THREE.Shape();sh.moveTo(-w*.42,h*.05);sh.quadraticCurveTo(-w*.62,-h*.35,-w*.18,-h);sh.quadraticCurveTo(0,-h*1.12,w*.18,-h);sh.quadraticCurveTo(w*.62,-h*.35,w*.42,h*.05);sh.closePath();const pivot=new THREE.Group();pivot.position.set(x,y,z);pivot.rotation.y=ry;pivot.rotation.z=rz;hairRoot.add(pivot);const m=new THREE.Mesh(new THREE.ShapeGeometry(sh,10),shade?hairShade:hair);m.material.side=THREE.DoubleSide;m.castShadow=true;pivot.add(m);hairPanels.push({pivot,baseY:ry,baseZ:rz,weight,phase:hairPanels.length*.77});}
-feather(-.18,.28,-.205,.18,.19,-.08,.12,.10);feather(-.04,.31,-.22,.19,.22,-.03,.02,.08);feather(.11,.29,-.215,.18,.22,.04,-.10,.10);feather(.22,.24,-.18,.15,.20,.10,-.18,.13);
-for(const side of [-1,1]){feather(side*.255,.17,-.02,.17,.29,side*.38,side*.10,.35);feather(side*.27,.04,.04,.18,.32,side*.48,side*.15,.52);feather(side*.245,-.10,.10,.17,.30,side*.58,side*.20,.68,true)}
-for(let i=0;i<7;i++){const u=i/6;feather(-.21+u*.42,.00,.18,.13,.31,(u-.5)*.30,(u-.5)*-.16,.42+Math.abs(u-.5)*.30,i===1||i===5)}
+// Hair is a layered articulated rig. Crown is stable; side/back locks lag behind head motion.
+const hairRoot=new THREE.Group();hairRoot.position.set(0,.02,.025);head.add(hairRoot);
+ell(hairRoot,hair,0,.205,.04,.296,.174,.263);
+ell(hairRoot,hair,0,-.075,.145,.275,.255,.145);
+const hairLocks=[];
+function hairLock(x,y,z,len,rad,rz,rx=0,shade=false){const pivot=new THREE.Group();pivot.position.set(x,y,z);pivot.rotation.z=rz;pivot.rotation.x=rx;hairRoot.add(pivot);const lock=part(pivot,new THREE.CapsuleGeometry(rad,len,6,10),shade?hairShade:hair,0,-len*.46,0,.9,1,.72);hairLocks.push({pivot,baseZ:rz,baseX:rx,side:Math.sign(x)||1,phase:hairLocks.length*.73});return pivot}
+// Swept fringe and feathered crown.
+for(let i=0;i<9;i++){const u=i/8,x=-.23+u*.46;hairLock(x,.245,-.17,.16+Math.abs(u-.5)*.07,.034,(u-.5)*-.72,-.48,i%4===0)}
+// Side layers and nape, matching Sharon's shaggy outward feather.
+for(const side of [-1,1])for(let i=0;i<6;i++){hairLock(side*(.22+i*.008),.10-i*.065,.045+i*.018,.20+i*.035,.045,side*(.18+i*.075),-.08,i===4)}
+for(let i=0;i<7;i++){const u=i/6;hairLock(-.19+u*.38,-.14,.17,.23+Math.abs(u-.5)*.08,.042,(u-.5)*-.28,.18,i===1||i===5)}
 let hairVelX=0,hairVelZ=0,hairTurn=0;
 const shoulderL=new THREE.Group(),shoulderR=new THREE.Group();shoulderL.position.set(-.30,1.75,0);shoulderR.position.set(.30,1.75,0);bean.add(shoulderL,shoulderR);
 // Brown canvas bag at the hip, strap crosses the torso continuously.
@@ -111,15 +114,17 @@ const facingDelta=Math.atan2(Math.sin(bean.rotation.y-previousFacing),Math.cos(b
 const accelX=(velocity.x-prevVX)/Math.max(dt,.001),accelZ=(velocity.z-prevVZ)/Math.max(dt,.001);
 const localAccelSide=accelX*Math.cos(bean.rotation.y)-accelZ*Math.sin(bean.rotation.y);
 const localAccelForward=accelX*(-Math.sin(bean.rotation.y))+accelZ*(-Math.cos(bean.rotation.y));
-hairVelZ+=((-localAccelSide*.006-hairVelZ*8.5// Restrained secondary motion. Crown/fringe retain their authored silhouette; only perimeter sheets lag.
-const accelX=(velocity.x-prevVX)/Math.max(dt,.001),accelZ=(velocity.z-prevVZ)/Math.max(dt,.001);
-const localAccelSide=accelX*Math.cos(bean.rotation.y)-accelZ*Math.sin(bean.rotation.y);
-const localAccelForward=accelX*(-Math.sin(bean.rotation.y))+accelZ*(-Math.cos(bean.rotation.y));
-hairVelZ=THREE.MathUtils.damp(hairVelZ,THREE.MathUtils.clamp(-localAccelSide*.0045,-.045,.045),11,dt);
-hairVelX=THREE.MathUtils.damp(hairVelX,THREE.MathUtils.clamp(localAccelForward*.003,-.032,.032),11,dt);
-hairTurn=THREE.MathUtils.damp(hairTurn,THREE.MathUtils.clamp(-turnVelocity*.013,-.042,.042),12,dt);
-for(const h of hairPanels){const breeze=Math.sin(t*.0028+h.phase)*.0035*h.weight;h.pivot.rotation.z=THREE.MathUtils.damp(h.pivot.rotation.z,h.baseZ+(hairVelZ+hairTurn)*h.weight+breeze,12,dt);h.pivot.rotation.y=THREE.MathUtils.damp(h.pivot.rotation.y,h.baseY+hairVelX*h.weight,12,dt);}
-eration+Math.cos(walkPhase)*.035*(actualSpeed/7.3):0,8,dt);
+hairVelZ+=((-localAccelSide*.012-hairVelZ*5.8))*dt;hairVelX+=((localAccelForward*.009-hairVelX*5.4))*dt;hairTurn+=((-turnVelocity*.055-hairTurn*6.2))*dt;
+hairVelZ=THREE.MathUtils.clamp(hairVelZ,-.18,.18);hairVelX=THREE.MathUtils.clamp(hairVelX,-.13,.13);hairTurn=THREE.MathUtils.clamp(hairTurn,-.16,.16);
+for(const h of hairLocks){const flutter=Math.sin(t*.006+h.phase)*Math.min(.025,actualSpeed*.0035);h.pivot.rotation.z=THREE.MathUtils.damp(h.pivot.rotation.z,h.baseZ+hairVelZ+h.side*hairTurn+flutter,7+h.phase%3,dt);h.pivot.rotation.x=THREE.MathUtils.damp(h.pivot.rotation.x,h.baseX+hairVelX+Math.abs(verticalSpeed)*.008,7,dt);}
+
+const actualSpeed=Math.hypot(velocity.x,velocity.z),moving=actualSpeed>.2;
+walkPhase+=actualSpeed*dt*2.6;
+const stride=moving&&grounded?Math.sin(walkPhase):0;
+const leanForward=THREE.MathUtils.clamp((actualSpeed/7.3)*.12,0,.12);
+const lateralAcceleration=THREE.MathUtils.clamp((velocity.x*Math.cos(bean.rotation.y)+velocity.z*-Math.sin(bean.rotation.y))*.012,-.11,.11);
+body.rotation.x=THREE.MathUtils.damp(body.rotation.x,grounded?leanForward+stride*.045:-.11,9,dt);
+body.rotation.z=THREE.MathUtils.damp(body.rotation.z,grounded?lateralAcceleration+Math.cos(walkPhase)*.035*(actualSpeed/7.3):0,8,dt);
 body.position.y=THREE.MathUtils.damp(body.position.y,1.37+(grounded?Math.abs(stride)*.045*(actualSpeed/5):.08),11,dt);
 body.scale.y=THREE.MathUtils.damp(body.scale.y,grounded?1:.96,8,dt);
 body.scale.x=THREE.MathUtils.damp(body.scale.x,grounded?1:1.02,8,dt);
