@@ -12,51 +12,57 @@ const house=mat(0xbeb09a),roof=mat(0x704b42);box(9,5,8,house,20,2.5,-28);const r
 const car=new THREE.Group();car.position.set(-3,0,-15);scene.add(car);function carBox(w,h,d,m,x,y,z){let a=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);a.position.set(x,y,z);a.castShadow=true;car.add(a)}carBox(2.5,.9,4.8,mat(0x9fb1b9),0,.8,0);carBox(2,1.1,2.4,mat(0x536b79),0,1.65,.15);for(const x of [-1.18,1.18])for(const z of [-1.5,1.5]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.47,.47,.22,12),mat(0x252b31));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.5,z);car.add(wheel)}
 const sign=new THREE.Group();sign.position.set(4,0,-41);scene.add(sign);function signBox(w,h,d,m,x,y,z){let a=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);a.position.set(x,y,z);sign.add(a)}signBox(.25,3,.25,trunk,0,1.5,0);signBox(4,1,.22,mat(0x425c43),0,3.15,0);const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=128;let sc=signCanvas.getContext('2d');sc.fillStyle='#f6ebd6';sc.font='bold 38px sans-serif';sc.textAlign='center';sc.fillText("KING'S CROSSING",256,76);let signText=new THREE.Mesh(new THREE.PlaneGeometry(3.8,.95),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(signCanvas),transparent:true,side:THREE.DoubleSide}));signText.position.set(0,3.15,.13);sign.add(signText);
 const bean=new THREE.Group();scene.add(bean);
-// Sharon Selleck as depicted in Annual #17, pages 2-6: shaggy bright blonde hair,
-// oversized gray sunglasses, open navy jacket, striped top, pale denim cutoff shorts,
-// bare legs, red shoes, and a brown shoulder bag.  All details are 3D meshes.
-const skinTone=mat(0xf1bc91),hair=mat(0xf3d95b),hairShade=mat(0xcba63b),jacket=mat(0x142b52),shirt=mat(0xf4e7d8),pants=mat(0x8dc6e8),shoe=mat(0xc83e38),bagMat=mat(0x976236),dark=mat(0x342a29);
-const body=new THREE.Group();body.position.y=1.37;bean.add(body);
-function part(parent,geometry,material,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;parent.add(m);return m}
-const torso=part(body,new THREE.CapsuleGeometry(.27,.46,6,18),shirt,0,0,0,1,1,.68);
-const stripeMat=mat(0xc64643);
-for(let i=0;i<4;i++){const y=.25-i*.15;part(body,new THREE.BoxGeometry(.43,.065,.025),stripeMat,0,y,-.195);}
-const leftJacket=part(body,new THREE.BoxGeometry(.20,.85,.25),jacket,-.255,-.04,.015);leftJacket.rotation.z=-.08;
-const rightJacket=part(body,new THREE.BoxGeometry(.20,.85,.25),jacket,.255,-.04,.015);rightJacket.rotation.z=.08;
-part(body,new THREE.BoxGeometry(.18,.78,.09),jacket,0,-.03,.18);
-const hips=part(bean,new THREE.SphereGeometry(.33,18,12),pants,0,.93,0,1,.62,.75);
-part(bean,new THREE.BoxGeometry(.58,.28,.36),pants,0,.82,0);
-const neck=part(bean,new THREE.CylinderGeometry(.09,.105,.22,12),skinTone,0,1.94,0);
-const head=new THREE.Group();head.position.y=2.22;bean.add(head);
-const face=part(head,new THREE.SphereGeometry(.29,28,20),skinTone,0,0,0,.84,1.1,.84);
-part(head,new THREE.SphereGeometry(.17,16,12),skinTone,0,-.24,-.035,.83,.48,.74);
-for(const side of [-1,1])part(head,new THREE.SphereGeometry(.067,12,10),skinTone,side*.245,-.04,.015,.65,1.05,.65);
-part(head,new THREE.SphereGeometry(.058,12,10),skinTone,0,-.08,-.248,.68,1,.9);
-part(head,new THREE.SphereGeometry(.08,12,8),mat(0xb96d66),0,-.2,-.235,1,.15,.2);
-// Gray shaded oversized sunglasses from the actual panels.
-const glassesFrame=mat(0x756d62);
-const lenses=new THREE.MeshStandardMaterial({color:0x77746b,metalness:.08,roughness:.24,transparent:true,opacity:.88,side:THREE.DoubleSide});
+// Sharon Selleck, Fantastic Four Annual #17, opening roadside panels.
+// Silhouette: athletic slender adult, feathered blonde shag, enormous round smoked glasses,
+// red-and-white bandeau crop top, ragged blue denim shorts, red heels, brown satchel.
+// Her navy jacket is carried over one shoulder, not worn in the roadside scene.
+const skinTone=mat(0xf0b58d),hair=mat(0xf0d750),hairShade=mat(0xc6a738),jacket=mat(0x102a53),shirt=mat(0xf4eadc),pants=mat(0x67b8e1),shoe=mat(0xc63a37),bagMat=mat(0xa66a2d),dark=mat(0x332e30);
+function part(parent,g,m,x,y,z,sx=1,sy=1,sz=1){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;parent.add(o);return o}
+function ell(parent,m,x,y,z,rx,ry,rz){return part(parent,new THREE.SphereGeometry(1,20,14),m,x,y,z,rx,ry,rz)}
+function tube(parent,m,pts,r){const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));return part(parent,new THREE.TubeGeometry(c,20,r,7,false),m,0,0,0)}
+const body=new THREE.Group();body.position.y=1.42;bean.add(body);
+const torso=ell(body,skinTone,0,.04,0,.235,.42,.15);
+ell(body,skinTone,0,-.27,0,.175,.21,.13);
+const bandeau=ell(body,shirt,0,.20,-.012,.242,.155,.167);
+const redStripe=mat(0xc72e36);
+for(let i=0;i<3;i++){const yy=.295-i*.085;const stripe=part(body,new THREE.CylinderGeometry(.246,.244,.045,24,1,true,Math.PI*.06,Math.PI*1.88),redStripe,0,yy,0);stripe.scale.z=.70}
+const hips=ell(bean,pants,0,.95,0,.28,.18,.18);
+const shorts=part(bean,new THREE.CylinderGeometry(.29,.31,.30,20),pants,0,.88,0,1,1,.69);
+for(const side of [-1,1]){const cuff=part(bean,new THREE.CylinderGeometry(.14,.15,.17,14),pants,side*.15,.71,0);cuff.rotation.z=side*.07;}
+const neck=part(bean,new THREE.CylinderGeometry(.085,.105,.19,14),skinTone,0,1.95,0);
+const head=new THREE.Group();head.position.y=2.23;bean.add(head);
+const face=ell(head,skinTone,0,0,0,.235,.302,.225);
+ell(head,skinTone,0,-.235,-.045,.145,.09,.145);
+for(const side of [-1,1])ell(head,skinTone,side*.22,-.035,.012,.052,.073,.048);
+ell(head,skinTone,0,-.078,-.23,.045,.082,.05);
+ell(head,mat(0x9b514d),0,-.202,-.214,.09,.017,.014);
+// The enormous round glasses are defining features of Byrne's close-up.
+const frame=mat(0x4c4544),lens=new THREE.MeshStandardMaterial({color:0x777371,metalness:.12,roughness:.22,transparent:true,opacity:.72,side:THREE.DoubleSide});
 for(const side of [-1,1]){
- const rim=part(head,new THREE.TorusGeometry(.143,.016,8,24),glassesFrame,side*.14,.045,-.251,1.15,.88,1);
- part(head,new THREE.CircleGeometry(.137,24),lenses,side*.14,.045,-.258,1.15,.88,1);
- const temple=part(head,new THREE.BoxGeometry(.17,.025,.025),glassesFrame,side*.285,.065,-.15);temple.rotation.y=side*.7;
+ part(head,new THREE.TorusGeometry(.158,.014,10,32),frame,side*.153,.038,-.233,1.03,1.06,1);
+ part(head,new THREE.CircleGeometry(.153,32),lens,side*.153,.038,-.244,1.03,1.06,1);
+ tube(head,frame,[[side*.285,.09,-.22],[side*.30,.09,-.08],[side*.22,.045,.04]],.011);
 }
-part(head,new THREE.BoxGeometry(.065,.023,.026),glassesFrame,0,.068,-.258);
-// Layered feathered blonde bob: sculpted tapered locks, swept bangs, and longer nape.
-part(head,new THREE.SphereGeometry(.305,22,14),hair,0,.20,.04,1.1,.74,1.08);
-part(head,new THREE.SphereGeometry(.29,20,14),hair,0,-.075,.18,1.08,1.07,.66);
-for(let i=0;i<13;i++){const ang=-1.38+i*.23;const strand=part(head,new THREE.ConeGeometry(.055+(i%3)*.01,.22+(i%4)*.045,6),i%4===0?hairShade:hair,Math.sin(ang)*.25,.20+(i%2)*.035,-.20+Math.cos(ang)*.035);strand.rotation.z=.55+ang*.55;strand.rotation.x=-.5}
-for(const side of [-1,1])for(let i=0;i<5;i++){const lock=part(head,new THREE.ConeGeometry(.09,.33+i*.045,7),i%3===0?hairShade:hair,side*(.24+i*.008),-.10-i*.075,.05+i*.022);lock.rotation.z=side*(Math.PI+.16+i*.10)}
-const shoulderL=new THREE.Group(),shoulderR=new THREE.Group();shoulderL.position.set(-.40,1.71,0);shoulderR.position.set(.40,1.71,0);bean.add(shoulderL,shoulderR);
-// Crossbody bag, with curved strap across the jacket.
-const bag=part(bean,new THREE.BoxGeometry(.39,.43,.17),bagMat,.39,.93,.21);
-for(let i=0;i<11;i++){const u=i/10;const strap=part(bean,new THREE.SphereGeometry(.035,8,6),bagMat,-.25+u*.58,1.84-u*.75,-.27);strap.scale.set(1,1,1)}
+part(head,new THREE.BoxGeometry(.063,.018,.024),frame,0,.075,-.247);
+// Layered shag: crown volume, pointed bangs, thick feathered nape.
+ell(head,hair,0,.23,.035,.31,.18,.275);
+ell(head,hair,0,-.10,.165,.29,.29,.16);
+for(let i=0;i<22;i++){const ang=(i/22)*Math.PI*2;const front=Math.cos(ang)<0;const y=front?.17:-.09;const len=front?.23:.30;const lock=part(head,new THREE.ConeGeometry(.055,len,7),i%5===0?hairShade:hair,Math.sin(ang)*.275,y,Math.cos(ang)*.20);lock.rotation.z=-Math.sin(ang)*.55;lock.rotation.x=Math.cos(ang)*.55+(front?-.32:0)}
+for(const side of [-1,1])for(let i=0;i<4;i++){const lock=part(head,new THREE.ConeGeometry(.075,.31+i*.045,7),hair,side*(.235+i*.012),-.13-i*.085,.065);lock.rotation.z=-side*.33;}
+const shoulderL=new THREE.Group(),shoulderR=new THREE.Group();shoulderL.position.set(-.30,1.75,0);shoulderR.position.set(.30,1.75,0);bean.add(shoulderL,shoulderR);
+// Brown canvas bag at the hip, strap crosses the torso continuously.
+const bag=part(bean,new THREE.BoxGeometry(.42,.43,.19),bagMat,.42,.97,.19);bag.rotation.z=-.08;
+part(bean,new THREE.BoxGeometry(.42,.15,.205),mat(0x875122),.42,1.14,.19);
+tube(bean,bagMat,[[-.25,1.84,-.20],[-.10,1.62,-.23],[.16,1.36,-.23],[.40,1.18,.15]],.025);
+// Jacket is folded over her left shoulder, with visible dangling sleeves.
+const folded=ell(shoulderL,jacket,-.08,.015,.08,.27,.16,.22);
+const sleeve=part(shoulderL,new THREE.CapsuleGeometry(.105,.43,6,10),jacket,-.20,-.31,.10);sleeve.rotation.z=-.22;
 // Procedural two-contact gait: independent planted feet, alternating swing, pelvis counter-rotation.
 const skin=skinTone;
 function limb(parent,r,h,m,x,y,z){const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,h,5,10),m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
-const leftLeg=limb(bean,.115,.48,skin,-.18,.48,0),rightLeg=limb(bean,.115,.48,skin,.18,.48,0);
-const leftFoot=mesh(new THREE.BoxGeometry(.24,.14,.38),shoe,0,-100,0),rightFoot=mesh(new THREE.BoxGeometry(.24,.14,.38),shoe,0,-100,0);
-const leftArm=limb(shoulderL,.115,.42,jacket,0,-.28,0),rightArm=limb(shoulderR,.115,.42,jacket,0,-.28,0);limb(shoulderL,.075,.12,skin,0,-.62,0);limb(shoulderR,.075,.12,skin,0,-.62,0);
+const leftLeg=limb(bean,.087,.59,skin,-.15,.43,0),rightLeg=limb(bean,.087,.59,skin,.15,.43,0);
+const leftFoot=mesh(new THREE.SphereGeometry(.19,12,8),shoe,0,-100,0),rightFoot=mesh(new THREE.SphereGeometry(.19,12,8),shoe,0,-100,0);leftFoot.scale.set(.72,.38,1.30);rightFoot.scale.set(.72,.38,1.30);
+const leftArm=limb(shoulderL,.083,.49,skin,0,-.29,0),rightArm=limb(shoulderR,.083,.49,skin,0,-.29,0);ell(shoulderL,skin,0,-.64,0,.08,.13,.06);ell(shoulderR,skin,0,-.64,0,.08,.13,.06);
 const shadowMat=new THREE.MeshBasicMaterial({color:0x18271b,transparent:true,opacity:.19,depthWrite:false});
 const contactShadow=new THREE.Mesh(new THREE.CircleGeometry(.8,24),shadowMat);contactShadow.rotation.x=-Math.PI/2;contactShadow.position.y=.014;scene.add(contactShadow);
 const feet=[{mesh:leftFoot,side:-1,phase:0,planted:new THREE.Vector3(),init:false},{mesh:rightFoot,side:1,phase:Math.PI,planted:new THREE.Vector3(),init:false}];
