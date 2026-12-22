@@ -112,8 +112,8 @@ for(let x=-105;x<=105;x+=15)for(let z=-105;z<=105;z+=15){if(Math.abs(x)<83&&Math
 let mesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),material,specs.length),roof=new T.InstancedMesh(new T.BoxGeometry(1,1,1),mat(0x535c65),specs.length),dummy=new T.Object3D();
 specs.forEach((b,i)=>{dummy.position.set(b.x,b.height/2,b.z);dummy.scale.set(b.w,b.height,b.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);dummy.position.set(b.x,b.height+.4,b.z);dummy.scale.set(b.w*.75,.8,b.d*.75);dummy.updateMatrix();roof.setMatrixAt(i,dummy.matrix)});scene.add(mesh,roof);
 }
-scene.fog=new T.Fog(0xaac6d9,38,115);camera.far=230;camera.updateProjectionMatrix();
-world.createCollider(RAPIER.ColliderDesc.cuboid(50,.2,50).setCollisionGroups(0x00010003).setTranslation(0,-.2,0));
+scene.fog=new T.Fog(0xaac6d9,70,175);camera.far=230;camera.updateProjectionMatrix();
+world.createCollider(RAPIER.ColliderDesc.cuboid(72,.2,72).setCollisionGroups(0x00010003).setTranslation(0,-.2,0));
 const rocks=new Map();for(const o of obstacles){let col=world.createCollider(RAPIER.ColliderDesc.cuboid(o.w/2,o.h/2,o.d/2).setTranslation(o.x,o.h/2,o.z));if(o.mesh&&o.h>=1)rocks.set(col.handle,o)}
 for(const x of [-69.5,69.5])world.createCollider(RAPIER.ColliderDesc.cuboid(.5,28,70).setTranslation(x,28,0));
 for(const z of [-69.5,69.5])world.createCollider(RAPIER.ColliderDesc.cuboid(70,28,.5).setTranslation(0,28,z));
