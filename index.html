@@ -126,134 +126,59 @@ for(let s of [-1,1])for(let z=-10;z<=10;z+=10){prop(new T.CylinderGeometry(.07,.
 /* Six original road-car silhouettes inspired by real automotive proportions.
    All geometry is local to the car root; parked and moving vehicles share assets. */
 const ROAD_CAR_TYPES=[
- {name:"Metro hatchback",length:3.55,width:1.68,height:1.48,roof:1.28,cabin:1.72,hood:.66,tail:.43,wheelbase:2.32,wheel:.32,shape:"hatch"},
- {name:"Executive sedan",length:4.72,width:1.82,height:1.44,roof:1.31,cabin:2.12,hood:1.08,tail:.93,wheelbase:2.82,wheel:.35,shape:"sedan"},
- {name:"Classic muscle coupe",length:4.85,width:1.91,height:1.32,roof:1.19,cabin:1.76,hood:1.38,tail:.89,wheelbase:2.91,wheel:.37,shape:"coupe"},
- {name:"Family SUV",length:4.64,width:1.98,height:1.83,roof:1.65,cabin:2.70,hood:.86,tail:.64,wheelbase:2.80,wheel:.39,shape:"suv"},
- {name:"Utility pickup",length:5.18,width:1.94,height:1.77,roof:1.61,cabin:1.63,hood:1.02,tail:1.78,wheelbase:3.18,wheel:.41,shape:"pickup"},
- {name:"Delivery van",length:5.04,width:1.96,height:2.16,roof:1.99,cabin:3.46,hood:.55,tail:.43,wheelbase:3.18,wheel:.39,shape:"van"}
+ {name:"City hatch",length:3.78,width:1.72,height:1.46,wheelbase:2.42,wheel:.33,shape:"hatch"},
+ {name:"Executive sedan",length:4.78,width:1.84,height:1.43,wheelbase:2.86,wheel:.35,shape:"sedan"},
+ {name:"Muscle coupe",length:4.91,width:1.94,height:1.31,wheelbase:2.89,wheel:.38,shape:"coupe"},
+ {name:"Family SUV",length:4.68,width:1.99,height:1.78,wheelbase:2.83,wheel:.40,shape:"suv"},
+ {name:"Work pickup",length:5.28,width:1.98,height:1.78,wheelbase:3.25,wheel:.42,shape:"pickup"},
+ {name:"Cargo van",length:5.12,width:2.00,height:2.13,wheelbase:3.20,wheel:.40,shape:"van"}
 ];
 function buildRoadCar(type=0,color=0x60778b){
- const spec=ROAD_CAR_TYPES[((type%6)+6)%6],g=new T.Group();
+ const spec=ROAD_CAR_TYPES[((type%6)+6)%6],g=new T.Group(),L=spec.length,W=spec.width,F=L/2,R=-L/2;
  g.userData.vehicleType=spec.name;
- const paint=new T.MeshStandardMaterial({color,metalness:.48,roughness:.36});
- const glass=new T.MeshStandardMaterial({color:0x294454,metalness:.20,roughness:.18,transparent:true,opacity:.84,side:T.DoubleSide});
- const trim=new T.MeshStandardMaterial({color:0x22262c,metalness:.20,roughness:.57});
- const chrome=new T.MeshStandardMaterial({color:0xb6c1c5,metalness:.77,roughness:.24});
- const red=new T.MeshStandardMaterial({color:0xb3262b,emissive:0x4d0808,emissiveIntensity:.23});
- const white=new T.MeshStandardMaterial({color:0xf2e9c9,emissive:0x8a7c48,emissiveIntensity:.17});
- function block(w,h,d,x,y,z,m=paint){const p=new T.Mesh(new T.BoxGeometry(w,h,d),m);p.position.set(x,y,z);g.add(p);return p}
- function panel(points,m=paint){const sh=new T.Shape();points.forEach(([x,y],i)=>i?sh.lineTo(x,y):sh.moveTo(x,y));sh.closePath();const geo=new T.ExtrudeGeometry(sh,{depth:spec.width*.91,bevelEnabled:true,bevelThickness:.035,bevelSize:.035,bevelSegments:1});geo.rotateY(Math.PI/2);const mesh=new T.Mesh(geo,m);mesh.position.x=-spec.width*.455;g.add(mesh);return mesh}
- const L=spec.length,W=spec.width,front=L/2,rear=-L/2,base=.48;
- block(W,.38,L,0,base+.10,0);
- block(W*.96,.18,L*.96,0,base+.34,0);
- // Raised hood and trunk are deliberately different on each body style.
- const hoodStart=front-spec.hood;
- block(W*.92,.10,spec.hood,0,base+.46,front-spec.hood/2);
+ const paint=new T.MeshStandardMaterial({color,metalness:.38,roughness:.32}),glass=new T.MeshStandardMaterial({color:0x1e3948,metalness:.15,roughness:.16,transparent:true,opacity:.88}),rubber=new T.MeshStandardMaterial({color:0x111417,roughness:.94}),trim=new T.MeshStandardMaterial({color:0x272c30,metalness:.28,roughness:.46}),chrome=new T.MeshStandardMaterial({color:0xbac3c5,metalness:.82,roughness:.2}),lamp=new T.MeshStandardMaterial({color:0xf3e6bd,emissive:0xb49a54,emissiveIntensity:.28}),tailLamp=new T.MeshStandardMaterial({color:0xa91920,emissive:0x59070a,emissiveIntensity:.32});
+ const add=(geo,m,x,y,z)=>{const q=new T.Mesh(geo,m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;g.add(q);return q};
+ const box=(w,h,d,x,y,z,m=paint,r=.05)=>{const q=add(new T.BoxGeometry(w,h,d,3,2,5),m,x,y,z);return q};
+ const profile=(rings,m=paint)=>{const verts=[],idx=[],seg=16;for(const [z,y,w] of rings)for(let j=0;j<seg;j++){let a=j*Math.PI*2/seg;verts.push(Math.cos(a)*w,y+Math.sin(a)*Math.min(.20,w*.16),z)}for(let i=0;i<rings.length-1;i++)for(let j=0;j<seg;j++){let A=i*seg+j,B=i*seg+(j+1)%seg,C=(i+1)*seg+j,D=(i+1)*seg+(j+1)%seg;idx.push(A,B,C,B,D,C)}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setIndex(idx);geo.computeVertexNormals();return add(geo,m,0,0,0)};
+ let hood=.95,deck=.72,cabH=1.24,cabFront=.68,cabRear=-.88;
+ if(spec.shape==="hatch"){hood=.68;deck=.20;cabH=1.35;cabFront=.75;cabRear=-1.40}
+ if(spec.shape==="coupe"){hood=1.38;deck=.83;cabH=1.14;cabFront=.50;cabRear=-.78}
+ if(spec.shape==="suv"){hood=.90;deck=.25;cabH=1.66;cabFront=.78;cabRear=-1.52}
+ if(spec.shape==="pickup"){hood=1.08;deck=1.78;cabH=1.58;cabFront=.72;cabRear=-.70}
+ if(spec.shape==="van"){hood=.50;deck=.15;cabH=2.00;cabFront=1.70;cabRear=-2.12}
+ const bodyY=.49;
+ profile([[R+.05,bodyY,W*.42],[R+.42,bodyY+.10,W*.49],[-.55,bodyY+.17,W*.50],[.65,bodyY+.17,W*.50],[F-.40,bodyY+.10,W*.48],[F-.05,bodyY,W*.40]]);
+ // Fenders and lower sill give the body real automotive stance.
+ for(const side of [-1,1])box(.075,.18,L*.70,side*W*.485,.39,0,rubber);
+ const roofY=cabH;
  if(spec.shape==="pickup"){
-   block(W*.90,.12,spec.tail,0,base+.47,rear+spec.tail/2);
-   for(const s of [-1,1])block(.10,.34,spec.tail,s*W*.43,base+.57,rear+spec.tail/2);
-   block(W*.90,.30,.10,0,base+.55,rear+.05);
- }else if(spec.shape==="sedan"||spec.shape==="coupe"){
-   block(W*.91,.12,spec.tail,0,base+.46,rear+spec.tail/2);
- }else if(spec.shape==="van"||spec.shape==="suv"||spec.shape==="hatch"){
-   block(W*.94,.15,.12,0,base+.63,rear+.09);
+  box(W*.88,.12,deck,0,.55,R+deck*.5,paint);box(W*.78,.035,deck*.82,0,.61,R+deck*.5,rubber);
+  for(const side of [-1,1])box(.10,.46,deck,side*W*.43,.68,R+deck*.5,paint);
  }
- const top=spec.roof,roofLength=spec.cabin;
- const center=(front-spec.hood+rear+spec.tail)/2;
- const cabFront=center+roofLength/2,cabRear=center-roofLength/2;
- const windshieldFront=cabFront+(spec.shape==="coupe"?.20:.10);
- const windshieldRear=cabRear-(spec.shape==="hatch"?.10:.04);
- block(W*.83,.085,roofLength*.79,0,top,center);
- // Cabin side pillars, roof rails, and large tinted glazing.
- for(const s of [-1,1]){
-  const side=s*W*.445;
-  block(.045,Math.max(.20,top-base-.59),.07,side,(top+base+.57)/2,windshieldFront,trim);
-  block(.045,Math.max(.20,top-base-.59),.07,side,(top+base+.57)/2,windshieldRear,trim);
-  block(.035,.065,roofLength*.78,side,top-.02,center,chrome);
-  block(.026,.035,roofLength*.67,side,base+.68,center,chrome);
-  const mid=center+(spec.shape==="pickup"?.0:-.12);
-  block(.046,top-base-.58,.055,side,(top+base+.58)/2,mid,paint);
-  for(const [a,b] of [[cabRear+.12,mid-.07],[mid+.07,cabFront-.12]]){
-   const pane=block(.023,Math.max(.14,top-base-.75),Math.max(.1,b-a),side, (top+base+.68)/2,(a+b)/2,glass);
-   pane.rotation.x=0;
-  }
-  // Handles, mirrors, fender lines, running trim.
-  block(.055,.045,.22,s*(W*.49),base+.65,center+.24,chrome);
-  block(.16,.10,.20,s*(W*.53),base+.90,cabFront-.13,trim);
-  block(.055,.045,L*.74,s*(W*.49),base+.35,0,trim);
- }
- const windshield=block(W*.81,Math.max(.16,top-base-.68),.055,0,(top+base+.66)/2,cabFront-.035,glass);
- windshield.rotation.x=-.19;
- const rearGlass=block(W*.80,Math.max(.14,top-base-.69),.052,0,(top+base+.66)/2,cabRear+.035,glass);
- rearGlass.rotation.x=.16;
- const wheelZ=spec.wheelbase/2;
- const wheels=[];
- for(const s of [-1,1])for(const z of [-wheelZ,wheelZ]){
-  const tire=new T.Mesh(new T.CylinderGeometry(spec.wheel,spec.wheel,.19,20),trim);
-  tire.rotation.z=Math.PI/2;tire.position.set(s*(W/2+.025),spec.wheel,z);g.add(tire);
-  const rim=new T.Mesh(new T.CylinderGeometry(spec.wheel*.56,spec.wheel*.56,.205,12),chrome);
-  rim.rotation.z=Math.PI/2;rim.position.set(s*(W/2+.037),spec.wheel,z);g.add(rim);
-  const hub=new T.Mesh(new T.CylinderGeometry(spec.wheel*.19,spec.wheel*.19,.212,12),trim);
-  hub.rotation.z=Math.PI/2;hub.position.copy(rim.position);g.add(hub);wheels.push(tire,rim,hub);
- }
- for(const s of [-1,1]){
-  block(W*.22,.12,.075,s*W*.31,base+.40,front+.025,white);
-  block(W*.21,.12,.075,s*W*.31,base+.40,rear-.025,red);
-  block(.05,.07,.20,s*(W/2+.02),base+.43,front-.36,white);
- }
- block(W*.49,.19,.065,0,base+.32,front+.035,trim);
- for(let i=-2;i<=2;i++)block(.025,.13,.068,i*W*.075,base+.32,front+.07,chrome);
- block(W*.80,.10,.13,0,base+.15,front+.07,chrome);
- block(W*.80,.10,.13,0,base+.15,rear-.07,chrome);
- if(spec.shape==="pickup"||spec.shape==="suv")for(const s of [-1,1])block(.045,.06,roofLength*.76,s*W*.32,top+.06,center,chrome);
- if(spec.shape==="coupe"){block(W*.66,.055,.21,0,base+.56,rear+.20,paint);block(W*.82,.035,.09,0,base+.64,rear+.20,trim)}
- // Model-specific exterior detailing keeps each silhouette recognizable in traffic.
- const seam=new T.MeshStandardMaterial({color:0x30373c,roughness:.65});
- const rubber=new T.MeshStandardMaterial({color:0x15191c,roughness:.92});
- const amber=new T.MeshStandardMaterial({color:0xd9882b,emissive:0x66300a,emissiveIntensity:.22});
- for(const s of [-1,1]){
-  // Fender arch shadows, door separation, indicator housings and tire sidewalls.
-  for(const z of [-wheelZ,wheelZ]){
-   const arch=new T.Mesh(new T.TorusGeometry(spec.wheel*1.11,.018,7,28,Math.PI),rubber);
-   arch.rotation.y=Math.PI/2;arch.rotation.z=Math.PI;arch.position.set(s*(W*.502),spec.wheel+.01,z);g.add(arch);
-  }
-  block(.012,.29,.018,s*(W*.497),base+.61,center, seam);
-  block(.026,.06,.14,s*(W*.503),base+.47,front-.13,amber);
-  block(.022,.025,L*.60,s*(W*.497),base+.49,0,chrome);
- }
- // Hood contour lines and a more deliberate bumper treatment.
- for(const s of [-1,1]){
-  block(.012,.014,spec.hood*.75,s*W*.35,base+.526,front-spec.hood*.49,seam);
-  block(W*.15,.055,.04,s*W*.34,base+.27,front+.10,rubber);
- }
- if(spec.shape==="pickup"){
-  // Open cargo bed, inset floor, rear tailgate and wheel arch cladding.
-  block(W*.76,.015,spec.tail*.82,0,base+.55,rear+spec.tail*.5,rubber);
-  block(W*.75,.035,.035,0,base+.79,rear+.08,chrome);
- }else if(spec.shape==="van"){
-  // Tall panel van with rear cargo door seam and side loading door.
-  block(.018,.70,.028,0,base+.92,rear-.073,seam);
-  block(.02,.62,.025,W*.497,base+.96,center-.38,seam);
-  block(.07,.035,.16,W*.51,base+.88,center-.30,chrome);
- }else if(spec.shape==="coupe"){
-  // Wide dual intake, muscular rear haunch and a subtle deck spoiler.
-  block(W*.62,.11,.03,0,base+.37,front+.084,rubber);
-  for(const s of [-1,1])block(.11,.06,.31,s*W*.39,base+.57,rear+.38,paint);
- }else if(spec.shape==="suv"){
-  // Rugged wheel-arch trim, roof rack crossbars and raised sill.
-  for(const z of [-wheelZ,wheelZ])for(const s of [-1,1])block(.045,.11,.57,s*W*.505,spec.wheel+.27,z,rubber);
-  for(const z of [cabRear+.22,cabFront-.24])block(W*.68,.035,.045,0,top+.095,z,chrome);
- }else if(spec.shape==="sedan"){
-  // Executive chrome beltline and broad rear deck.
-  block(W*.68,.014,.035,0,base+.53,rear+.15,chrome);
- }else if(spec.shape==="hatch"){
-  // Compact rear hatch handle and high-mounted stop lamp.
-  block(W*.27,.04,.04,0,top-.12,rear-.075,red);
-  block(W*.18,.03,.04,0,base+.65,rear-.075,chrome);
- }
- g.userData.paint=paint;g.userData.wheels=wheels;g.userData.length=L;g.userData.width=W;
- return g;
+ // Cabin is a tapered glasshouse, not a rectangular cube.
+ const cabinLen=Math.max(.75,cabFront-cabRear),cabinCenter=(cabFront+cabRear)/2;
+ profile([[cabRear,.83,W*.39],[cabRear+.20,roofY-.08,W*.38],[cabinCenter,roofY,W*.40],[cabFront-.18,roofY-.06,W*.37],[cabFront,.82,W*.39]],glass);
+ box(W*.72,.055,cabinLen*.72,0,roofY+.02,cabinCenter,paint);
+ // Pillars and belt line.
+ for(const side of [-1,1]){for(const z of [cabRear+.08,cabFront-.08])box(.045,Math.max(.35,roofY-.77),.055,side*W*.405,(roofY+.78)/2,z,trim);box(.035,.035,cabinLen*.90,side*W*.445,.78,cabinCenter,chrome);box(.055,.055,.20,side*W*.52,.91,cabFront-.16,trim)}
+ // Hood/deck surfaces vary strongly by class.
+ box(W*.88,.10,hood,0,.68,F-hood*.5,paint);
+ if(!["hatch","suv","van","pickup"].includes(spec.shape))box(W*.87,.10,deck,0,.66,R+deck*.5,paint);
+ if(spec.shape==="van"){box(W*.94,1.28,L*.70,0,1.25,-.40,paint);box(W*.82,.52,.035,0,1.52,F-.10,glass)}
+ if(spec.shape==="suv"){for(const side of [-1,1])box(.045,.05,cabinLen*.82,side*W*.31,roofY+.09,cabinCenter,chrome)}
+ if(spec.shape==="coupe"){box(W*.64,.045,.18,0,.75,R+.28,trim);box(W*.56,.08,.04,0,.53,F+.055,rubber)}
+ // Wheels: tire, recessed alloy rim, hub and brake disc.
+ const wheels=[],wheelZ=spec.wheelbase/2;
+ for(const side of [-1,1])for(const z of [-wheelZ,wheelZ]){const tire=add(new T.CylinderGeometry(spec.wheel,spec.wheel,.22,28),rubber,side*(W*.505),spec.wheel,z);tire.rotation.z=Math.PI/2;const rim=add(new T.CylinderGeometry(spec.wheel*.61,spec.wheel*.61,.235,20),chrome,side*(W*.512),spec.wheel,z);rim.rotation.z=Math.PI/2;const hub=add(new T.CylinderGeometry(spec.wheel*.20,spec.wheel*.20,.245,16),trim,side*(W*.515),spec.wheel,z);hub.rotation.z=Math.PI/2;wheels.push(tire,rim,hub)}
+ // Front/rear identity: grille, lamps, bumper, plate and rear light clusters.
+ box(W*.54,.17,.045,0,.47,F+.055,trim);for(let i=-3;i<=3;i++)box(.018,.12,.052,i*W*.065,.47,F+.082,chrome);
+ for(const side of [-1,1]){box(W*.20,.12,.055,side*W*.32,.56,F+.065,lamp);box(W*.21,.13,.055,side*W*.31,.56,R-.065,tailLamp)}
+ box(W*.82,.09,.09,0,.29,F+.075,trim);box(W*.82,.09,.09,0,.29,R-.075,trim);box(W*.24,.10,.025,0,.39,F+.13,chrome);box(W*.24,.10,.025,0,.39,R-.13,chrome);
+ // Door seams, handles and side character line.
+ for(const side of [-1,1]){box(.015,.34,.018,side*W*.497,.64,cabinCenter,trim);box(.025,.035,.18,side*W*.505,.79,cabinCenter+.25,chrome);box(.018,.025,L*.57,side*W*.498,.55,0,chrome)}
+ if(spec.shape==="pickup")box(W*.72,.32,.06,0,.65,R-.055,paint);
+ if(spec.shape==="van"){box(.018,.90,.03,W*.502,1.15,-.65,trim);box(.018,.90,.03,0,1.15,R-.055,trim)}
+ g.userData.paint=paint;g.userData.wheels=wheels;g.userData.length=L;g.userData.width=W;return g;
 }
 const streetCars=[];let parkedIndex=0;for(let s of [-1,1])for(let z of [3,-8,-26]){const type=parkedIndex++,x=s*3.1,c=[0x526b79,0x8b493b,0xb8b1a0,0x4e684d,0xb19a70,0x6e5968][type];const car=buildRoadCar(type,c);car.position.set(x,0,z);scene.add(car);const o={x,z,w:ROAD_CAR_TYPES[type].width,d:ROAD_CAR_TYPES[type].length,h:1.6,mesh:car,damage:0};obstacles.push(o);streetCars.push({m:car,o,y:.425,car:true,flight:null})}
 for(const home of townHomes){let s=Math.sign(home.x);slab(home.x+s*4.6,home.z,2.5,5.5,.04,0x62794b);for(let k of [-1,1]){prop(new T.BoxGeometry(.12,.85,.12),0xd5c6ad,home.x+s*5.5,.43,home.z+k*2.6)}prop(new T.BoxGeometry(.12,.12,5.2),0xd5c6ad,home.x+s*5.5,.65,home.z)}
