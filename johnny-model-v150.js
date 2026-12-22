@@ -54,7 +54,7 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
  jSuit.customProgramCacheKey=()=>'johnny-continuous-costume-v157';
  const jWhite=new T.MeshStandardMaterial({color:0xf6f1e5,roughness:.71});
  const jSkin=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.78});
- const jHair=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.60,side:T.DoubleSide});
+ const jHair=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.77,side:T.DoubleSide});
  const jFlame=new T.MeshStandardMaterial({color:0xcf2815,emissive:0xa12909,emissiveIntensity:.58,roughness:.78,map:makeFireMap(T)});
  // This is the skin skeleton, matching the game's existing pose handles.
  const root=new T.Bone();root.name='Johnny pelvis/spine';johnny.add(root);
@@ -99,6 +99,12 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
   breath[i*3+1]=-.004*bell(y,-.096,.033)*bell(x,0,.045)*front;breath[i*3+2]=mouth*.0018;
  }
  faceGeo.morphAttributes.position=[new T.BufferAttribute(smile,3),new T.BufferAttribute(focus,3),new T.BufferAttribute(breath,3)];faceGeo.morphTargetsRelative=true;
+ // Annual 19 p11 shows a flatter, combed-back nape and a broad blond
+ // wave, not separate spiky tubes. Soften the sculpt's darkest groove colors
+ // and trim only the very top of the crest while keeping the original scalp.
+ const hp=hairGeo.attributes.position,hc=hairGeo.attributes.color,softColors=new Float32Array(hp.count*3);
+ for(let i=0;i<hp.count;i++){const y=hp.getY(i),top=T.MathUtils.smoothstep(y,.06,.18),weight=.28;const gold=[.76+.17*top,.44+.19*top,.082+.078*top];softColors[i*3]=T.MathUtils.lerp(hc.getX(i),gold[0],weight);softColors[i*3+1]=T.MathUtils.lerp(hc.getY(i),gold[1],weight);softColors[i*3+2]=T.MathUtils.lerp(hc.getZ(i),gold[2],weight);hp.setY(i,y-.004*T.MathUtils.smoothstep(y,.155,.195));}
+ hairGeo.setAttribute('color',new T.BufferAttribute(softColors,3));hp.needsUpdate=true;hairGeo.computeVertexNormals();hairGeo.computeBoundingSphere();
  const humanFace=attachedMesh(T,jHead,faceGeo,jSkin,'sculpted face and ears');const hair=attachedMesh(T,jHead,hairGeo,jHair,'swept golden scalp sculpt');const eye=attachedMesh(T,jHead,eyesGeo,new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.48,side:T.DoubleSide}),'surface-fitted blue irises and eyes');eye.castShadow=false;
  const badge=makeBadge(T,johnny);johnny.updateMatrixWorld(true);spine.attach(badge);jHuman.push(humanFace,hair,eye,badge);
  const eyeCenter=eyesGeo.boundingBox.getCenter(new T.Vector3()).y;let blinkClock=0,blinkAt=2.9,smileAmount=0,focusAmount=0,breathAmount=0;
@@ -127,15 +133,17 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
   }
   tongues.push({g,a,phase:i*1.5});
  }
- const hairRest=hairGeo.attributes.position.array.slice();let hairLag=0,hairVelocity=0,previousYaw=0;
+ const hairRest=hairGeo.attributes.position.array.slice();let lagX=0,lagZ=0,vx=0,vz=0,previousYaw=johnny.rotation.y,previousPitch=johnny.rotation.x,previousPos=johnny.position.clone(),previousSpeed=0;
  function updateHairMotion(dt,on,flight=false){
-  const delta=Math.atan2(Math.sin(johnny.rotation.y-previousYaw),Math.cos(johnny.rotation.y-previousYaw));previousYaw=johnny.rotation.y;
-  const target=on?0:T.MathUtils.clamp(-delta*.38,-.04,.04);
-  hairVelocity+=(target-hairLag)*dt*70;hairVelocity*=Math.exp(-dt*11);hairLag+=hairVelocity*dt;
-  const attr=hairGeo.attributes.position;for(let i=0;i<attr.count;i++){const x=hairRest[i*3],y=hairRest[i*3+1],z=hairRest[i*3+2],pin=T.MathUtils.smoothstep(y,.045,.18);attr.setXYZ(i,x+pin*hairLag*.10,y,z+pin*(flight?-.003:0));}attr.needsUpdate=true;
+  dt=Math.min(.04,Math.max(.001,dt));const delta=Math.atan2(Math.sin(johnny.rotation.y-previousYaw),Math.cos(johnny.rotation.y-previousYaw))/dt,pitchSpeed=(johnny.rotation.x-previousPitch)/dt,speed=johnny.position.distanceTo(previousPos)/dt;
+  previousYaw=johnny.rotation.y;previousPitch=johnny.rotation.x;previousPos.copy(johnny.position);
+  const accel=Math.max(-25,Math.min(25,(speed-previousSpeed)/dt));previousSpeed=speed;
+  const tx=on?0:T.MathUtils.clamp(-delta*.0028,-.013,.013),tz=on?0:T.MathUtils.clamp(-pitchSpeed*.0024-accel*.00016-(flight?.006:0),-.014,.012);
+  vx+=(tx-lagX)*dt*90;vz+=(tz-lagZ)*dt*85;vx*=Math.exp(-dt*10);vz*=Math.exp(-dt*10);lagX+=vx*dt;lagZ+=vz*dt;
+  const attr=hairGeo.attributes.position;for(let i=0;i<attr.count;i++){const x=hairRest[i*3],y=hairRest[i*3+1],z=hairRest[i*3+2],pin=T.MathUtils.smoothstep(y,.035,.18)**1.45;attr.setXYZ(i,x+pin*lagX,y+pin*Math.abs(lagZ)*.08,z+pin*lagZ);}attr.needsUpdate=true;
  }
  function updateBurningHead(time,flight=false){for(const q of tongues){const t=time*8+q.phase;q.g.rotation.x=(flight?-.4:-.12)+.13*Math.sin(t);q.g.rotation.z=.09*Math.cos(t*.83);q.g.scale.y=1+.12*Math.sin(t);}}
- johnny.userData.modelVersion='1.59 Blender articulated spine and ankle rig';johnny.userData.comicReference='Annual 17 pages 19–21; Annual 19 pages 11 and 22';
+ johnny.userData.modelVersion='1.61 articulated comic sculpt with facial and groom motion';johnny.userData.comicReference='Annual 17 pages 19–21; Annual 19 pages 11 and 22';
  return {jSuit,jWhite,jSkin,jHair,jFlame,jParts,jHuman,jArms,jLegs,jHairRig,jHead,jBurningHead,updateBurningHead,updateHairMotion,updateExpression,root,spine,body};
 }
 export function setJohnnyFlameForm(model,on,flameMaterial){

@@ -1,3 +1,4 @@
+import {createContextPresentation,startContext,stepContext} from './cinematic-motion.js?v=161';
 import {createPerformance,stepPerformance,sampleFoot,solveLeg,poseSecondary} from './motion-quality.js?v=160';
 import {buildTrafficVehicle,buildSharonRoadster,PERIOD_TRAFFIC} from './vehicle-models.js?v=156';
 import {steerBody,clearMotion} from './movement-physics.js?v=156';
@@ -194,7 +195,7 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
       profile(elbow,[[-.315,.037,.029],[-.275,.048,.035],[-.225,.041,.044]],sk,16);
       arm.rotation.z=side*.10;arms.push(arm);
     }
-    const a={name,root,trunk,legs,arms,head,knees,feet,elbows,baseX:x,baseZ:z,performance:createPerformance("Civilian",Math.abs(x+z)%5),lastPosition:null};actors.push(a);return a;
+    const a={name,root,trunk,legs,arms,head,knees,feet,elbows,baseX:x,baseZ:z,performance:createPerformance("Civilian",Math.abs(x+z)%5),context:createContextPresentation(),lastPosition:null};actors.push(a);return a;
   }
   const chief=npc('Chief Rollins',police.x-3.1,police.z,0x35668e);
   const clerk=npc('Barney White',hotel.x-1.45,hotel.z-1.2,0xb1b0b6);
@@ -336,10 +337,10 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
   const ring=place(marker,new T.TorusGeometry(.65,.065,8,32),new T.MeshBasicMaterial({color:0xf4ca73}),0,.15,0);ring.rotation.x=-Math.PI/2;
   const markerGem=place(marker,new T.OctahedronGeometry(.18),new T.MeshBasicMaterial({color:0xffdf9e}),0,1.8,0);
   const dialog=document.createElement('section');dialog.id='townDialogue';dialog.hidden=true;
-  dialog.style.cssText='position:fixed;z-index:30;left:50%;bottom:24%;transform:translateX(-50%);width:min(550px,90vw);background:#172537f5;color:#eee;border:2px solid #e9c88c;border-radius:10px;padding:14px;box-shadow:0 10px 30px #0008';document.body.append(dialog);
+  dialog.style.cssText='position:fixed;z-index:30;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,76vw);background:#172537f5;color:#eee;border:1px solid #e9c88c;border-radius:8px;padding:10px;box-shadow:0 10px 30px #0008';document.body.append(dialog);
   function objective(){const e=events[beat],part=beat>=5?3:2,begin=part===3?5:0,total=part===3?events.length-5:5;marker.visible=!!e;if(e)marker.position.set(e.x,0,e.z);onUpdate(Math.min(total,beat-begin),total,e?.objective||'Chapter One · Part 3 complete. The Fantastic Four have received Sharon’s message.',e?.page||'18',part);}
   function choose(i){if(!responseOpen)return;const e=events[beat];const c=e?.choices[i];if(!c)return;dialog.hidden=true;responseOpen=false;beat++;sound.start();e.after?.();onResponse?.(c[1]);if(beat===2)morph=0;objective();}
-  function open(){if(responseOpen||finish||transition)return;const e=events[beat];if(!e)return;sound.start();if(e.name.includes('telephone'))sound.cue('phone');responseOpen=true;selected=0;dialog.replaceChildren();const heading=document.createElement('strong'),p=document.createElement('p');heading.textContent=e.actor.name+' · PAGE '+e.page;p.textContent=e.speech;dialog.append(heading,p);e.choices.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c[0];b.style.cssText='display:block;width:100%;margin-top:8px;padding:10px';b.onclick=()=>choose(i);dialog.append(b)});dialog.hidden=false;drawChoice();}
+  function open(){if(responseOpen||finish||transition)return;const e=events[beat];if(!e)return;sound.start();if(e.name.includes('telephone'))sound.cue('phone');responseOpen=true;selected=0;if(e.actor?.context)startContext(e.actor.context,'converse');dialog.replaceChildren();const heading=document.createElement('strong'),p=document.createElement('p');heading.textContent=e.actor.name+' · PAGE '+e.page;p.textContent=e.speech;dialog.append(heading,p);e.choices.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c[0];b.style.cssText='display:block;width:100%;margin-top:8px;padding:10px';b.onclick=()=>choose(i);dialog.append(b)});dialog.hidden=false;drawChoice();}
   function drawChoice(){[...dialog.querySelectorAll('button')].forEach((b,i)=>{b.style.borderColor=i===selected?'#f6d287':'#ffffff60';b.style.background=i===selected?'#4b637b':'#253e58'});}
   function update(dt,t,interactEdge,pad,keys){
     dt=Math.max(0,Math.min(.05,dt));updateScenery();if(!night&&!transition&&!responseOpen)npcBehavior.update(dt,t);
@@ -354,9 +355,9 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
     alleyLamp.intensity=night&&Math.hypot(p.x-22.1,p.z-windowZ)<13?9*flicker:0;
     boothLamp.intensity=night?(mood==='call'?6:15)*flicker:0;
     const pace=p.distanceTo(previousPosition)/Math.max(dt,.001);previousPosition.copy(p);
-    function animateResident(a,speed){const p=stepPerformance(a.performance,dt,speed),b=poseSecondary(p),d=(o,k,v)=>{if(o)o.rotation[k]=T.MathUtils.damp(o.rotation[k],v,13,dt)};
-      for(let j=0;j<2;j++){const f=sampleFoot(p.phase+j*.5,p.g,p.motion),q=solveLeg(Math.max(-.30,Math.min(.30,f.z)),.73-f.lift,.395,.375);d(a.legs[j],'x',q.hip);d(a.knees[j],'x',q.knee);d(a.feet[j],'x',-q.hip-q.knee+f.roll);d(a.arms[j],'x',f.arm+(night?0:j?p.secondary.right:p.secondary.left));d(a.elbows[j],'x',f.elbow-(night?0:p.secondary.elbow));}
-      const y=night?b.bob*.42:b.bob; a.trunk.position.y=y;d(a.trunk,'z',night?b.roll*.3:b.roll);d(a.trunk,'y',night?b.twist*.3:b.twist);d(a.head,'y',night?Math.sin(t*.0006+a.baseX)*.12:b.headYaw);d(a.head,'x',night?-.035:b.headPitch);
+    function animateResident(a,speed){const p=stepPerformance(a.performance,dt,speed),b=poseSecondary(p),context=stepContext(a.context,dt,speed<.30),d=(o,k,v)=>{if(o)o.rotation[k]=T.MathUtils.damp(o.rotation[k],v,13,dt)};
+      for(let j=0;j<2;j++){const f=sampleFoot(p.phase+j*.5,p.g,p.motion),q=solveLeg(Math.max(-.30,Math.min(.30,f.z)),.73-f.lift,.395,.375);d(a.legs[j],'x',q.hip);d(a.knees[j],'x',q.knee);d(a.feet[j],'x',-q.hip-q.knee+f.roll);d(a.arms[j],'x',f.arm+(night?0:j?p.secondary.right:p.secondary.left)+(j?context.right:context.left));d(a.elbows[j],'x',f.elbow-(night?0:p.secondary.elbow)-context.elbow);}
+      const y=night?b.bob*.42:b.bob; a.trunk.position.y=y;d(a.trunk,'z',night?b.roll*.3:b.roll);d(a.trunk,'y',night?b.twist*.3:b.twist);d(a.head,'y',(night?Math.sin(t*.0006+a.baseX)*.12:b.headYaw)+context.look);d(a.head,'x',(night?-.035:b.headPitch)+context.nod);d(a.trunk,'x',context.lean);
     }
     let closest=Infinity;for(const a of actors){
       if(!a.root.visible)continue;
@@ -402,5 +403,5 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
   batchArchitecture();
   player.position.set(-7.4,0,L.police.z);player.rotation.y=Math.PI/2;previousPosition.copy(player.position);
   objective();
-  return {fits,update,npcBehavior,updateScenery,landmarks:L,solids,setPaused:sound.setPaused,setMuted:sound.setMuted,get muted(){return sound.muted},get talking(){return responseOpen||!!transition},get beat(){return beat},get finished(){return finish},get part(){return beat>=5?3:2},get mood(){return mood},get chase(){return chase},get target(){return events[beat]},town};
+  return {fits,update,npcBehavior,updateScenery,landmarks:L,solids,setPaused:sound.setPaused,setMuted:sound.setMuted,get muted(){return sound.muted},get talking(){return responseOpen||!!transition},get dialogueOpen(){return responseOpen},get dialogueActor(){return responseOpen?events[beat]?.actor?.root||null:null},get beat(){return beat},get finished(){return finish},get part(){return beat>=5?3:2},get mood(){return mood},get chase(){return chase},get target(){return events[beat]},town};
 }

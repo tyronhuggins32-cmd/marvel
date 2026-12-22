@@ -18,3 +18,10 @@ Check `tests/motion-quality.test.mjs` (set THREE_MODULE_PATH to the game's Three
 - The motion layer never moves the simulation's player or changes collisions.
 - Run the motion, rig, physics and visual-quality tests for numerical verification; run the actual WebGL QA separately for visual inspection.
 - Rechecked Annual 17 pages 2–4, 7, 12, and 19–21: original countryside silhouettes, costumes, and story atmosphere remain the visual baseline. The comic scans are not bundled with the game.
+
+# Build 1.61 — cinematic performance follow-up
+- Twelve visual flight silhouettes with asymmetric launch, banking, ascent, cruise, Nova, dive, braking, hovering and touchdown. Pose selection follows actual velocity and altitude rather than moving the physics actor. Per-joint blending, head/chest counter-rotation, ankle follow-through and a bounded flight lens are visual only.
+- Joint-attached short flame aura and subtle warm light; the existing long Nova trail remains Nova-only. The sculpted flame head stays visible.
+- Reference-led softer blond groom, inertial hair motion and separate joint-local garment folds.
+- Five full-body contextual gestures: inspecting, conversing, listening, telephone, discovery. Sharon and townspeople play these only around ordinary story interactions. Compact dialogue choices and wall-swept two-shot camera reveal the gestures. Dialog choices, story outcomes, collisions, controls and saves are unchanged.
+- References reviewed: Annual 17 pp.19–20, Annual 19 p.11. No comic pages are included in this repository.
