@@ -49,30 +49,14 @@ ell(head,mat(0xa75c58),0,-.205,-.211,.082,.015,.012);
 const frame=mat(0x4a4645),lens=new THREE.MeshStandardMaterial({color:0x656562,metalness:.10,roughness:.22,transparent:true,opacity:.76,side:THREE.DoubleSide});
 for(const side of [-1,1]){part(head,new THREE.TorusGeometry(.148,.012,10,36),frame,side*.146,.052,-.225,1.04,1.08,1);part(head,new THREE.CircleGeometry(.143,36),lens,side*.146,.052,-.236,1.04,1.08,1);tube(head,frame,[[side*.276,.078,-.20],[side*.295,.075,-.07],[side*.215,.035,.045]],.009)}
 part(head,new THREE.BoxGeometry(.062,.016,.018),frame,0,.079,-.238);
-// Hair route 2: overlapping feathered ribbon meshes. Each ribbon is a tapered surface
-// with a root hinge and weighted tip, producing a cohesive shag rather than dangling capsules.
-const hairRoot=new THREE.Group();hairRoot.position.set(0,.02,.025);head.add(hairRoot);
-ell(hairRoot,hair,0,.205,.045,.296,.17,.26);
-ell(hairRoot,hair,0,-.055,.15,.278,.245,.14);
-const hairLocks=[];
-function ribbon(points,width,material,side=1){
- const g=new THREE.BufferGeometry(),v=[],idx=[],n=points.length;
- for(let i=0;i<n;i++){const p=points[i],w=width*(1-i/(n-1)*.72);v.push(p[0]-w,p[1],p[2],p[0]+w,p[1],p[2]);if(i<n-1){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}}
- g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();
- const pivot=new THREE.Group();hairRoot.add(pivot);const m=new THREE.Mesh(g,material);m.material.side=THREE.DoubleSide;m.castShadow=true;pivot.add(m);hairLocks.push({pivot,baseZ:0,baseX:0,side,phase:hairLocks.length*.61,weight:.45+points.length*.08});return pivot;
-}
-// Side-swept fringe forms one readable mass over the forehead.
-ribbon([[-.25,.29,-.205],[-.15,.22,-.235],[-.02,.16,-.245],[.12,.12,-.225]],.07,hair,-1);
-ribbon([[-.12,.31,-.19],[.00,.25,-.235],[.15,.19,-.22],[.25,.14,-.17]],.075,hair,1);
-ribbon([[.02,.32,-.16],[.12,.27,-.20],[.23,.22,-.15],[.29,.13,-.08]],.06,hairShade,1);
-// Feathered side panels. Broad overlapping ribbons keep a comic-book silhouette.
-for(const side of [-1,1]){
- ribbon([[side*.25,.22,-.08],[side*.29,.10,-.07],[side*.30,-.03,-.02],[side*.27,-.18,.03]],.072,hair,side);
- ribbon([[side*.27,.13,.01],[side*.31,.01,.02],[side*.31,-.13,.07],[side*.25,-.28,.10]],.068,hair,side);
- ribbon([[side*.24,.02,.10],[side*.29,-.10,.12],[side*.27,-.25,.15],[side*.18,-.35,.18]],.064,hairShade,side);
-}
-// Back/nape layers sweep outward at the ends.
-for(const x of [-.20,-.10,0,.10,.20]){const side=Math.sign(x)||1;ribbon([[x,.05,.20],[x*1.10,-.08,.23],[x*1.22,-.21,.25],[x*1.35,-.34,.20]],.058,hair,side)}
+// Hair route 3: feathered shell + broad hinged perimeter sheets. No dangling strand rig.
+const hairRoot=new THREE.Group();hairRoot.position.set(0,.015,.03);head.add(hairRoot);
+sculpt(hairRoot,hair,[[-.16,.19,.13,0,.12],[-.06,.275,.205,0,.08],[.08,.305,.235,0,.04],[.20,.285,.225,0,.035],[.30,.20,.17,0,.03],[.35,.07,.055,0,.025]],30);
+const hairPanels=[];
+function feather(x,y,z,w,h,ry,rz,weight,shade=false){const sh=new THREE.Shape();sh.moveTo(-w*.42,h*.05);sh.quadraticCurveTo(-w*.62,-h*.35,-w*.18,-h);sh.quadraticCurveTo(0,-h*1.12,w*.18,-h);sh.quadraticCurveTo(w*.62,-h*.35,w*.42,h*.05);sh.closePath();const pivot=new THREE.Group();pivot.position.set(x,y,z);pivot.rotation.y=ry;pivot.rotation.z=rz;hairRoot.add(pivot);const m=new THREE.Mesh(new THREE.ShapeGeometry(sh,10),shade?hairShade:hair);m.material.side=THREE.DoubleSide;m.castShadow=true;pivot.add(m);hairPanels.push({pivot,baseY:ry,baseZ:rz,weight,phase:hairPanels.length*.77});}
+feather(-.18,.28,-.205,.18,.19,-.08,.12,.10);feather(-.04,.31,-.22,.19,.22,-.03,.02,.08);feather(.11,.29,-.215,.18,.22,.04,-.10,.10);feather(.22,.24,-.18,.15,.20,.10,-.18,.13);
+for(const side of [-1,1]){feather(side*.255,.17,-.02,.17,.29,side*.38,side*.10,.35);feather(side*.27,.04,.04,.18,.32,side*.48,side*.15,.52);feather(side*.245,-.10,.10,.17,.30,side*.58,side*.20,.68,true)}
+for(let i=0;i<7;i++){const u=i/6;feather(-.21+u*.42,.00,.18,.13,.31,(u-.5)*.30,(u-.5)*-.16,.42+Math.abs(u-.5)*.30,i===1||i===5)}
 let hairVelX=0,hairVelZ=0,hairTurn=0;
 const shoulderL=new THREE.Group(),shoulderR=new THREE.Group();shoulderL.position.set(-.30,1.75,0);shoulderR.position.set(.30,1.75,0);bean.add(shoulderL,shoulderR);
 // Brown canvas bag at the hip, strap crosses the torso continuously.
@@ -127,17 +111,15 @@ const facingDelta=Math.atan2(Math.sin(bean.rotation.y-previousFacing),Math.cos(b
 const accelX=(velocity.x-prevVX)/Math.max(dt,.001),accelZ=(velocity.z-prevVZ)/Math.max(dt,.001);
 const localAccelSide=accelX*Math.cos(bean.rotation.y)-accelZ*Math.sin(bean.rotation.y);
 const localAccelForward=accelX*(-Math.sin(bean.rotation.y))+accelZ*(-Math.cos(bean.rotation.y));
-hairVelZ+=((-localAccelSide*.006-hairVelZ*8.5))*dt;hairVelX+=((localAccelForward*.004-hairVelX*8.2))*dt;hairTurn+=((-turnVelocity*.026-hairTurn*9))*dt;
-hairVelZ=THREE.MathUtils.clamp(hairVelZ,-.075,.075);hairVelX=THREE.MathUtils.clamp(hairVelX,-.055,.055);hairTurn=THREE.MathUtils.clamp(hairTurn,-.065,.065);
-for(const h of hairLocks){const flutter=Math.sin(t*.004+h.phase)*Math.min(.008,actualSpeed*.0012);const tipFactor=h.weight*.12;h.pivot.rotation.z=THREE.MathUtils.damp(h.pivot.rotation.z,h.baseZ+(hairVelZ+h.side*hairTurn)*tipFactor+flutter,11,dt);h.pivot.rotation.x=THREE.MathUtils.damp(h.pivot.rotation.x,h.baseX+hairVelX*tipFactor+Math.abs(verticalSpeed)*.0025,10,dt);}
-
-const actualSpeed=Math.hypot(velocity.x,velocity.z),moving=actualSpeed>.2;
-walkPhase+=actualSpeed*dt*2.6;
-const stride=moving&&grounded?Math.sin(walkPhase):0;
-const leanForward=THREE.MathUtils.clamp((actualSpeed/7.3)*.12,0,.12);
-const lateralAcceleration=THREE.MathUtils.clamp((velocity.x*Math.cos(bean.rotation.y)+velocity.z*-Math.sin(bean.rotation.y))*.012,-.11,.11);
-body.rotation.x=THREE.MathUtils.damp(body.rotation.x,grounded?leanForward+stride*.045:-.11,9,dt);
-body.rotation.z=THREE.MathUtils.damp(body.rotation.z,grounded?lateralAcceleration+Math.cos(walkPhase)*.035*(actualSpeed/7.3):0,8,dt);
+hairVelZ+=((-localAccelSide*.006-hairVelZ*8.5// Restrained secondary motion. Crown/fringe retain their authored silhouette; only perimeter sheets lag.
+const accelX=(velocity.x-prevVX)/Math.max(dt,.001),accelZ=(velocity.z-prevVZ)/Math.max(dt,.001);
+const localAccelSide=accelX*Math.cos(bean.rotation.y)-accelZ*Math.sin(bean.rotation.y);
+const localAccelForward=accelX*(-Math.sin(bean.rotation.y))+accelZ*(-Math.cos(bean.rotation.y));
+hairVelZ=THREE.MathUtils.damp(hairVelZ,THREE.MathUtils.clamp(-localAccelSide*.0045,-.045,.045),11,dt);
+hairVelX=THREE.MathUtils.damp(hairVelX,THREE.MathUtils.clamp(localAccelForward*.003,-.032,.032),11,dt);
+hairTurn=THREE.MathUtils.damp(hairTurn,THREE.MathUtils.clamp(-turnVelocity*.013,-.042,.042),12,dt);
+for(const h of hairPanels){const breeze=Math.sin(t*.0028+h.phase)*.0035*h.weight;h.pivot.rotation.z=THREE.MathUtils.damp(h.pivot.rotation.z,h.baseZ+(hairVelZ+hairTurn)*h.weight+breeze,12,dt);h.pivot.rotation.y=THREE.MathUtils.damp(h.pivot.rotation.y,h.baseY+hairVelX*h.weight,12,dt);}
+eration+Math.cos(walkPhase)*.035*(actualSpeed/7.3):0,8,dt);
 body.position.y=THREE.MathUtils.damp(body.position.y,1.37+(grounded?Math.abs(stride)*.045*(actualSpeed/5):.08),11,dt);
 body.scale.y=THREE.MathUtils.damp(body.scale.y,grounded?1:.96,8,dt);
 body.scale.x=THREE.MathUtils.damp(body.scale.x,grounded?1:1.02,8,dt);
