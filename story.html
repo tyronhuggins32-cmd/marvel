@@ -114,7 +114,7 @@ import {createInkArchitecture} from './ink-architecture200.js?v=200';
 import {createKingsCrossing,FF17_PART3_SAVE_KEY,FF17_PART3_MESSAGE} from './kings-crossing.js?v=215';
 import {buildSharonRoadster,buildFarmTruck} from './vehicle-models.js?v=156';
 import {buildSharonHead,createStoryCharacterShell} from './annual-models.js?v=215';
-import {createPerformance,stepPerformance,sampleFoot,poseSecondary,solveLeg,plantedFoot} from './motion-quality.js?v=215';
+import {createPerformance,stepPerformance,sampleFoot,poseSecondary,solveLeg,plantedFoot} from './motion-quality.js?v=217';
 const mobileGPU=matchMedia('(pointer:coarse)').matches||/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);let firstFrameRendered=false,graphicsMode=readQuality();
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab2bd);scene.fog=new THREE.FogExp2(0x9ab2bd,.0075);
 const camera=new THREE.PerspectiveCamera(mobileGPU?64:60,innerWidth/innerHeight,.1,200);let renderer;
@@ -705,13 +705,13 @@ for(const h of hairLocks){const flutter=Math.sin(t*.006+h.phase)*Math.min(.025,a
 
 if(sharonOutfit==='roadside'&&stage>=2)setSharonOutfit('town');
 // One distance-driven phase controls limbs and full-body counter-rotation.
-const perf=stepPerformance(sharonPerformance,dt,actualSpeed,grounded&&!climb,{running:run}),secondary=poseSecondary(perf),context=stepContext(sharonContext,dt,grounded&&!climb&&actualSpeed<.60);document.body.dataset.sharonContext=context.name||'none';
-const moving=actualSpeed>.15,gesture=!climb&&grounded?1:0;document.body.dataset.sharonGait=perf.walkName;document.body.dataset.sharonRun=perf.runName;document.body.dataset.sharonSprintReference=String(perf.g.refWeight??0);document.body.dataset.sharonIdle=perf.idleName;
+const lateral217=actualSpeed>.12?((bean.position.x-oldX)*Math.cos(bean.rotation.y)-(bean.position.z-oldZ)*Math.sin(bean.rotation.y))/Math.max(.001,actualSpeed*dt):0;const perf=stepPerformance(sharonPerformance,dt,actualSpeed,grounded&&!climb,{running:run,lateral:lateral217}),secondary=poseSecondary(perf),context=stepContext(sharonContext,dt,grounded&&!climb&&actualSpeed<.60);document.body.dataset.sharonContext=context.name||'none';
+const moving=actualSpeed>.15,gesture=!climb&&grounded?1:0;document.body.dataset.sharonGait=perf.walkName;document.body.dataset.sharonRun=perf.runName;document.body.dataset.sharonSprintReference=String(perf.g.refWeight??0);document.body.dataset.sharonWalkReference=String(perf.g.walkRef217??0);document.body.dataset.sharonStrafeReference=String(perf.g.strafe217??0);document.body.dataset.sharonIdle=perf.idleName;
 stepCadence=perf.phase*Math.PI*2;walkPhase=stepCadence;
 const jumpRise=grounded?0:THREE.MathUtils.clamp(verticalSpeed/6,0,1),jumpFall=grounded?0:THREE.MathUtils.clamp(-verticalSpeed/8,0,1),jumpTuck=grounded?0:1-Math.max(jumpRise,jumpFall),
 climbU=climb?Math.min(1,climb.time/1.65):0,climbWave=climb?Math.sin(climbU*Math.PI*4):0,climbCrest=climb?Math.sin(climbU*Math.PI):0;
 const bob=secondary.bob-landImpact*.022,turn=THREE.MathUtils.clamp(-turnVelocity*.055,-.18,.18);
-const sharonWorld={x:bean.position.x,z:bean.position.z,yaw:bean.rotation.y},sharonTargets=[0,1].map(i=>plantedFoot(sharonPerformance,i,sampleFoot(perf.phase+i*.5,perf.g,perf.motion),sharonWorld,(i?1:-1)*.117,-1,grounded&&!climb));const reach=Math.max(...sharonTargets.map(f=>Math.hypot(f.z,f.x||0))),support=Math.min(0,Math.sqrt(Math.max(.25,.97*.97-reach*reach))-.96);const targetY=1.47+(grounded?bob+support-context.dip-shove.dip-Math.min(.17,wakeClock*.12)-(survival.phase==='blackout'?survival.fade*.16:0):.029);
+const sharonWorld={x:bean.position.x,z:bean.position.z,yaw:bean.rotation.y},sharonTargets=[0,1].map(i=>plantedFoot(sharonPerformance,i,sampleFoot(perf.phase+i*.5,perf.g,perf.motion,i),sharonWorld,(i?1:-1)*.117,-1,grounded&&!climb));const reach=Math.max(...sharonTargets.map(f=>Math.hypot(f.z,f.x||0))),support=Math.min(0,Math.sqrt(Math.max(.25,.97*.97-reach*reach))-.96);const targetY=1.47+(grounded?bob+support-context.dip-shove.dip-Math.min(.17,wakeClock*.12)-(survival.phase==='blackout'?survival.fade*.16:0):.029);
 body.position.y=THREE.MathUtils.damp(body.position.y,targetY,15,dt);
 body.rotation.x=THREE.MathUtils.damp(body.rotation.x,grounded?-secondary.lean-context.lean-shove.lean-(survival.phase==='blackout'?survival.fade*.3:0):climb?-.10+.26*climbCrest:.10*jumpRise-.16*jumpTuck+.22*jumpFall,12,dt);
 body.rotation.y=THREE.MathUtils.damp(body.rotation.y,grounded?secondary.twist:climb?.10*climbWave:.035*jumpTuck,12,dt);
@@ -735,7 +735,7 @@ for(const leg of legRig){
  placeBone(leg.thigh,hip,knee);placeBone(leg.calf,knee,ankle);placeBone(leg.jeansTop,hip,knee);placeBone(leg.jeansBottom,knee,ankle);leg.foot.position.copy(ankle);leg.foot.rotation.set(grounded?-f.roll:-.16,0,leg.side*.018);
 }
 for(const arm of armRig){
- const f=sampleFoot(perf.phase+(arm.side>0?.5:0),perf.g,perf.motion),idle=arm.side>0?perf.secondary.right:perf.secondary.left;
+ const f=sampleFoot(perf.phase+(arm.side>0?.5:0),perf.g,perf.motion,arm.side>0?1:0),idle=arm.side>0?perf.secondary.right:perf.secondary.left;
  const shoulder=new THREE.Vector3();let upperAngle=grounded?f.arm+idle*gesture+(arm.side>0?context.right:context.left):-.50-.55*jumpRise+.16*jumpFall+arm.side*.12*jumpTuck,bend=grounded?Math.min(1.62,Math.abs(f.elbow)+perf.secondary.elbow*gesture+context.elbow):.46+.55*jumpTuck+.19*jumpFall;
  if(opening.truck&&waveSignal&&grounded&&actualSpeed<.45&&arm.side>0&&!shove.active){const w=Math.max(0,Math.min(1,truckTimer*3,(2.5-truckTimer)*2));upperAngle=THREE.MathUtils.lerp(upperAngle,-2.64+.22*Math.sin(truckTimer*8),w);bend=THREE.MathUtils.lerp(bend,.32+.14*Math.cos(truckTimer*8),w);}
  if(shove.active){upperAngle=THREE.MathUtils.lerp(upperAngle,-1.36,shove.weight);bend=THREE.MathUtils.lerp(bend,.20,shove.weight);}

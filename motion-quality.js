@@ -2,6 +2,7 @@
 // Each performer has five authored walk, run and idle intentions.
 import {HERO_GAITS,GAIT_SHAPE_KEYS,SHAPE_DEFAULTS} from './hero-gait-performances.js?v=192';
 import {SPRINT_STYLES215,sprintWeight215,applySprintProfile215,retargetFoot215,retargetBody215} from './sprint-retarget215.js?v=215';
+import {updateWalkReference217,applyWalkFoot217} from './walk-retarget217.js?v=217';
 const tau=Math.PI*2, clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), mix=(a,b,t)=>a+(b-a)*t;
 export const ease=t=>{t=clamp(t);return t*t*(3-2*t)};
 const walk=(name,step,stance,lift,arm,elbow,lean,roll,twist)=>({name,step,stance,lift,arm,elbow,lean,roll,twist});
@@ -25,7 +26,7 @@ const running={
 };
 for(const [name,clips] of Object.entries(performances)){const hero=HERO_GAITS[name];if(hero)clips.walks=hero.walks;clips.runs=hero?hero.runs:running[name];}
 export function createPerformance(name,offset=0){const clips=performances[name]||performances.Civilian;return {clips,name,sprint:0,hero:!!HERO_GAITS[name],stableGait:name==="Ben",feet:[null,null],maxRunReach:({Johnny:.47,Reed:.45,Sue:.45,Ben:.38,Sharon:.46,Civilian:.40})[name]||.40,maxReach:({Johnny:.34,Reed:.33,Sue:.33,Ben:.32,Sharon:.36,Civilian:.30})[name]||.30,index:Math.floor(offset)%5,previous:Math.floor(offset)%5,blend:1,phase:offset%1,distance:0,previousSpeed:0,accel:0,settle:0,wasGrounded:true,landing:0,idleTime:offset*.6,idleIndex:Math.floor(offset)%5,motion:0,run:0};}
-export function stepPerformance(s,dt,speed,grounded=true,{running=null}={}){
+export function stepPerformance(s,dt,speed,grounded=true,{running=null,lateral=0}={}){
  dt=clamp(dt,0,.10);speed=clamp(speed,0,12);
  const aTarget=clamp((speed-s.previousSpeed)/Math.max(dt,.001),-15,15);s.previousSpeed=speed;s.accel=mix(s.accel,aTarget,1-Math.exp(-7*dt));
  if(grounded&&!s.wasGrounded)s.landing=1;s.wasGrounded=grounded;s.landing*=Math.exp(-dt*7);
@@ -36,6 +37,7 @@ export function stepPerformance(s,dt,speed,grounded=true,{running=null}={}){
  s.blend=Math.min(1,s.blend+dt*2.3);let a=s.clips.walks[s.previous],b=s.clips.walks[s.index],g={name:b.name};const keys=['step','stance','lift','arm','elbow','lean','roll','twist',...GAIT_SHAPE_KEYS];for(const key of keys)g[key]=mix(a[key]??SHAPE_DEFAULTS[key],b[key]??SHAPE_DEFAULTS[key],ease(s.blend));
  const ar=s.clips.runs[s.previous],br=s.clips.runs[s.index];for(const key of keys)g[key]=mix(g[key],mix(ar[key]??SHAPE_DEFAULTS[key],br[key]??SHAPE_DEFAULTS[key],ease(s.blend)),s.run);
  applySprintProfile215(g,s.name,speed,s.run,s.sprint,grounded?1:0);
+ updateWalkReference217(s,g,dt,speed,grounded,lateral);
  // The cycle distance is bounded by anatomical reach before advancing the phase.
  // This keeps stance-foot velocity matched to the actual ground speed.
  g.step=Math.min(g.step,mix(s.maxReach,s.maxRunReach,s.run)/g.stance);
@@ -47,7 +49,7 @@ export function stepPerformance(s,dt,speed,grounded=true,{running=null}={}){
  const secondary={look:clip.look*gaze,nod:clip.nod*gaze,shift:clip.shift*weight,lean:clip.lean*weight,left:clip.left*gesture,right:clip.right*rightW,elbow:clip.elbow*Math.max(gesture,rightW),breath};
  return {g,secondary,walkName:b.name,runName:br.name,sprintName:s.sprint>.58?(SPRINT_STYLES215[s.name]?.sprint||br.name):null,idleName:clip.name,phase:s.phase,sprint:s.sprint,refWeight:g.refWeight,motion:s.motion,run:s.run,accel:s.accel,landing:s.landing};
 }
-export function sampleFoot(phase,g,amount=1){
+export function sampleFoot(phase,g,amount=1,side=0){
  const t=((phase%1)+1)%1,stance=g.stance,reach=g.step*stance,sw=clamp((t-stance)/(1-stance));
  // Constant backward stance speed equals actual root speed; swing eases through toe-off.
  const sh=g.skew??0,warped=sw+sh*sw*(1-sw),apex=g.apex??.5;
@@ -58,7 +60,7 @@ export function sampleFoot(phase,g,amount=1){
  const roll=(t<stance?-heel*(1-ease(t/stance/.16))+toe*ease((t/stance-.78)/.22):mix(toe,-heel,ease(sw)))*amount;
  const arm=(Math.cos(t*tau+(g.armPhase??0))+(g.harmonic??0)*Math.sin(2*t*tau))*g.arm*amount+(g.bias??0)*amount;
  const elbow=-.13-g.elbow*(.45+.55*Math.max(0,-arm));
- return retargetFoot215(g,t,amount,{z,lift,roll,arm,elbow,contact:t<stance?1:0,cycle:t,stance});
+ return applyWalkFoot217(retargetFoot215(g,t,amount,{z,lift,roll,arm,elbow,contact:t<stance?1:0,cycle:t,stance}),g,t,amount,side);
 }
 export function solveLeg(z,down,L,M){const d=clamp(Math.hypot(z,down),.04,L+M-.003),knee=Math.acos(clamp((d*d-L*L-M*M)/(2*L*M),-1,1));return {hip:-Math.atan2(z,down)-Math.atan2(M*Math.sin(knee),L+M*Math.cos(knee)),knee};}
 export function poseSecondary(p){let t=p.phase*tau,w=p.motion,q=p.secondary,g=p.g;const b=retargetBody215(g,p.phase,w,{bob:(g.bob??(.013+.029*p.run))*(1-Math.cos(t*2))*w,lean:g.lean*w,roll:Math.sin(t)*g.roll*w,twist:Math.sin(t)*g.twist*w});return {bob:b.bob+.004*q.breath-.035*p.landing,lean:b.lean+q.lean+clamp(p.accel*.006,-.055,.075)*w,roll:b.roll+q.shift,twist:b.twist,headYaw:-b.twist*.45+q.look,headPitch:-b.lean*.35+q.nod,headRoll:-b.roll*.65-q.shift*.45};}
@@ -67,20 +69,20 @@ export function poseCivilian(T,rig,state,dt,speed){const p=stepPerformance(state
 
 export function plantedFoot(state,i,pose,world,hipX,forward=1,enabled=true){
  let anchor=state.feet[i],sin=Math.sin(world.yaw),cos=Math.cos(world.yaw),z=pose.z*forward;
- const candidate={x:world.x+cos*hipX+sin*z,z:world.z-sin*hipX+cos*z};
+ const baseX=pose.x??0,footX=hipX+baseX;const candidate={x:world.x+cos*footX+sin*z,z:world.z-sin*footX+cos*z};
  if(!enabled||!pose.contact||state.motion<.3){
-  state.feet[i]=null;return {...pose,x:0,z:pose.z};
+  state.feet[i]=null;return {...pose,x:baseX,z:pose.z};
  }
  const limit=mix(state.maxReach,state.maxRunReach,state.run);
  if(!anchor){anchor={...candidate};state.feet[i]=anchor;}
  const dx=anchor.x-world.x,dz=anchor.z-world.z,localX=cos*dx-sin*dz-hipX,localZ=(sin*dx+cos*dz)*forward;
  // A sharp turn or teleport releases the contact rather than twisting a limb.
  if(Math.abs(localX)>.17||Math.abs(localZ)>limit+.085){
-  state.feet[i]={...candidate};return {...pose,x:0,z:pose.z};
+  state.feet[i]={...candidate};return {...pose,x:baseX,z:pose.z};
  }
  // Feather heel strike and toe-off for smooth clip transitions.
  const phase=pose.cycle/pose.stance;
  const weight=ease(Math.min(phase/.13,(1-phase)/.13,1))*.94;
- return {...pose,x:localX*weight,z:mix(pose.z,localZ,weight)};
+ return {...pose,x:mix(baseX,localX,weight),z:mix(pose.z,localZ,weight)};
 }
 export function clearContacts(state){state.feet[0]=state.feet[1]=null}
