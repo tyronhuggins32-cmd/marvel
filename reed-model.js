@@ -14,36 +14,93 @@ function geometry(T,data){
 }
 function tag(o,name){o.name=name;o.userData.annualCharacter=true;o.userData.sculptedSurface=true;o.castShadow=true;o.receiveShadow=true;return o;}
 function mat(T,color,roughness=.78,vertexColors=false){return new T.MeshStandardMaterial({color,roughness,vertexColors});}
+// Rest-space pattern shared by the garment relief and woven material.
+// The visible suit is a distinct, skinned cloth shell of controlled thickness;
+// the hidden anatomical envelope, weighting and elastic morph stay unchanged.
+const smooth=(a,b,n)=>{const t=Math.max(0,Math.min(1,(n-a)/(b-a)));return t*t*(3-2*t);};
+const ridge=(v,c,w)=>Math.exp(-Math.pow((v-c)/w,2));
+export function reedUniformRelief(x,y,z){
+ const sx=Math.abs(x),front=smooth(-.025,.130,z);
+ const arm=smooth(.20,.265,sx)*(1-smooth(1.49,1.57,y));
+ const trunk=(1-smooth(.18,.225,sx))*smooth(.88,.98,y);
+ const legs=1-smooth(.84,.96,y);
+ const garment=1-smooth(1.623,1.650,y);
+ const yokeEdge=1.526-.094*front+.055*smooth(.13,.255,sx);
+ const yoke=ridge(y,yokeEdge,.015)*(1-smooth(.235,.268,sx));
+ const neck=ridge(y,1.619,.012)*(1-smooth(.073,.101,sx));
+ const belt=trunk*smooth(.971,.985,y)*(1-smooth(1.052,1.063,y));
+ const beltHems=trunk*(ridge(y,.983,.012)+ridge(y,1.052,.012));
+ const cuff=arm*(ridge(y,1.039,.015)+.65*ridge(y,1.010,.014));
+ const boot=legs*(ridge(y,.297,.017)+.45*ridge(y,.271,.015));
+ const sole=legs*ridge(y,.044,.018);
+ const knee=legs*(ridge(y,.444,.017)+.75*ridge(y,.48,.018)+.45*ridge(y,.514,.016));
+ const elbow=arm*(ridge(y,1.11+.023*Math.sin(z*25),.019)+.55*ridge(y,1.155-.021*Math.sin(z*20),.017));
+ const waist=trunk*(ridge(y,1.09+.02*Math.sin(x*23),.018)+.6*ridge(y,1.13-.011*Math.cos(x*29),.022));
+ const sideSeam=trunk*ridge(sx,.16,.014)*smooth(.99,1.14,y)*(1-smooth(1.49,1.55,y));
+ const legGloves=(1-smooth(.26,.36,y))*legs+arm*(1-smooth(1.015,1.055,y));
+ const emblemDistance=Math.hypot(x,y-1.343),emblem=smooth(.095,.12,z)*(1-smooth(.075,.082,emblemDistance));
+ const base=.009+.006*trunk+.004*arm+.006*legs+.004*legGloves;
+ const relief=.006*yoke+.004*neck+.007*belt+.0045*beltHems+.007*cuff+.007*boot+.008*sole+.0035*knee+.004*elbow+.0035*waist+.0035*sideSeam+.006*emblem+.003*ridge(emblemDistance,.075,.008)*smooth(.095,.12,z);
+ return Math.min(.033,(base+relief)*garment);
+}
 function costume(T){
- const m=mat(T,0xffffff,.72);
- // Paint the black/navy ink shadows, white shoulder yoke, white wrist cuffs,
- // boots and belt directly in rest-space. The numeral follows the curved chest
- // when it stretches rather than becoming a floating projected decal.
+ const m=mat(T,0xffffff,.91);
  m.onBeforeCompile=s=>{
   s.vertexShader='attribute vec3 reedRestPosition; varying vec3 reedRest;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nreedRest=reedRestPosition;');
-  s.fragmentShader='varying vec3 reedRest;\nfloat reedSegment(vec2 p,vec2 a,vec2 b){vec2 v=b-a;vec2 p0=p-a;return length(p0-v*clamp(dot(p0,v)/dot(v,v),0.,1.));}\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  s.fragmentShader=`varying vec3 reedRest;
+float reedSegment(vec2 p,vec2 a,vec2 b){vec2 v=b-a;vec2 p0=p-a;return length(p0-v*clamp(dot(p0,v)/dot(v,v),0.,1.));}
+float reedLine(float v,float c,float w){return 1.-smoothstep(w*.35,w,abs(v-c));}
+float reedStitch(float p){return smoothstep(.16,.34,abs(sin(p*420.)));}
+`+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec3 q=reedRest;float y=q.y,sx=abs(q.x),front=smoothstep(-.025,.130,q.z);
-   vec3 ink=vec3(.0025,.011,.026),navy=vec3(.0045,.034,.105),blue=vec3(.009,.125,.29),white=vec3(.90,.93,.90),skin=vec3(.86,.48,.34);
-   float rim=smoothstep(.06,.225,sx)*.84+.15*smoothstep(.05,.15,q.z);
-   float highlight=.12+.70*smoothstep(.05,.92,rim)+.18*smoothstep(.03,.12,q.z);
-   vec3 cloth=mix(ink,navy,smoothstep(0.,.6,highlight));
-   cloth=mix(cloth,blue,smoothstep(.38,.96,highlight)*.67);
+   vec3 ink=vec3(.004,.011,.026),navy=vec3(.008,.027,.067),blue=vec3(.019,.095,.20);
+   vec3 white=vec3(.82,.85,.83),edge=vec3(.29,.36,.40),skin=vec3(.86,.48,.34);
+   float rim=smoothstep(.055,.232,sx)*.76+.24*smoothstep(.05,.15,q.z);
+   vec3 cloth=mix(ink,navy,smoothstep(.02,.65,rim));
+   cloth=mix(cloth,blue,smoothstep(.33,.95,rim)*.77);
    float yokeEdge=1.526-.094*front+.055*smoothstep(.13,.255,sx);
-   float collar=smoothstep(yokeEdge-.002,yokeEdge+.002,y)*(1.-smoothstep(.235,.255,sx));
-   float belt=smoothstep(.978,.982,y)*(1.-smoothstep(1.052,1.056,y))*(1.-smoothstep(.182,.217,sx));
-   float glove=smoothstep(.210,.240,sx)*(1.-smoothstep(1.040,1.044,y))*smoothstep(.715,.74,y);
-   float boot=1.-smoothstep(.293,.297,y);
+   float collar=smoothstep(yokeEdge-.004,yokeEdge+.003,y)*(1.-smoothstep(.235,.26,sx));
+   float trunk=1.-smoothstep(.182,.217,sx);
+   float belt=smoothstep(.975,.983,y)*(1.-smoothstep(1.052,1.060,y))*trunk;
+   float arm=smoothstep(.210,.240,sx);
+   float glove=arm*(1.-smoothstep(1.038,1.044,y))*smoothstep(.715,.74,y);
+   float boot=1.-smoothstep(.293,.299,y);
    cloth=mix(cloth,white,max(max(collar,belt),max(glove,boot)));
+   // Flat-felled tailoring with contrasting thread and narrow fabric piping.
+   float collarHem=reedLine(y,yokeEdge+.008,.007)*(1.-smoothstep(.235,.264,sx));
+   float beltHem=trunk*max(reedLine(y,.988,.0055),reedLine(y,1.047,.0055));
+   float cuffHem=arm*max(reedLine(y,1.03,.0065),reedLine(y,1.012,.006));
+   float bootHem=max(reedLine(y,.284,.007),reedLine(y,.271,.0045));
+   float yokeTrim=max(collarHem,reedLine(y,1.618,.0055)*(1.-smoothstep(.073,.103,sx)));
+   cloth=mix(cloth,edge,max(max(yokeTrim,beltHem),max(cuffHem,bootHem))*.64);
+   float seam=reedLine(sx,.162,.006)*trunk*smoothstep(1.07,1.15,y)*(1.-smoothstep(1.46,1.52,y))*smoothstep(.015,.10,abs(q.z));
+   float sleeveSeam=arm*reedLine(q.z,-.022,.005)*smoothstep(1.055,1.14,y)*(1.-smoothstep(1.44,1.51,y));
+   float trouserSeam=reedLine(sx,.17-.035*smoothstep(.38,.79,y),.007)*smoothstep(.30,.36,y)*(1.-smoothstep(.82,.91,y))*smoothstep(.015,.07,abs(q.z));
+   cloth=mix(cloth,vec3(.13,.19,.23),max(max(seam,sleeveSeam),trouserSeam)*(.24+.17*reedStitch(y)));
+   float stretchFold=arm*reedLine(y,1.11+.023*sin(q.z*25.),.014)*.03+trunk*reedLine(y,1.09+.02*sin(q.x*23.),.012)*.032;
+   cloth*=1.-stretchFold;
+   // Rubber outsole, distinct edge stitching and off-white cuff fabric.
+   float outsole=1.-smoothstep(.036,.048,y);
+   cloth=mix(cloth,vec3(.028,.038,.049),outsole);
+   cloth=mix(cloth,edge,reedLine(y,.055,.005)*.60);
    cloth=mix(cloth,skin,smoothstep(1.626,1.630,y));
    vec2 p=vec2(q.x,y-1.343)/.078;
    float disc=(1.-smoothstep(.95,1.0,length(p)))*smoothstep(.095,.115,q.z);
+   float discRim=1.-smoothstep(.78,.88,length(p));
    float four=min(reedSegment(p,vec2(.15,.70),vec2(-.47,-.12)),min(reedSegment(p,vec2(-.47,-.12),vec2(.55,-.12)),reedSegment(p,vec2(.15,.70),vec2(.15,-.69))));
-   vec3 crest=mix(white,vec3(.003,.009,.021),1.-smoothstep(.12,.145,four));
+   vec3 crest=mix(vec3(.35,.42,.44),vec3(.93,.94,.89),discRim);
+   crest=mix(crest,vec3(.003,.009,.021),(1.-smoothstep(.12,.145,four))*discRim);
    cloth=mix(cloth,crest,disc);
+   float waveX=(q.x+q.z*.44)*710.,waveY=(q.y+q.z*.31)*750.;
+   float weave=sin(waveX)*sin(waveY)*(1.-smoothstep(.45,2.6,max(fwidth(waveX),fwidth(waveY))));
+   cloth*=1.+weave*.055*(1.-smoothstep(1.62,1.64,y));
    diffuseColor.rgb*=cloth;
+   `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+   roughnessFactor=mix(.93,.77,1.-smoothstep(.036,.055,reedRest.y));
+   roughnessFactor=mix(roughnessFactor,.74,smoothstep(1.62,1.64,reedRest.y));
    `);
  };
- m.customProgramCacheKey=()=>'reed-reference-costume-annual17-188';
+ m.customProgramCacheKey=()=>'reed-tailored-woven-uniform-198';
  return m;
 }
 function faceInk(T){
@@ -99,12 +156,13 @@ export function createReed188(T,scene){
  const clothGeo=baseGeo.clone(),cp=clothGeo.attributes.position,cn=clothGeo.attributes.normal;
  clothGeo.setAttribute('reedRestPosition',new T.BufferAttribute(cp.array.slice(),3));
  for(let i=0;i<cp.count;i++){
-  const y=cp.getY(i),gap=.0055*(1-T.MathUtils.smoothstep(y,1.62,1.68));
-  cp.setXYZ(i,cp.getX(i)+cn.getX(i)*gap,y+cn.getY(i)*gap,cp.getZ(i)+cn.getZ(i)*gap);
+  const x=cp.getX(i),y=cp.getY(i),z=cp.getZ(i),gap=reedUniformRelief(x,y,z);
+  // Keep the original foot-ground margin, while the fabric rises away from the skin.
+  cp.setXYZ(i,x+cn.getX(i)*gap,Math.max(.006,y+cn.getY(i)*gap),z+cn.getZ(i)*gap);
  }
  clothGeo.computeVertexNormals();clothGeo.computeBoundingSphere();
  const uniform=tag(new T.SkinnedMesh(clothGeo,costume(T)),'Reed continuous fitted suit and collar');
- uniform.userData.skinnedAsset=true;uniform.userData.garment=true;uniform.frustumCulled=false;g.add(uniform);
+ uniform.userData.skinnedAsset=true;uniform.userData.garment=true;uniform.userData.tailoredUniform='198: stitched cloth shell';uniform.frustumCulled=false;g.add(uniform);
  g.updateMatrixWorld(true);uniform.bind(anatomy.skeleton,anatomy.bindMatrix);uniform.normalizeSkinWeights();anatomy.visible=false;
  const head=new T.Group();head.name='Reed articulated head';head.position.set(0,1.824,.003);body.add(head);
  // Mildly smaller adult head restores the long-legged Byrne silhouette.
@@ -131,7 +189,7 @@ export function createReed188(T,scene){
   setProbeTarget(target,weight=1){probe={target:target.clone(),weight};applyProbe();},
   clearProbeTarget(){probe=null;uniform.morphTargetInfluences[0]=anatomy.morphTargetInfluences[0]=0;},
  };
- g.userData.modelVersion='1.88 connected reference-led Reed Richards sculpt';
- g.userData.comicReference='Fantastic Four Annual 17 pages 21, 22, 35, 38';
+ g.userData.modelVersion='1.98 tailored uniform · 1.88 connected reference-led Reed Richards anatomy';
+ g.userData.comicReference='Fantastic Four Annual 17 pages 21, 22, 35, 38; Annual 18 pages 32, 37, 38';
  return actor;
 }

@@ -4,6 +4,7 @@
 // animation poses animate real bones; no disconnected limb primitives.
 import { JOHNNY_BODY } from './johnny-sculpt-data.js?v=157';
 import { JOHNNY_HEAD } from './johnny-head-data.js?v=197';
+import {shapeJohnnyWardrobe,createJohnnyTailoring} from './johnny-wardrobe198.js?v=198';
 function bytes(s){const b=atob(s);const out=new Uint8Array(b.length);for(let i=0;i<b.length;i++)out[i]=b.charCodeAt(i);return out;}
 function geometry(T,data){
  const geo=new T.BufferGeometry(),pos=bytes(data.p),raw=new Int16Array(pos.buffer),p=new Float32Array(raw.length);
@@ -23,7 +24,7 @@ function makeFireMap(T){
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(2.2,1);return tex;
 }
 export function createJohnnyV150(T,johnny,mat,part,loft){
- const jSuit=new T.MeshStandardMaterial({color:0xffffff,vertexColors:false,roughness:.68,metalness:.02});
+ const jSuit=new T.MeshStandardMaterial({color:0xffffff,vertexColors:false,roughness:.86,metalness:0});
  // Skin-space costume painting, evaluated per fragment rather than averaging
  // vertex colors across decimated triangles. This yields clean curved seams
  // even when the elbow, shoulders and hips deform under animation.
@@ -37,9 +38,9 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
    float side=smoothstep(.045,.235,sx),highlight=.15+.69*side+.14*smoothstep(.035,.15,rest.z);
    vec3 cloth=mix(ink,navy,smoothstep(.03,.57,highlight));
    cloth=mix(cloth,blue,smoothstep(.30,.96,highlight)*.82);
-   float collarEdge=1.462-.134*frontal+.042*smoothstep(.06,.238,sx);
-   float collar=smoothstep(collarEdge-.002,collarEdge+.002,y)*(1.-smoothstep(.185,.230,sx));
-   float belt=smoothstep(.870,.874,y)*(1.-smoothstep(.942,.946,y))*(1.-smoothstep(.185,.211,sx));
+   float collarEdge=1.462-.134*frontal+.042*smoothstep(.06,.238,sx)+.025*smoothstep(.165,.211,sx);
+   float collar=smoothstep(collarEdge-.002,collarEdge+.002,y)*(1.-smoothstep(.188,.205,sx));
+   float belt=smoothstep(.879,.882,y)*(1.-smoothstep(.934,.937,y))*(1.-smoothstep(.185,.205,sx));
    float glove=smoothstep(.205,.241,sx)*(1.-smoothstep(1.020,1.024,y))*smoothstep(.67,.705,y);
    float boot=1.-smoothstep(.330,.334,y);
    float trim=max(max(collar,belt),max(glove,boot));
@@ -48,18 +49,35 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
    // Curved embroidered chest roundel lives on the actual cloth, so it
    // bends with the torso and cannot float or separate during movement.
    vec2 p=vec2(rest.x,y-1.238)/.077;
-   float disc=(1.-smoothstep(.96,1.0,length(p)))*smoothstep(.095,.116,rest.z);
+   float disc=(1.-smoothstep(.88,.93,length(p)))*smoothstep(.095,.116,rest.z);
    float four=min(johnnySeg(p,vec2(.16,.70),vec2(-.46,-.12)),min(johnnySeg(p,vec2(-.46,-.12),vec2(.53,-.12)),johnnySeg(p,vec2(.16,.70),vec2(.16,-.69))));
    vec3 crest=mix(cream,ink,1.-smoothstep(.12,.147,four));
    cloth=mix(cloth,crest,disc);
    // Narrow dark seam on the tailored collar and glove/boot edge; broad
    // blue highlights remain visible like the original inked costume.
-   float piping=max(exp(-pow((y-collarEdge)/.0037,2.))*(1.-smoothstep(.185,.23,sx)),max(exp(-pow((y-1.023)/.003,2.))*smoothstep(.21,.24,sx),exp(-pow((y-.333)/.003,2.))));
+   float piping=max(exp(-pow((y-collarEdge)/.0037,2.))*(1.-smoothstep(.192,.211,sx)),max(exp(-pow((y-1.023)/.003,2.))*smoothstep(.21,.24,sx),exp(-pow((y-.333)/.003,2.))));
    cloth*=1.-.14*piping*(1.-disc);
+   // Tailor rather than paint: separate sleeve and side panels, sewn
+   // seams, restrained woven surface and compression folds. The visible
+   // trim pieces also have actual geometric sidewalls.
+   float sides=smoothstep(.115,.205,sx)*smoothstep(.96,1.10,y)*(1.-smoothstep(1.43,1.51,y));
+   float torsoSeam=exp(-pow((sx-(.157+.027*smoothstep(1.1,1.42,y)))/.0055,2.))*smoothstep(.95,1.07,y)*(1.-smoothstep(1.40,1.48,y));
+   float upperSleeve=smoothstep(.205,.24,sx)*smoothstep(1.06,1.18,y);
+   float armSeam=exp(-pow((rest.z+.045)/.0065,2.))*upperSleeve*(1.-smoothstep(1.36,1.46,y));
+   float trouserSeam=exp(-pow((rest.z+.004)/.005,2.))*smoothstep(.15,.195,sx)*smoothstep(.34,.44,y)*(1.-smoothstep(.84,.92,y));
+   float seam=max(torsoSeam,max(armSeam,trouserSeam))*(1.-trim)*(1.-disc);
+   cloth=mix(cloth,cloth*vec3(.89,.95,1.03),sides*.80*(1.-trim));
+   cloth*=1.-.27*seam;
+   float weave=.5+.5*sin(y*810.+rest.x*73.)*sin(rest.x*820.+rest.z*820.);
+   float weaveFade=1.-smoothstep(1.3,3.0,fwidth(y*810.)+fwidth((rest.x+rest.z)*820.));
+   cloth*=1.-.06*(1.-weave)*weaveFade*(1.-disc);
+   float folds=.5+.5*sin(y*89.+rest.z*27.+sx*16.);
+   float compression=.12*exp(-pow((y-.98)/.095,2.))*(1.-smoothstep(.19,.24,sx))+.10*exp(-pow((y-1.11)/.10,2.))*smoothstep(.20,.245,sx)+.09*exp(-pow((y-.46)/.10,2.));
+   cloth*=1.-compression*(1.-folds)*(1.-disc);
    diffuseColor.rgb*=cloth;
    `);
  };
- jSuit.customProgramCacheKey=()=>'johnny-classic-tailored-uniform-197';
+ jSuit.customProgramCacheKey=()=>'johnny-tailored-textile-uniform-198';
  const jWhite=new T.MeshStandardMaterial({color:0xf6f1e5,roughness:.71});
  const jSkin=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.78});
  jSkin.onBeforeCompile=s=>{
@@ -113,21 +131,8 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
  const body=new T.SkinnedMesh(bodyGeo,jSuit);body.name='Johnny continuous skinned costume mesh';body.userData.annualCharacter=true;body.userData.sculptedSurface=true;body.userData.skinnedAsset=true;body.castShadow=body.receiveShadow=true;body.frustumCulled=false;johnny.add(body);
  johnny.updateMatrixWorld(true);body.bind(new T.Skeleton(bones));body.normalizeSkinWeights();
  // Separate fitted garment shell shares the anatomical skeleton, not its vertices.
- const garmentGeo=bodyGeo.clone(),gp=garmentGeo.attributes.position,gn=garmentGeo.attributes.normal;
- garmentGeo.setAttribute('johnnyRestPosition',new T.BufferAttribute(gp.array.slice(),3));
- const ring=(y,h,w)=>Math.exp(-Math.pow((y-h)/w,2));
- for(let i=0;i<gp.count;i++){
-  const y=gp.getY(i),x=gp.getX(i),z=gp.getZ(i),sx=Math.abs(x),front=T.MathUtils.smoothstep(z,-.018,.125);
-  const collarEdge=1.462-.134*front+.042*T.MathUtils.smoothstep(sx,.06,.238);
-  const arm=T.MathUtils.smoothstep(sx,.205,.24),waist=1-T.MathUtils.smoothstep(sx,.185,.211);
-  // Individually tailored collar hem, raised wrist cuffs and boot tops,
-  // flatter waist band. This is a separate skinned garment surface.
-  const folds=.0014*Math.sin(y*61+sx*41+z*25)*Math.pow(Math.sin(y*17),2);
-  const trim=.0038*ring(y,collarEdge,.013)*(1-arm)+.0045*ring(y,1.022,.016)*arm+.0035*ring(y,.332,.017)+.0036*ring(y,.906,.033)*waist;
-  const gap=(.0075+trim+folds)*(1-T.MathUtils.smoothstep(y,1.558,1.585));
-  gp.setXYZ(i,x+gn.getX(i)*gap,y+gn.getY(i)*gap,z+gn.getZ(i)*gap);
- }
- gp.needsUpdate=true;garmentGeo.computeVertexNormals();garmentGeo.computeBoundingSphere();
+ const garmentGeo=bodyGeo.clone();
+ shapeJohnnyWardrobe(T,garmentGeo);
  const garment=new T.SkinnedMesh(garmentGeo,jSuit);garment.name='Johnny independently tailored uniform shell';garment.userData.annualCharacter=true;garment.userData.sculptedSurface=true;garment.userData.skinnedAsset=true;garment.userData.garment=true;garment.frustumCulled=false;garment.castShadow=garment.receiveShadow=true;johnny.add(garment);johnny.updateMatrixWorld(true);garment.bind(body.skeleton,body.bindMatrix);garment.normalizeSkinWeights();
  // Only the actual anatomical neck is exposed in the human form. The
  // hidden body underneath remains authoritative for garment collision.
@@ -137,6 +142,7 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
   s.fragmentShader='varying float johnnyNeckY;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nif(johnnyNeckY<1.569)discard;');
  };neck.customProgramCacheKey=()=>'johnny-neck-only-197';
  body.material=neck;body.visible=true;body.castShadow=false;
+ const tailoring=createJohnnyTailoring(T,garment);
  const jParts=[{mesh:garment,m:jSuit}],jHuman=[],jHairRig=[];
  const jHead=new T.Group();jHead.name='Johnny head joint';jHead.position.set(0,1.727-spine.position.y,.004);spine.add(jHead);
  const faceGeo=geometry(T,JOHNNY_HEAD.face),hairGeo=geometry(T,JOHNNY_HEAD.hair),eyesGeo=geometry(T,JOHNNY_HEAD.eyes);
@@ -152,7 +158,7 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
  }
  faceGeo.morphAttributes.position=[new T.BufferAttribute(smile,3),new T.BufferAttribute(focus,3),new T.BufferAttribute(breath,3)];faceGeo.morphTargetsRelative=true;
  const humanFace=attachedMesh(T,jHead,faceGeo,jSkin,'sculpted face and ears');const hair=attachedMesh(T,jHead,hairGeo,jHair,'swept golden scalp sculpt');const eye=attachedMesh(T,jHead,eyesGeo,new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.48,side:T.DoubleSide}),'surface-fitted blue irises and eyes');eye.castShadow=false;
- jHuman.push(humanFace,hair,eye,body);
+ jHuman.push(humanFace,hair,eye,body,...tailoring.pieces);
  const eyeCenter=eyesGeo.boundingBox.getCenter(new T.Vector3()).y;let blinkClock=0,blinkAt=2.9,smileAmount=0,focusAmount=0,breathAmount=0;
  function updateExpression(dt,active=true,state={}){
   blinkClock+=dt;while(blinkClock>blinkAt+.13){blinkClock-=blinkAt+.13;blinkAt=2.9+1.6*(.5+.5*Math.sin(blinkAt*12.9+8));}
@@ -189,8 +195,8 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
   const attr=hairGeo.attributes.position;for(let i=0;i<attr.count;i++){const x=hairRest[i*3],y=hairRest[i*3+1],z=hairRest[i*3+2],pin=T.MathUtils.smoothstep(y,.035,.18)**1.45;attr.setXYZ(i,x+pin*lagX,y+pin*Math.abs(lagZ)*.08,z+pin*lagZ);}attr.needsUpdate=true;
  }
  function updateBurningHead(time,flight=false){for(const q of tongues){const t=time*8+q.phase;q.g.rotation.x=(flight?-.4:-.12)+.13*Math.sin(t);q.g.rotation.z=.09*Math.cos(t*.83);q.g.scale.y=1+.12*Math.sin(t);}}
- johnny.userData.modelVersion='1.97 reference-led sculpted Johnny human form and tailored dynamic uniform';johnny.userData.comicReference='Annual 17 pages 19–22; Annual 18 classic uniform';
- return {jSuit,jWhite,jSkin,jHair,jFlame,jParts,jHuman,jArms,jLegs,jHairRig,jHead,jBurningHead,updateBurningHead,updateHairMotion,updateExpression,root,spine,body};
+ johnny.userData.modelVersion='1.98 layered tailored textile wardrobe with independent fitted anatomy';johnny.userData.comicReference='Annual 17 pages 19–22; Annual 18 classic uniform';
+ return {jSuit,jWhite,jSkin,jHair,jFlame,jParts,jHuman,jArms,jLegs,jHairRig,jHead,jBurningHead,updateBurningHead,updateHairMotion,updateExpression,root,spine,body,tailoring};
 }
 export function setJohnnyFlameForm(model,on,flameMaterial){
  for(const o of model.jParts)o.mesh.material=on?flameMaterial:o.m;

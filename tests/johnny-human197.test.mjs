@@ -20,7 +20,7 @@ assert.notEqual(cloth.geometry,skin.geometry);assert.notEqual(cloth.geometry.att
 assert.equal(rest.count,skin.geometry.attributes.position.count);
 assert.equal(m.jHuman[0].name,'sculpted face and ears');assert(m.jHuman.includes(skin));assert(!johnny.getObjectByName('curved period Fantastic Four chest badge'),'badge painted onto fitted skin-space garment');
 let gap=0;for(let i=0;i<rest.count;i+=17){const a=new T.Vector3().fromBufferAttribute(rest,i),b=new T.Vector3().fromBufferAttribute(cloth.geometry.attributes.position,i);gap=Math.max(gap,a.distanceTo(b));}
-assert(gap>.007&&gap<.02,'bounded physically separate tailored garment');
+assert(gap>.014&&gap<.035,'bounded physically separate tailored garment');
 const sec=createHeroSecondaryPhysics(T,{johnny}),base=cloth.geometry.attributes.position.array.slice();let changed=0,peak=0;
 for(let i=0;i<180;i++){
  johnny.position.x+=i<90?.065:-.07;johnny.rotation.y+=.035*Math.sin(i*.15);scene.updateMatrixWorld(true);sec.step(1/60);

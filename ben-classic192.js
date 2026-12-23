@@ -15,9 +15,39 @@ export function createClassicBen192(T,body,{part,loft,stone,blue,black,eyeWhite,
  }
 
 loft(body,[[.92,.30,.19,0,.035],[1.00,.34,.22,0,.035],[1.12,.37,.24,0,.04],[1.25,.437,.283,0,.035],[1.39,.542,.322,0,.025],[1.52,.563,.326,0,.02],[1.63,.47,.27],[1.72,.33,.22],[1.81,.23,.19]],stone,48,(x,y,c)=>c>0?.065*gauss(Math.abs(x),y,.23,1.48,.22,.15)-.025*gauss(x,y,0,1.46,.045,.16):.035*gauss(x,y,0,1.34,.07,.30)-.025*gauss(Math.abs(x),y,.25,1.48,.16,.13));
-const trunks=loft(body,[[.77,.26,.20],[.83,.37,.27],[.96,.40,.29],[1.04,.37,.26]],blue);
-// The classic white waistband is a thin fitted garment band, not an extra body shape.
-loft(body,[[.968,.403,.294],[.985,.394,.285],[1.015,.383,.275],[1.038,.373,.265]],eyeWhite,40);
+// Annual 17 pp.21, 25, 32–33: deep blue gathered trunks with a
+// distinct white waistband and visible dark fabric folds. The stone
+// anatomy underneath and the existing independently moving legs stay put.
+if(!blue.userData.tailored198){
+ const n=128,p=new Uint8Array(n*n*4),bump=new Uint8Array(n*n*4);
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const k=(y*n+x)*4,thread=.55+.45*Math.sin(x*Math.PI)*Math.cos(y*Math.PI),weave=((x+y)%4<2?1:0)*.035;
+  const crease=.11*Math.sin(y*.23+Math.sin(x*.073)*1.6)+.06*Math.sin(y*.47-x*.034);
+  const shade= Math.max(.64,Math.min(1.0,.87+crease+weave*.4));const v=Math.round(shade*255);
+  p[k]=p[k+1]=p[k+2]=v;p[k+3]=255;
+  const h=Math.round(126+24*thread+18*Math.sin(x*1.57)*Math.sin(y*1.57));bump[k]=bump[k+1]=bump[k+2]=h;bump[k+3]=255;
+ }
+ const tex=new T.DataTexture(p,n,n,T.RGBAFormat);tex.colorSpace=T.SRGBColorSpace;tex.magFilter=tex.minFilter=T.LinearFilter;tex.needsUpdate=true;
+ const bumpMap=new T.DataTexture(bump,n,n,T.RGBAFormat);bumpMap.magFilter=bumpMap.minFilter=T.LinearFilter;bumpMap.needsUpdate=true;
+ blue.color.setHex(0x235198);blue.roughness=.73;blue.metalness=0;blue.map=tex;blue.bumpMap=bumpMap;blue.bumpScale=.006;
+ blue.userData.tailored198=true;blue.needsUpdate=true;
+}
+const trim=blue.clone();trim.name='Dark blue stitched piping';trim.color.setHex(0x122e65);trim.bumpMap=null;trim.map=null;trim.roughness=.78;
+const beltMat=eyeWhite.clone();beltMat.name='Ivory woven waistband';beltMat.color.setHex(0xf6efdc);beltMat.roughness=.82;
+const outfit=[];
+function garment(m,name){m.name=name;m.userData.benGarment=true;m.userData.sculptedSurface=true;outfit.push(m);return m;}
+function openBand(parent,rings,material,name,detail=40){
+ const m=loft(parent,rings,material,detail),g=m.geometry;
+ // Open actual sleeve hems: the original stone mesh remains intact.
+ if(g.index){g.setIndex(Array.from(g.index.array.slice(0,(rings.length-1)*detail*6)));g.computeVertexNormals();}
+ return garment(m,name);
+}
+const trunks=garment(loft(body,[[.758,.252,.202],[.780,.289,.220],[.809,.346,.259],[.835,.373,.277],[.859,.377,.280],[.880,.389,.289],[.907,.390,.285],[.929,.402,.299],[.952,.399,.294],[.975,.404,.295],[.999,.389,.281],[1.023,.377,.272],[1.044,.369,.259]],blue,64,
+ (x,y,c)=>Math.sign(c)*Math.pow(Math.abs(c),.72)*(.008*Math.sin((y-.76)*77+x*10)+.005*Math.sin((y-.76)*112-x*14))*(1-Math.pow(Math.min(1,Math.abs(y-.90)/.15),2))), 'Tailored navy trunks with raised cloth folds');
+// Separate raised waistband with rolled binding and a dark sewn edge.
+openBand(body,[[.962,.405,.298],[.971,.413,.304],[.988,.407,.296],[1.010,.394,.281],[1.029,.382,.270],[1.044,.373,.263]],beltMat,'Separate raised ivory waistband',56);
+openBand(body,[[.960,.406,.299],[.966,.414,.305],[.970,.413,.304]],trim,'Lower stitched waistband piping',56);
+openBand(body,[[1.033,.389,.278],[1.040,.384,.274],[1.047,.376,.267]],beltMat,'Rolled upper waist seam',56);
 const head=new T.Group();head.position.set(0,1.925,.045);head.scale.set(.91,1.01,.97);body.add(head);
 let hr=[[-.24,.19,.17],[-.20,.240,.212],[-.12,.245,.212],[-.04,.237,.20],[.04,.268,.226],[.11,.245,.215],[.18,.225,.20],[.22,.19,.17],[.235,.12,.11],[.24,.002,.002]];
 let dense=[];for(let j=0;j<hr.length-1;j++)for(let k=0;k<8;k++){let t=k/8;dense.push(hr[j].map((v,i)=>v+(hr[j+1][i]-v)*t))}dense.push(hr.at(-1));
@@ -50,6 +80,10 @@ stoneCap(loft(elbow,[[-.56,.13,.12,0,.02],[-.51,.192,.163,0,.025],[-.43,.213,.18
 arms.push(arm);elbows.push(elbow);
 let leg=new T.Group();leg.position.set(s*.19,.85,0);body.add(leg);
 loft(leg,[[-.45,.145,.15],[-.37,.16,.17],[-.28,.185,.19],[-.18,.208,.221],[-.08,.221,.226],[.04,.211,.215],[.13,.17,.17]],stone,32);
+// Individually rigged open leg openings change naturally with the thigh,
+// rather than the blue hip shape being painted onto bare rock.
+openBand(leg,[[-.092,.229,.235],[-.078,.235,.240],[-.055,.231,.238],[-.020,.230,.237],[.035,.223,.226],[.084,.201,.204],[.122,.184,.183]],blue,(s<0?'Left':'Right')+' tailored leg panel',48);
+openBand(leg,[[-.094,.232,.238],[-.086,.239,.244],[-.078,.236,.242]],trim,(s<0?'Left':'Right')+' bound cloth leg hem',48);
 let knee=new T.Group();knee.position.y=-.38;leg.add(knee);part(new T.SphereGeometry(1,20,14),stone,0,0,0,.145,.13,.15,knee);
 loft(knee,[[-.39,.137,.145],[-.30,.152,.163],[-.22,.176,.184],[-.12,.192,.199],[-.03,.16,.17],[.08,.135,.14]],stone,32);
 let foot=new T.Group();foot.position.set(0,-.36,0);knee.add(foot);
@@ -68,6 +102,6 @@ feet.push(foot);legs.push({leg,knee});
   eyeState[0]=effort;eyeState[1]=blink;
  }
  let bodyVertices=0;body.traverse(o=>{if(o.isMesh)bodyVertices+=o.geometry?.attributes?.position?.count||0;});
- body.userData.modelVersion='1.93 refined classic Thing silhouette';body.userData.comicReference='Fantastic Four Annual 17: pages 21, 22, 25, 32–33; Annual 18 period styling; preferred classic geometry retained';
- return {head,arms,elbows,legs,feet,model:{root:body,face,trunks,bodyVertices,eyeState,updateExpression}};
+ body.userData.modelVersion='1.93 refined classic Thing silhouette · tailored 1.98 uniform';body.userData.comicReference='Fantastic Four Annual 17: pages 21, 22, 25, 32–33; Annual 18 period styling; preferred classic geometry retained';
+ return {head,arms,elbows,legs,feet,model:{root:body,face,trunks,outfit,bodyVertices,eyeState,updateExpression}};
 }

@@ -1,4 +1,5 @@
-import {createReed188} from './reed-model.js?v=188';
+import {createSueUniform198} from './sue-uniform198.js?v=198';
+import {createReed188} from './reed-model.js?v=198';
 import {createPerformance,stepPerformance,sampleFoot,solveLeg,poseSecondary,plantedFoot} from './motion-quality.js?v=186';
 // Sculpted character art from Fantastic Four Annual #17 pp.21,24,38,
 // #18 pp.17,29 and #19 pp.22,39.  Chapter One uses the #17 silhouettes.
@@ -227,7 +228,7 @@ function buildHero(T,scene,male){
  const g=new T.Group();g.position.set(male?-2:0,0,male?5:6);scene.add(g);
  const body=new T.Group();g.add(body);
  const suit=material(T,0xffffff,.84);suit.vertexColors=true;
- const ivory=material(T,CREAM,.79);
+ const ivory=material(T,CREAM,.79),wardrobe=male?null:createSueUniform198(T);
  const baseY=male?.86:.90,shoulderY=male?1.476:1.434,neckY=male?1.655:1.602,headY=male?1.824:1.778;
  const trs=male?[[.80,.15,.106],[.876,.195,.132],[.956,.19,.125],[1.047,.174,.112],[1.15,.192,.127],[1.258,.229,.150],[1.36,.265,.167],[1.444,.279,.169],[1.486,.265,.150],[1.531,.192,.125],[1.578,.108,.091],[1.607,.076,.078]]:
  [[.85,.144,.106],[.915,.194,.124],[.986,.217,.137],[1.054,.191,.122],[1.127,.153,.103],[1.207,.165,.115],[1.292,.199,.137],[1.36,.216,.150],[1.421,.228,.137],[1.468,.207,.125],[1.514,.155,.098],[1.556,.087,.075],[1.58,.068,.072]];
@@ -245,25 +246,31 @@ function buildHero(T,scene,male){
  const head=new T.Group();head.position.y=headY;body.add(head);
  sculptFace(T,head,{male,skin:male?0xeab18e:0xf0bea0,iris:male?0x5a7890:0x2e7097});
  if(male)sculptReedHair(T,head);else sculptSueHair(T,head);
- buildBadge(T,body,torso,male?1.352:1.303,male?.093:.085);
+ const badgeFit=wardrobe?wardrobe.torso(body,torso):torso;
+ buildBadge(T,body,badgeFit,male?1.352:1.303,male?.093:.085);
  const arms=[],legs=[];
  for(const s of [-1,1]){
   const arm=new T.Group();arm.position.set(s*(male?.247:.200),shoulderY,0);body.add(arm);arms.push(arm);arm.rotation.z=s*.095;
   const upper=male?.341:.295;
-  profile(T,arm,[[ -upper-.024,male?.065:.052,male?.067:.054],[-upper*.76,male?.075:.060,male?.074:.062],[-upper*.35,male?.088:.071,male?.086:.068],[-.055,male?.095:.078,male?.093:.076],[.028,male?.080:.065,male?.081:.065],[.054,male?.046:.041,male?.049:.040]],suit,{color:(x,y,c,a)=>suitColor(x,y,c,a),spacing:.009,segments:32,name:'sculpted shoulder and upper arm'});
+  const upperShell=profile(T,arm,[[ -upper-.024,male?.065:.052,male?.067:.054],[-upper*.76,male?.075:.060,male?.074:.062],[-upper*.35,male?.088:.071,male?.086:.068],[-.055,male?.095:.078,male?.093:.076],[.028,male?.080:.065,male?.081:.065],[.054,male?.046:.041,male?.049:.040]],suit,{color:(x,y,c,a)=>suitColor(x,y,c,a),spacing:.009,segments:32,name:'sculpted shoulder and upper arm'});
+  wardrobe?.upperArm(arm,upperShell);
   const elbow=new T.Group();elbow.position.y=-upper;arm.add(elbow);arm.userData.elbow=elbow;
   const fore=male?.25:.232;
   // Section bridge at the joint is wider than upper-arm elbow cap, keeping overlap during flex.
-  profile(T,elbow,[[-fore-.012,male?.044:.036,male?.041:.038],[-fore*.72,male?.052:.044,male?.05:.043],[-fore*.3,male?.068:.054,male?.068:.052],[.020,male?.066:.053,male?.069:.054]],suit,{color:(x,y)=>y<-.055?CREAM:NAVY,spacing:.007,segments:32,name:'forearm and seamless gloves'});
+  const foreShell=profile(T,elbow,[[-fore-.012,male?.044:.036,male?.041:.038],[-fore*.72,male?.052:.044,male?.05:.043],[-fore*.3,male?.068:.054,male?.068:.052],[.020,male?.066:.053,male?.069:.054]],suit,{color:(x,y)=>y<-.055?CREAM:NAVY,spacing:.007,segments:32,name:'forearm and seamless gloves'});
+  wardrobe?.forearm(elbow,foreShell);
   hand(T,elbow,ivory,s,fore,male?1.08:.91);
   const leg=new T.Group();leg.position.set(s*(male?.109:.103),baseY,0);g.add(leg);legs.push(leg);
   const thigh=male?.405:.440;
-  profile(T,leg,[[-thigh-.027,male?.069:.054,male?.070:.057],[-thigh*.80,male?.082:.065,male?.079:.065],[-thigh*.45,male?.102:.093,male?.100:.092],[-.045,male?.109:.107,male?.109:.106],[.056,male?.103:.099,male?.101:.100]],suit,{color:(x,y,c,a)=>suitColor(x,y,c,a),spacing:.009,segments:36,name:'sculpted upper thigh and knee'});
+  const thighShell=profile(T,leg,[[-thigh-.027,male?.069:.054,male?.070:.057],[-thigh*.80,male?.082:.065,male?.079:.065],[-thigh*.45,male?.102:.093,male?.100:.092],[-.045,male?.109:.107,male?.109:.106],[.056,male?.103:.099,male?.101:.100]],suit,{color:(x,y,c,a)=>suitColor(x,y,c,a),spacing:.009,segments:36,name:'sculpted upper thigh and knee'});
+  wardrobe?.thigh(leg,thighShell);
   const knee=new T.Group();knee.position.y=-thigh;leg.add(knee);leg.userData.knee=knee;
   const calf=baseY-thigh,bootTop=male?-.09:-.143;
-  profile(T,knee,[[-calf+.053,male?.054:.042,male?.060:.048],[-calf*.68,male?.061:.049,male?.065:.053],[-calf*.36,male?.078:.062,male?.074:.063],[-calf*.15,male?.075:.060,male?.065:.062],[.020,male?.069:.057,male?.071:.058]],suit,{color:(x,y,c,a)=>y<bootTop?CREAM:suitColor(x,y,c,a),spacing:.008,segments:36,name:'shaped calf with white boot'});
+  const calfShell=profile(T,knee,[[-calf+.053,male?.054:.042,male?.060:.048],[-calf*.68,male?.061:.049,male?.065:.053],[-calf*.36,male?.078:.062,male?.074:.063],[-calf*.15,male?.075:.060,male?.065:.062],[.020,male?.069:.057,male?.071:.058]],suit,{color:(x,y,c,a)=>y<bootTop?CREAM:suitColor(x,y,c,a),spacing:.008,segments:36,name:'shaped calf with white boot'});
+  wardrobe?.calf(knee,calfShell);
   const foot=new T.Group();foot.position.y=-calf;knee.add(foot);leg.userData.foot=foot;
-  profile(T,foot,[[.006,male?.068:.054,male?.112:.093,0,.033],[.023,male?.073:.059,male?.124:.103,0,.036],[.041,male?.070:.055,male?.121:.099,0,.035],[.068,male?.058:.048,male?.092:.077,0,.022],[.097,male?.053:.043,male?.056:.048,0,.003]],ivory,{spacing:.006,segments:36,name:'sculpted rounded boot and toe'});
+  const footShell=profile(T,foot,[[.006,male?.068:.054,male?.112:.093,0,.033],[.023,male?.073:.059,male?.124:.103,0,.036],[.041,male?.070:.055,male?.121:.099,0,.035],[.068,male?.058:.048,male?.092:.077,0,.022],[.097,male?.053:.043,male?.056:.048,0,.003]],ivory,{spacing:.006,segments:36,name:'sculpted rounded boot and toe'});
+  wardrobe?.foot(foot,footShell);
  }
  if(male){
   // Only limb shell meshes drive the existing Reed elasticity update; face,
@@ -271,7 +278,7 @@ function buildHero(T,scene,male){
   const elastic=[];for(const joint of [...arms,...legs]){const list=[];joint.traverse(o=>{if(o.isMesh&&o.geometry.attributes.position&&o.parent===joint)list.push(o);});for(const o of list)elastic.push({o,base:Float32Array.from(o.geometry.attributes.position.array)});}
   return {g,name:'REED',b:torso.o,elastic,phase:0,stretch:0,stretchV:0,walkRig:{arms,legs,body,head,phase:0,last:null}};
  }
- return {g,name:'SUE',b:torso.o,walkRig:{arms,legs,body,head,phase:0,last:null}};
+ return {g,name:'SUE',b:torso.o,wardrobe,walkRig:{arms,legs,body,head,phase:0,last:null}};
 }
 export function buildReedV156(T,scene){return createReed188(T,scene);}
 export function buildSueV155(T,scene){return buildHero(T,scene,false);}
