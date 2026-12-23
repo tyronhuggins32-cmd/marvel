@@ -58,6 +58,29 @@ for(let n=0;n<queue.length;n++){const k=queue[n],ix=k%span,iz=Math.floor(k/span)
 for(const site of story.encounterSites){let reachable=false;for(let x=site.x-site.radius;x<=site.x+site.radius;x+=step)for(let z=site.z-site.radius;z<=site.z+site.radius;z+=step){const i=idx(x,z),p=coords(i);if(pass[i]===1&&Math.hypot(p.x-site.x,p.z-site.z)<site.radius)reachable=true;}assert.ok(reachable,`Encounter has no reachable interaction point: ${site.name} at ${site.x},${site.z}`);}
 console.log(`Validated ${roads.length} interconnected actual road surfaces, no road/lot overlaps, all ${story.encounterSites.length} town story encounters reachable, all 14 hero anchors clear, complete non-overlapping ownership of ${everyRoot.length} residence roots.`);
 
+// Upgrade verification: distinct period styles, authored watertight
+// geometry and the fictional open-vat factory are real scene assemblies.
+// The new industrial bulk props own their collision records and leave the
+// existing room entries and service court physically connected.
+assert.equal(heroBase.plantSite.wings.length,2);
+for(const w of heroBase.plantSite.wings){
+ assert.equal(w.vats.length,2);assert.equal(w.fixtures.length,3);
+ assert.ok([w.interior,w.roof].every(n=>n.parent===heroScene));
+ assert.ok([...w.vats,...w.fixtures].every(r=>heroBase.obstacles.includes(r)&&r.mesh.parent===heroScene));
+ assert.ok(w.vats.every(r=>r.mesh.children.some(c=>c.name==='Original pale liquid graphic')&&r.h>2.6));
+ heroBase.updatePlantVisibility({x:w.x,z:w.z,y:0});assert.equal(w.roof.visible,false);
+ heroBase.updatePlantVisibility({x:w.x,z:w.z,y:9});assert.equal(w.roof.visible,true);
+ // Front doorway, then bend into the unobstructed ground-level inner aisle.
+ const inner=Math.sign(w.x)*7.5;
+ for(let z=-25.9;z>=-27.4;z-=.15)assert.ok(hero.fits(w.x,z,.51,0),'Plant front bay clear');
+ for(let x=Math.abs(inner);x<=Math.abs(w.x);x+=.15)assert.ok(hero.fits(Math.sign(w.x)*x,-27.4,.51,0),'Plant indoor entry clear');
+ for(let z=-27.4;z>=-38.5;z-=.2)assert.ok(hero.fits(inner,z,.51,0),'Plant inner aisle clear');
+}
+heroBase.updatePlantVisibility({x:0,z:-32,y:0});assert.ok(heroBase.plantSite.wings.every(w=>w.roof.visible));
+assert.equal(new Set(heroBase.townHomes.map(h=>h.style)).size,5);
+for(const h of heroBase.townHomes){assert.ok((h.decor.userData.unbatchedMeshCount||0)>65,'Upgraded exterior assembly');assert.ok((h.indoor.userData.unbatchedMeshCount||0)>15,'Upgraded furnishings');}
+console.log('Upgraded period houses and both open-vat factory halls: owned fixtures, independent roof cutaways and continuous pedestrian aisles pass.');
+
 // Whole virtual residence removal invariants on all 24 actual authored assemblies.
 // No real structure simulation; this exercises the game's ownership references.
 const {clearVirtualResidence,residenceRecords,residenceRoots}=await import('../residence-breakaway.js');

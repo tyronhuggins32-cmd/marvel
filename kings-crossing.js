@@ -4,7 +4,7 @@ import {buildTrafficVehicle,buildSharonRoadster,PERIOD_TRAFFIC} from './vehicle-
 import {steerBody,clearMotion} from './movement-physics.js?v=156';
 import {createHorrorAtmosphere} from './horror-atmosphere.js?v=180';
 import {createSharonDread} from './sharon-dread.js?v=180';
-import {createSharedTownWorld,SHARED_TOWN_WORLD_ID} from './shared-town-world.js?v=179';
+import {createSharedTownWorld,SHARED_TOWN_WORLD_ID} from './shared-town-world.js?v=182';
 import {createAdvancedNPCBehavior} from './advanced-npc-behavior.js?v=157';
 // Annual 17, pp. 7–18. Both Sharon's chapters and the hero world use these anchors.
 // All dimensions are in world metres, X is east/west, negative Z heads toward the outskirts.
@@ -388,6 +388,7 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
   const crowd=[];for(let i=0;i<(heroes?0:mobile?8:12);i++){const person=npc('Silent resident',-5+(i%5)*2.3,43+Math.floor(i/5)*2.0,[0x786f63,0x546f70,0x6e6476,0x416577][i%4]);person.root.visible=false;crowd.push(person);}
   function updateScenery(p=player){
     const pos=p.position||p;
+    baseWorld.updatePlantVisibility?.(pos);
     if(!heroes)baseWorld.updateCivilianHomes(pos);
     for(const it of interiors){
       const inside=Math.abs(pos.x-it.x)<it.d/2+.2&&Math.abs(pos.z-it.z)<it.w/2&&Math.abs(pos.y||0)<3.1;

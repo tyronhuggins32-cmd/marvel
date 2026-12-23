@@ -24,9 +24,36 @@ road(-38,-16.5,5,63);road(38,-16.5,5,63);
 
 for(let s of [-1,1]){slab(s*6.3,22.25,2.4,83.5,.09,0xb9b5a7);slab(s*5.2,-57,2.0,18,.09,0xb9b5a7);for(let z=-19;z<63;z+=2){if(Math.abs(z+18)<4||Math.abs(z-15)<3||Math.abs(z-55)<3)continue;slab(s*5.08,z,.18,1.95,.12,0xc6c1b3)}}
 for(let z=-16;z<64;z+=5){if(Math.abs(z+18)<5||Math.abs(z-15)<4||Math.abs(z-55)<4)continue;roadPaint(0,z,.13,2.1,0xd9b65c)}
-const finishCache=new Map();function houseFinish(kind){let key="hq2:"+kind;if(finishCache.has(key))return finishCache.get(key);let c=document.createElement("canvas");c.width=c.height=512;let q=c.getContext("2d");let seed=23987;for(let i=0;i<kind.length;i++)seed=Math.imul(seed^kind.charCodeAt(i),1664525)>>>0;const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);q.fillStyle=({siding:"#e0dcd4",brick:"#e0ccbf",stone:"#d3d2cb",shingle:"#aba29a",wood:"#d7bea0",plaster:"#d9d6d0",concrete:"#bbb9af"}[kind]||"#d5d0c7");q.fillRect(0,0,512,512);if(kind==="siding"||kind==="wood"){for(let y=0;y<512;y+=21){q.fillStyle="rgba(20,23,22,.17)";q.fillRect(0,y,512,2);q.fillStyle="rgba(255,255,255,.22)";q.fillRect(0,y+3,512,2);if(kind==="wood")for(let n=0;n<13;n++){q.fillStyle="rgba(50,37,26,.075)";q.fillRect(rnd()*512,y+4+rnd()*12,8+rnd()*42,1)}}}if(kind==="brick"||kind==="stone"){const w=kind==="brick"?82:124,hh=kind==="brick"?31:58;for(let y=0;y<512;y+=hh){const off=Math.floor(y/hh)%2?w/2:0;for(let x=-w;x<512;x+=w){let xx=x+off;q.fillStyle="rgba(255,255,255,"+(.03+.11*rnd())+")";q.fillRect(xx+2,y+2,w-4,hh-4);q.fillStyle="rgba(49,42,40,.23)";q.fillRect(xx,y,w,2);q.fillRect(xx,y,2,hh)}}}if(kind==="shingle"){for(let y=0;y<512;y+=24){for(let x=-52;x<512;x+=52){let xx=x+(Math.floor(y/24)%2)*26;q.fillStyle="rgba(25,24,26,.18)";q.fillRect(xx,y+20,50,3);q.fillRect(xx,y,2,21);q.fillStyle="rgba(255,255,255,.12)";q.fillRect(xx+2,y+3,47,2)}}}for(let n=0;n<7400;n++){q.fillStyle=rnd()>.5?"rgba(255,255,255,.035)":"rgba(0,0,0,.035)";q.fillRect(rnd()*512,rnd()*512,1+rnd()*3,1+rnd()*3)}let t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;finishCache.set(key,t);return t}
+// Authored period finishes, with distinct material relief and warm printed
+// colour. These are original sampling textures, not comic-page textures.
+const finishCache=new Map();
+function houseFinish(kind){
+ const key='hq3:'+kind;if(finishCache.has(key))return finishCache.get(key);
+ const c=document.createElement('canvas');c.width=c.height=512;const q=c.getContext('2d');
+ let seed=23987;for(let i=0;i<kind.length;i++)seed=Math.imul(seed^kind.charCodeAt(i),1664525)>>>0;
+ const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ q.fillStyle=({siding:'#dcd7cb',brick:'#d8bda7',stone:'#d2cfc2',shingle:'#aaa39b',wood:'#d7b995',plaster:'#d9d7ce',concrete:'#b7b9b0',fabric:'#c3c6c0',tile:'#ddd9c8',metal:'#afbdb7'}[kind]||'#d5d0c7');q.fillRect(0,0,512,512);
+ function light(x,y,w,h,a){q.fillStyle='rgba(255,255,238,'+a+')';q.fillRect(x,y,w,h);}
+ function shade(x,y,w,h,a){q.fillStyle='rgba(42,36,32,'+a+')';q.fillRect(x,y,w,h);}
+ if(kind==='siding'||kind==='wood'){
+  const stride=kind==='wood'?29:25;
+  for(let y=0;y<512;y+=stride){light(0,y+2,512,4,.16);shade(0,y+stride-4,512,4,.29);light(0,y+stride-1,512,1,.44);for(let x=0;x<512;x+=128){if(kind==='wood'){shade(x+(Math.floor(y/stride)%2)*64,y+4,2,stride-8,.23);}for(let j=0;j<10;j++){const z=x+rnd()*128;shade(z,y+6+rnd()*(stride-10),6+rnd()*32,.85,rnd()*.12);}}}
+ }
+ if(kind==='brick'||kind==='stone'){
+  const w=kind==='brick'?86:128,hh=kind==='brick'?32:64;
+  for(let y=0;y<512;y+=hh){const off=Math.floor(y/hh)%2?w/2:0;shade(0,y,512,3,.39);light(0,y+3,512,2,.34);
+   for(let x=-w;x<512;x+=w){const xx=x+off;shade(xx,y+3,3,hh-7,.38);light(xx+3,y+4,w-6,hh-8,.025+.13*rnd());shade(xx+w-4,y+4,2,hh-8,.22);light(xx+4,y+5,w-7,2,.18);for(let j=0;j<14;j++){let u=xx+5+rnd()*(w-10),v=y+7+rnd()*(hh-13);shade(u,v,2+rnd()*5,1+rnd()*2,rnd()*.09);}}
+  }
+ }
+ if(kind==='shingle'){for(let y=0;y<512;y+=28){for(let x=-64;x<512;x+=64){const xx=x+(Math.floor(y/28)%2)*32;shade(xx+1,y+24,62,4,.31);shade(xx,y+2,2,24,.33);light(xx+3,y+3,58,2,.24);light(xx+3,y+5,58,17,.05+rnd()*.08);for(let j=0;j<7;j++)shade(xx+4+rnd()*55,y+7+rnd()*14,1+rnd()*3,3+rnd()*4,.08);}}}
+ if(kind==='fabric'){for(let x=0;x<512;x+=9)shade(x,0,1,512,.12);for(let y=0;y<512;y+=9)light(0,y,512,1,.16);}
+ if(kind==='tile'){for(let y=0;y<512;y+=64){shade(0,y,512,2,.29);light(0,y+2,512,1,.26);for(let x=0;x<512;x+=64){shade(x,y,2,64,.28);light(x+2,y+2,60,2,.25);}}}
+ if(kind==='metal'){for(let x=0;x<512;x+=12){light(x,0,3,512,.06);shade(x+9,0,2,512,.075);}}
+ for(let n=0;n<6200;n++){let x=rnd()*512,y=rnd()*512;if(rnd()>.5)light(x,y,1+rnd()*2,1+rnd()*2,.075);else shade(x,y,1+rnd()*2,1+rnd()*2,.065);}
+ const tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;finishCache.set(key,tex);return tex;
+}
 // Architectural detailing is deliberately attached to each house and not a structural collider.
-const architectureMaterials=new Map();function architectureMat(color,kind){const id=color+":"+kind;if(architectureMaterials.has(id))return architectureMaterials.get(id);let m=envMat(color).clone();if(kind){m.map=houseFinish(kind);m.roughness=kind==="shingle"?.94:.84;m.metalness=0;m.needsUpdate=true}architectureMaterials.set(id,m);return m}
+const architectureMaterials=new Map();function architectureMat(color,kind){const id=color+":"+kind;if(architectureMaterials.has(id))return architectureMaterials.get(id);let m=envMat(color).clone();if(kind){m.map=houseFinish(kind);m.bumpMap=kind==='metal'?null:m.map;m.bumpScale=kind==='brick'||kind==='stone'?.028:kind==='siding'||kind==='shingle'?.017:.009;m.roughness=kind==='metal'?.50:kind==='shingle'?.94:.84;m.metalness=kind==='metal'?.33:0;m.needsUpdate=true}architectureMaterials.set(id,m);return m}
 function detailMesh(parent,geometry,material,x,y,z){const m=new T.Mesh(geometry,material);m.position.set(x,y,z);m.castShadow=false;m.receiveShadow=true;parent.add(m);return m}
 // Shared detailed geometry avoids per-house buffer duplication.
 const architecturalBoxes=new Map();function architecturalBox(w,h,d){const k=w+":"+h+":"+d;if(!architecturalBoxes.has(k))architecturalBoxes.set(k,new T.BoxGeometry(w,h,d));return architecturalBoxes.get(k)}
@@ -85,13 +112,23 @@ function glazedWall(parent,span,thick,height,alongZ,windowCenters,style){
  if(!centers.length){panel(-span/2,span/2,low,high);}
  const merged=new T.BufferGeometry();merged.setAttribute('position',new T.Float32BufferAttribute(positions,3));merged.setAttribute('normal',new T.Float32BufferAttribute(normals,3));merged.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));merged.computeBoundingBox();merged.computeBoundingSphere();
  parent.geometry.dispose();parent.geometry=merged;parent.material=architectureMat(style.wall,style.kind);
- const trim=architectureMat(style.trim),glazing=new T.MeshStandardMaterial({color:0x78a0b8,metalness:.08,roughness:.19,transparent:true,opacity:.32,side:T.DoubleSide,depthWrite:false});
+ const trim=architectureMat(style.trim),sash=architectureMat(style.accent??0x6d746f),reveal=architectureMat(0x625c51);
+ const glazing=new T.MeshStandardMaterial({color:0x93bdcf,metalness:.10,roughness:.24,transparent:true,opacity:.34,side:T.DoubleSide,depthWrite:false});
+ const sheen=new T.MeshBasicMaterial({color:0xe2eddb,transparent:true,opacity:.15,side:T.DoubleSide,depthWrite:false});
  function frame(c,y,w,h,d,material,offset=0){return detailMesh(parent,architecturalBox(alongZ?d:w,h,alongZ?w:d),material,alongZ?offset:c,y-height/2,alongZ?c:offset);}
  for(const c of windowCenters){
   frame(c,(low+high)/2,ww-.09,high-low-.08,.02,glazing);
-  for(const end of [-1,1]){frame(c+end*(ww/2+.023),(low+high)/2,.095,high-low+.12,thick+.12,trim);frame(c,(end<0?low:high),ww+.17,.10,thick+.12,trim);}
-  frame(c,(low+high)/2,.058,high-low,.13,trim);frame(c,(low+high)/2,ww,.055,.13,trim);
-  frame(c,low-.09,ww+.26,.13,thick+.31,architectureMat(0x9f9280,'stone'));
+  for(const end of [-1,1]){
+   frame(c+end*(ww/2+.025),(low+high)/2,.12,high-low+.19,thick+.16,trim);
+   frame(c,(end<0?low:high),ww+.23,.125,thick+.17,trim);
+   frame(c+end*(ww/2-.085),(low+high)/2,.055,high-low-.03,thick+.035,reveal);
+   frame(c,(end<0?low+.06:high-.06),ww-.14,.045,thick+.055,sash);
+  }
+  frame(c,(low+high)/2,.065,high-low,.15,sash);frame(c,(low+high)/2,ww,.063,.15,sash);
+  frame(c,low-.09,ww+.30,.14,thick+.35,architectureMat(0x9f9280,'stone'));
+  frame(c,high+.095,ww+.32,.065,thick+.27,architectureMat(style.trim,'wood'));
+  for(const sign of [-1,1]){frame(c-.23,high-.19,.38,.035,.015,sheen,sign*.018);frame(c+.25,low+.25,.32,.028,.015,sheen,sign*.018);}
+
  }
 }
 function house(x,z,i){
@@ -120,8 +157,25 @@ function house(x,z,i){
   for(let t=0;t<4;t++){const z0=k*(.70+t*.63),y0=1.40-Math.abs(z0)*.41;put(roof,.10,.11,.11,trim,k*3.33,y0,z0);}
  }
  put(roof,7.32,.16,.23,roofMat,0,1.46,0);
+ const gableAccent=architectureMat(style.accent),gableTrim=architectureMat(style.trim,'wood');
+ for(const side of [-1,1]){
+  // Deep fascia, eave shadow, and the exposed decorative roof gable.
+  for(const flank of [-1,1]){
+   const edge=put(roof,.115,.16,3.58,gableTrim,side*3.60,.71,flank*1.60);edge.rotation.x=flank*.39;
+   put(roof,7.19,.095,.14,architectureMat(0x6c7069,'metal'),0,-.08,flank*3.35);
+   for(let n=0;n<8;n++)put(roof,.14,.13,.24,gableTrim,-3.10+n*.88,-.10,flank*3.15);
+  }
+  put(roof,.105,.13,6.42,gableTrim,side*3.32,.03,0);
+  if(i%5===3){for(const off of [-1.75,-.90,0,.90,1.75])put(roof,.11,1.14-Math.abs(off)*.30,.10,gableAccent,side*3.35,(1.14-Math.abs(off)*.30)/2,off);for(const flank of [-1,1]){const tr=put(roof,.12,.11,2.02,gableAccent,side*3.34,.55,flank*.93);tr.rotation.x=flank*.31;}}
+  else if(i%5===0||i%5===4){
+   const vent=put(roof,.09,.49,.60,gableTrim,side*3.35,.72,0);
+   put(vent,.035,.34,.46,dark,side*.065,0,0);for(let n=0;n<4;n++)put(vent,.06,.045,.47,gableAccent,side*.075,-.12+n*.075,0);
+  }else if(i%5===1){for(let n=0;n<3;n++)put(roof,.11,.13,1.42-n*.46,gableTrim,side*3.35,.23+n*.18,0);}
+  else {put(roof,.11,.50,1.20,gableTrim,side*3.35,.63,0);put(roof,.13,.31,1.00,architectureMat(0x7e9ca3),side*3.40,.63,0);}
+ }
+
  if(i%3!==0){put(roof,.74,1.21,.62,architectureMat(0xa76e57,'brick'),1.85,1.38,-.86);put(roof,.91,.13,.79,masonry,1.85,2.05,-.86);}
- if(i%5===2){const dormer=new T.Group();dormer.position.set(-.95,1.12,-1.58);roof.add(dormer);put(dormer,1.23,.95,.40,trim,0,.15,0);put(dormer,.94,.66,.08,architectureMat(0x688799),0,.18,-.24);put(dormer,1.36,.13,.72,roofMat,0,.68,0);}
+ if(i%5===2||i%5===0){const dormer=new T.Group();dormer.position.set(i%5===2?-.95:1.1,1.12,-1.58);roof.add(dormer);put(dormer,1.23,.77,.48,architectureMat(style.wall,style.kind),0,.13,0);put(dormer,.96,.66,.10,trim,0,.18,-.26);put(dormer,.79,.50,.11,architectureMat(0x688799),0,.18,-.276);put(dormer,.042,.50,.12,dark,0,.18,-.32);put(dormer,.79,.04,.12,dark,0,.18,-.32);for(const flank of [-1,1]){const panel=put(dormer,.82,.12,.83,roofMat,flank*.34,.59,0);panel.rotation.z=-flank*.35;}put(dormer,1.55,.09,.12,trim,0,.49,-.40);}
  // A real hinged door, jambs and transom connect the actual opening.
  const door=new T.Group();door.name='Residence entry door';door.position.set(x+s*3.2,0,z-.64);scene.add(door);home.door=door;
  put(door,.10,2.13,1.25,architectureMat(style.door,'wood'),0,1.07,.63);
@@ -152,6 +206,29 @@ function house(x,z,i){
  }else{
   put(deco,1.28,.17,2.65,roofMat,s*3.87,2.45,0);for(const k of [-1,1])put(deco,.18,.59,.18,trim,s*4.28,2.15,k*1.08);
  }
+ // Five recognisably different period entry details while keeping the same
+ // walkable floor and doorway. All elements are under the owned exterior root.
+ const archKind=i%5;
+ if(archKind===0){
+  const pediment=new T.Group();pediment.position.set(s*4.84,2.72,0);deco.add(pediment);
+  for(const f of [-1,1]){const edge=put(pediment,.10,.14,1.52,trim,0,.40,f*.69);edge.rotation.x=f*.49;}
+  put(pediment,.105,.085,2.59,gableAccent,0,.03,0);put(pediment,.10,.55,.11,trim,0,.24,0);
+  for(const f of [-1,1]){const post=put(deco,.16,.23,.16,trim,s*4.71,.20,f*1.22);put(post,.045,.30,.045,gableAccent,0,.04,0);}
+ }else if(archKind===1){
+  for(let j=0;j<9;j++){const a=Math.PI*j/8;const wedge=put(deco,.23,.20,.16,masonry,s*3.37,2.11+.46*Math.sin(a),.81*Math.cos(a));wedge.rotation.x=a-Math.PI/2;}
+  put(deco,.26,.26,.19,trim,s*3.42,2.63,0);
+ }else if(archKind===2){
+  for(const f of [-1,1]){put(deco,.26,.39,.25,masonry,s*4.33,.41,f*1.15);put(deco,.22,1.58,.22,gableTrim,s*4.33,1.42,f*1.15);}
+  put(deco,.25,.12,2.80,trim,s*4.43,2.44,0);
+ }else if(archKind===3){
+  for(const f of [-1,1]){put(deco,.23,.16,.28,gableAccent,s*3.4,2.90,f*1.12);const knee=put(deco,.13,.56,.14,gableAccent,s*3.88,2.27,f*1.12);knee.rotation.z=s*.42;}
+  put(deco,.19,.10,3.03,gableTrim,s*3.35,2.99,0);
+ }else{
+  for(const f of [-1,1])for(let j=0;j<7;j++){put(deco,.13,.25,j%2?.49:.34,masonry,s*3.37,.48+j*.38,f*2.79);}
+  put(deco,.25,.20,1.85,masonry,s*3.43,2.55,0);
+ }
+ // Visible foundation blocks and layered entry footings give the base weight.
+ for(const f of [-1,1])for(let j=0;j<7;j++)put(deco,.08,.12,.75,architectureMat(style.trim,'stone'),f*3.24,.145,-2.50+j*.83);
  // Façade shutters are three-dimensional. Keep their silhouette distinct by style.
  for(const k of [-1,1]){
   if(i%5!==1){for(const off of [-.84,.84]){const shutter=put(deco,.10,1.42,.27,architectureMat(style.accent),s*3.36,1.68,k*1.83+off);for(let j=0;j<6;j++)put(shutter,.024,.032,.22,trim,0,-.52+j*.20,0);}}
@@ -186,6 +263,22 @@ function house(x,z,i){
  put(indoor,.07,.67,.95,wood,s*3.04,1.78,-.51);put(indoor,.075,.50,.77,architectureMat(0xb0baa6),s*2.99,1.78,-.51);
  detailMesh(indoor,new T.CylinderGeometry(.038,.055,1.2,8),dark,-s*.66,.72,2.51);
  detailMesh(indoor,new T.ConeGeometry(.30,.31,12),architectureMat(0xe4c893),-s*.66,1.44,2.51);
+ // Period-soft furnishings and framed pictures, cabinet pulls, individual
+ // floorboards/rug hems and room lighting. No furniture in the walking lane.
+ const upholstery=architectureMat([0x879695,0x967e68,0x80927a,0x9b7975][i%4],'fabric');
+ sofa.material=upholstery;
+ for(let k of [-1,1]){
+  const pillow=detailMesh(sofa,new T.BoxGeometry(.31,.22,.14),architectureMat(k>0?0xd5c6a4:style.accent,'fabric'),k*.54,.52,.15);pillow.rotation.z=k*.15;
+  put(sofa,.14,.14,.14,wood,k*.79,-.30,-.21);put(sofa,.14,.14,.14,wood,k*.79,-.30,.21);
+ }
+ for(let j=0;j<3;j++)put(dresser,.045,.045,.28,architectureMat(0xb7a270,'metal'),s*.381,-.25+j*.24,0);
+ for(let k of [-1,1]){put(indoor,.14,.012,1.92,architectureMat(0xe0d2af,'fabric'),.12+k*.86,.091,.25);put(indoor,1.82,.012,.10,architectureMat(0xe0d2af,'fabric'),.12,.093,.25+k*.90);}
+ // Picture and bookcase sit flush with the existing perimeter, avoiding the route.
+ const picture=put(indoor,.055,.84,1.0,wood,-s*3.04,1.70,.91);
+ put(picture,.032,.66,.82,architectureMat([0x769b91,0x988469,0x768a9d,0x916d66][i%4]),s*.04,0,0);
+ for(let n=0;n<3;n++)put(picture,.037,.08+n*.055,.25,architectureMat(0xe8d6ac),s*.065,-.15,-.26+n*.27);
+ const pendant=detailMesh(indoor,new T.CylinderGeometry(.25,.39,.22,16),architectureMat(0xe0d4a4),.1,2.75,.15);put(indoor,.045,.44,.045,dark,.1,3.08,.15);
+ put(indoor,.20,.035,.20,architectureMat(0xe4d6b1),.1,2.62,.15);
  claimResidence(home,oldChildren,obstacleStart);townHomes.push(home);makeResidenceRubble(home,style);
 }
 for(let s of [-1,1])for(let i=0;i<3;i++)house(s*32,9-i*10,i+(s>0?1:0));for(let s of [-1,1])for(let i=0;i<2;i++)house(s*27,29+i*12,i+2);for(const s of [-1,1])for(const x of [19,27]){const walk=slab(s*x,0,1.5,27.5,.09,0xb9b5a7);walk.userData.publicInfrastructure=true;}
@@ -282,13 +375,35 @@ for(let s of [-1,1])for(let z of [-35,-17,2,20,38,56]){let x=s*49.9;let lamp=new
 // Dairy complex: the comic's low brick processing wings, clerestory windows,
 // metal vats and covered service court. The public street is outside; its
 // widened access lane leads to the story's unchanged hero mission gate.
-const plantSite={x:0,z:-32,w:27,d:19,driveway:{x:0,z:-23.5,w:10.2,d:6.1},gate:{x:0,z:-27},station:{x:0,z:-35}};
+const plantSite={x:0,z:-32,w:27,d:19,driveway:{x:0,z:-23.5,w:10.2,d:6.1},gate:{x:0,z:-27},station:{x:0,z:-35},wings:[]};
 slab(0,-32,27,19,.04,0x9c9b8d);slab(0,-23.5,10.2,6.1,.039,0x97958a);
 const plantBrick=architectureMat(0xa1816b,'brick'),plantSteel=architectureMat(0x758785,'siding'),plantRoof=architectureMat(0x4d5c60,'shingle'),plantTrim=architectureMat(0xc5bfa7),plantMetal=new T.MeshStandardMaterial({color:0xb9c6c6,roughness:.38,metalness:.56}),plantDark=architectureMat(0x526164);
 function plantPart(w,h,d,ma,x,y,z,parent=scene){return detailMesh(parent,architecturalBox(w,h,d),ma,x,y,z);}
 const hallStyle={wall:0xa1816b,trim:0xc8c4b0,roof:0x536367,kind:'brick',door:0x838a82,accent:0x888d81};
+// Graphic teal/lavender machinery and open pale circular vats recall the
+// fictional setting's page 26 palette. The equipment is entirely imaginary,
+// visual-only comic scenery, not a real processing installation.
+const plantMint=architectureMat(0x7f9f94,'metal'),plantPale=architectureMat(0xcbdad0,'metal'),plantInk=architectureMat(0x405451,'metal');
+const plantFlange=new T.MeshStandardMaterial({color:0xced3d0,metalness:.42,roughness:.34});
+const vatWhite=new T.MeshStandardMaterial({color:0xe1f0ef,roughness:.24,metalness:.06,emissive:0x94adbc,emissiveIntensity:.075});
+const vatBodyMats=[architectureMat(0x897f9b,'metal'),architectureMat(0x77a2a1,'metal')];
+const plantFloor=architectureMat(0xaba99b,'tile'),crateWood=architectureMat(0x8c7155,'wood');
+function plantName(parent,label,width=1.3,height=.26,x=0,y=0,z=0){
+ const c=document.createElement('canvas');c.width=512;c.height=96;const q=c.getContext('2d');q.fillStyle='#334d49';q.fillRect(0,0,512,96);q.strokeStyle='#d3d0b1';q.lineWidth=5;q.strokeRect(5,5,502,86);q.fillStyle='#f2e8c9';q.font='bold 39px serif';q.textAlign='center';q.textBaseline='middle';q.fillText(label,256,50);
+ const mesh=new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),side:T.DoubleSide}));mesh.position.set(x,y,z);parent.add(mesh);return mesh;
+}
+// Solid floors and fixtures have proper bounds in the shared map. The
+// overhead beams/pendants are static decoration well above the walkway.
+function plantFloorSlab(x,z,w,d){const m=plantPart(w,.05,d,plantFloor,x,.027,z);m.name='Dairy tiled service floor';return m;}
+
 for(const sign of [-1,1]){
  const x=sign*9.54,inner=sign*6.02,outer=sign*13.02;
+ const wing={x,z:-33,w:6.8,d:12.8,roof:null,vats:[],fixtures:[]};plantSite.wings.push(wing);
+ plantFloorSlab(x,-33,6.65,12.5);
+ // Pale bands and shallow floor stripes are decorative, never added as
+ // extra blockers. They visually connect the service wing entrances.
+ for(let j=0;j<5;j++)roadPaint(x,-27.8-j*2.5,5.8,.045,0xb6b59d);
+
  // Actual production wing walls; openings in inner wall and loading frontage
  // match the model. The service court and mission anchors remain unblocked.
  const out=box(outer,-33,.30,12.8,5.4,0x9d8069);glazedWall(out,12.8,.30,5.4,true,[-4.4,-1.8,1.8,4.4],hallStyle);
@@ -297,6 +412,14 @@ for(const sign of [-1,1]){
  for(const off of [-2.52,2.52]){const pier=box(x+off,-26.6,2.0,.30,5.4,0x9d8069);glazedWall(pier,2.0,.30,5.4,false,[0],hallStyle);}
  plantPart(3.2,1.3,.30,plantBrick,x,4.72,-26.60);
  plantPart(3.47,.23,.39,plantTrim,x,3.98,-26.42);
+ // Loading-bay silhouette with corrugated canopy and chunky brick arches.
+ plantPart(4.05,.16,.95,plantInk,x,4.03,-25.95);
+ for(let n=0;n<8;n++)plantPart(.065,.075,.99,plantPale,x-1.78+n*.51,4.15,-25.95);
+ for(const side of [-1,1]){
+  plantPart(.45,.23,.44,plantTrim,x+side*1.78,3.80,-26.20);
+  for(let j=0;j<4;j++)plantPart(.08,.39,.44,plantBrick,x+side*1.49,2.10+j*.44,-26.29);
+ }
+
  for(const off of [-1.63,1.63])plantPart(.19,3.92,.38,plantTrim,x+off,1.96,-26.44);
  // Folded doors remain visually above the cleared opening.
  plantPart(3.20,.64,.24,plantSteel,x,4.21,-26.25);
@@ -306,7 +429,7 @@ for(const sign of [-1,1]){
   for(const z of [-28.1,-30.55,-33,-35.45,-37.9]){
    plantPart(.20,5.50,.16,plantTrim,sideX+sign*.035,2.75,z);
    plantPart(.08,1.05,2.05,plantDark,sideX,4.25,z);
-   const glass=new T.Mesh(new T.BoxGeometry(.095,.84,1.86),new T.MeshStandardMaterial({color:0xc9ddd4,emissive:0x746b42,emissiveIntensity:.09,roughness:.25,metalness:.04}));glass.position.set(sideX+sign*.085,4.25,z);scene.add(glass);
+   const glass=new T.Mesh(new T.BoxGeometry(.095,.84,1.86),new T.MeshStandardMaterial({color:0xc9ddd4,emissive:0xa49a59,emissiveIntensity:.22,roughness:.25,metalness:.04}));glass.position.set(sideX+sign*.085,4.25,z);scene.add(glass);
    for(let j=-1;j<=1;j++)plantPart(.14,.88,.035,plantTrim,sideX+sign*.13,4.25,z+j*.49);
    plantPart(.15,.034,1.90,plantTrim,sideX+sign*.13,4.25,z);
    plantPart(.28,.12,2.13,plantTrim,sideX+sign*.11,3.68,z);
@@ -316,7 +439,7 @@ for(const sign of [-1,1]){
  }
  // Low pitched industrial roof plus stepped monitor roof. The industrial
  // interior is not a solid block: the shared center is an open service court.
- const roof=new T.Group();roof.position.set(x,5.4,-33);scene.add(roof);
+ const roof=new T.Group();roof.name='Dairy elevated roof • visibility cutaway';roof.position.set(x,5.4,-33);scene.add(roof);wing.roof=roof;
  for(const k of [-1,1]){const panel=plantPart(3.86,.18,13.35,plantRoof,k*1.72,.31,0,roof);panel.rotation.z=k*.14;}
  plantPart(2.48,.16,12.8,plantTrim,0,.83,0,roof);
  plantPart(2.2,1.0,12.25,plantSteel,0,1.22,0,roof);
@@ -324,15 +447,62 @@ for(const sign of [-1,1]){
   for(let j=0;j<5;j++){plantPart(.10,.63,2.15,plantDark,k*1.14,1.25,-4.8+j*2.4,roof);plantPart(.14,.49,1.93,plantTrim,k*1.21,1.25,-4.8+j*2.4,roof);for(let u=-1;u<=1;u++)plantPart(.18,.55,.04,plantDark,k*1.27,1.25,-4.8+j*2.4+u*.48,roof);}
  }
  plantPart(2.55,.20,12.62,plantRoof,0,1.85,0,roof);
- // Two large vats in each wing, with rounded steel shells, visible lids
- // and attached valve/piping model. Their game colliders match the tanks.
- for(const z of [-30.5,-36.4]){
-  const vat=box(x,z,2.25,2.25,2.9,0xbac7c7);vat.geometry.dispose();vat.geometry=new T.CylinderGeometry(1.10,1.12,2.9,24);vat.material=plantMetal;
-  const cap=new T.Mesh(new T.SphereGeometry(1.1,22,12),plantMetal);cap.scale.y=.38;cap.position.y=1.45;vat.add(cap);
-  for(const y of [-1.14,-.52,.68,1.16]){const band=new T.Mesh(new T.TorusGeometry(1.105,.035,7,24),plantDark);band.rotation.x=Math.PI/2;band.position.y=y;vat.add(band);}
-  const pipe=new T.Mesh(new T.CylinderGeometry(.14,.14,1.22,12),plantMetal);pipe.rotation.z=Math.PI/2;pipe.position.set(-sign*1.18,.33,.32);vat.add(pipe);
-  const pipeJoint=new T.Mesh(new T.TorusGeometry(.17,.038,8,16),plantDark);pipeJoint.rotation.y=Math.PI/2;pipeJoint.position.set(-sign*1.75,.33,.32);vat.add(pipeJoint);
-  plantPart(.64,.63,.2,plantTrim,x-sign*.94,1.88,z+.38);
+ for(const k of [-1,1]){
+  for(let j=0;j<9;j++)plantPart(.18,.10,.13,plantPale,k*3.48,.16,-5.35+j*1.33,roof);
+  plantPart(.09,.20,12.56,plantMint,k*1.30,1.78,0,roof);
+ }
+ for(const z0 of [-5.75,5.75]){plantPart(2.63,.17,.22,plantDark,0,1.94,z0,roof);plantPart(6.9,.17,.22,plantTrim,0,.71,z0,roof);}
+
+ // Oversized open pale vats: scalloped top lip, layered side bands,
+ // original comic-coloured shells and the pale white graphic interior.
+ for(const [vatIndex,z] of [-30.5,-36.4].entries()){
+  const vat=box(x,z,2.60,2.60,2.65,0xbac7c7);const record=obstacles.at(-1);record.plantFixture='vat';record.h=2.82;record.fixed=true;wing.vats.push(record);
+  vat.name='Dairy comic open vat';vat.geometry.dispose();vat.geometry=new T.CylinderGeometry(1.25,1.28,2.65,40,1,false);vat.material=vatBodyMats[sign>0?1:0];
+  const lip=new T.Mesh(new T.TorusGeometry(1.24,.075,9,40),plantFlange);lip.rotation.x=Math.PI/2;lip.position.y=1.35;vat.add(lip);
+  const surface=new T.Mesh(new T.CircleGeometry(1.17,48),vatWhite);surface.name='Original pale liquid graphic';surface.rotation.x=-Math.PI/2;surface.position.y=1.351;vat.add(surface);
+  for(const radius of [.44,.83]){const swirl=new T.Mesh(new T.TorusGeometry(radius,.015,6,40),new T.MeshBasicMaterial({color:0xb4d1d4,transparent:true,opacity:.55}));swirl.rotation.x=Math.PI/2;swirl.position.y=1.365;vat.add(swirl);}
+  for(const y of [-1.17,-.72,.23,.96,1.19]){const band=new T.Mesh(new T.TorusGeometry(1.263,.025,7,40),plantInk);band.rotation.x=Math.PI/2;band.position.y=y;vat.add(band);}
+  const baseRing=new T.Mesh(new T.TorusGeometry(1.18,.075,8,32),plantMint);baseRing.rotation.x=Math.PI/2;baseRing.position.y=-1.20;vat.add(baseRing);
+  for(let j=0;j<6;j++){const a=j*Math.PI/3;const foot=plantPart(.22,.18,.25,plantInk,Math.cos(a)*1.03,-1.21,Math.sin(a)*1.03,vat);foot.rotation.y=a;}
+  // Stylised central medallion and three pastel crossbars on the open rim.
+  const disk=new T.Mesh(new T.CylinderGeometry(.24,.24,.10,24),plantMint);disk.position.y=1.42;vat.add(disk);
+  for(let j=0;j<3;j++){const a=j*Math.PI*2/3;const crossbar=plantPart(1.01,.07,.11,plantPale,Math.cos(a)*.62,1.44,Math.sin(a)*.62,vat);crossbar.rotation.y=-a;}
+  const placard=plantName(vat,sign<0?'BAY '+(vatIndex+1):'BAY '+(vatIndex+3),.78,.19,sign*-1.275,.42,0);placard.rotation.y=-sign*Math.PI/2;
+  plantPart(.16,.52,.44,plantTrim,-sign*1.24,-.30,.30,vat);
+  plantPart(.18,.37,.29,plantDark,-sign*1.28,-.30,.30,vat);
+ }
+ // The fictional plant interior: high green roof frames, decorative
+ // inspection gallery and lamps. The frames are raised and never impede
+ // the unchanged ground-level circulation or objectives.
+ const interior=new T.Group();interior.name='Dairy period roof beams, pendant lights and decorative gallery';scene.add(interior);wing.interior=interior;
+ for(const z0 of [-28.55,-32.80,-37.10]){
+  plantPart(6.65,.22,.16,plantInk,x,4.80,z0,interior);
+  for(const k of [-1,1]){
+   const brace=plantPart(2.95,.15,.14,plantMint,x+k*1.7,5.30,z0,interior);brace.rotation.z=-k*.35;
+   plantPart(.20,.68,.19,plantMint,x+k*2.86,4.62,z0,interior);
+  }
+  for(const local of [-1.70,1.70]){
+   const lamp=new T.Mesh(new T.CylinderGeometry(.18,.43,.27,20),plantInk);lamp.position.set(x+local,4.31,z0);interior.add(lamp);
+   plantPart(.045,.39,.045,plantInk,x+local,4.56,z0,interior);
+   const lightPanel=new T.Mesh(new T.CircleGeometry(.245,20),new T.MeshBasicMaterial({color:0xf0e4b4}));lightPanel.rotation.x=Math.PI/2;lightPanel.position.set(x+local,4.17,z0);interior.add(lightPanel);
+  }
+ }
+ const galleryX=outer-sign*.64;
+ plantPart(.94,.12,11.95,plantInk,galleryX,3.84,-33,interior);
+ for(let j=0;j<14;j++)plantPart(.86,.035,.065,plantPale,galleryX,3.91,-38.55+j*.855,interior);
+ for(const side of [-1,1]){const railX=galleryX+side*.41;plantPart(.055,.055,11.95,plantMint,railX,4.33,-33,interior);
+  for(let j=0;j<8;j++)plantPart(.055,.48,.055,plantMint,railX,4.10,-38.5+j*1.56,interior);}
+ // Wall-mounted illustrated crate racks. Real ground fixtures are
+ // registered as collision roots so their decorative cartons cannot
+ // become disconnected debris in the hero scene.
+ for(const z0 of [-28.55,-33.20,-38.0]){
+  const shelf=box(outer-sign*.58,z0,.70,1.2,.92,0x8c7155);shelf.material=crateWood;shelf.name='Dairy carton crate';const r=obstacles.at(-1);r.plantFixture='crate';r.fixed=true;r.h=1.34;wing.fixtures.push(r);
+  for(const y of [-.31,.31])plantPart(.74,.085,1.25,plantTrim,0,y,0,shelf);
+  for(let j=0;j<4;j++)for(let k=0;k<2;k++){
+   const carton=plantPart(.27,.39,.23,architectureMat(k?0xecdfb8:0xf1ead7),k*.30-.15,.62,-.42+j*.28,shelf);
+   for(const flank of [-1,1]){const fold=plantPart(.146,.05,.23,plantPale,flank*.067,.22,0,carton);fold.rotation.z=-flank*.31;}
+   plantPart(.02,.14,.16,plantMint,-sign*.146,.04,0,carton);
+  }
  }
  // Exterior service stairs, door canopy and actual inset front details.
  plantPart(1.04,.05,3.4,plantDark,x,2.66,-25.97);
@@ -340,7 +510,11 @@ for(const sign of [-1,1]){
  const name=new T.Mesh(new T.PlaneGeometry(5.9,.60),new T.MeshBasicMaterial({map:new T.CanvasTexture(signCanvas),side:T.DoubleSide}));name.position.set(x,5.02,-26.34);scene.add(name);
  // Period chimneys at the back, not in the roadway.
  const chimney=new T.Mesh(new T.CylinderGeometry(.46,.57,3.5,16),plantBrick);chimney.position.set(outer-sign*.65,7.11,-38.5);scene.add(chimney);
- const cap=new T.Mesh(new T.CylinderGeometry(.60,.60,.18,16),plantTrim);cap.position.set(outer-sign*.65,8.91,-38.5);scene.add(cap);
+ const cap=new T.Mesh(new T.CylinderGeometry(.60,.60,.18,20),plantTrim);cap.position.set(outer-sign*.65,8.91,-38.5);scene.add(cap);
+ const second=new T.Mesh(new T.CylinderGeometry(.33,.43,2.38,18),plantBrick);second.name='Dairy second skyline chimney';second.position.set(outer-sign*1.55,6.62,-37.02);scene.add(second);
+ plantPart(.72,.12,.72,plantInk,outer-sign*1.55,7.88,-37.02);plantPart(.88,.12,.88,plantTrim,outer-sign*.65,8.96,-38.50);
+ const marquee=new T.Group();scene.add(marquee);marquee.position.set(x,0,-26.02);for(const side of [-1,1]){plantPart(.20,.18,.24,plantInk,side*2.72,.12,0,marquee);plantPart(.10,1.36,.11,plantMint,side*2.72,.85,0,marquee);plantPart(.30,.18,.24,plantTrim,side*2.72,1.59,0,marquee);}
+
 }
 // The overhead utility gantry is raised, leaving pedestrian and hero access
 // to the treatment station. The central foreground is clear of all geometry.
@@ -350,6 +524,21 @@ for(const y of [4.94,5.23]){const pipe=new T.Mesh(new T.CylinderGeometry(.13,.13
 for(const side of [-1,1]){
  roadPaint(side*4.7,-32,.105,13.6,0xc9ad62);
  for(const z of [-25.7,-38.4])roadPaint(side*4.7,z,.85,.13,0xc9ad62);
+}
+// Central private courtyard: raised visual gantry, aged surface and
+// operation-neutral signage. Keep the story x=0..3 and z=-30..-35 lane open.
+for(const k of [-1,1]){
+ for(let j=0;j<8;j++)roadPaint(k*4.35,-27.3-j*1.5,.075,.69,0xd3b66d);
+ for(let j=0;j<6;j++)roadPaint(k*(4.7+(j%2)*.22),-38.2+(j%3)*.3,.36,.075,0x73796f);
+ const stop=new T.Group();stop.position.set(k*5.15,0,-25.25);scene.add(stop);
+ plantPart(.08,.88,.08,plantInk,0,.44,0,stop);plantPart(.42,.32,.13,plantTrim,0,1.00,0,stop);
+ const sign=plantName(stop,k<0?'BAY A':'BAY B',.42,.23,0,1.03,.078);
+}
+for(let j=0;j<4;j++){const c=roadPaint(-1.6+j*1.06,-24.1,1.00,.15,0xc2bba4);c.userData.publicInfrastructure=true;}
+// View into the hall only when the camera follows the player inside; from
+// outside and from above, the full factory architecture stays visible.
+function updatePlantVisibility(pos){
+ for(const wing of plantSite.wings){const inside=Math.abs(pos.x-wing.x)<wing.w/2-.12&&Math.abs(pos.z-wing.z)<wing.d/2-.18&&Math.max(0,pos.y??0)<4.7;wing.roof.visible=!inside;}
 }
 const attilanBefore=new Set(scene.children);const attilanObsStart=obstacles.length;// Attilan: symmetrical ceremonial court, layered towers and ornamental colonnade.
 slab(0,31,25,19,.05,0x536477);for(let x=-11;x<=11;x+=2)for(let z=23;z<=39;z+=2)slab(x,z,1.94,1.94,.085,(x+z)%4===0?0x8795a6:0x75849a);
@@ -406,6 +595,7 @@ function batchStatic(parent,excluded=new Set(),cell=18){
 }
 const unbatchable=new Set([ground,grid,cityGround,...attilanMeshes,...obstacles.map(o=>o.mesh).filter(Boolean),...townHomes.flatMap(h=>h.visualRoots)]);
 batchStatic(scene,unbatchable);
+for(const wing of plantSite.wings){batchStatic(wing.roof,new Set(),99);batchStatic(wing.interior,new Set(),99);for(const r of [...wing.vats,...wing.fixtures])batchStatic(r.mesh,new Set(),99);}
 for(const home of townHomes){batchStatic(home.decor,new Set(),99);batchStatic(home.indoor,new Set(),99);batchStatic(home.roof,new Set(),99);for(const o of home.colliderRecords)batchStatic(o.mesh,new Set(),99);}
 // Same mesh positions and collision registry for both player modes. Hero-only
 // discovery markers and hidden later-story sets do not alter physical geometry.
@@ -416,5 +606,5 @@ function updateCivilianHomes(pos,dt=.016){
   home.roof.visible=true;
  }
 }
-return {id:SHARED_TOWN_WORLD_ID,mat,ground,grid,obstacles,box,envMat,prop,slab,road,roadPaint,houseFinish,architectureMat,detailMesh,architecturalBox,townHomes,townResidents,houseLots,shopSites,streetSurfaces,roadSurfaces:streetSurfaces,recreationPad,trainingYard:{x:37,z:36},plantSite,tree,ROAD_CAR_TYPES,buildRoadCar,streetCars,shop,roadLinks,explorationItems,rooftopChecks,explorationStats,attilanMeshes,attilanObstacles,showAttilan,surfaceTexture,cityGround,updateCivilianHomes};
+return {id:SHARED_TOWN_WORLD_ID,mat,ground,grid,obstacles,box,envMat,prop,slab,road,roadPaint,houseFinish,architectureMat,detailMesh,architecturalBox,townHomes,townResidents,houseLots,shopSites,streetSurfaces,roadSurfaces:streetSurfaces,recreationPad,trainingYard:{x:37,z:36},plantSite,tree,ROAD_CAR_TYPES,buildRoadCar,streetCars,shop,roadLinks,explorationItems,rooftopChecks,explorationStats,attilanMeshes,attilanObstacles,showAttilan,surfaceTexture,cityGround,updateCivilianHomes,updatePlantVisibility};
 }
