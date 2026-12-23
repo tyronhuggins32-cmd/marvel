@@ -9,8 +9,6 @@ export function createThermalPlumes(count,steps,{smoke=false,seed=0}={}){
   throw new RangeError('Invalid plume count or segment count');
  const span=steps+1,total=count*span;
  const position=new Float32Array(total*3),velocity=new Float32Array(total*3);
- const starts=new Float32Array(count*3);
- const TWO_PI=Math.PI*2;
  let ready=false,accumulator=0,clock=0,integrated=0;
  const fixed=1/90;
  function reset(height=1){
