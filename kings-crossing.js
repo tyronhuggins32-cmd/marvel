@@ -9,7 +9,7 @@ import {buildTrafficVehicle,buildSharonRoadster,PERIOD_TRAFFIC} from './vehicle-
 import {steerBody,clearMotion} from './movement-physics.js?v=156';
 import {createHorrorAtmosphere} from './horror-atmosphere.js?v=180';
 import {createSharonDread} from './sharon-dread.js?v=180';
-import {createSharedTownWorld,SHARED_TOWN_WORLD_ID} from './shared-town-world.js?v=214';
+import {createSharedTownWorld,SHARED_TOWN_WORLD_ID,KINGSCROSSING_GARAGE_SITE} from './shared-town-world.js?v=218';
 import {createAdvancedNPCBehavior} from './advanced-npc-behavior.js?v=157';
 // Annual 17, pp. 7–18. Both Sharon's chapters and the hero world use these anchors.
 // All dimensions are in world metres, X is east/west, negative Z heads toward the outskirts.
@@ -17,7 +17,7 @@ export const KINGSCROSSING_LAYOUT=Object.freeze({
   police:{x:-14,z:7,w:10,d:9,height:6},
   hotel:{x:14.8,z:7,w:10.2,d:12,height:6},
   cafe:{x:14,z:-7,w:10,d:9,height:6},
-  garage:{x:-20.8,z:-28,w:12,d:9,height:4.3},
+  garage:KINGSCROSSING_GARAGE_SITE,
   general:{x:-14,z:-7,w:10,d:9,height:6},
   hardware:{x:20.6,z:-29,w:12,d:9,height:6},
   post:{x:-14,z:26,w:10,d:9,height:6},

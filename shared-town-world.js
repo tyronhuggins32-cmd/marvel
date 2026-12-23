@@ -7,6 +7,10 @@ import {buildTrafficVehicle,PERIOD_TRAFFIC} from './vehicle-models.js?v=156';
 // Extracted from the original hero world; no second simplified map.
 export const SHARED_TOWN_WORLD_ID='kings-crossing-free-roam-167';
 export const APPROACH_ROAD={x:0,z:70,w:8,d:12};
+// A standalone Main Street service lot between the civic square and south
+// park junction. Width is longitudinal (Z); depth is perpendicular (X).
+// Both the hero and Sharon's town use this exact parcel and street apron.
+export const KINGSCROSSING_GARAGE_SITE=Object.freeze({x:-15.6,z:42,w:12,d:9,height:4.3});
 export function createSharedTownWorld(T,scene,{mobileRender=false,heroFeatures=true}={}){
 const inkArt=createInkArchitecture(T);
 const mat=(color)=>new T.MeshStandardMaterial({color,roughness:.76});const ground=new T.Mesh(new T.PlaneGeometry(heroFeatures?308:144,heroFeatures?308:144),mat(0x9aa8a1));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);const grid=new T.GridHelper(144,144,0x667d78,0x889c96);grid.position.y=.012;scene.add(grid);grid.material.transparent=true;grid.material.opacity=.24;
@@ -24,6 +28,16 @@ road(0,21.5,10,85);road(0,-57,8,18);road(0,70,8,12);
 road(0,-18,76,7);road(0,15,76,6);
 road(-23,-1.5,6,33);road(23,-1.5,6,33);
 road(-38,-16.5,5,63);road(38,-16.5,5,63);
+// A paved service apron makes the relocated garage read as a destination,
+// rather than a building isolated on grass. Stop short of the running lane;
+// the public sidewalk remains continuous and the entry remains walkable.
+const serviceFront=KINGSCROSSING_GARAGE_SITE.x+KINGSCROSSING_GARAGE_SITE.d/2;
+const garageApron={x:(serviceFront-5)/2,z:KINGSCROSSING_GARAGE_SITE.z,w:-5-serviceFront,d:KINGSCROSSING_GARAGE_SITE.w};
+const garagePaving=slab(garageApron.x,garageApron.z,garageApron.w,garageApron.d,.078,0x99958a);garagePaving.name='Garage service apron';garagePaving.userData.publicInfrastructure=true;
+for(const z of [garageApron.z-4.9,garageApron.z+4.9]){
+ const stripe=roadPaint(garageApron.x,z,garageApron.w-.35,.11,0xcabf9b);stripe.position.y=.119;stripe.userData.publicInfrastructure=true;
+}
+
 
 for(let s of [-1,1]){slab(s*6.3,22.25,2.4,83.5,.09,0xb9b5a7);slab(s*5.2,-57,2.0,18,.09,0xb9b5a7);for(let z=-19;z<63;z+=2){if(Math.abs(z+18)<4||Math.abs(z-15)<3||Math.abs(z-55)<3)continue;slab(s*5.08,z,.18,1.95,.12,0xc6c1b3)}}
 for(let z=-16;z<64;z+=5){if(Math.abs(z+18)<5||Math.abs(z-15)<4||Math.abs(z-55)<4)continue;roadPaint(0,z,.13,2.1,0xd9b65c)}
@@ -650,5 +664,5 @@ function updateCivilianHomes(pos,dt=.016){
   home.roof.visible=!inside;
  }
 }
-return {stepTreeWind:stepTownWind214,id:SHARED_TOWN_WORLD_ID,mat,ground,grid,obstacles,box,envMat,prop,slab,road,roadPaint,houseFinish,architectureMat,detailMesh,architecturalBox,townHomes,townResidents,houseLots,shopSites,streetSurfaces,roadSurfaces:streetSurfaces,recreationPad,trainingYard:{x:37,z:36},plantSite,tree,ROAD_CAR_TYPES,buildRoadCar,streetCars,shop,roadLinks,explorationItems,rooftopChecks,explorationStats,attilanMeshes,attilanObstacles,showAttilan,surfaceTexture,cityGround,updateCivilianHomes,updatePlantVisibility};
+return {stepTreeWind:stepTownWind214,id:SHARED_TOWN_WORLD_ID,mat,ground,grid,obstacles,box,envMat,prop,slab,road,roadPaint,houseFinish,architectureMat,detailMesh,architecturalBox,townHomes,townResidents,houseLots,shopSites,streetSurfaces,roadSurfaces:streetSurfaces,garageApron,recreationPad,trainingYard:{x:37,z:36},plantSite,tree,ROAD_CAR_TYPES,buildRoadCar,streetCars,shop,roadLinks,explorationItems,rooftopChecks,explorationStats,attilanMeshes,attilanObstacles,showAttilan,surfaceTexture,cityGround,updateCivilianHomes,updatePlantVisibility};
 }

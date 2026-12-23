@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createSharedTownWorld,SHARED_TOWN_WORLD_ID,APPROACH_ROAD} from '../shared-town-world.js';
+import {createSharedTownWorld,SHARED_TOWN_WORLD_ID,APPROACH_ROAD,KINGSCROSSING_GARAGE_SITE} from '../shared-town-world.js';
 import {createKingsCrossing,KINGSCROSSING_LAYOUT} from '../kings-crossing.js';
 const T=await import(process.env.THREE_MODULE_PATH||'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');
 // Texture operations are inert; actual Three geometry/collider coordinates and
@@ -30,6 +30,24 @@ console.log('Shared town: actual geometry/collider signatures match across hero 
 // Real placement checks, not hardcoded old road rectangles.
 const roads=heroBase.roadSurfaces;
 const collidesRect=(a,b)=>Math.abs(a.x-b.x)<(a.w+b.w)/2-.03&&Math.abs(a.z-b.z)<(a.d+b.d)/2-.03;
+// Relocated garage has a real service forecourt, keeps the through road open,
+// and both story interactions are derived from the new civic anchor.
+const garage=KINGSCROSSING_LAYOUT.garage;
+assert.deepEqual(garage,KINGSCROSSING_GARAGE_SITE);
+assert.notDeepEqual([garage.x,garage.z],[-20.8,-28]);
+const parcel={x:garage.x,z:garage.z,w:garage.d,d:garage.w};
+assert.ok(!roads.some(r=>collidesRect(parcel,r)),'Garage cannot occupy the public street');
+assert.ok(!heroBase.townHomes.some(h=>collidesRect(parcel,{x:h.x,z:h.z,w:h.bounds.maxX-h.bounds.minX,d:h.bounds.maxZ-h.bounds.minZ})),'Garage is separate from the residential geometry');
+assert.ok(!heroBase.obstacles.some(r=>collidesRect(parcel,r)),'Garage parcel has no other shared world colliders');
+assert.ok(!hero.solids.some(r=>collidesRect({x:-20.8,z:-28,w:9,d:12},r)),'Old garage parcel has no leftover civic colliders');
+assert.ok(story.encounterSites.some(s=>s.name==='Garage'&&Math.abs(s.x-garage.x)<2&&Math.abs(s.z-garage.z)<2),'Mechanic interaction follows relocation');
+assert.ok(story.encounterSites.some(s=>s.name==='Closed garage'&&Math.abs(s.x-(garage.x+garage.d/2+1.15))<.01),'Closed notice interaction follows relocation');
+const apron=heroBase.garageApron;
+assert.ok(Math.abs(apron.x-apron.w/2-(garage.x+garage.d/2))<.001);
+assert.ok(Math.abs(apron.x+apron.w/2+5)<.001);
+for(let x=-13;x<=0;x+=.2)assert.ok(hero.fits(x,garage.z,.51,0)&&story.fits(x,garage.z,.27,0),'Garage approach corridor must remain clear at '+x);
+console.log('Relocated garage: no public-road, housing or base-collider overlap; old parcel clear, new service apron and both encounter anchors verified.');
+
 for(const h of heroBase.townHomes){
  const bounds=h.bounds,parcel={x:h.x,z:h.z,w:bounds.maxX-bounds.minX,d:bounds.maxZ-bounds.minZ};
  assert.ok(!roads.some(r=>collidesRect(parcel,r)),'Home overlaps public street: '+h.id);
