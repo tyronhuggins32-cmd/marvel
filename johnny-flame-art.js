@@ -1,3 +1,4 @@
+import {createFlameEmitterSchedule} from './johnny-flame-emitter210.js?v=210';
 // Hand-inked Scarlet Torch presentation. Reference: Annual 17 pp.19–20, 33–34;
 // Annual 18 pp.24–27: warm sculpted crimson figure, restrained comic inking and broad layered gold contours.
 // This is an animation/material system only. It never moves the hero, modifies
@@ -255,13 +256,17 @@ export function createJohnnyFlameArt(T,johnny,rig,{mobile=false}={}){
  for(const o of rig.jBurningHead.children)if(o.isGroup)o.visible=false;
  const colors=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,depthWrite:true,toneMapped:false});
  const aura=installAura(T,rig,burningFace),softAura=installSoftAura(T,johnny,rig);
- const specs=designRig(rig).filter((_,i)=>[0,2,6,17,18].includes(i));
- const ribbons=specs.map(([node,offset,dir,length,width,kind],i)=>{
+ // Each tongue is reborn at a different point on the animated skeleton.
+ // 19 potential sites: crown, torso, shoulders, arms, legs, and feet.
+ const specs=designRig(rig),emitter=createFlameEmitterSchedule(mobile?7:11,specs.length);
+ const ribbons=emitter.slots.map((slot,i)=>{
   const geometry=ribbonGeometry(T);
-  const mesh=new T.Mesh(geometry,colors);
-  mesh.name=`Paired flame contour ${kind} ${i+1}`;
+  const flameMaterial=colors.clone();
+  flameMaterial.transparent=true;flameMaterial.opacity=0;flameMaterial.depthWrite=false;
+  const mesh=new T.Mesh(geometry,flameMaterial);
+  mesh.name=`Migrating cel flame ${i+1}`;
   mesh.userData.flameVisual=true;mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;group.add(mesh);
-  return {node,offset:new T.Vector3(...offset),natural:new T.Vector3(...dir).normalize(),length:length*.28,width:width*.44,kind,mesh,geometry,phase:i*2.39996323};
+  return {slot,mesh,geometry,material:flameMaterial,phase:i*2.39996323};
  });
  const fleckCount=mobile?9:15, fleckGeo=new T.BufferGeometry();
  const fleckPos=new T.BufferAttribute(new Float32Array(fleckCount*3),3).setUsage(T.DynamicDrawUsage);
@@ -271,6 +276,7 @@ export function createJohnnyFlameArt(T,johnny,rig,{mobile=false}={}){
  const temp=new T.Vector3(),base=new T.Vector3(),dir=new T.Vector3(),worldTrail=new T.Vector3(),normalSide=new T.Vector3(),crossSide=new T.Vector3(),center=new T.Vector3(),vertex=new T.Vector3(),quat=new T.Quaternion(),up=new T.Vector3(0,1,0),right=new T.Vector3(1,0,0);
  function update(dt,input={}){
   stepFlameArtState(state,dt,input);
+  emitter.update(dt,{active:state.active,flight:state.flight,speed:input.speed,ignition:state.swelling});
   group.visible=state.active;
   aura.update(state,input);softAura.update(state,input);
   for(const m of [material,faceMaterial]){
@@ -289,34 +295,48 @@ export function createJohnnyFlameArt(T,johnny,rig,{mobile=false}={}){
   }else if(input.flight&&state.speedBlend>.08)worldTrail.set(0,.12,-1).normalize();
   const level=state.on?smooth(state.level):state.level;
   for(const q of ribbons){
-   temp.copy(q.offset);q.node.localToWorld(temp);base.copy(temp);johnny.worldToLocal(base);
-   // Natural directions are authored in the hero-local silhouette rather than
-   // bone rotation; anchor positions follow all real skeletal poses.
-   dir.copy(q.natural).lerp(up,q.kind==='crown'?.08:.22).lerp(worldTrail,.74*state.speedBlend);
-   if(q.kind==='crown')dir.lerp(worldTrail,.24*state.speedBlend);
-   dir.normalize();
+   const slot=q.slot,[node,offset,authoredDir,authoredLength,authoredWidth,kind]=specs[slot.anchor];
+   q.mesh.visible=slot.opacity>.014;
+   q.material.opacity=slot.opacity*level*(.80+.19*state.swelling);
+   temp.set(...offset);node.localToWorld(temp);base.copy(temp);johnny.worldToLocal(base);
+   // The emitted flame never owns the character's position. It follows the
+   // actual moving shoulder/forearm/head/leg joint, with subtle local drift.
+   const driftPhase=state.clock*3.6+slot.drift+q.phase;
+   base.x+=Math.sin(driftPhase*.68)*.015;
+   base.z+=Math.cos(driftPhase*.74)*.014;
+   base.y+=Math.sin(driftPhase*.52)*.008;
+   const natural=dir.set(...authoredDir).normalize(),airWeight=state.speedBlend;
+   dir.lerp(up,kind==='crown'?.09:.20).lerp(worldTrail,(kind==='crown'?.30:.72)*airWeight).normalize();
    normalSide.crossVectors(dir,Math.abs(dir.y)>.92?right:up).normalize();
    crossSide.crossVectors(dir,normalSide).normalize();
-   const time=state.clock*3.2+q.phase;
-   const travel=state.flight?(input.nova?.24:.145)*state.speedBlend:0;
-   const crown=q.kind==='crown'?state.cue.crown:1;
-   const rootRise=smooth(clamp((state.level-(q.kind==='crown'?.30:q.kind==='body'?.18:0))/.62));
-   const length=q.length*crown*(q.kind==="crown"?1.10:1.15)*(.94+.06*Math.sin(time))*Math.max(.035,rootRise)+travel*(q.kind==='body'||q.kind==='foot'?1:.45)+state.swelling*.028;
-   const width=q.width*(q.kind==="crown"?.92:1.03+.09*Math.sin(time*.8))*rootRise*(1+state.swelling*(state.cue.ribbon-.68));
+   const time=state.clock*(4.1+.5*slot.scale)+q.phase+slot.cycle*2.43;
+   const travel=state.flight?(input.nova?.34:.19)*airWeight:0;
+   const crown=kind==='crown'?state.cue.crown:1;
+   const rootRise=smooth(clamp((state.level-(kind==='crown'?.29:kind==='body'?.17:.10))/.63));
+   const grow=smooth(clamp(slot.age/.17));
+   const length=authoredLength*(kind==='crown'?.67:.76)*slot.scale*crown*
+    (.80+.23*Math.sin(time*.85)) *Math.max(.035,rootRise)*grow+
+    travel*(kind==='body'||kind==='foot'?1:.60)+state.swelling*.11;
+   const width=authoredWidth*.67*rootRise*(.75+.23*slot.scale)*
+    (1+state.swelling*.52)*Math.max(.015,grow);
    const ar=q.geometry.attributes.position;
    for(let j=0;j<RINGS;j++){
     const t=j/(RINGS-1);
-    // Broad irregular base, two alternating lobes, thin curled tip.
-    const taper=Math.pow(Math.max(.001,1-t),.95)*(.86+.23*Math.sin(Math.PI*t));
-    const lobes=.78+.12*Math.sin(t*10+q.phase+time*.65)+.05*Math.sin(t*19-time*.47);
-    const spread=width*taper*(.42+.74*lobes)+.0006;
-    const curl=(Math.sin(t*5.6+time)*.53+Math.sin(t*10.7-time*.6)*.10)*Math.pow(t,1.12)*length*.27;
-    const curl2=Math.cos(t*6.2+time*.82)*t*t*length*.14;
+    // Irregular expanding/contracting flames: folded roots, travelling
+    // asymmetric lobes, animated curling tips. Each birth uses new phases.
+    const taper=Math.pow(Math.max(.0001,1-t),.84)*(.81+.30*Math.sin(Math.PI*t));
+    const wave1=Math.sin(t*13.-time*1.38+slot.drift);
+    const wave2=Math.sin(t*26.+time*.91+q.phase);
+    const spread=width*taper*(.78+.22*wave1+.09*wave2)+.0007;
+    const curl=(Math.sin(t*7.1+time)*.57+Math.sin(t*13.0-time*.77)*.22)*Math.pow(t,1.30)*length*.31;
+    const curl2=Math.cos(t*6.7+time*.93+slot.drift)*t*t*length*.18;
     center.copy(base).addScaledVector(dir,length*t).addScaledVector(normalSide,curl).addScaledVector(crossSide,curl2);
     for(let k=0;k<SIDES;k++){
      const a=k/SIDES*Math.PI*2;
-     const asym=1+.19*Math.sin(a*3+t*14+time*.48);
-     vertex.copy(center).addScaledVector(normalSide,Math.cos(a)*spread*asym).addScaledVector(crossSide,Math.sin(a)*spread*.46*(1+.10*Math.sin(t*15+a)));
+     const asym=1+.22*Math.sin(a*3+t*16-time*.68+slot.drift);
+     const twist=a+t*(1.8+.55*Math.sin(time*.26));
+     vertex.copy(center).addScaledVector(normalSide,Math.cos(twist)*spread*asym)
+       .addScaledVector(crossSide,Math.sin(twist)*spread*.60);
      ar.setXYZ(j*SIDES+k,vertex.x,vertex.y,vertex.z);
     }
    }
@@ -324,15 +344,15 @@ export function createJohnnyFlameArt(T,johnny,rig,{mobile=false}={}){
   }
   // Small flecks follow joint positions and recede in flight; no halo.
   for(let i=0;i<fleckCount;i++){
-   const r=ribbons[(i*7)%ribbons.length],u=(state.clock*(.79+i%3*.16)+i*.381966)%1,a=i*2.39996;
-   temp.copy(r.offset);r.node.localToWorld(temp);johnny.worldToLocal(temp);
+   const r=ribbons[(i*7)%ribbons.length],site=specs[r.slot.anchor],u=(state.clock*(.79+i%3*.16)+i*.381966)%1,a=i*2.39996;
+   temp.set(...site[1]);site[0].localToWorld(temp);johnny.worldToLocal(temp);
    temp.addScaledVector(worldTrail,(.06+u*.24)*level);
    temp.x+=Math.sin(a+u*.8)*(.04+.07*u)*level;
    temp.z+=Math.cos(a+u*.8)*(.04+.07*u)*level;
    fleckPos.setXYZ(i,temp.x,temp.y,temp.z);
   }fleckPos.needsUpdate=true;fleckMat.opacity=level*(.55+state.swelling*.28);
  }
- function metrics(){return {visible:group.visible,ribbons:ribbons.length,auraMeshes:aura.shells.length,auraVisible:aura.shells.filter(x=>x.visible).length,softGlow:softAura.root.visible,glowSprites:softAura.sprites.length,level:state.level,cue:state.cue.name,age:state.age,speed:state.speedBlend,skinnedParts:rig.jParts.filter(p=>p.mesh.isSkinnedMesh).length,bodyAttached:rig.jParts.some(p=>p.mesh.isSkinnedMesh&&p.mesh.parent===johnny),burningFace:!!burningFace,eyes:!!burningEyes};}
- function dispose(){aura.dispose();softAura.dispose();for(const q of ribbons)q.geometry.dispose();colors.dispose();fleckGeo.dispose();fleckMat.dispose();material.gradientMap?.dispose();faceMaterial.gradientMap?.dispose();material.dispose();faceMaterial.dispose();group.removeFromParent();}
+ function metrics(){return {visible:group.visible,ribbons:ribbons.length,emission:emitter.metrics(),auraMeshes:aura.shells.length,auraVisible:aura.shells.filter(x=>x.visible).length,softGlow:softAura.root.visible,glowSprites:softAura.sprites.length,level:state.level,cue:state.cue.name,age:state.age,speed:state.speedBlend,skinnedParts:rig.jParts.filter(p=>p.mesh.isSkinnedMesh).length,bodyAttached:rig.jParts.some(p=>p.mesh.isSkinnedMesh&&p.mesh.parent===johnny),burningFace:!!burningFace,eyes:!!burningEyes};}
+ function dispose(){aura.dispose();softAura.dispose();for(const q of ribbons){q.geometry.dispose();q.material.dispose();}colors.dispose();fleckGeo.dispose();fleckMat.dispose();material.gradientMap?.dispose();faceMaterial.gradientMap?.dispose();material.dispose();faceMaterial.dispose();group.removeFromParent();}
  return {material,faceMaterial,group,state,aura,softAura,update,metrics,dispose};
 }
