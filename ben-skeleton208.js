@@ -2,6 +2,7 @@
 // single-volume sculpt. The live shoulder/hip pose handles remain the same
 // THREE.Bone instances; physics and controller logic stay outside this module.
 import { BEN_SKELETON206 } from './ben-skeleton-data206.js?v=206';
+import { BEN_SKELETON209 } from './ben-skeleton-data209.js?v=209';
 
 function bytes(encoded){return Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))}
 function geometry(T,data){
@@ -16,7 +17,7 @@ function geometry(T,data){
  g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();return g
 }
 function bodyStone(T,stone){
- const m=stone.clone();m.name='Ben208 | seamless mapped rock slabs';m.roughness=.91;m.bumpMap=null;
+ const m=stone.clone();m.name='Ben209 | seamless mapped rock slabs';m.roughness=.91;m.bumpMap=null;
  // Project the inked slabs in the body's rest space so that the mapping
  // moves with deformation and does not restart or stretch at a knee.
  if(m.map){
@@ -29,6 +30,10 @@ function bodyStone(T,stone){
     // Dense facets along wrists, calves and feet; broad slabs over the chest.
     float armDetail=smoothstep(.57,.84,abs(benRest.x)),legDetail=1.-smoothstep(.22,.82,benRest.y);
     vec3 p=benRest*vec3(.79,.81,.85)+vec3(.39,.25,.07);
+    // Smaller rock plates along distal hands; transition in rest-space so
+    // pattern never restarts at the wrist seam.
+    float handFine=smoothstep(.83,1.00,abs(benRest.x))*(1.-smoothstep(.70,1.0,benRest.y));
+    p+=benRest*handFine*.32;
     p.x+=sign(benRest.x)*.15*max(0.,abs(benRest.x)-.56);
     p.y+=.10*(benRest.y-1.35)*armDetail+.10*(benRest.y-.82)*legDetail;
     p.z*=1.+.09*max(armDetail,legDetail);
@@ -36,7 +41,7 @@ function bodyStone(T,stone){
     diffuseColor*=rock;
     #endif`);
   };
-  m.customProgramCacheKey=()=> 'ben208-rest-space-mapped-body'
+  m.customProgramCacheKey=()=> 'ben209-rest-space-mapped-body'
  }
  return m
 }
@@ -45,6 +50,8 @@ function markMesh(m,name){
  m.userData.skinnedAsset=true;m.frustumCulled=false;return m
 }
 export function createBenSkeleton208(T,{body,arms,elbows,legs,feet,head,stone,hands=null}){
+ const unified=hands?.length===2&&hands.every(h=>h.boneList?.length===13);
+ const data=unified?BEN_SKELETON209:BEN_SKELETON206;
  if([...arms,...elbows,...legs.flatMap(v=>[v.leg,v.knee]),...feet,head].some(b=>!b?.isBone))
   throw new Error('Ben208 requires real THREE.Bone pose handles');
  // Remove only the obsolete component surfaces. The garments, palms
@@ -78,18 +85,23 @@ export function createBenSkeleton208(T,{body,arms,elbows,legs,feet,head,stone,ha
   const handRoot=hands?.[i]?.root||elbows[i].children.find(o=>o.isGroup&&o.name?.includes('bone-rigged stone hand'));
   if(handRoot){const p=handRoot.position.clone();wrist.add(handRoot);handRoot.position.copy(p).sub(wrist.position);}
  }
- const bones=[root,head,arms[0],elbows[0],arms[1],elbows[1],legs[0].leg,legs[0].knee,feet[0],legs[1].leg,legs[1].knee,feet[1],abdomen,chest,...clavicles,...wrists];
+ const coreBones=[root,head,arms[0],elbows[0],arms[1],elbows[1],legs[0].leg,legs[0].knee,feet[0],legs[1].leg,legs[1].knee,feet[1],abdomen,chest,...clavicles,...wrists];
+ const bones=unified?[...coreBones,...hands.flatMap(h=>h.boneList)]:coreBones;
+ // The visible hand is welded into the main body skinned mesh. Legacy
+ // preview meshes remain attached only for the standalone anatomy inspector;
+ // rendering them would duplicate the palm and create an artificial seam.
+ if(unified)for(const h of hands){for(const o of h.root.children)if(o.isMesh)o.visible=false;h.integrated=true;}
  // Bind using the sculpt's open-shoulder A pose, then restore the prior
  // live transforms; no duplicate per-frame skeleton, proxy or sync.
  const pose=bones.map(b=>({b,position:b.position.clone(),quaternion:b.quaternion.clone(),scale:b.scale.clone()}));
  for(let i=0;i<2;i++){
   const s=i===0?-1:1;
-  arms[i].rotation.set(0,0,s*BEN_SKELETON206.armBind);elbows[i].rotation.set(0,0,0);
-  legs[i].leg.rotation.set(0,0,s*BEN_SKELETON206.hipBind);legs[i].knee.rotation.set(0,0,0);
+  arms[i].rotation.set(0,0,s*data.armBind);elbows[i].rotation.set(0,0,0);
+  legs[i].leg.rotation.set(0,0,s*data.hipBind);legs[i].knee.rotation.set(0,0,0);
   feet[i].rotation.set(0,0,0);
  }
  head.rotation.set(0,0,0);body.updateWorldMatrix(true,true);
- const g=geometry(T,BEN_SKELETON206);
+ const g=geometry(T,data);
  // Remap the original weights at bind-pose, rather than regenerating the
  // approved stone silhouette. Full weight is conserved; a maximum of four
  // normalized influences are retained per vertex, as in the original rig.
@@ -130,7 +142,7 @@ export function createBenSkeleton208(T,{body,arms,elbows,legs,feet,head,stone,ha
  }
  si.needsUpdate=sw.needsUpdate=true;
  const material=bodyStone(T,stone),skeleton=new T.Skeleton(bones);
- const mesh=markMesh(new T.SkinnedMesh(g,material),'Ben208 continuous articulated stone anatomy');
+ const mesh=markMesh(new T.SkinnedMesh(g,material),'Ben209 continuous articulated stone anatomy');
  mesh.castShadow=true;mesh.receiveShadow=true;body.add(mesh);body.updateWorldMatrix(true,true);mesh.bind(skeleton);mesh.normalizeSkinWeights();
  // The outline is also skinned, never cloned as a static shell. Every
  // ink contour follows the same shoulder, elbow and knee deformation.
@@ -138,7 +150,7 @@ export function createBenSkeleton208(T,{body,arms,elbows,legs,feet,head,stone,ha
  ink.onBeforeCompile=shader=>shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',
   '#include <begin_vertex>\n transformed += normalize(normal) * 0.0038;');
  ink.customProgramCacheKey=()=> 'ben208-skinned-ink';
- const outline=markMesh(new T.SkinnedMesh(g,ink),'Ben208 articulated silhouette ink');
+ const outline=markMesh(new T.SkinnedMesh(g,ink),'Ben209 articulated silhouette ink');
  body.add(outline);body.updateWorldMatrix(true,true);outline.bind(skeleton,mesh.bindMatrix);outline.castShadow=false;outline.receiveShadow=false;
  for(const {b,position,quaternion,scale} of pose){b.position.copy(position);b.quaternion.copy(quaternion);b.scale.copy(scale)}
  body.updateWorldMatrix(true,true);skeleton.update();
@@ -173,8 +185,8 @@ export function createBenSkeleton208(T,{body,arms,elbows,legs,feet,head,stone,ha
   }
  }
  function metrics(){
-  return {vertices:g.attributes.position.count,triangles:g.index.count/3,connected:true,realBones:skeleton.bones.every(b=>b.isBone),boneCount:skeleton.bones.length,
-    bones:skeleton.bones.map(b=>b.name),removedPrimitiveMeshes:removed,finite:skeleton.boneMatrices.every(Number.isFinite),skinned:mesh.isSkinnedMesh,newWeighted,blendWeighted,visualAngles:extras.map(b=>[b.rotation.x,b.rotation.y,b.rotation.z])};
+  return {vertices:g.attributes.position.count,triangles:g.index.count/3,connected:true,realBones:skeleton.bones.every(b=>b.isBone),boneCount:coreBones.length,totalBoneCount:skeleton.bones.length,unifiedHands:unified,digitSegments:unified?3:2,
+    bones:coreBones.map(b=>b.name),fingerBones:unified?skeleton.bones.slice(18).map(b=>b.name):[],removedPrimitiveMeshes:removed,finite:skeleton.boneMatrices.every(Number.isFinite),skinned:mesh.isSkinnedMesh,newWeighted,blendWeighted,visualAngles:extras.map(b=>[b.rotation.x,b.rotation.y,b.rotation.z])};
  }
  return {mesh,outline,skeleton,root,abdomen,chest,clavicles,wrists,applyVisual,resetVisual,metrics};
 }

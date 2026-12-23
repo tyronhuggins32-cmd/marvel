@@ -1,4 +1,5 @@
 import {createInkArchitecture} from './ink-architecture200.js?v=200';
+import {addPlantCourtyard209,buildFactoryRoof209,createPlantOverhead209} from './factory-art209.js?v=209';
 import {createTownTree} from './environment-polish.js?v=176';
 import {buildTrafficVehicle,PERIOD_TRAFFIC} from './vehicle-models.js?v=156';
 
@@ -381,9 +382,9 @@ for(let s of [-1,1])for(let z of [-35,-17,2,20,38,56]){let x=s*49.9;let lamp=new
 // widened access lane leads to the story's unchanged hero mission gate.
 const plantSite={x:0,z:-32,w:27,d:19,driveway:{x:0,z:-23.5,w:10.2,d:6.1},gate:{x:0,z:-27},station:{x:0,z:-35},wings:[]};
 slab(0,-32,27,19,.04,0x9c9b8d);slab(0,-23.5,10.2,6.1,.039,0x97958a);
-const plantBrick=architectureMat(0x596b7b,'brick'),plantSteel=architectureMat(0x527e80,'siding'),plantRoof=architectureMat(0x344452,'shingle'),plantTrim=architectureMat(0xe2c995),plantMetal=new T.MeshStandardMaterial({color:0xb9c6c6,roughness:.38,metalness:.56}),plantDark=architectureMat(0x526164);
+const plantBrick=architectureMat(0x43566b,'brick'),plantSteel=architectureMat(0x668f91,'siding'),plantRoof=architectureMat(0x263747,'shingle'),plantTrim=architectureMat(0xe2c995),plantMetal=new T.MeshStandardMaterial({color:0xb9c6c6,roughness:.38,metalness:.56}),plantDark=architectureMat(0x526164);
 function plantPart(w,h,d,ma,x,y,z,parent=scene){return detailMesh(parent,architecturalBox(w,h,d),ma,x,y,z);}
-const hallStyle={wall:0x697b89,trim:0xdac28e,roof:0x344452,kind:'brick',door:0x546576,accent:0x3b5267};
+const hallStyle={wall:0x53697b,trim:0xc8b784,roof:0x263747,kind:'brick',door:0x546576,accent:0x3b5267};
 // Graphic teal/lavender machinery and open pale circular vats recall the
 // fictional setting's page 26 palette. The equipment is entirely imaginary,
 // visual-only comic scenery, not a real processing installation.
@@ -444,7 +445,7 @@ for(const sign of [-1,1]){
  // Low pitched industrial roof plus stepped monitor roof. The industrial
  // interior is not a solid block: the shared center is an open service court.
  const roof=new T.Group();roof.name='Dairy elevated roof • visibility cutaway';roof.position.set(x,5.4,-33);scene.add(roof);wing.roof=roof;
- inkArt.factoryWing(wing,sign);
+ buildFactoryRoof209(T,wing,sign);
  // Oversized open pale vats: scalloped top lip, layered side bands,
  // original comic-coloured shells and the pale white graphic interior.
  for(const [vatIndex,z] of [-30.5,-36.4].entries()){
@@ -475,6 +476,8 @@ for(const sign of [-1,1]){
    const brace=plantPart(2.95,.15,.14,plantMint,x+k*1.7,5.30,z0,interior);brace.rotation.z=-k*.35;
    plantPart(.20,.68,.19,plantMint,x+k*2.86,4.62,z0,interior);
   }
+  // The raised comic silhouette is continuous when roof cutaway is active.
+  plantPart(.76,.17,.17,plantMint,x,5.80,z0,interior);
   for(const local of [-1.70,1.70]){
    const lamp=new T.Mesh(new T.CylinderGeometry(.18,.43,.27,20),plantInk);lamp.position.set(x+local,4.31,z0);interior.add(lamp);
    plantPart(.045,.39,.045,plantInk,x+local,4.56,z0,interior);
@@ -507,8 +510,7 @@ for(const sign of [-1,1]){
    inkArt.cub(interior,.12,.80,.12,0x557a7d,wx,3.65,zz-1.10);
   }
  }
- // Exterior service stairs, door canopy and actual inset front details.
- plantPart(1.04,.05,3.4,plantDark,x,2.66,-25.97);
+ // Exterior graphic frontage, with the high canopy above the actual open loading bay.
  inkArt.cub(scene,5.95,.76,.18,0x283848,x,5.02,-26.34);
  inkArt.sign(scene,sign<0?'KING’S CROSSING':'DAIRY COMPANY',5.67,.64,x,5.02,-26.22,0);
  // Dark graphic pilasters, deep masonry footing and highlighted clerestory bands.
@@ -519,18 +521,17 @@ for(const sign of [-1,1]){
   inkArt.cub(scene,.30,.20,12.8,0xb5ad8b,xSide,.23,-33);
  }
  // Period chimneys at the back, not in the roadway.
- const chimney=new T.Mesh(new T.CylinderGeometry(.46,.57,3.5,16),plantBrick);chimney.position.set(outer-sign*.65,7.11,-38.5);scene.add(chimney);
- const cap=new T.Mesh(new T.CylinderGeometry(.60,.60,.18,20),plantTrim);cap.position.set(outer-sign*.65,8.91,-38.5);scene.add(cap);
- const second=new T.Mesh(new T.CylinderGeometry(.33,.43,2.38,18),plantBrick);second.name='Dairy second skyline chimney';second.position.set(outer-sign*1.55,6.62,-37.02);scene.add(second);
- plantPart(.72,.12,.72,plantInk,outer-sign*1.55,7.88,-37.02);plantPart(.88,.12,.88,plantTrim,outer-sign*.65,8.96,-38.50);
+ const chimney=new T.Mesh(new T.CylinderGeometry(.46,.57,3.5,16),plantBrick);chimney.name='Dairy primary skyline chimney';chimney.position.set(outer-sign*.65-x,7.11-5.4,-38.5+33);roof.add(chimney);
+ const cap=new T.Mesh(new T.CylinderGeometry(.60,.60,.18,20),plantTrim);cap.position.set(outer-sign*.65-x,8.91-5.4,-38.5+33);roof.add(cap);
+ const second=new T.Mesh(new T.CylinderGeometry(.33,.43,2.38,18),plantBrick);second.name='Dairy second skyline chimney';second.position.set(outer-sign*1.55-x,6.62-5.4,-37.02+33);roof.add(second);
+ plantPart(.72,.12,.72,plantInk,outer-sign*1.55-x,7.88-5.4,-37.02+33,roof);plantPart(.88,.12,.88,plantTrim,outer-sign*.65-x,8.96-5.4,-38.50+33,roof);
  const marquee=new T.Group();scene.add(marquee);marquee.position.set(x,0,-26.02);for(const side of [-1,1]){plantPart(.20,.18,.24,plantInk,side*2.72,.12,0,marquee);plantPart(.10,1.36,.11,plantMint,side*2.72,.85,0,marquee);plantPart(.30,.18,.24,plantTrim,side*2.72,1.59,0,marquee);}
 
 }
-// The overhead utility gantry is raised, leaving pedestrian and hero access
-// to the treatment station. The central foreground is clear of all geometry.
-plantPart(12.3,.21,1.05,plantDark,0,5.58,-39.2);
-for(const side of [-1,1]){plantPart(.12,.72,.13,plantDark,side*5.7,5.97,-39.2);plantPart(11.6,.075,.075,plantTrim,0,6.34,-39.2+side*.47);}
-for(const y of [4.94,5.23]){const pipe=new T.Mesh(new T.CylinderGeometry(.13,.13,11.8,12),plantMetal);pipe.rotation.z=Math.PI/2;pipe.position.set(0,y,-39.0);scene.add(pipe);}
+addPlantCourtyard209(T,{scene,box,obstacles,plantSite,architectureMat});
+// The raised visual connector makes the two production wings read as one
+// illustrated complex; the ground-level treatment courtyard stays clear.
+plantSite.overhead=createPlantOverhead209(T,scene);
 for(const side of [-1,1]){
  roadPaint(side*4.7,-32,.105,13.6,0xc9ad62);
  for(const z of [-25.7,-38.4])roadPaint(side*4.7,z,.85,.13,0xc9ad62);
@@ -605,6 +606,7 @@ function batchStatic(parent,excluded=new Set(),cell=18){
 }
 const unbatchable=new Set([ground,grid,cityGround,...attilanMeshes,...obstacles.map(o=>o.mesh).filter(Boolean),...townHomes.flatMap(h=>h.visualRoots)]);
 batchStatic(scene,unbatchable);
+batchStatic(plantSite.overhead,new Set(),99);
 for(const wing of plantSite.wings){batchStatic(wing.roof,new Set(),99);batchStatic(wing.interior,new Set(),99);for(const r of [...wing.vats,...wing.fixtures])batchStatic(r.mesh,new Set(),99);}
 for(const home of townHomes){batchStatic(home.decor,new Set(),99);batchStatic(home.indoor,new Set(),99);batchStatic(home.roof,new Set(),99);for(const o of home.colliderRecords)batchStatic(o.mesh,new Set(),99);}
 // Same mesh positions and collision registry for both player modes. Hero-only

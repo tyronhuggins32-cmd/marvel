@@ -1,7 +1,10 @@
-# Build 2.04 — Living Stone
+# Build 2.09 · Living Stone
 
-The classic Ben Grimm silhouette and navy trunks remain intact. Reference: Annual 17 images 21, 22, 25 and 32–33; hands have the classic three fingers plus opposable thumb. Replaced old ornamental knuckle shapes with articulated curved closed finger meshes, fitted palm/wrist and a broad locally projected inked stone texture that avoids UV pinching. Independent hand poses subtly follow activity and the existing prop presentation. No collision or gameplay rule changes.
+- Ben's forearms, wrists, palms and four anatomically separated digits per hand are in one continuous watertight skinned body sculpt (17,502 vertices, 35,000 triangles). 44 total articulated bones: 18 body, 13 per hand, including independent palm and three joints per digit. Existing classic face retained.
+- Relaxed hand silhouette, separate finger bends, broad support, round and box grips. Existing action mechanics and car art retained. Cosmetic arm contact follows each non-car prop surface without changing its game transform.
+- Optional dog greeting in King County free roam: approach a dog slowly, press P, tap PET DOG, or press D-pad Up. The real-time pose blends down into a brief gentle hand movement toward its head, then returns to locomotion; moving cancels. No pet relocation in normal play.
+- Existing non-car liftable objects replaced visually by period steel drums, wooden crates, delivery cases and treatment cargo, retaining original root geometry dimensions and interaction logic.
+- Reference-led dairy plant monitor roofs, window bands, connected overhead walk, opaque gate and continuous perimeter wings. Existing mission gate collider and story mechanics retained; scenery wings aligned with civilian/hero map obstacles.
+- The previous Sharon HUD change is retained. Story import versions refreshed for the shared environment.
 
-The short stone neck now blends into the shoulder sculpt and the raised head turns around a proper neck-base pivot, leaving visible jaw clearance. Ben's head retains its recognizable solid brow and angular cheek silhouette. Seven localized relative expressions deform both positions and normals. Inlaid graphic lids and eyes follow gaze and fully close; mouth, teeth and lips track grin, concern, breath and brief speaking expressions. Player and companion own independent shader and morph state.
-
-Validation: geometry and expression unit tests; desktop hands and emulated mobile head captures in the actual game. No physical device testing.
+QA: unit geometry, manifold and skin-weight tests; posed joint samples and existing world/route tests; actual WebGL screenshots and ordinary carrying checks. Simulated controller input is not a physical DualSense validation. Physical mobile FPS and direct Safari testing remain unverified.
