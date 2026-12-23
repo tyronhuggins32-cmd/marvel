@@ -1,0 +1,91 @@
+// Coordinated secondary posing of Johnny's expanded 60-bone skeleton.
+// Existing locomotion and cinematic animation remain authoritative for the
+// major shoulder/elbow/hip/knee handles. This layer only animates added joints.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const ease=(a,b,t)=>{const x=clamp((t-a)/(b-a),0,1);return x*x*(3-2*x)};
+const approach=(current,target,dt,rate=12)=>current+(target-current)*(1-Math.exp(-rate*dt));
+function rotate(b,axis,target,dt,rate){
+ if(b)b.rotation[axis]=approach(b.rotation[axis],target,dt,rate);
+}
+function requireBones(rig){
+ if(!rig||rig.bones?.length!==60||rig.hands?.length!==2||rig.clavicles?.length!==2||rig.feet?.length!==2){
+  throw new Error('Johnny pose layer requires the complete 60-bone rig');
+ }
+}
+export function createJohnnySkeletonAnimator(rig){
+ requireBones(rig);
+ let flightBlend=0,landWeight=0,lastFlight=false,phase=0,poseName='idle',lastSpeed=0;
+ const {bones,hands,feet,clavicles,hairBones}=rig;
+ const byName=new Map(bones.map(b=>[b.name,b]));
+ const lumbar=byName.get('lumbar spine'),thorax=byName.get('upper thoracic spine');
+ const upperChest=byName.get('upper chest'),neckBase=byName.get('neck base');
+ const neckUpper=byName.get('neck upper'),pelvis=byName.get('pelvis articulation');
+ const parts=[pelvis,lumbar,thorax,upperChest,neckBase,neckUpper];
+ if(parts.some(x=>!x))throw new Error('Johnny spine hierarchy is incomplete');
+ return {
+  update(dt,state={}){
+   dt=clamp(Number.isFinite(dt)?dt:0,0,.05);
+   if(!dt)return;
+   const speed=clamp(Number(state.speed)||0,0,50);
+   const motion=clamp(Number(state.motion)||0,0,1);
+   const run=clamp(Number(state.run)||0,0,1);
+   const airborne=!!state.flying;
+   const jump=!!state.jumping&&!airborne;
+   const aiming=!!state.aiming,casting=!!state.casting;
+   const grounded=state.grounded!==false&&!airborne&&!jump;
+   const phaseNow=Number.isFinite(state.phase)?state.phase:phase;
+   phase=phaseNow;
+   if(lastFlight&&!airborne)landWeight=1;
+   lastFlight=airborne;
+   if(!grounded)landWeight=Math.min(landWeight,.18);
+   else landWeight*=Math.exp(-dt*7.3);
+   flightBlend=approach(flightBlend,airborne?1:0,dt,airborne?7:8);
+   const stride=Math.sin(phase*Math.PI*2);
+   const baseLocomotion=motion*(1-.7*flightBlend)*(1-.45*(aiming||casting?1:0));
+   const breathing=Math.sin((Number(state.time)||0)*2.3)*.010;
+   const flightPower=clamp(speed/26,0,1)*flightBlend;
+   const turn=clamp(Number(state.turn)||0,-1,1);
+   const bank=clamp(Number(state.bank)||0,-1,1);
+   const landCrouch=landWeight*.12;
+
+   rotate(pelvis,'x',-landCrouch+stride*.017*baseLocomotion,dt,10);
+   rotate(lumbar,'x',flightBlend*(-.075-.035*flightPower)+breathing*.55+landCrouch*.6,dt,10);
+   rotate(thorax,'x',flightBlend*(-.09-.04*flightPower)+breathing*.7+landCrouch*.32,dt,11);
+   rotate(upperChest,'x',flightBlend*(-.055-.026*flightPower)+breathing*.4,dt,12);
+   rotate(upperChest,'z',clamp(-bank*.10,-.14,.14)*flightBlend+turn*.017*baseLocomotion,dt,12);
+   rotate(neckBase,'x',flightBlend*.095+landCrouch*.25,dt,10);
+   rotate(neckUpper,'x',flightBlend*.07+landCrouch*.18,dt,11);
+   for(let i=0;i<2;i++){
+    const side=i?1:-1,arm=hands[i],clavicle=clavicles[i],foot=feet[i];
+    // Scapular counter-rotation is small. Original arm aim/throw angles
+    // live on the legacy shoulder bones and must not be overwritten.
+    const swing=Math.sin(phase*Math.PI*2+i*Math.PI)*baseLocomotion;
+    rotate(clavicle,'z',side*(.018+.034*flightBlend+.020*flightPower)+swing*.022,dt,11);
+    rotate(clavicle,'x',flightBlend*(-.085-.055*flightPower)+swing*.014,dt,11);
+    rotate(clavicle,'y',side*(-.026*flightBlend+turn*.012),dt,11);
+    rotate(arm.wrist,'x',flightBlend*(-.10-.085*flightPower)+landWeight*.13,dt,14);
+    rotate(arm.wrist,'z',side*(aiming?.028:casting?.045:flightBlend*.032),dt,14);
+    rotate(arm.palm,'x',flightBlend*(-.07-.04*flightPower)+stride*.02*baseLocomotion,dt,14);
+    const fist=casting?.80:aiming?.49:flightBlend?.35+.19*flightPower:jump?.27:run?.17:.07;
+    for(let d=0;d<arm.fingers.length;d++){
+     const chain=arm.fingers[d],thumb=d===0;
+     const curl=clamp(fist*(thumb?.69:1)+(d%2)*.045,0,1);
+     for(let j=0;j<chain.length;j++){
+      const factor=j===0?.62:j===1?.88:.72;
+      rotate(chain[j],'x',curl*factor,dt,13);
+      rotate(chain[j],'z',thumb?side*.26*curl:(d-2)*.016*(1-curl),dt,12);
+     }
+    }
+    rotate(foot,'x',flightBlend*(-.15-.10*flightPower)+landWeight*.18+(grounded?stride*.05*motion:0),dt,15);
+    rotate(foot,'z',side*.018*flightBlend,dt,12);
+   }
+   if(hairBones)hairBones.forEach((b,i)=>{
+     rotate(b,'x',flightBlend*(-.04-.035*i*flightPower)+Math.sin((Number(state.time)||0)*3.3+i)*.007,dt,7);
+     rotate(b,'z',bank*.019*flightBlend,dt,8);
+   });
+   lastSpeed=speed;
+   poseName=airborne?(speed>19?'fast-flight':'flight'):jump?'jump':landWeight>.2?'landing':aiming?'aim':casting?'cast':run>.4?'run':motion>.08?'walk':'idle';
+  },
+  metrics(){return {bones:bones.length,pose:poseName,flightBlend:+flightBlend.toFixed(3),landing:+landWeight.toFixed(3),speed:lastSpeed};}
+ };
+}
