@@ -1,6 +1,6 @@
 import {createBenFace206} from './ben-face206.js?v=206';
-import {createBenHand209} from './ben-hands209.js?v=209';
-import {createBenSkeleton208} from './ben-skeleton208.js?v=209';
+import {createBenHand210} from './ben-hands210.js?v=210';
+import {createBenSkeleton208} from './ben-skeleton208.js?v=210';
 // Restore the reference-led silhouette the player preferred in 1.90.
 // Geometry and appearance intentionally use that original art direction;
 // the pose rig remains independently editable for each character instance.
@@ -65,7 +65,7 @@ let arm=new T.Bone();arm.position.set(s*.49,1.56,0);body.add(arm);
 loft(arm,[[-.45,.145,.15,s*.10],[-.38,.16,.17,s*.10],[-.30,.185,.195,s*.085],[-.20,.210,.219,s*.06],[-.10,.225,.228,s*.025],[0,.234,.228],[.08,.20,.197,-s*.025],[.14,.12,.13,-s*.045],[.16,.025,.035,-s*.06]],stone,32,(x,y,c)=>.018*Math.abs(c)*Math.sin(y*12)*Math.sign(c));
 let elbow=new T.Bone();elbow.position.set(s*.10,-.38,0);arm.add(elbow);part(new T.SphereGeometry(1,20,14),stone,0,0,0,.147,.14,.148,elbow);
 loft(elbow,[[-.36,.150,.158],[-.30,.172,.181],[-.23,.203,.207],[-.14,.223,.219],[-.05,.192,.194],[.04,.155,.16],[.085,.12,.12]],stone,32);
-hands.push(createBenHand209(T,elbow,s,{stone,loft}));
+hands.push(createBenHand210(T,elbow,s,{stone,loft}));
 arms.push(arm);elbows.push(elbow);
 let leg=new T.Bone();leg.position.set(s*.19,.85,0);body.add(leg);
 loft(leg,[[-.45,.145,.15],[-.37,.16,.17],[-.28,.185,.19],[-.18,.208,.221],[-.08,.221,.226],[.04,.211,.215],[.13,.17,.17]],stone,32);
@@ -86,6 +86,6 @@ feet.push(foot);legs.push({leg,knee});
 
  const benSkeleton=createBenSkeleton208(T,{body,arms,elbows,legs,feet,head,stone,hands});
  let bodyVertices=0;body.traverse(o=>{if(o.isMesh)bodyVertices+=o.geometry?.attributes?.position?.count||0;});
- body.userData.modelVersion='2.09 · connected forearms palms and three-joint digits · articulated spine';body.userData.comicReference='Fantastic Four Annual 17: pages 21, 22, 25, 32–33; Annual 18 period styling; preferred classic geometry retained';
+ body.userData.modelVersion='2.10 · broad stone palms and shaped independent fingers · articulated spine';body.userData.comicReference='Fantastic Four Annual 17: pages 21, 22, 25, 32–33; Annual 18 period styling; preferred classic geometry retained';
  return {head,arms,elbows,legs,feet,model:{root:body,face,skull,trunks,outfit,hands,benSkeleton,bodyVertices,eyeState:faceActor.eyeState,updateExpression:faceActor.update,faceActor}};
 }
