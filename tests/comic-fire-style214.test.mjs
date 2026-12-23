@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {comicFireProfile,comicFireColorBand,comicFireFlicker,COMIC_FIRE_PALETTE} from '../comic-fire-style214.js';
+const p=comicFireProfile(.45,.5,1),tip=comicFireProfile(1,.5,1),p2=comicFireProfile(.45,1.5,1);
+assert(p.thickness>.25&&tip.thickness===0,'broad comic flame narrowing at tip');
+assert.notEqual(p.curl,p2.curl,'curl animates');
+assert.equal(comicFireColorBand(0,0),COMIC_FIRE_PALETTE.ink);
+assert.equal(comicFireColorBand(.1,2),COMIC_FIRE_PALETTE.core);
+assert.equal(comicFireColorBand(.8,1),COMIC_FIRE_PALETTE.outer);
+assert(Number.isFinite(comicFireFlicker(4,2)));
+for(let u=0;u<=1;u+=.01)assert(Object.values(comicFireProfile(u,1,2)).every(Number.isFinite));
+console.log('PASS: hard-edged comic palette, varied curling silhouettes, finite animation');
