@@ -13,7 +13,9 @@ export function benSprintSpeed(momentum){return 7.8+6.25*clamp(momentum);}
 export const BEN_COMIC_REELS=Object.freeze([
  {name:'Rocky Beat I',anticipation:.31,open:1.45,curve:.22,tilt:.11,drop:.09,shape:1.15},
  {name:'Rocky Beat II',anticipation:.36,open:1.53,curve:.34,tilt:.13,drop:.10,shape:1.18},
- {name:'Boulder Flourish',anticipation:.42,open:1.68,curve:.48,tilt:.15,drop:.12,shape:1.30}
+ {name:'Boulder Flourish',anticipation:.42,open:1.68,curve:.48,tilt:.15,drop:.12,shape:1.30},
+ {name:'Left Granite Sweep',shape:1.24},
+ {name:'Right Granite Sweep',shape:1.24}
 ].map(Object.freeze));
 export const getBenReel=i=>BEN_COMIC_REELS[((i%BEN_COMIC_REELS.length)+BEN_COMIC_REELS.length)%BEN_COMIC_REELS.length];
 // The whimsical extremes are silhouette keyframes for a superhuman rock
@@ -29,7 +31,15 @@ const reelKeys=[
  [panel(-.09,.50,.35,-1.22,.40,.10,.13),panel(-1.72,.30,-.43,-.23,-.51,.18,.085),panel(-1.21,.42,-.26,-.49,-.29,.12,.07)]
 ];
 export function sampleBenComicPose(i,t){
- const n=((i%reelKeys.length)+reelKeys.length)%reelKeys.length,[a,b,c]=reelKeys[n],keys=[[0,rest],[.20,a],[.42,b],[.66,c],[1,rest]];
+ const n=((i%reelKeys.length)+reelKeys.length)%reelKeys.length,[a,b,c]=reelKeys[n];
+ // Exaggerated comic silhouette passes for the two fictional bumper gestures.
+ // Render keys only; existing virtual contact and displacement are untouched.
+ const sweep=i===3||i===4;
+ const keys=sweep?[[0,rest],[.19,panel(-.82,.78,.63,-.68,.21,.04,.035)],
+ [.39,panel(-1.36,.46,.14,-.42,-.08,.06,.03)],
+ [.60,panel(i===3?-1.38:-1.27,-.28,i===3?-.95:-.83,-.38,-.38,.08,.02)],
+ [.78,panel(-.93,-.12,-.56,-.77,-.23,.05,.02)],[1,rest]]:
+ [[0,rest],[.20,a],[.42,b],[.66,c],[1,rest]];
  t=clamp(t);if(t===0||t===1)return rest.slice();let j=1;while(j<keys.length-1&&t>keys[j][0])j++;
  const [time0,v0]=keys[j-1],[time1,v1]=keys[j],u=smooth((t-time0)/(time1-time0));
  return v0.map((v,k)=>v+(v1[k]-v)*u);

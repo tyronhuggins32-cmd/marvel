@@ -49,7 +49,7 @@ export function stepBenStrideDirector(s,dt,{speed=0,run=0,motion=0,phase=0,turn=
 export function createBenBraceDirector(){return {weight:0,phase:'idle',age:0};}
 export function stepBenBraceDirector(s,dt,{held=false,active=true,recoil=0,time=0}={}){
  dt=clamp(Number.isFinite(dt)?dt:0,0,.066);
- if(!active){s.weight=0;s.age=0;s.phase='idle';return {weight:0,phase:s.phase,drop:0};}
+ if(!active){s.weight=0;s.age=0;s.phase='idle';return {weight:0,phase:s.phase,drop:0,lean:0,head:0,width:0,entry:0,shoulders:[0,0],elbows:[0,0],spreads:[0,0],yaw:[0,0]};}
  s.age=held?s.age+dt:0;s.weight=lerp(s.weight,held?1:0,1-Math.exp(-dt*(held?23:15)));
  if(s.weight<.006&&!held)s.weight=0;
  const w=clamp(s.weight),entry=held?ease(s.age/.19):1,pulse=held?Math.sin(Math.PI*entry):0;

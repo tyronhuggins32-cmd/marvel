@@ -19,3 +19,11 @@ for(let i=0;i<35;i++){const b=stepBenBraceDirector(brace,.025,{held:true,time:i*
 assert(phases.has('gather')&&phases.has('stone brace')&&prev>.98);
 for(let i=0;i<50;i++){const b=stepBenBraceDirector(brace,.025,{held:false});assert(b.weight<=prev);prev=b.weight;phases.add(b.phase);}assert.equal(prev,0);assert(phases.has('release'));
 console.log('PASS visual stride profiles, continuous foot contact curves, acceleration/settle layers, brace entry/hold/release, and modest scale.');
+// The carrying and lift animation disables the brace. Downstream rendering
+// consumes head, lean and width unconditionally, even at a zero blend.
+for(const active of [false,true,false,true]){
+ const b=stepBenBraceDirector(brace,.025,{active,held:false});
+ for(const field of ['weight','drop','lean','head','width','entry'])assert(Number.isFinite(b[field]),field);
+ for(const field of ['shoulders','elbows','spreads','yaw'])assert(b[field].every(Number.isFinite),field);
+}
+console.log('PASS inactive brace returns complete finite neutral pose');
