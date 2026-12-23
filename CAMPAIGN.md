@@ -82,3 +82,38 @@ sequence; LIFT can assist at the console. The dispersal trial then restores
 the transformed residents as civilians and opens the existing cargo objective.
 A failed treatment encounter can retry from the courtyard without restarting
 Sharon's story. This preserves the cooperative cure emphasis of Annual 17.
+
+## Build 1.80 — Annual 17 page coverage and horror pass
+
+All 38 reference pages (including the cover) were individually reviewed; the
+adaptation uses the page guide in the pause menu and original environment art
+rather than distributing source scans. Page sequences are playable:
+- pp. 2–18: opening route, town interactions, six-second nightmare with original
+  supernatural silhouettes, an interrupted call, much darker streets, visible
+  roadside apparitions, fictional pressure, the culvert and final phone scene.
+  A direct Part 3 entry is provided so the horror can be replayed.
+- pp. 19–22: Manhattan flight, Julie, Baxter emergency signal, interactive
+  recording and map-tracing terminals, then the same King's Crossing.
+- pp. 23–28: the hotel register, Sue's search cue, a period rental van, dairy
+  processing equipment, and playable Johnny rescue/escort of the same skinned
+  Sharon asset. Hero changes are directed story transitions; subsequent motion
+  remains physics based.
+- pp. 29–31: three illustrated interactive retro archive records, then the
+  fictional anomalous vegetation sample.
+- pp. 32–37: the heroes' protective courtyard objectives, existing transformed
+  resident encounters, fictional inhibitor and cargo objectives, and three
+  aerial restoration checkpoints.
+- p. 38: recovery meeting, departure and the ominous delivery; completion stops
+  Annual 17 and unlocks Annual 18 in the chapter selector rather than beginning
+  the next issue automatically.
+
+QA evidence: actual WebGL nightmare and Part 3's nine interactions to the
+telephone handoff; actual undercover register/search/van actions; actual vat,
+rescue and escort interactions; all three archive question/answer/continue
+actions; specimen/field steps; aerial restoration checkpoints and recovery/
+delivery interactions; actual Baxter recording/map/departure inputs and same
+town restoration (352 physical collider records). Tests positioned the player
+between objectives where noted, and separately exercised normal controls.
+This is segmented verification, not an uninterrupted end-to-end run or a
+physical iPhone/DualSense test. Historical evidence and the cure are fictional
+and abstract. No scans or panel dialogue are bundled.

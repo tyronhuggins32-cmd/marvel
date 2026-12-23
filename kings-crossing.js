@@ -2,7 +2,8 @@ import {createContextPresentation,startContext,stepContext} from './cinematic-mo
 import {createPerformance,stepPerformance,sampleFoot,solveLeg,poseSecondary} from './motion-quality.js?v=160';
 import {buildTrafficVehicle,buildSharonRoadster,PERIOD_TRAFFIC} from './vehicle-models.js?v=156';
 import {steerBody,clearMotion} from './movement-physics.js?v=156';
-import {createHorrorAtmosphere} from './horror-atmosphere.js?v=157';
+import {createHorrorAtmosphere} from './horror-atmosphere.js?v=180';
+import {createSharonDread} from './sharon-dread.js?v=180';
 import {createSharedTownWorld,SHARED_TOWN_WORLD_ID} from './shared-town-world.js?v=179';
 import {createAdvancedNPCBehavior} from './advanced-npc-behavior.js?v=157';
 // Annual 17, pp. 7–18. Both Sharon's chapters and the hero world use these anchors.
@@ -401,7 +402,7 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     garageNotice.visible=true;batchArchitecture();
     return {town,solids,landmarks:KINGSCROSSING_LAYOUT,updateScenery,fits,sharedWorldId:baseWorld.id,sharedHomes:baseWorld.townHomes.length};
   }
-  const sound=createHorrorAtmosphere();
+  const sound=createHorrorAtmosphere(),dread=createSharonDread(T,town,{mobile});
   // Preserve the concurrent perception-based NPC implementation for ambient
   // townspeople. Named story actors and the scripted night crowd stay on their
   // own interactions so a moving NPC cannot remove a required dialogue.
@@ -432,22 +433,22 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     {name:'The café',page:'10–11',actor:cook,x:cafe.x+.85,z:cafe.z+2.4,objective:'Visit the café. Someone is watching from the sidewalk.',speech:'We have eggs, toast and milk. The menu is out of date.',choices:[['Order eggs and water','No meat is available. The cook insists the town has plenty of milk.'],['Ask about the strange menu','The cook avoids the question and asks again if you want milk.']]},
     {name:'Garage',page:'11',actor:mechanic,x:garage.x-1.0,z:garage.z-1.9,objective:'Find your recovered roadster at the garage.',speech:'The fuel pump is broken. I can’t get the part today.',choices:[['Ask for a repair estimate','He tells you to come back tomorrow.'],['Ask for a way out of town','The mechanic repeats that the car will not be ready until tomorrow.']]},
     {name:'Return to the hotel',page:'11',actor:clerk,...hotelTarget,objective:'Return to the hotel to get a room.',speech:'Your room is ready. It’s through the lobby.',choices:[['Check in for the night','The hotel seems completely deserted. Find the guest-room doorway around the end of the lobby.']],after(){part3=true;onPart3?.();setMood('night');}},
-    {name:'Nightmare',page:'12',actor:{name:'Sharon'},x:17.45,z:6.45,objective:'Enter your hotel room through the lobby and approach the bed.',speech:'An unsettling dream leaves Sharon breathless. The empty hotel is eerily quiet.',choices:[['Try to rest','The hours drag on. Morning finally comes.']],after(){setMood('dream');cinematic(1.65,()=>{garageNotice.visible=true;mechanic.root.visible=false;setMood('day');},'dream');}},
+    {name:'Nightmare',page:'12',actor:{name:'Sharon'},x:17.45,z:6.45,objective:'Enter your hotel room through the lobby and approach the bed.',speech:'There is no sound from the other rooms. The light over the bed falters.',choices:[['Try to rest','Something waits in the dark.']],after(){setMood('dream');cinematic(6.2,()=>{garageNotice.visible=true;mechanic.root.visible=false;setMood('day');},'dream');}},
     {name:'Closed garage',page:'12–13',actor:{name:'Garage notice'},x:garage.entrance+1.15,z:garage.z-.55,objective:'Walk back to the same garage and check the notice.',speech:'The sign says the garage is closed. The cars are still here, but nobody answers.',choices:[['Read the sign','No repairs today. Ask Chief Rollins about getting out of town.']]},
     {name:'Police station',page:'13',actor:chief,x:police.x-.4,z:police.z,objective:'Ask Chief Rollins for a ride out of town.',speech:'The Chief claims his own vehicle is unavailable and tells you to wait.',choices:[['Ask him to arrange transport','He will not help. You need to find someone outside town.']]},
     {name:'The café again',page:'13',actor:cook,x:cafe.x+.85,z:cafe.z+2.4,objective:'Return to the café while the day passes.',speech:'The same menu. The same people. The cook stares as if he has been waiting here all day.',choices:[['Leave for the hotel','As evening settles, a strange unease returns. Call Julie from your room.']],after(){setMood('night');}},
-    {name:'Hotel telephone',page:'14',actor:{name:'Julie Angel'},x:18.55,z:8.25,objective:'Return to your hotel room and call Julie Angel.',speech:'Julie answers in New York. Sharon tries to explain the breakdown and the strange town, but the connection falters.',choices:[['Ask Julie for help','The line suddenly goes quiet. Sharon is alone again.']],after(){sound.cue('cut');}},
+    {name:'Hotel telephone',page:'14',actor:{name:'Julie Angel'},x:18.55,z:8.25,objective:'Return to your hotel room and call Julie Angel.',speech:'Julie answers. Sharon starts explaining the town. A second, distant breath sounds on the line.',choices:[['Ask Julie for help','The connection dies mid-sentence. No dial tone.']],after(){sound.cue('cut');sound.cue('knock');}},
     {name:'Hotel window',page:'15',actor:{name:'Sharon'},x:19.45,z:9.70,objective:'Find the window in your room; leave the hotel before anyone returns.',speech:'The night air feels cold. The street below is still.',choices:[['Climb out of the hotel window','Sharon steps into the back alley and heads toward Main Street.']],after(){windowGlass.visible=false;cinematic(1.05,()=>{moveTo(22.2,9.7,-Math.PI/2);beginPursuit();},'window');}},
     {name:'Empty main street',page:'15–16',actor:{name:'Sharon'},x:0,z:-42,objective:'Reach the outskirts. Silent figures seem to be following you.',speech:'Their faces are expressionless and their footsteps keep the same slow rhythm. The streets have become strangely still.',choices:[['Keep going','The road opens onto fields and a shallow culvert.']]},
     {name:'Culvert',page:'16–17',actor:{name:'Sharon'},x:L.culvert.x,z:L.culvert.z+1.8,objective:'Cross the roadside ditch and search for a working phone.',speech:'The splash of cold water proves it is no dream. A dim telephone sign glows in the distance.',choices:[['Head for the telephone','There may still be a working line out of town.']],after(){sound.cue('water');}},
-    {name:'Public telephone',page:'17–18',actor:{name:'Baxter Building operator'},x:phoneX,z:phoneZ+.32,objective:'Reach the public telephone booth and call the Fantastic Four.',speech:'The Baxter Building answers. Sharon explains that something is terribly wrong as strange foliage moves in the moonlight.',choices:[['Tell the operator about King’s Crossing','The operator hears the town name. Then the line cuts out.']],after(){chase=false;vines.visible=true;vines.scale.setScalar(.04);vineTime=.01;sound.cue('vines');setMood('call');cinematic(2.6,()=>{finish=true;sound.cue('cut');sound.setPaused(true);onFinish({chapter:1,part:3,layout:'kings-crossing-157',destination:'kings-crossing',arrival:{...L.arrival},phone:{...L.phone},checkpoint:FF17_PART3_SAVE_KEY});});}}
+    {name:'Public telephone',page:'17–18',actor:{name:'Baxter Building operator'},x:phoneX,z:phoneZ+.32,objective:'Reach the public telephone booth and call the Fantastic Four.',speech:'The Baxter Building answers. Sharon explains that something is terribly wrong as strange foliage moves in the moonlight.',choices:[['Tell the operator about King’s Crossing','The operator hears the town name. Then the line cuts out.']],after(){chase=false;vines.visible=true;vines.scale.setScalar(.04);vineTime=.01;sound.cue('vines');setMood('call');cinematic(5.0,()=>{finish=true;sound.cue('cut');sound.setPaused(true);onFinish({chapter:1,part:3,layout:'kings-crossing-157',destination:'kings-crossing',arrival:{...L.arrival},phone:{...L.phone},checkpoint:FF17_PART3_SAVE_KEY});});}}
   ];
   const marker=new T.Group();town.add(marker);marker.visible=false;
   const ring=place(marker,new T.TorusGeometry(.65,.065,8,32),new T.MeshBasicMaterial({color:0xf4ca73}),0,.15,0);ring.rotation.x=-Math.PI/2;
   const markerGem=place(marker,new T.OctahedronGeometry(.18),new T.MeshBasicMaterial({color:0xffdf9e}),0,1.8,0);
   const dialog=document.createElement('section');dialog.id='townDialogue';dialog.hidden=true;
   dialog.style.cssText='position:fixed;z-index:30;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,76vw);background:#172537f5;color:#eee;border:1px solid #e9c88c;border-radius:8px;padding:10px;box-shadow:0 10px 30px #0008';document.body.append(dialog);
-  function objective(){if(!started)return;const e=events[beat],part=beat>=5?3:2,begin=part===3?5:0,total=part===3?events.length-5:5;marker.visible=!!e;if(e)marker.position.set(e.x,0,e.z);onUpdate(Math.min(total,beat-begin),total,e?.objective||'Chapter One · Part 3 complete. The Fantastic Four have received Sharon’s message.',e?.page||'18',part);}
+  function objective(){if(!started)return;const e=events[beat],part=beat>=5?3:2,begin=part===3?5:0,total=part===3?events.length-5:5;if(transition&&mood==='dream'){marker.visible=false;onUpdate(0,total,'Something is in the room. Try to wake up.','12',3);return;}if(transition&&mood==='call'){marker.visible=false;onUpdate(total,total,'Stay on the line. Something is moving outside.','18',3);return;}marker.visible=!!e;if(e)marker.position.set(e.x,0,e.z);onUpdate(Math.min(total,beat-begin),total,e?.objective||'Chapter One · Part 3 complete. The Fantastic Four have received Sharon’s message.',e?.page||'18',part);}
   function choose(i){if(!responseOpen)return;const e=events[beat];const c=e?.choices[i];if(!c)return;dialog.hidden=true;responseOpen=false;beat++;sound.start();e.after?.();onResponse?.(c[1]);if(beat===2)morph=0;objective();}
   function open(){if(responseOpen||finish||transition)return;const e=events[beat];if(!e)return;sound.start();if(e.name.includes('telephone'))sound.cue('phone');responseOpen=true;selected=0;if(e.actor?.context)startContext(e.actor.context,'converse');dialog.replaceChildren();const heading=document.createElement('strong'),p=document.createElement('p');heading.textContent=e.actor.name+' · PAGE '+e.page;p.textContent=e.speech;dialog.append(heading,p);e.choices.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c[0];b.style.cssText='display:block;width:100%;margin-top:8px;padding:10px';b.onclick=()=>choose(i);dialog.append(b)});dialog.hidden=false;drawChoice();}
   function drawChoice(){[...dialog.querySelectorAll('button')].forEach((b,i)=>{b.style.borderColor=i===selected?'#f6d287':'#ffffff60';b.style.background=i===selected?'#4b637b':'#253e58'});}
@@ -458,13 +459,14 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     // Bounded two nearest streetlights, ambient lamps for the same room and booth,
     // and a gentle faltering glow. No fast flashes.
     const p=player.position;
+    const uncanny=dread.update(dt,t,{mood,beat,p,grace:hotelGrace,talking:responseOpen||!!transition});
     const nearLamps=[...streetLamps].sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z));
     const flicker=reducedMotion?1:.92+.08*Math.sin(t*.0018)*Math.sin(t*.00064);
     lampM.emissiveIntensity=night?flicker*.8:0;
-    for(let i=0;i<nightStreetLights.length;i++){const at=nearLamps[i],light=nightStreetLights[i];light.position.set(at.x,3.86,at.z);light.intensity=night?flicker*(mood==='pursuit'?15:20):0;}
-    roomLamp.intensity=night&&Math.hypot(p.x-room.x,p.z-room.z)<11?(mood==='dream'?5:12)*flicker:0;
+    for(let i=0;i<nightStreetLights.length;i++){const at=nearLamps[i],light=nightStreetLights[i];light.position.set(at.x,3.86,at.z);light.intensity=night?flicker*(mood==='pursuit'?7:12):0;}
+    roomLamp.intensity=night&&Math.hypot(p.x-room.x,p.z-room.z)<11?(mood==='dream'?1.5:8)*flicker:0;
     alleyLamp.intensity=night&&Math.hypot(p.x-22.1,p.z-windowZ)<13?9*flicker:0;
-    boothLamp.intensity=night?(mood==='call'?6:15)*flicker:0;
+    boothLamp.intensity=night?(mood==='call'?3:10)*flicker:0;
     const pace=p.distanceTo(previousPosition)/Math.max(dt,.001);previousPosition.copy(p);
     function animateResident(a,speed){const p=stepPerformance(a.performance,dt,speed),b=poseSecondary(p),context=stepContext(a.context,dt,speed<.30),d=(o,k,v)=>{if(o)o.rotation[k]=T.MathUtils.damp(o.rotation[k],v,13,dt)};
       for(let j=0;j<2;j++){const f=sampleFoot(p.phase+j*.5,p.g,p.motion),q=solveLeg(Math.max(-.30,Math.min(.30,f.z)),.73-f.lift,.395,.375);d(a.legs[j],'x',q.hip);d(a.knees[j],'x',q.knee);d(a.feet[j],'x',-q.hip-q.knee+f.roll);d(a.arms[j],'x',f.arm+(night?0:j?p.secondary.right:p.secondary.left)+(j?context.right:context.left));d(a.elbows[j],'x',f.elbow-(night?0:p.secondary.elbow)-context.elbow);}
@@ -490,11 +492,12 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
       animateResident(a,motion.speed);
     }}
     threatPressure=chase&&hotelGrace<=0&&!(p.x>hotel.x+.2&&p.x<hotel.x+hotel.d/2-.25&&Math.abs(p.z-hotel.z)<hotel.w/2-.35)&&!responseOpen&&!transition?T.MathUtils.clamp(1-(closest-2.4)/6.5,0,1):0;
+    threatPressure=Math.max(threatPressure,uncanny.pressure);
     sound.update(dt,{pace:Math.min(pace,6.5),crowd:chase?Math.max(0,1-(closest-6.8)/22):0});
-    creep=T.MathUtils.damp(creep,chase?Math.max(.26,Math.min(.85,1-(closest-7)/52)):mood==='dream'?.62:night?.23:0,1.9,dt);
+    creep=T.MathUtils.damp(creep,Math.max(uncanny.veil,chase?Math.max(.36,Math.min(.85,1-(closest-7)/52)):night?.34:0),1.9,dt);
     if(t-lastMoodStamp>95){lastMoodStamp=t;onAtmosphere?.({mood,chase,creep,transition:!!transition});}
     if(vines.visible){vineTime+=dt;vines.scale.setScalar(Math.min(1.35,.07+vineTime*.64));vines.rotation.z=reducedMotion?0:Math.sin(t*.0016)*.028;}
-    if(transition){transition.left-=dt;if(transition.left<=0){const q=transition;transition=null;q.action?.();onAtmosphere?.({mood,chase,creep,transition:false});}return '';}
+    if(transition){transition.left-=dt;if(transition.left<=0){const q=transition;transition=null;q.action?.();onAtmosphere?.({mood,chase,creep,transition:false});objective();}return '';}
     markerGem.rotation.y+=dt;markerGem.position.y=1.65+Math.sin(t*.003)*.2;
     if(responseOpen){const nav=keys.has('ArrowDown')||pad?.buttons[13]?.pressed?1:keys.has('ArrowUp')||pad?.buttons[12]?.pressed?-1:0;if(nav&&!lastNav){selected=(selected+nav+events[beat].choices.length)%events[beat].choices.length;drawChoice();}lastNav=nav;if(interactEdge&&lastConfirm===false)choose(selected);lastConfirm=interactEdge;return '';}
     lastConfirm=false;const e=events[beat];if(!e)return '';const dist=Math.hypot(player.position.x-e.x,player.position.z-e.z);if(dist<(e.name==='Public telephone'?1.05:1.60)){if(interactEdge)open();return 'E / △ · '+e.name;}return '';
@@ -519,6 +522,7 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     if(!preservePosition){player.position.set(-7.4,0,L.police.z);player.rotation.y=Math.PI/2;}
     clearMotion(player);previousPosition.copy(player.position);objective();
   }
+  function beginPartThree(){beginStory({preservePosition:true});beat=5;part3=true;onPart3?.();setMood("night");moveTo(17.45,7.65,Math.PI/2);objective();}
   function recoverAtHotel(){
     if(!started)beginStory({preservePosition:true});
     responseOpen=false;dialog.hidden=true;lastNav=0;lastConfirm=false;
@@ -535,5 +539,5 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     return {...safe};
   }
   if(!deferStart){started=false;beginStory();}
-  return {fits,update,npcBehavior,updateScenery,landmarks:L,solids,sharedSolids:baseSolids,sharedWorldId:baseWorld.id,sharedHomes:baseWorld.townHomes.length,encounterSites:events.map(e=>({name:e.name,x:e.x,z:e.z,radius:e.name==='Public telephone'?1.05:1.60})),beginStory,recoverAtHotel,get started(){return started},get threatPressure(){return threatPressure},setPaused:sound.setPaused,setMuted:sound.setMuted,get muted(){return sound.muted},get talking(){return responseOpen||!!transition},get dialogueOpen(){return responseOpen},get dialogueActor(){return responseOpen?events[beat]?.actor?.root||null:null},get beat(){return beat},get finished(){return finish},get part(){return beat>=5?3:2},get mood(){return mood},get chase(){return chase},get target(){return events[beat]},town};
+  return {fits,update,npcBehavior,updateScenery,landmarks:L,solids,sharedSolids:baseSolids,sharedWorldId:baseWorld.id,sharedHomes:baseWorld.townHomes.length,encounterSites:events.map(e=>({name:e.name,x:e.x,z:e.z,radius:e.name==='Public telephone'?1.05:1.60})),beginStory,beginPartThree,recoverAtHotel,get started(){return started},get threatPressure(){return threatPressure},get dreadState(){return {visibleFigures:dread.visibleFigures,age:dread.age,...dread.state}},setPaused:sound.setPaused,setMuted:sound.setMuted,get muted(){return sound.muted},get talking(){return responseOpen||!!transition},get dialogueOpen(){return responseOpen},get dialogueActor(){return responseOpen?events[beat]?.actor?.root||null:null},get beat(){return beat},get finished(){return finish},get part(){return beat>=5?3:2},get mood(){return mood},get chase(){return chase},get target(){return events[beat]},town};
 }
