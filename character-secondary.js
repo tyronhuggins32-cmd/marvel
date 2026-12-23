@@ -156,7 +156,8 @@ export function bindAccessoryPendulum(T,group,{name='Suspended accessory',pivot=
 export function createSharonSecondaryPhysics(T,{model,facial,bagGroup,carriedJacket}){
  const surfaces=[];function add(mesh,opts){const s=bindSecondarySurface(T,mesh,opts);if(s)surfaces.push(s);}
  const variants=sharonMasks();add(model,{kind:'cloth',max:.015,stiffness:112,damping:16,variants,mask:variants.roadside,restAttribute:'secondaryRestPosition'});
- add(facial.hair,{kind:'hair',max:.042,stiffness:78,damping:10,neckGuard:-.16,restAttribute:'secondaryRestPosition',mask:({y})=>(1-smooth(-.24,.095,y))**1.55});
+ // Sharon's articulated hair skeleton owns groom deformation. Preserve rest coordinates for the strand shader.
+ const groom=facial.hair.geometry;groom.setAttribute('secondaryRestPosition',new T.BufferAttribute(groom.attributes.position.array.slice(),3));
  if(bagGroup){const q=bindAccessoryPendulum(T,bagGroup,{name:'Shoulder strap and satchel pendulum',pivot:[-.18,1.79,-.111],max:.055,angle:.10,mask:({y})=>1-smooth(1.20,1.67,y)});if(q)surfaces.push(q);}
  if(carriedJacket){const q=bindAccessoryPendulum(T,carriedJacket,{name:'Carried jacket folds and sleeve',pivot:[0,.10,.07],max:.035,angle:.15,mask:({y})=>1-smooth(-.32,.06,y)});if(q)surfaces.push(q);}
  return {step(dt,mode){for(const s of surfaces)s.step(dt,{mode,enabled:shown(s.mesh)});},metrics(){return surfaces.map(s=>s.metrics());}};
