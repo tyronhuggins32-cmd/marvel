@@ -19,66 +19,148 @@ export function flameContact(T,line,target){
   return !!hit&&hit.distanceTo(line.start)<=length+.14;
 }
 export function createWorldFire(T,scene,{mobile=false}={}){
-  const effects=new Set(),MAX_FIRES=mobile?16:28,PLUMES=mobile?5:9,STEPS=10;
-  const ink=new T.Color(0x70221a),orange=new T.Color(0xf24a18),gold=new T.Color(0xffb72c),core=new T.Color(0xfff4ad);
-  const smokeColors=[new T.Color(0x423d45),new T.Color(0x65575a),new T.Color(0x968078),new T.Color(0xb2a293)];
+  const effects=new Set(),MAX_FIRES=mobile?16:28,PLUMES=mobile?6:11,STEPS=14;
+  // Reference palette: white-yellow ignition core, gold/orange folds,
+  // deep crimson outer lobes, and cool charcoal drifting smoke.
+  const ink=new T.Color(0x65110b),red=new T.Color(0xb6220d),orange=new T.Color(0xf34b0b),
+    gold=new T.Color(0xffac12),core=new T.Color(0xfff5a4);
+  const smokeColors=[new T.Color(0x292329),new T.Color(0x3f3437),new T.Color(0x625459),new T.Color(0x877b78)];
   const emberMaterial=new T.PointsMaterial({color:0xffb64b,size:mobile?.065:.085,transparent:true,opacity:.95,depthWrite:false,sizeAttenuation:true});
   const scorchMaterial=new T.MeshBasicMaterial({color:0x35221d,transparent:true,opacity:.76,depthWrite:false,side:T.DoubleSide});
   const light=new T.PointLight(0xff8a2b,0,7,2);scene.add(light);
   let elapsed=0;
   function ribbons(count,smoke=false){
     const vertexCount=count*2*(STEPS+1)*4,position=new Float32Array(vertexCount*3),color=new Float32Array(vertexCount*3),index=[];
-    const bands=smoke?smokeColors:[ink,orange,core,gold];
     for(let i=0;i<count*2;i++)for(let j=0;j<=STEPS;j++){
       const base=(i*(STEPS+1)+j)*4,t=j/STEPS;
-      for(let k=0;k<4;k++){const tint=smoke?bands[Math.min(3,Math.floor(t*3.99))]:bands[k];color.set([tint.r,tint.g,tint.b],(base+k)*3);}
+      // Each folded cross section contains its own bright interior and
+      // shadowed boundary; upper tips progressively turn crimson.
+      for(let k=0;k<4;k++){
+        let tint;
+        if(smoke){
+          tint=smokeColors[Math.min(3,Math.floor(t*3.7))].clone();
+          tint.multiplyScalar(k===0||k===3?.65:1);
+        }else{
+          const edge=k===0||k===3;
+          tint=edge?ink.clone().lerp(red,.20+.60*t)
+            :(k===1?orange.clone().lerp(red,.18+.58*t)
+              :core.clone().lerp(gold,.25+.45*t));
+          if(!edge&&t<.35)tint.lerp(core,(.35-t)*.82);
+        }
+        color.set([tint.r,tint.g,tint.b],(base+k)*3);
+      }
       if(j===STEPS)continue;
       for(let k=0;k<3;k++){const a=base+k,b=a+4;index.push(a,b,a+1,a+1,b,b+1);}
     }
-    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(position,3).setUsage(T.DynamicDrawUsage));
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.BufferAttribute(position,3).setUsage(T.DynamicDrawUsage));
     geo.setAttribute('color',new T.BufferAttribute(color,3));geo.setIndex(index);
-    const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:smoke,opacity:smoke?.51:1,depthWrite:false}));
-    mesh.frustumCulled=false;return mesh;
+    const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({
+      vertexColors:true,side:T.DoubleSide,transparent:smoke,opacity:smoke?.43:1,
+      depthWrite:false,polygonOffset:true,polygonOffsetFactor:smoke?1:0
+    }));
+    mesh.name=smoke?'Curling charcoal smoke':'Layered curling comic flames';
+    mesh.frustumCulled=false;mesh.renderOrder=smoke?5:6;return mesh;
+  }
+  function groundGlow(){
+    // The glow stays close to the contact patch, not a large flat billboard.
+    const mat=new T.ShaderMaterial({
+      uniforms:{strength:{value:0},clock:{value:0}},
+      transparent:true,depthWrite:false,depthTest:true,
+      blending:T.AdditiveBlending,side:T.DoubleSide,
+      vertexShader:`varying vec2 fireUv;void main(){fireUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:`varying vec2 fireUv;uniform float strength;uniform float clock;
+        void main(){vec2 p=(fireUv-.5)*2.;float r=length(p);
+          float flicker=.94+.06*sin(clock*8.+p.x*6.);
+          float core=pow(max(0.,1.-r),2.4);
+          float halo=pow(max(0.,1.-r),4.2);
+          vec3 col=mix(vec3(.83,.09,.007),vec3(1.,.54,.046),halo);
+          gl_FragColor=vec4(col,core*.53*strength*flicker);}`
+    });
+    const glow=new T.Mesh(new T.PlaneGeometry(2,2),mat);
+    glow.name='Fire contact radiance';glow.rotation.x=-Math.PI/2;
+    glow.position.y=.028;glow.renderOrder=2;return glow;
   }
   function make(target){
     if(target.fx||effects.size>=MAX_FIRES)return target.fx||null;
     const root=new T.Group();root.name='Comic fire: '+(target.kind||'prop');root.renderOrder=4;
-    const flames=ribbons(PLUMES),smoke=ribbons(Math.max(2,Math.floor(PLUMES/2)),true);root.add(flames,smoke);
-    const scorch=new T.Mesh(new T.RingGeometry(.54,.92,24),scorchMaterial.clone());scorch.rotation.x=-Math.PI/2;scorch.position.y=.018;root.add(scorch);
-    const points=new Float32Array(12*3),emberGeo=new T.BufferGeometry();emberGeo.setAttribute('position',new T.BufferAttribute(points,3).setUsage(T.DynamicDrawUsage));
-    const embers=new T.Points(emberGeo,emberMaterial.clone());root.add(embers);
-    scene.add(root);target.fx=root;target.fireArt={root,flames,smoke,scorch,embers,phase:Math.random()*6.28};
+    const flames=ribbons(PLUMES),smoke=ribbons(Math.max(2,Math.floor(PLUMES/2)),true);
+    const glow=groundGlow();root.add(flames,smoke,glow);
+    const scorch=new T.Mesh(new T.RingGeometry(.54,.92,28),scorchMaterial.clone());
+    scorch.name='Charred fire contact';scorch.rotation.x=-Math.PI/2;scorch.position.y=.015;root.add(scorch);
+    const emberCount=mobile?12:20,points=new Float32Array(emberCount*3),emberGeo=new T.BufferGeometry();
+    emberGeo.setAttribute('position',new T.BufferAttribute(points,3).setUsage(T.DynamicDrawUsage));
+    const embers=new T.Points(emberGeo,emberMaterial.clone());embers.name='Flying sparks and embers';root.add(embers);
+    scene.add(root);target.fx=root;
+    target.fireArt={root,flames,smoke,scorch,embers,glow,emberCount,phase:Math.random()*6.28};
     effects.add(target);return root;
   }
   function remove(target){
     if(!target?.fireArt){if(target)target.fx=null;return;}
     const art=target.fireArt;scene.remove(art.root);
-    for(const m of [art.flames,art.smoke,art.scorch,art.embers]){m.geometry.dispose();m.material.dispose();}
+    for(const m of [art.flames,art.smoke,art.scorch,art.embers,art.glow]){m.geometry.dispose();m.material.dispose();}
     target.fx=null;target.fireArt=null;effects.delete(target);
   }
-  function draw(mesh,count,width,height,time,phase,smoke=false){
+  function draw(mesh,count,width,height,time,phase,smoke=false,kind='prop',objectHeight=1){
     const data=mesh.geometry.attributes.position.array;
     for(let i=0;i<count;i++){
-      const angle=(i+.32*Math.sin(time*.38+i*3.9))/count*Math.PI*2;
-      const radial=width*(.34+.28*(i%3)),speed=smoke?1.15:2.9;
+      const seed=i*2.399963+phase,rate=smoke?.40:1.24,
+        lifetime=time*rate+i*.37,cycle=Math.floor(lifetime),
+        age=lifetime-cycle;
+      const sweep=Math.sin(time*.46+i*2.3),reseed=Math.sin(cycle*3.13+i*7.23);
+      // The roots move around the object: flames climb trees and walls,
+      // spread across roofs, and gather around car chassis and other props.
+      const layer=i%4,climb=kind==='tree'?(.10+.24*layer):
+        kind==='roof'?(.03+.12*(i%3)):
+        kind==='vehicle'?(.03+.075*(i%3)):
+        kind==='timber'?(.07+.20*(i%3)):.06+.12*(i%3);
+      const birthY=smoke?height*.40:Math.min(objectHeight*.92,objectHeight*climb);
+      const baseAngle=seed+reseed*.24+Math.sin(time*.72+seed)*.16;
+      const radial=width*(kind==='roof'?.76:.43)*(.58+.30*Math.sin(seed*2.1+time*.23));
+      const birthX=Math.cos(baseAngle)*radial,birthZ=Math.sin(baseAngle)*radial;
+      // Independent flame lifetimes produce an asymmetric eruption and
+      // recovery, rather than every plume repeating the same motion.
+      const pulse=smoke?.88+Math.sin(age*Math.PI)*.16:
+        .47+.63*Math.pow(Math.max(0,Math.sin(age*Math.PI)),.65);
+      const localHeight=height*pulse*(smoke?.89:(.58+.25*(i%3)));
+      const slowSwirl=Math.sin(time*(smoke?.73:1.68)+seed);
       for(let plane=0;plane<2;plane++){
-        const theta=angle+plane*Math.PI/2,dx=Math.cos(theta),dz=Math.sin(theta);
+        const theta=baseAngle+plane*Math.PI/2,dx=Math.cos(theta),dz=Math.sin(theta);
         for(let j=0;j<=STEPS;j++){
-          const u=j/STEPS,age=(u*1.12-time*(smoke?.18:.56)-i*.17)%1;
-          const wiggle=Math.sin(time*speed+i*2.1+u*7.3)*width*.24*u;
-          const curl=Math.sin(time*1.5+i*1.7+u*5.9)*width*.22*u*u;
-          const centerX=Math.cos(angle)*radial+Math.cos(angle+1.57)*wiggle+curl;
-          const centerZ=Math.sin(angle)*radial+Math.sin(angle+1.57)*wiggle;
-          const span=width*(smoke?.37:.31)*(1-u)*(.68+.32*Math.sin(time*2.8+i+u*4));
-          const rise=(smoke?.7:0)+u*height*(smoke?.96:1.0);
-          const taper=span*(smoke?.75:1),base=((i*2+plane)*(STEPS+1)+j)*4*3;
-          const widths=[-taper,-taper*.53,taper*.53,taper];
-          for(let k=0;k<4;k++){const ix=base+k*3;data[ix]=centerX+dx*widths[k];data[ix+1]=rise+.085*Math.sin(time*3.8+i*4.5+u*9)*u;data[ix+2]=centerZ+dz*widths[k];}
+          const u=j/STEPS,tip=u*u;
+          const twist=baseAngle+u*(1.2+.45*slowSwirl)+time*.42;
+          const lateral=Math.sin(u*8.2-time*2.1+seed)*width*.22*u+
+            Math.sin(u*15.6+time*.9+seed)*width*.08*tip;
+          const curl=Math.sin(u*5.4+time*(smoke?.54:1.8)+seed)*width*.34*tip;
+          const drift=smoke?.48:1;
+          const centerX=birthX+Math.cos(twist)*curl+
+            Math.sin(baseAngle+Math.PI/2)*lateral+
+            drift*tip*width*.15*sweep;
+          const centerZ=birthZ+Math.sin(twist)*curl+
+            Math.cos(baseAngle+Math.PI/2)*lateral;
+          const flare=(.77+.20*Math.sin(time*3.3+seed+u*9))*
+            (1+.18*Math.sin(time*5.1+seed+u*14.0));
+          const taper=Math.pow(Math.max(.0001,1-u),smoke?.54:.88);
+          const span=width*(smoke?.33:.31)*taper*flare*
+            (smoke?1.08:(.72+.26*Math.sin(u*7+seed-time*1.6)))+
+            (j===STEPS?.0003:0);
+          const rise=birthY+u*localHeight+
+            Math.sin(time*2.8+i*4.5+u*10)*.035*tip;
+          const base=((i*2+plane)*(STEPS+1)+j)*4*3;
+          const widths=[-span,-span*.38,span*.38,span];
+          for(let k=0;k<4;k++){
+            const ix=base+k*3,offset=widths[k];
+            const bend=u*(1-u)*Math.sin(time*2.6+seed)*.11;
+            data[ix]=centerX+dx*offset-bend*dz;
+            data[ix+1]=rise;
+            data[ix+2]=centerZ+dz*offset+bend*dx;
+          }
         }
       }
     }
     mesh.geometry.attributes.position.needsUpdate=true;
-    mesh.geometry.computeBoundingSphere();
+    // Frustum culling is disabled on these moving procedural meshes, so
+    // expensive per-frame bounding sphere recomputation is unnecessary.
   }
   function update(dt,targets,clock=0){
     elapsed+=Math.max(0,dt);let brightest=null,closest=Infinity;
@@ -94,19 +176,28 @@ export function createWorldFire(T,scene,{mobile=false}={}){
       art.root.position.set(center.x,bounds.min.y+.05,center.z);
       // An unlit base and rising opaque cel flames make the source visibly connected
       // to the burning geometry instead of floating billboard flames.
-      art.scorch.scale.setScalar(radius*1.1);
-      art.scorch.material.opacity=.56+.15*Math.sin(elapsed*3+art.phase);
+      art.scorch.scale.setScalar(radius*1.09);
+      art.scorch.material.opacity=.46+.11*Math.sin(elapsed*2.9+art.phase);
+      art.glow.scale.set(radius*1.9,radius*1.45,1);
+      art.glow.material.uniforms.clock.value=elapsed+art.phase;
+      art.glow.material.uniforms.strength.value=.8+.2*Math.sin(elapsed*6.1+art.phase);
       const phase=elapsed+art.phase;
-      draw(art.flames,PLUMES,radius,height,phase,art.phase);
-      draw(art.smoke,Math.max(2,Math.floor(PLUMES/2)),radius*.87,height*1.38,phase,art.phase,true);
+      draw(art.flames,PLUMES,radius,height,phase,art.phase,false,target.kind,size.y);
+      draw(art.smoke,Math.max(2,Math.floor(PLUMES/2)),radius*.91,height*1.28,phase*.83,art.phase,true,target.kind,size.y);
       const a=art.embers.geometry.attributes.position.array;
-      for(let k=0;k<12;k++){const t=(elapsed*(.43+(k%4)*.13)+k*.137+art.phase) % 1,ang=k*2.399+elapsed*.9;
-        a[k*3]=Math.cos(ang)*radius*(.3+.6*t);a[k*3+1]=height*(.22+1.6*t);a[k*3+2]=Math.sin(ang)*radius*(.3+.6*t);}
+      for(let k=0;k<art.emberCount;k++){
+        const t=(elapsed*(.36+(k%5)*.115)+k*.137+art.phase)%1;
+        const ang=k*2.399+elapsed*(.38+(k%4)*.13);
+        const ziggle=Math.sin(t*11+ang)*radius*.12*t;
+        a[k*3]=Math.cos(ang)*radius*(.2+.78*t)+ziggle;
+        a[k*3+1]=height*(.14+1.46*t*t);
+        a[k*3+2]=Math.sin(ang)*radius*(.2+.78*t);
+      }
       art.embers.geometry.attributes.position.needsUpdate=true;
       art.embers.geometry.computeBoundingSphere();
       if(!brightest||camera&&center.distanceToSquared(camera.position)<closest){brightest=target;closest=camera?center.distanceToSquared(camera.position):0;}
     }
-    if(brightest?.fireArt){light.position.copy(brightest.fireArt.root.position).add(new T.Vector3(0,1.1,0));light.intensity=mobile?.8:1.2;light.distance=7;}else light.intensity=0;
+    if(brightest?.fireArt){light.position.copy(brightest.fireArt.root.position).add(new T.Vector3(0,1.1,0));light.intensity=(mobile?.8:1.35)*(.91+.09*Math.sin(elapsed*9));light.distance=7;}else light.intensity=0;
   }
   function clear(){for(const t of [...effects])remove(t);}
   return {make,remove,update,clear,metrics:()=>({burning:effects.size,limit:MAX_FIRES})};
