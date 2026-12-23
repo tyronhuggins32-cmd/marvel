@@ -146,9 +146,98 @@ function designRig(rig){
  return specs;
 }
 
+// Skin-conforming aura: outward-expanded back faces form a halo at the
+// actual silhouette, without coating the face or hiding the sculpt.
+// Body and face shells use their existing render geometry only.
+function installAura(T,rig,burningFace){
+ const layers=[{width:.018,opacity:.40,color:0xffcb4a}];
+ const sources=[...rig.jParts.map(p=>p.mesh),burningFace].filter(Boolean),shells=[],mats=[];
+ for(let layer=0;layer<layers.length;layer++){
+  const spec=layers[layer],m=new T.MeshBasicMaterial({color:spec.color,side:T.BackSide,transparent:true,depthWrite:false,toneMapped:false,opacity:0});
+  const uniforms={auraClock:{value:0},auraWidth:{value:0},auraLayer:{value:layer}};
+  m.userData.aura=uniforms;
+  m.onBeforeCompile=shader=>{
+   Object.assign(shader.uniforms,uniforms);
+   shader.vertexShader=`uniform float auraClock;uniform float auraWidth;varying float auraBand;varying vec3 auraNormal;varying vec3 auraView;
+`+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+     float ripple=sin(position.y*18.-auraClock*6.+position.x*10.)*.14+sin(position.y*33.-auraClock*9.+position.z*16.)*.055;
+     auraBand=.5+.5*sin(position.y*14.-auraClock*4.+position.z*9.);
+     transformed+=normal*auraWidth*(1.+ripple);`).replace('#include <project_vertex>',`#include <project_vertex>
+     #ifdef USE_SKINNING
+       auraNormal=transformedNormal;
+     #else
+       auraNormal=normalMatrix*normal;
+     #endif
+     auraView=-mvPosition.xyz;`);
+   shader.fragmentShader=`uniform float auraLayer;varying float auraBand;varying vec3 auraNormal;varying vec3 auraView;
+`+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+     vec3 ember=vec3(1.,.20,.018),gold=vec3(1.,.74,.17);
+     diffuseColor.rgb=mix(ember,gold,auraLayer<.5?.68+.32*auraBand:.24+.57*auraBand);
+     float facing=abs(dot(normalize(auraNormal),normalize(auraView)));
+     // Fade right at the expanded contour as well as inside its back face,
+     // producing a soft halo rather than a stack of opaque silhouettes.
+     float edge=smoothstep(.005,.28,facing)*(1.-smoothstep(.48,.95,facing));
+     diffuseColor.a*=edge*(.62+.38*auraBand);`);
+  };
+  m.customProgramCacheKey=()=>('johnny-196-aura-'+layer);mats.push({m,...spec,uniforms});
+  for(const source of sources){
+   const mesh=source.isSkinnedMesh?new T.SkinnedMesh(source.geometry,m):new T.Mesh(source.geometry,m);
+   mesh.position.copy(source.position);mesh.quaternion.copy(source.quaternion);mesh.scale.copy(source.scale);
+   source.parent.add(mesh);if(source.isSkinnedMesh){mesh.bindMode=source.bindMode;mesh.bind(source.skeleton,source.bindMatrix);}
+   mesh.name='Solar aura silhouette '+layer;mesh.userData.flameVisual=true;mesh.castShadow=false;mesh.receiveShadow=false;mesh.frustumCulled=false;mesh.renderOrder=7+layer;mesh.visible=false;shells.push(mesh);
+  }
+ }
+ return {shells,mats,update(state,input){
+  const intensity=smooth(state.level),launch=clamp(input.takeoff||0);
+  for(const {m,width,opacity,uniforms} of mats){
+   uniforms.auraClock.value=state.clock;
+   uniforms.auraWidth.value=width*intensity*(1+.20*state.swelling+.30*launch+.10*state.speedBlend);
+   m.opacity=opacity*intensity;
+  }
+  for(const shell of shells)shell.visible=state.active;
+ },dispose(){shells.forEach(x=>x.removeFromParent());mats.forEach(x=>x.m.dispose());}};
+}
+
+function installSoftAura(T,johnny,rig){
+ const pixels=new Uint8Array(64*64*4);
+ for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+  const r=Math.hypot((x-31.5)/31.5,(y-31.5)/31.5),w=1-smooth(clamp((r-.15)/.85)),i=(y*64+x)*4;
+  pixels[i]=255;pixels[i+1]=Math.round(80+160*w);pixels[i+2]=Math.round(12+62*w);pixels[i+3]=Math.round(w*w*255);
+ }
+ const map=new T.DataTexture(pixels,64,64,T.RGBAFormat);map.colorSpace=T.SRGBColorSpace;map.minFilter=map.magFilter=T.LinearFilter;map.needsUpdate=true;
+ const root=new T.Group();root.name='Feathered solar glow';root.visible=false;johnny.add(root);
+ const points=[
+  [rig.jHead,[0,.012,0],.48,.52,.22],
+  [rig.jSpine,[0,.20,0],.86,.80,.34],
+  [rig.jSpine,[0,-.18,0],.68,.74,.29],
+  ...rig.jArms.flatMap(({a,elbow})=>[[a,[0,-.12,0],.40,.46,.19],[elbow,[0,-.15,0],.35,.40,.20],[elbow,[0,-.30,.02],.37,.36,.20]]),
+  ...rig.jLegs.flatMap(({l,k,f})=>[[l,[0,-.17,0],.46,.55,.23],[k,[0,-.13,0],.37,.50,.19],[f,[0,-.02,.06],.36,.37,.19]])
+ ];
+ const sprites=points.map(([node,p,w,h,depth],i)=>{
+  const m=new T.SpriteMaterial({map,color:0xffffff,transparent:true,depthWrite:false,depthTest:true,opacity:0,toneMapped:false});
+  const sprite=new T.Sprite(m);sprite.frustumCulled=false;sprite.renderOrder=3;root.add(sprite);
+  sprite.name='Solar light feather '+i;return {sprite,node,p:new T.Vector3(...p),w,h,depth,i};
+ });
+ const world=new T.Vector3(),behind=new T.Vector3(),camera=new T.Vector3(),local=new T.Vector3();
+ return {root,sprites,update(state,input){
+  root.visible=state.active;if(!root.visible)return;
+  johnny.updateWorldMatrix(true,true);camera.copy(input.cameraPosition||new T.Vector3(0,2,5));
+  const level=smooth(state.level),surge=clamp(input.takeoff||0),pulse=1+.11*Math.sin(state.clock*5)+.22*surge+.10*state.swelling;
+  for(const q of sprites){
+   world.copy(q.p);q.node.localToWorld(world);
+   behind.copy(world).sub(camera).normalize();
+   local.copy(world).addScaledVector(behind,q.depth);johnny.worldToLocal(local);
+   q.sprite.position.copy(local);
+   const flicker=1+.055*Math.sin(state.clock*5+q.i*1.8);
+   q.sprite.scale.set(q.w*pulse*flicker,q.h*pulse*flicker,1);
+   q.sprite.material.opacity=level*(.55+.12*surge)*(.88+.12*Math.sin(state.clock*4.5+q.i));
+  }
+ },dispose(){sprites.forEach(q=>q.sprite.material.dispose());map.dispose();root.removeFromParent();}};
+}
+
 export function createJohnnyFlameArt(T,johnny,rig,{mobile=false}={}){
  const state=createFlameArtState(),material=inkMaterial(T,false),faceMaterial=inkMaterial(T,true);
- const group=new T.Group();group.name='Sculpted golden fire contours';group.userData.flameArt=true;
+ const group=new T.Group();group.name='Sparse solar wisps';group.userData.flameArt=true;
  group.visible=false;johnny.add(group);
  const burningFace=rig.jBurningHead.children.find(x=>x.isMesh&&x.name==='same sculpt, flame material');
  const burningEyes=rig.jBurningHead.children.find(x=>x.isMesh&&x.name==='gold flame eyes');
@@ -158,23 +247,25 @@ export function createJohnnyFlameArt(T,johnny,rig,{mobile=false}={}){
  // older crown tongue geometry. The shared rig still toggles the parent.
  for(const o of rig.jBurningHead.children)if(o.isGroup)o.visible=false;
  const colors=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,depthWrite:true,toneMapped:false});
- const specs=designRig(rig);
- const ribbons=specs.filter((s,i)=>!mobile||![3,7,8,14].includes(i)).map(([node,offset,dir,length,width,kind],i)=>{
+ const aura=installAura(T,rig,burningFace),softAura=installSoftAura(T,johnny,rig);
+ const specs=designRig(rig).filter((_,i)=>[0,2,6,17,18].includes(i));
+ const ribbons=specs.map(([node,offset,dir,length,width,kind],i)=>{
   const geometry=ribbonGeometry(T);
   const mesh=new T.Mesh(geometry,colors);
   mesh.name=`Paired flame contour ${kind} ${i+1}`;
   mesh.userData.flameVisual=true;mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;group.add(mesh);
-  return {node,offset:new T.Vector3(...offset),natural:new T.Vector3(...dir).normalize(),length,width,kind,mesh,geometry,phase:i*2.39996323};
+  return {node,offset:new T.Vector3(...offset),natural:new T.Vector3(...dir).normalize(),length:length*.36,width:width*.50,kind,mesh,geometry,phase:i*2.39996323};
  });
- const fleckCount=mobile?18:34, fleckGeo=new T.BufferGeometry();
+ const fleckCount=mobile?9:15, fleckGeo=new T.BufferGeometry();
  const fleckPos=new T.BufferAttribute(new Float32Array(fleckCount*3),3).setUsage(T.DynamicDrawUsage);
  fleckGeo.setAttribute('position',fleckPos);
- const fleckMat=new T.PointsMaterial({color:0xffd341,size:.026,transparent:true,opacity:.72,depthWrite:false,sizeAttenuation:true});
+ const fleckMat=new T.PointsMaterial({color:0xffd341,size:.020,transparent:true,opacity:.72,depthWrite:false,sizeAttenuation:true});
  const flecks=new T.Points(fleckGeo,fleckMat);flecks.frustumCulled=false;flecks.name='Golden flecks';group.add(flecks);
  const temp=new T.Vector3(),base=new T.Vector3(),dir=new T.Vector3(),worldTrail=new T.Vector3(),normalSide=new T.Vector3(),crossSide=new T.Vector3(),center=new T.Vector3(),vertex=new T.Vector3(),quat=new T.Quaternion(),up=new T.Vector3(0,1,0),right=new T.Vector3(1,0,0);
  function update(dt,input={}){
   stepFlameArtState(state,dt,input);
   group.visible=state.active;
+  aura.update(state,input);softAura.update(state,input);
   for(const m of [material,faceMaterial]){
    m.uniforms.clock.value=state.clock;
    m.uniforms.rise.value=state.level;
@@ -200,10 +291,10 @@ export function createJohnnyFlameArt(T,johnny,rig,{mobile=false}={}){
    normalSide.crossVectors(dir,Math.abs(dir.y)>.92?right:up).normalize();
    crossSide.crossVectors(dir,normalSide).normalize();
    const time=state.clock*3.2+q.phase;
-   const travel=state.flight?(input.nova?.72:.46)*state.speedBlend:0;
+   const travel=state.flight?(input.nova?.24:.145)*state.speedBlend:0;
    const crown=q.kind==='crown'?state.cue.crown:1;
    const rootRise=smooth(clamp((state.level-(q.kind==='crown'?.30:q.kind==='body'?.18:0))/.62));
-   const length=q.length*crown*(q.kind==="crown"?1.10:1.15)*(.94+.06*Math.sin(time))*Math.max(.035,rootRise)+travel*(q.kind==='body'||q.kind==='foot'?1:.45)+state.swelling*.105;
+   const length=q.length*crown*(q.kind==="crown"?1.10:1.15)*(.94+.06*Math.sin(time))*Math.max(.035,rootRise)+travel*(q.kind==='body'||q.kind==='foot'?1:.45)+state.swelling*.028;
    const width=q.width*(q.kind==="crown"?.92:1.03+.09*Math.sin(time*.8))*rootRise*(1+state.swelling*(state.cue.ribbon-.68));
    const ar=q.geometry.attributes.position;
    for(let j=0;j<RINGS;j++){
@@ -228,13 +319,13 @@ export function createJohnnyFlameArt(T,johnny,rig,{mobile=false}={}){
   for(let i=0;i<fleckCount;i++){
    const r=ribbons[(i*7)%ribbons.length],u=(state.clock*(.79+i%3*.16)+i*.381966)%1,a=i*2.39996;
    temp.copy(r.offset);r.node.localToWorld(temp);johnny.worldToLocal(temp);
-   temp.addScaledVector(worldTrail,(.11+u*.45)*level);
-   temp.x+=Math.sin(a+u*.8)*(.07+.14*u)*level;
-   temp.z+=Math.cos(a+u*.8)*(.07+.14*u)*level;
+   temp.addScaledVector(worldTrail,(.06+u*.24)*level);
+   temp.x+=Math.sin(a+u*.8)*(.04+.07*u)*level;
+   temp.z+=Math.cos(a+u*.8)*(.04+.07*u)*level;
    fleckPos.setXYZ(i,temp.x,temp.y,temp.z);
   }fleckPos.needsUpdate=true;fleckMat.opacity=level*(.55+state.swelling*.28);
  }
- function metrics(){return {visible:group.visible,ribbons:ribbons.length,level:state.level,cue:state.cue.name,age:state.age,speed:state.speedBlend,skinnedParts:rig.jParts.filter(p=>p.mesh.isSkinnedMesh).length,bodyAttached:rig.jParts.some(p=>p.mesh.isSkinnedMesh&&p.mesh.parent===johnny),burningFace:!!burningFace,eyes:!!burningEyes};}
- function dispose(){for(const q of ribbons)q.geometry.dispose();colors.dispose();fleckGeo.dispose();fleckMat.dispose();material.gradientMap?.dispose();faceMaterial.gradientMap?.dispose();material.dispose();faceMaterial.dispose();group.removeFromParent();}
- return {material,faceMaterial,group,state,update,metrics,dispose};
+ function metrics(){return {visible:group.visible,ribbons:ribbons.length,auraMeshes:aura.shells.length,auraVisible:aura.shells.filter(x=>x.visible).length,softGlow:softAura.root.visible,glowSprites:softAura.sprites.length,level:state.level,cue:state.cue.name,age:state.age,speed:state.speedBlend,skinnedParts:rig.jParts.filter(p=>p.mesh.isSkinnedMesh).length,bodyAttached:rig.jParts.some(p=>p.mesh.isSkinnedMesh&&p.mesh.parent===johnny),burningFace:!!burningFace,eyes:!!burningEyes};}
+ function dispose(){aura.dispose();softAura.dispose();for(const q of ribbons)q.geometry.dispose();colors.dispose();fleckGeo.dispose();fleckMat.dispose();material.gradientMap?.dispose();faceMaterial.gradientMap?.dispose();material.dispose();faceMaterial.dispose();group.removeFromParent();}
+ return {material,faceMaterial,group,state,aura,softAura,update,metrics,dispose};
 }

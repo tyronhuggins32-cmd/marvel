@@ -1,0 +1,22 @@
+// Actual render and ordinary flight inputs only. No combat or hit tests.
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
+(async()=>{const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
+ const p=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});const errors=[];
+ p.on('pageerror',e=>{errors.push(e.message);console.error('PAGE',e.stack)});p.on('console',m=>{if(m.type()==='error'&&/shader|WebGLProgram/i.test(m.text())){errors.push(m.text());console.error(m.text())}});
+ await p.addInitScript(()=>{localStorage.setItem('ff17.graphics.quality','performance');localStorage.setItem('ff17.art.style','illustrated');window.__testPad=null;Object.defineProperty(navigator,'getGamepads',{value:()=>window.__testPad?[window.__testPad]:[]})});
+ for(const [u,f] of Object.entries({'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js':'three160.mjs','https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js':'three170.mjs','https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.17.3/+esm':'rapier.mjs'}))if(process.env.CDN_VENDOR)await p.route(u,r=>r.fulfill({path:path.join(process.env.CDN_VENDOR,f),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
+ const wait=(f,a=null)=>p.waitForFunction(f,a,{timeout:90000}),state=()=>p.evaluate(()=>__chapterOneQA.torchTakeoffState()),portrait=async(name,angle=.45)=>{if(process.env.SCREENSHOT_DIR){const im=await p.evaluate(a=>__chapterOneQA.torchPortrait(a),angle);fs.writeFileSync(path.join(process.env.SCREENSHOT_DIR,name+'.png'),Buffer.from(im.split(',')[1],'base64'));}};
+ await p.goto(process.env.BASE+'/index.html?qa=1',{waitUntil:'domcontentloaded'});await wait(()=>window.__chapterOneQA?.torchTakeoffState);
+ const place=async()=>{await p.evaluate(()=>{__chapterOneQA.setTorchForm(true);__chapterOneQA.goToObjective(0,-55,0,0)});await wait(()=>{const s=__chapterOneQA.torchTakeoffState();return s.grounded&&!s.flying&&s.aura.level>.9&&s.phase==='idle'});};
+ await place();let s=await state();assert.equal(s.aura.ribbons,5);assert.equal(s.aura.auraVisible,2);await portrait('aura-front',0);await portrait('aura-side',Math.PI/2);
+ console.log('AURA',s.aura);
+ const capturePhase=async(phase,name)=>{const h=await wait(([phase,capture])=>{const t=__chapterOneQA.torchTakeoffState();if(!(t.phase===phase&&(phase!=='gather'||t.charge>.38)))return false;return {t,im:capture?__chapterOneQA.torchPortrait(.5):null}},[phase,!!process.env.SCREENSHOT_DIR]);const {t,im}=await h.jsonValue();await h.dispose();if(im)fs.writeFileSync(path.join(process.env.SCREENSHOT_DIR,name+'.png'),Buffer.from(im.split(',')[1],'base64'));return t;};
+ const pad=buttons=>p.evaluate(buttons=>{window.__testPad={id:'QA standard controller',mapping:'standard',connected:true,axes:[0,0,0,0],buttons:Array.from({length:18},(_,i)=>({pressed:buttons.includes(i),value:buttons.includes(i)?1:0,touched:buttons.includes(i)}))}},buttons);
+ await pad([0]);const gather=await capturePhase('gather','gather-x');assert(gather.grounded&&!gather.flying&&gather.position[1]<.1);console.log('X HELD GATHER',gather);
+ const lift=await capturePhase('lift','lift-x');assert(lift.flying);await wait(()=>__chapterOneQA.torchTakeoffState().position[1]>.65);await pad([]);await p.evaluate(()=>window.__testPad=null);console.log('X LIFT',lift);
+ await wait(()=>__chapterOneQA.torchTakeoffState().phase==='idle');await portrait('hover');
+ const before=await state();await p.keyboard.down('Space');await wait(y=>__chapterOneQA.torchTakeoffState().position[1]>y+.35,before.position[1]);await p.keyboard.up('Space');assert.equal((await state()).count,before.count);console.log('AIRBORNE ASCENT NOT RESTARTED');
+ await p.keyboard.down('h');await wait(()=>!__chapterOneQA.torchHeadState().flameEnabled);await p.keyboard.up('h');await wait(()=>__chapterOneQA.torchTakeoffState().aura.auraVisible===0);console.log('AURA OFF');
+ await place();await p.keyboard.press('Space');await wait(()=>__chapterOneQA.torchTakeoffState().flying);console.log('KEYBOARD TAP LAUNCH');
+ assert.deepEqual(errors,[]);console.log('PASS actual aura skin render, emulated X hold wind-up and liftoff, airborne ascent, off toggle, keyboard tap.');
+ }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -10,7 +10,7 @@ assert.equal(seen.size,FLAME_ART_CUES.length);
 const scene=new T.Scene(),johnny=new T.Group();scene.add(johnny);
 const model=createJohnnyV150(T,johnny),rig={...model,jSpine:model.spine};
 const flame=createJohnnyFlameArt(T,johnny,rig);
-assert.equal(flame.metrics().ribbons,19);
+assert.equal(flame.metrics().ribbons,5);assert.equal(flame.metrics().auraMeshes,2);assert(flame.aura.shells.filter(s=>s.isSkinnedMesh).every(s=>s.skeleton===model.jParts[0].mesh.skeleton));
 assert(flame.metrics().burningFace&&flame.metrics().eyes&&flame.metrics().bodyAttached);
 setJohnnyFlameForm(model,true,flame.material);
 assert(model.jParts.every(p=>p.mesh.isSkinnedMesh&&p.mesh.material===flame.material));
@@ -21,9 +21,9 @@ for(let i=0;i<180;i++){
  for(const m of flame.group.children){assert(m.geometry.attributes.position.array.every(Number.isFinite));}
 }
 assert(flame.metrics().level>.95);assert(model.jBurningHead.visible);
-assert(flame.group.visible);
+assert(flame.group.visible);assert.equal(flame.metrics().auraVisible,2);assert(flame.metrics().softGlow&&flame.metrics().glowSprites===15);
 setJohnnyFlameForm(model,false,flame.material);
 for(let i=0;i<60;i++)flame.update(.025,{on:false});
-assert(!flame.metrics().visible);assert(model.jHuman.every(o=>o.visible));
+assert(!flame.metrics().visible);assert.equal(flame.metrics().auraVisible,0);assert(!flame.metrics().softGlow);assert(model.jHuman.every(o=>o.visible));
 assert(!model.jBurningHead.visible);flame.dispose();
-console.log('PASS 5 ignition visuals; 19 anchored contour ribbons; animated poses finite; skinned costume + burning face remain intact; off state restored.');
+console.log('PASS 5 ignition visuals; 5 sparse wisps and 2 fitted aura shells and soft feathered glow; animated poses finite; skinned costume + burning face remain intact; off state restored.');
