@@ -9,9 +9,18 @@ export function applyJohnnyPortrait205(s){
  float jInkLine(float v,float width){float aa=max(.00022,fwidth(v));return 1.-smoothstep(width-aa,width+aa,abs(v));}
  `+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
   vec3 q=jPortraitP;float x=abs(q.x),side=sign(q.x),front=smoothstep(.037,.077,q.z);
-  // Flat warm paper flesh with an offset-tinted cheek shadow, no circular blush.
-  vec3 flesh=vec3(.88,.51,.345);
-  vec3 printed=mix(diffuseColor.rgb,flesh,.78);
+  // Preserve the hand-painted anatomical vertex palette rather than
+  // flattening every cheek, nose and forehead plane to a uniform clay tint.
+  // Procedural broad planes provide comic color blocking without circular blush.
+  float temple=smoothstep(.059,.092,x)*smoothstep(-.018,.068,q.y);
+  float cheekPlane=smoothstep(.033,.064,x)*(1.-smoothstep(.070,.091,x))*jBell(q.y,-.026,.043);
+  float browShelf=jBell(q.y,.048,.020)*(1.-smoothstep(.068,.095,x));
+  float chinShelf=jBell(q.y,-.113,.027)*(1.-smoothstep(.035,.079,x));
+  float noseBridge=(1.-smoothstep(.012,.026,x))*jBell(q.y,-.014,.053);
+  vec3 warmPaper=vec3(.96,.77,.64),warmMid=vec3(.86,.58,.45);
+  vec3 printed=mix(diffuseColor.rgb,warmPaper,.24);
+  printed=mix(printed,warmMid,.11*cheekPlane+.16*temple);
+  printed*=1.+.055*browShelf+.035*noseBridge-.045*chinShelf;
   vec3 darkInk=vec3(.047,.016,.010),softInk=vec3(.19,.064,.043);
   float eyex=(x-.042)/.0216,et=clamp(eyex,-1.,1.);
   float eyeCenter=.019+.0024*et;
@@ -89,12 +98,22 @@ export function applyJohnnyPortrait205(s){
   float backPlane=1.-smoothstep(-.080,.008,r.z);
   float shadow=max(max(sidePlane,oppositePlane),max(underJaw,backPlane*.71));
   shadow*=.78+.22*smoothstep(-.15,.12,-nLocal.y);
-  vec3 grade=mix(vec3(1.03,.98,.94),vec3(.68,.51,.47),shadow);
+  // Three readable light bands preserve sculpted cheek, eye-socket and
+  // jaw depth. Replace the old 91% flat poster override that made the
+  // rendered mesh resemble wax and removed normal-based facial relief.
+  vec3 grade=mix(vec3(1.06,1.01,.97),vec3(.73,.59,.56),shadow*.72);
   vec3 poster=diffuseColor.rgb*grade;
-  float viewEdge=abs(dot(normal,normalize(vViewPosition)));
+  vec3 ns=normalize(normal);
+  vec3 viewDir=normalize(vViewPosition);
+  float lit=clamp(dot(ns,normalize(vec3(-.36,.52,.77)))*.5+.5,0.,1.);
+  float midBand=smoothstep(.24,.34,lit);
+  float highBand=smoothstep(.69,.77,lit);
+  poster*=.80+.23*midBand+.17*highBand;
+  float viewEdge=abs(dot(ns,viewDir));
   float faceInner=smoothstep(.045,.08,r.z)*(1.-smoothstep(.047,.074,abs(r.x)));
-  float contour=(1.-smoothstep(.07,.21,viewEdge))*.90*(1.-.85*faceInner);
-  outgoingLight=mix(outgoingLight,poster,.91);
+  float contour=(1.-smoothstep(.05,.16,viewEdge))*.83*(1.-.85*faceInner);
+  // Keep the scene's actual lighting as an input instead of overwriting it.
+  outgoingLight=mix(outgoingLight,poster,.69);
   outgoingLight=mix(outgoingLight,vec3(.067,.025,.017),contour);
   #include <opaque_fragment>`);
 }
