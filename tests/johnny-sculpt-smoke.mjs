@@ -14,5 +14,5 @@ for(let i=0;i<240;i++){let t=i*.025;m.jArms.forEach(({a,elbow},j)=>{a.rotation.x
 let changed=0;for(let j=0;j<p.count;j+=7){const v=new T.Vector3();m.body.getVertexPosition(j,v);if(v.distanceTo(new T.Vector3().fromBufferAttribute(p,j))>.02)changed++;}
 assert(changed>500,'real skin geometry deforms');
 for(const on of [true,false,true,false]){setJohnnyFlameForm(m,on,m.jFlame);assert.equal(m.jBurningHead.visible,on);assert(m.jHuman.every(o=>o.visible===!on));assert(m.jParts[0].mesh.visible);assert.equal(m.jParts[0].mesh.skeleton,m.body.skeleton);m.updateBurningHead(1,true);}
-assert(m.jHuman[0].morphTargetInfluences.length===3,'facial morphs on original sculpt');assert(m.jHuman[0].morphTargetInfluences.some(x=>x>0),'expression morph is active');
+assert(m.jHuman[0].morphTargetInfluences.length===7,'facial morphs on original sculpt');assert(m.jHuman[0].morphTargetInfluences.some(x=>x>0),'expression morph is active');
 console.log('PASS: one closed connected body, 12 animation bones, 240 pose frames and fire toggle; deformed samples',changed,'vertices',p.count,'triangles',idx.length/3);

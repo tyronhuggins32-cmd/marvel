@@ -36,29 +36,31 @@ export function createMotionTracker(T,root){
 const defaults={hair:{stiffness:100,damping:13,max:.032},cloth:{stiffness:145,damping:20,max:.013}};
 function prepareGeometry(T,mesh,options){
  mesh.geometry=mesh.geometry.clone();const geo=mesh.geometry,p=geo.attributes.position,n=geo.attributes.normal;if(!p||!n)return null;
- const rest=p.array.slice();if(options.restAttribute)geo.setAttribute(options.restAttribute,new T.BufferAttribute(rest.slice(),3));const normal=new Float32Array(p.count*3),weights=new Float32Array(p.count),pattern=new Float32Array(p.count),zone=new Uint8Array(p.count);
+ const rest=p.array.slice();if(options.restAttribute)geo.setAttribute(options.restAttribute,new T.BufferAttribute(rest.slice(),3));const normal=new Float32Array(p.count*3),weights=new Float32Array(p.count),pattern=new Float32Array(p.count),zone=new Uint8Array(p.count),zoneNext=options.groom?new Uint8Array(p.count):null,zoneBlend=options.groom?new Float32Array(p.count):null;
  const skin=geo.attributes.skinWeight,indices=geo.attributes.skinIndex;geo.computeBoundingBox();const b=geo.boundingBox,span=Math.max(.001,b.max.y-b.min.y),cx=options.center?.[0]??0,cy=options.center?.[1]??0,cz=options.center?.[2]??-.025;
  const context=i=>{const j=i*3,x=rest[j],y=rest[j+1],z=rest[j+2],t=sat((y-b.min.y)/span);return {x,y,z,t,i,skin,indices};};
  for(let i=0;i<p.count;i++){
   const j=i*3,{x,y,z,t}=context(i);const collisionNormal=options.collisionGeometry?.attributes.normal?.count===p.count?options.collisionGeometry.attributes.normal.array:n.array;let nx=collisionNormal[j],ny=collisionNormal[j+1],nz=collisionNormal[j+2];if(options.kind==='hair'){nx=x-cx;ny=y-cy;nz=z-cz;}
   const l=Math.hypot(nx,ny,nz)||1;normal[j]=nx/l;normal[j+1]=ny/l;normal[j+2]=nz/l;
   weights[i]=options.mask?sat(options.mask(context(i))):options.kind==='hair'?smooth(.18,.82,t)**1.25:Math.sin(Math.PI*t)**2;
-  zone[i]=(x<cx?0:1)+(t>.55?2:0);pattern[i]=Math.sin(y*59+x*33+z*16)*.55+.45*Math.cos(y*87-x*13+z*21);
+  if(options.groom){const a=(Math.atan2(x-cx,z-cz)+Math.PI*2)%(Math.PI*2),sector=a/(Math.PI*2)*8;zone[i]=Math.floor(sector)%8;zoneNext[i]=(zone[i]+1)%8;zoneBlend[i]=smooth(0,1,sector-Math.floor(sector));}
+  else zone[i]=(x<cx?0:1)+(t>.55?2:0);pattern[i]=Math.sin(y*59+x*33+z*16)*.55+.45*Math.cos(y*87-x*13+z*21);
  }
  const variants=options.variants?Object.fromEntries(Object.entries(options.variants).map(([name,mask])=>[name,Float32Array.from({length:p.count},(_,i)=>sat(mask(context(i))))])):null;
- return {mesh,geo,p,rest,normal,weights,pattern,zone,variants};
+ return {mesh,geo,p,rest,normal,weights,pattern,zone,zoneNext,zoneBlend,variants};
 }
 export function bindSecondarySurface(T,mesh,{kind='cloth',max,...config}={}){
  const settings={...defaults[kind],...config,max:max??defaults[kind].max},options={kind,...settings};const variation=[...mesh.name].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,1)%101/100;settings.stiffness*=.93+.14*variation;settings.damping*=.96+.08*variation;
  const main=prepareGeometry(T,mesh,options);if(!main)return null;
  const outlines=mesh.children.filter(c=>c.isMesh&&c.name==='comic ink').map(c=>prepareGeometry(T,c,options)).filter(Boolean);
- const tracker=createMotionTracker(T,mesh.parent||mesh),springs=Array.from({length:4},(_,i)=>makeSecondarySpring({...settings,stiffness:settings.stiffness*(1+(i-1.5)*.075),damping:settings.damping*(1+(i%2)*.055)}));
- let peak=0,minDot=0,changed=0,energy=0,lastMode=null,lastEnabled=null;const last=Array.from({length:4},()=>[Infinity,Infinity,Infinity]);
+ const tracker=createMotionTracker(T,mesh.parent||mesh),num=settings.groom?8:4,springs=Array.from({length:num},(_,i)=>makeSecondarySpring({...settings,stiffness:settings.stiffness*(settings.groom?(.82+.29*Math.abs(Math.sin(i*Math.PI/4))):1+(i-1.5)*.075),damping:settings.damping*(1+(i%2)*.055)}));
+ let peak=0,minDot=0,changed=0,energy=0,lastMode=null,lastEnabled=null,age=0;const last=Array.from({length:num},()=>[Infinity,Infinity,Infinity]);
  function deform(g,mode){
-  const {p,rest,normal,weights,zone,pattern,variants}=g,mask=variants?.[mode]||weights,a=p.array;
+  const {p,rest,normal,weights,zone,zoneNext,zoneBlend,pattern,variants}=g,mask=variants?.[mode]||weights,a=p.array;
   for(let i=0;i<p.count;i++){
    const j=i*3,nx=normal[j],ny=normal[j+1],nz=normal[j+2],q=springs[zone[i]].x,w=mask[i];
    let dx=q[0]*w,dy=q[1]*w,dz=q[2]*w;
+   if(settings.groom){const q2=springs[zoneNext[i]].x,b=zoneBlend[i];dx=(q[0]*(1-b)+q2[0]*b)*w;dy=(q[1]*(1-b)+q2[1]*b)*w;dz=(q[2]*(1-b)+q2[2]*b)*w;}
    if(kind==='cloth'){const amplitude=(Math.abs(dx)+Math.abs(dy)+Math.abs(dz))*.42*(.40+.60*Math.abs(pattern[i]));dx+=nx*amplitude;dy+=ny*amplitude;dz+=nz*amplitude;}
    else dy-=w*Math.min(.003,Math.abs(dx)*.16+Math.abs(dz)*.12);
    // The lower nape has a second, directional contact limit at the collar.
@@ -71,15 +73,22 @@ export function bindSecondarySurface(T,mesh,{kind='cloth',max,...config}={}){
    a[j]=rest[j]+dx;a[j+1]=rest[j+1]+dy;a[j+2]=rest[j+2]+dz;
    if(g===main){peak=Math.max(peak,Math.hypot(dx,dy,dz));minDot=Math.min(minDot,dot);if(len>1e-5)changed++;}
   }p.needsUpdate=true;
+  if(settings.groom)g.geo.computeVertexNormals();
  }
  return {mesh,kind,step(dt,{enabled=true,mode=null}={}){
-  const m=tracker.sample(dt),vel=m.velocity,acc=m.acceleration,ang=m.angular;energy=0;let modified=mode!==lastMode||enabled!==lastEnabled;
-  for(let i=0;i<4;i++){
+  const m=tracker.sample(dt),vel=m.velocity,acc=m.acceleration,ang=m.angular;age+=clamp(dt||0,0,.1);energy=0;let modified=mode!==lastMode||enabled!==lastEnabled;
+  for(let i=0;i<num;i++){
    const s=springs[i],region=i%2?-1:1,top=i>=2?1:.72,A=settings.max;
    const sx=(-acc[0]*.006-vel[0]*.11-ang[1]*.09+ang[2]*.03)*A*top;
    const sy=(-acc[1]*.006-vel[1]*.04+(kind==='hair'?-.07:0)-Math.abs(ang[0])*.025)*A;
    const sz=(-acc[2]*.006-vel[2]*.09-ang[0]*.08+ang[1]*region*.027)*A*top;
-   stepSecondarySpring(s,dt,enabled?[sx,sy,sz]:[0,0,0]);energy+=mag(s.x)+mag(s.v)*.04;
+   if(settings.groom){
+    const a=i*Math.PI/4,front=.55+.45*Math.cos(a),side=Math.sin(a),sway=.055*Math.sin(age*3.8+i*.42)+.025*Math.sin(age*5.9+i*.63);
+    const gx=(-acc[0]*.011-vel[0]*.18-ang[1]*.14+ang[2]*.07+sway)*A*(.78+.28*front);
+    const gy=(-acc[1]*.010-vel[1]*.075-.09+Math.cos(age*3.3+i*.56)*.035)*A;
+    const gz=(-acc[2]*.013-vel[2]*.15-ang[0]*.13+ang[1]*side*.10+sway*.60)*A*(.78+.28*front);
+    stepSecondarySpring(s,dt,enabled?[gx,gy,gz]:[0,0,0]);
+   }else stepSecondarySpring(s,dt,enabled?[sx,sy,sz]:[0,0,0]);energy+=mag(s.x)+mag(s.v)*.04;
    if(s.x.some((n,k)=>Math.abs(n-last[i][k])>2e-5))modified=true;
   }
   if(modified){peak=0;minDot=0;changed=0;deform(main,mode);for(const o of outlines)deform(o,mode);springs.forEach((s,i)=>last[i]=s.x.slice());lastMode=mode;lastEnabled=enabled;}
@@ -96,7 +105,12 @@ export function createHeroSecondaryPhysics(T,{ben,benCompanion,johnny,reed,sue,b
   const sx=Math.abs(x),arm=smooth(.20,.24,sx),belt=Math.exp(-Math.pow((y-.907)/.041,2))*(1-arm),yoke=smooth(1.33,1.57,y)*(1-arm),cuff=Math.exp(-Math.pow((y-1.022)/.018,2))*arm,boot=smooth(.035,.33,y),glove=arm*(1-smooth(.76,1.02,y));
   return smooth(.085,.26,y)*(1-smooth(1.47,1.57,y))*(1-.72*belt)*(1-.90*yoke)*(1-.80*cuff)*(1-.78*glove)*(.30+.70*boot);
  }});
- for(const o of descendants(johnny,o=>/swept golden scalp sculpt/i.test(o.name)))attach('Johnny',o,{kind:'hair',max:.021,stiffness:110,mask:({y})=>smooth(.035,.17,y)**1.45});
+ for(const o of descendants(johnny,o=>/swept golden scalp sculpt/i.test(o.name)))attach('Johnny',o,{kind:'hair',groom:true,max:.021,stiffness:76,damping:11,center:[0,.023,-.010],neckGuard:-.032,mask:({x,y,z})=>{
+  // Inner scalp is pinned; the visible swept forelock and outer layers
+  // have distinct spring response. Short nape stays close to the head.
+  const r=Math.hypot(x,(y-.023)*.68,z+.010),outer=smooth(.079,.118,r),front=smooth(.005,.087,z),crest=smooth(.035,.115,y),tip=smooth(.020,.073,y);
+  return outer*(.26+.52*front+.22*crest)*(.40+.60*tip);
+ }});
  for(const [name,root] of [['Reed',reed],['Sue',sue]]){
    for(const o of descendants(root,m=>name==='Reed'?/Reed brushed-back|Reed individual crown waves|Reed white swept|Reed temple strand/.test(m.name):/Sue broad blonde|Sue highlighted curl|Sue separated underlayers/.test(m.name)))attach(name,o,{kind:'hair',max:name==='Sue'?.036:.016,stiffness:name==='Sue'?88:145,damping:name==='Sue'?12:18,neckGuard:name==='Sue'?-.09:undefined,mask:({y})=>name==='Sue'?(1-smooth(-.09,.15,y))*.80+smooth(.12,.19,y)*.12:smooth(.06,.20,y)**1.2});
    if(name==='Reed'){

@@ -1,3 +1,4 @@
+import {inkJohnnyLight} from './johnny-performance203.js?v=203';
 // Tailored classic Fantastic Four costume. Original 3D cloth patterning,
 // separate sewn layers and rest-space stitch detail; no comic scan textures.
 // The human-only trim follows the independent garment's actual deformed
@@ -25,7 +26,9 @@ export function shapeJohnnyWardrobe(T,geometry){
   gap+=boot*.0034*bell(y,.155,.10)*(.5+.5*Math.sin(y*86+z*28));
   gap+=.0014*Math.sin(angle*5+y*39)*smooth(.38,.51,y)*(1-smooth(1.4,1.56,y));
   const beltFit=bell(y,.907,.044)*(1-arm);gap=gap*(1-.78*beltFit)+.013*.78*beltFit;
-  gap=Math.max(.006,Math.min(.034,gap))*(1-smooth(1.552,1.584,y));
+  const fittedHand=glove*(1-smooth(.803,.854,y));
+  gap=(gap*(1-fittedHand)+.0028*fittedHand);
+  gap=Math.max(.0026,Math.min(.034,gap))*(1-smooth(1.552,1.584,y));
   p.setXYZ(i,x+n.getX(i)*gap,y+n.getY(i)*gap,z+n.getZ(i)*gap);
  }
  p.needsUpdate=true;geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
@@ -48,9 +51,16 @@ function material(T,style){
     float stitched=smoothstep(.86,.93,r)*(1.-smoothstep(.96,1.0,r));
     c=mix(c,vec3(.43,.50,.54),stitched*.66);
     `:''}
+    // Engraved glove crease above individually shaped digits: restrained
+    // rest-space contour, only on the visible white glove surface.
+    float hand=smoothstep(.215,.242,abs(q.x))*smoothstep(.68,.73,q.y)*(1.-smoothstep(.91,.97,q.y));
+    float knuckles=exp(-pow((q.y-(.775+.025*(abs(q.x)-.30)))/.0055,2.))*hand*smoothstep(-.009,.035,q.z);
+    float wrist=exp(-pow((q.y-.847)/.0075,2.))*hand;
+    c*=1.-.18*knuckles-.08*wrist;
     diffuseColor.rgb*=c;
   `);
- };m.customProgramCacheKey=()=>('johnny-tailor-trim-198-'+style);return m;
+  inkJohnnyLight(s,.45,'suit');
+ };m.customProgramCacheKey=()=>('johnny-tailor-trim-203-'+style);return m;
 }
 // Clip each triangle in barycentric rest space against the garment pattern.
 // Matching boundary vertices are welded; each piece has front, underside and
