@@ -1,0 +1,9 @@
+# Build 2.07 — County After Dark
+
+Chapter One Part One is a reference-led rural opening rather than a checklist of empty markers. Annual 17 pp. 2–6 inspire the roadside, secluded farmland, old road signs, wire lines, cultivated soil and clustered oversized violet crops. The new environmental art is original and instanced for mobile performance. Subtle weather, lighting, quiet road ambience, wind, anomalous crop behavior and the field haze increase as Sharon learns what is wrong. Three optional environmental observations populate her field journal. All eight primary inspection, map, truck, satchel, fence, plants, irrigation and farmer interactions and the existing contiguous King’s Crossing handoff remain intact.
+
+Six modeled inhabitants now populate the existing town: the broad farm foreman, older farmer, town official, hotel clerk, mechanic and a bonus female resident in period clothing. Each has a distinct closed body and face sculpt, independent 12-bone rig with blended weights, fitted eyes and separate styled hair, and visual blinking. Shared template geometry/materials avoid duplicating assets. The foreman also replaces the older rural farmer model while preserving his placement and story beat.
+
+Two original animal species, a tabby cat and a farm dog, each have 21 real bones, an organic connected skin, coat patterns, expressive ears and tail, and speed-responsive grounded walking. Both appear in the rural opening and the existing King County town. Local movement is velocity integrated with obstacle checks and calm pauses; sidewalks and road surfaces provide matching ground elevation. No new animal combat or mission changes.
+
+Validation: continuous geometry and weights, independent rigs, existing controller-compatible locomotion, visible actual rendered civilian/animal previews, opening atmospheric progression and optional notes, and the transition through all eight opening interactions.

@@ -1,3 +1,6 @@
+import {createCountyPerson207} from './county-people207.js?v=207';
+import {createCountyPet207} from './county-pets207.js?v=207';
+import {createCountyAmbient207,stepCountyAmbient207,countyStreetHeight207} from './county-ambient207.js?v=207';
 import {createInkArchitecture} from './ink-architecture200.js?v=200';
 import {createContextPresentation,startContext,stepContext} from './cinematic-motion.js?v=161';
 import {createPerformance,stepPerformance,sampleFoot,solveLeg,poseSecondary} from './motion-quality.js?v=186';
@@ -261,6 +264,15 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
   }
   function npc(name,x,z,shirt,skin=0xd5a18b,scale=1){
     const root=new T.Group();root.position.set(x,0,z);root.scale.setScalar(scale);if(heroes)return {name,root,baseX:x,baseZ:z,arms:[],legs:[]};town.add(root);
+    // The named civic figures use the actual Annual 17 silhouettes and
+    // the five individually modeled County residents. Keep child and
+    // cook-specific costumes, and the scripted crowd, as separate art.
+    const design=name==='Chief Rollins'?2:name==='Barney White'?3:name==='Garage mechanic'?4:name==='Resident'?[0,1,5][actors.length%3]:null;
+    if(design!==null){
+      const rig=createCountyPerson207(T,root,design);root.userData.countyDesign=design;
+      const a={name,root,trunk:rig.root,head:rig.head,arms:rig.arms.map(v=>v.arm),elbows:rig.arms.map(v=>v.elbow),legs:rig.legs.map(v=>v.leg),knees:rig.legs.map(v=>v.knee),feet:rig.legs.map(v=>v.foot),baseX:x,baseZ:z,performance:createPerformance("Civilian",Math.abs(x+z)%5),context:createContextPresentation(),lastPosition:null,countyRig:rig};
+      actors.push(a);return a;
+    }
     const trunk=new T.Group();root.add(trunk);const cloth=m(shirt),sk=m(skin),hair=m(name==='Chief Rollins'?0x978377:0x302c29),slacks=m(name==='Chief Rollins'?0x2c536e:0x45464a);
     profile(trunk,[[.79,.14,.095],[.86,.18,.12],[1.0,.17,.12],[1.16,.21,.14],[1.31,.24,.137],[1.40,.22,.11],[1.49,.075,.075]],cloth,24);
     profile(trunk,[[1.42,.071,.069],[1.52,.065,.065]],sk,18);
@@ -305,10 +317,18 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
   npc('Resident',-7.5,1,0x968064);npc('Resident',7.5,-18,0x627781);npc('Resident',-7.5,32,0x805a5e);
   const child=npc('Watching child',7.5,8,0xd8bf62,0xdbad91,.62);
   const dog=new T.Group();town.add(dog);dog.visible=false;
-  ell(dog,0,.48,0,.22,.24,.53,m(0x9b774c));ell(dog,0,.61,-.51,.19,.21,.24,m(0x9b774c));ell(dog,0,.51,-.71,.13,.11,.17,m(0x6b5340));
-  const dogLegs=[];for(const x of [-.15,.15])for(const z of [-.34,.34]){const l=new T.Group();l.position.set(x,.41,z);dog.add(l);ell(l,0,-.18,0,.085,.225,.075,m(0x9b774c));dogLegs.push(l);}
-  for(const x of [-.13,.13])ell(dog,x,.61,-.5,.07,.16,.09,m(0x765537));
-  const tail=ell(dog,0,.61,.56,.06,.065,.33,m(0x9b774c));tail.rotation.x=-.6;
+  // The existing comic transformation keeps exactly the same story timing
+  // and movement; only its displayed dog model is replaced. Old art was -Z.
+  const dogArt=heroes?null:createCountyPet207(T,'dog',{phase:2.5});
+  if(dogArt){dog.add(dogArt.root);dogArt.root.rotation.y=Math.PI;}
+  const ambientAnimals=[];
+  if(!heroes){
+    for(const [species,phase,candidates] of [['cat',1.7,[[9.1,-9.3],[7.4,-4],[7.4,-13],[6.3,-12]]],['dog',3.5,[[-12.1,-23.2],[-7.4,-20],[-7.4,-12],[-6.3,-25]]]]){
+      const radius=species==='cat'?.19:.32;
+      const spot=candidates.find(([x,z])=>fits(x,z,radius)&&actors.every(a=>Math.hypot(x-a.root.position.x,z-a.root.position.z)>1.4));
+      if(spot)ambientAnimals.push(createCountyAmbient207(T,town,species,{x:spot[0],z:spot[1],phase,radius,heading:phase}));
+    }
+  }
   // Part 3 hotel room is now inside the same landmark as its lobby, not a
   // floating unrelated room. Walk through the internal partition and back.
   const room=L.room,roomFloor=m(0x55746e),bedX=18.9,bedZ=5.35;
@@ -463,6 +483,7 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     // and a gentle faltering glow. No fast flashes.
     const p=player.position;
     const uncanny=dread.update(dt,t,{mood,beat,p,grace:hotelGrace,talking:responseOpen||!!transition});
+    for(const pet of ambientAnimals){stepCountyAmbient207(pet,dt,p,(x,z,r)=>fits(x,z,r)&&!actors.some(a=>a.root.visible&&Math.hypot(x-a.root.position.x,z-a.root.position.z)<r+.25),{quiet:night,heightAt:countyStreetHeight207});}
     const nearLamps=[...streetLamps].sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z));
     const flicker=reducedMotion?1:.92+.08*Math.sin(t*.0018)*Math.sin(t*.00064);
     lampM.emissiveIntensity=night?flicker*.8:0;
@@ -471,7 +492,7 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     alleyLamp.intensity=night&&Math.hypot(p.x-22.1,p.z-windowZ)<13?9*flicker:0;
     boothLamp.intensity=night?(mood==='call'?3:10)*flicker:0;
     const pace=p.distanceTo(previousPosition)/Math.max(dt,.001);previousPosition.copy(p);
-    function animateResident(a,speed){const p=stepPerformance(a.performance,dt,speed),b=poseSecondary(p),context=stepContext(a.context,dt,speed<.30),d=(o,k,v)=>{if(o)o.rotation[k]=T.MathUtils.damp(o.rotation[k],v,13,dt)};
+    function animateResident(a,speed){a.countyRig?.updateArt?.(dt);const p=stepPerformance(a.performance,dt,speed),b=poseSecondary(p),context=stepContext(a.context,dt,speed<.30),d=(o,k,v)=>{if(o)o.rotation[k]=T.MathUtils.damp(o.rotation[k],v,13,dt)};
       for(let j=0;j<2;j++){const f=sampleFoot(p.phase+j*.5,p.g,p.motion),q=solveLeg(Math.max(-.30,Math.min(.30,f.z)),.73-f.lift,.395,.375);d(a.legs[j],'x',q.hip);d(a.knees[j],'x',q.knee);d(a.feet[j],'x',-q.hip-q.knee+f.roll);d(a.arms[j],'x',f.arm+(night?0:j?p.secondary.right:p.secondary.left)+(j?context.right:context.left));d(a.elbows[j],'x',f.elbow-(night?0:p.secondary.elbow)-context.elbow);}
       const y=night?b.bob*.42:b.bob; a.trunk.position.y=y;d(a.trunk,'z',night?b.roll*.3:b.roll);d(a.trunk,'y',night?b.twist*.3:b.twist);d(a.head,'y',(night?Math.sin(t*.0006+a.baseX)*.12:b.headYaw)+context.look);d(a.head,'x',(night?-.035:b.headPitch)+context.nod);d(a.trunk,'x',context.lean);
     }
@@ -486,7 +507,7 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
       if(morph<1.1){child.root.scale.setScalar(.62*(1-.55*morph));child.root.rotation.x=morph*.55;}
       else if(!dog.visible){dog.position.copy(child.root.position);child.root.visible=false;dog.visible=true;}
       if(dog.visible){const motion=steerBody(dog,dt,p.x,p.z,2.25,3.5,(x,z)=>fits(x,z,.16),{acceleration:6,braking:8,facingOffset:Math.PI});
-        dog.userData.phase=(dog.userData.phase||0)+motion.speed*dt*7;for(let i=0;i<dogLegs.length;i++)dogLegs[i].rotation.x=Math.sin(dog.userData.phase+(i%2)*Math.PI)*.35*Math.min(1,motion.speed);tail.rotation.z=Math.sin(t*.006)*.2;}
+        dogArt?.update(dt,{speed:motion.speed,alert:.45,look:0});}
     }
     if(chase){for(let i=0;i<crowd.length;i++){
       const a=crowd[i],d=Math.hypot(p.x-a.root.position.x,p.z-a.root.position.z);closest=Math.min(closest,d);
@@ -543,5 +564,5 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     return {...safe};
   }
   if(!deferStart){started=false;beginStory();}
-  return {fits,update,npcBehavior,updateScenery,landmarks:L,solids,sharedSolids:baseSolids,sharedWorldId:baseWorld.id,sharedHomes:baseWorld.townHomes.length,encounterSites:events.map(e=>({name:e.name,x:e.x,z:e.z,radius:e.name==='Public telephone'?1.05:1.60})),beginStory,beginPartThree,recoverAtHotel,get started(){return started},get threatPressure(){return threatPressure},get dreadState(){return {visibleFigures:dread.visibleFigures,age:dread.age,...dread.state}},setPaused:sound.setPaused,setMuted:sound.setMuted,get muted(){return sound.muted},get talking(){return responseOpen||!!transition},get dialogueOpen(){return responseOpen},get dialogueActor(){return responseOpen?events[beat]?.actor?.root||null:null},get beat(){return beat},get finished(){return finish},get part(){return beat>=5?3:2},get mood(){return mood},get chase(){return chase},get target(){return events[beat]},town};
+  return {fits,update,npcBehavior,updateScenery,countyArtState:()=>({actors:actors.filter(a=>Number.isInteger(a.root.userData.countyDesign)).map(a=>({name:a.name,design:a.root.userData.countyDesign,position:a.root.position.toArray(),visible:a.root.visible})),pets:ambientAnimals.map(q=>({species:q.species,visible:q.g.visible,position:q.g.position.toArray(),metrics:q.actor.metrics()}))}),landmarks:L,solids,sharedSolids:baseSolids,sharedWorldId:baseWorld.id,sharedHomes:baseWorld.townHomes.length,encounterSites:events.map(e=>({name:e.name,x:e.x,z:e.z,radius:e.name==='Public telephone'?1.05:1.60})),beginStory,beginPartThree,recoverAtHotel,get started(){return started},get threatPressure(){return threatPressure},get dreadState(){return {visibleFigures:dread.visibleFigures,age:dread.age,...dread.state}},setPaused:sound.setPaused,setMuted:sound.setMuted,get muted(){return sound.muted},get talking(){return responseOpen||!!transition},get dialogueOpen(){return responseOpen},get dialogueActor(){return responseOpen?events[beat]?.actor?.root||null:null},get beat(){return beat},get finished(){return finish},get part(){return beat>=5?3:2},get mood(){return mood},get chase(){return chase},get target(){return events[beat]},town};
 }
