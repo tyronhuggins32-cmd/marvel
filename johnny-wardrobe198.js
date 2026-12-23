@@ -6,7 +6,7 @@ import {inkJohnnyLight} from './johnny-performance203.js?v=203';
 const bell=(v,c,w)=>Math.exp(-(((v-c)/w)**2));
 const sat=v=>Math.min(1,Math.max(0,v));
 function smooth(a,b,v){const t=sat((v-a)/(b-a||1));return t*t*(3-2*t);}
-export function johnnyYokeEdge(x,y,z){return 1.462-.134*smooth(-.018,.125,z)+ .042*smooth(.06,.238,Math.abs(x))+.025*smooth(.165,.211,Math.abs(x));}
+export function johnnyYokeEdge(x,y,z){return 1.485-.104*smooth(-.018,.125,z)+.028*smooth(.06,.238,Math.abs(x))+.018*smooth(.165,.211,Math.abs(x));}
 export function shapeJohnnyWardrobe(T,geometry){
  const p=geometry.attributes.position,n=geometry.attributes.normal;
  geometry.setAttribute('johnnyRestPosition',new T.BufferAttribute(p.array.slice(),3));
@@ -17,7 +17,9 @@ export function shapeJohnnyWardrobe(T,geometry){
   // Clearance gives cloth its own silhouette rather than painting the skin.
   // Broad upper-body ease, articulated fabric creases where the sleeve bends,
   // soft trouser folds and firmer leather-like white boot/glove panels.
-  let gap=.009+.012*torso+.009*sleeve+.006*upperLeg;
+  let gap=.007+.008*torso+.006*sleeve+.005*upperLeg;
+  const shoulder=smooth(.11,.21,sx)*bell(y,1.405,.075),neck=bell(y,1.54,.055)*(1-smooth(.065,.12,sx));
+  gap+=.003*shoulder;gap*=1-.48*neck;
   gap+=.0055*waist+.0030*glove+.004*boot;
   gap+=torso*.0055*bell(y,1.30,.20)*(.5+.5*Math.sin(y*20+sx*10+z*7));
   gap+=sleeve*.0055*bell(y,1.115,.11)*(.5+.5*Math.sin((y-1.05)*88+z*22+sx*11));
@@ -164,7 +166,7 @@ function layeredPattern(T,garment,{name,fields,thickness,style='white'},shared){
 export function createJohnnyTailoring(T,garment){
  const shared={seam:new T.MeshStandardMaterial({color:0xabb5b9,roughness:.95}),soleEdge:new T.MeshStandardMaterial({color:0x8b9391,roughness:1})};
  const patterns=[
-  {name:'Johnny separately sewn white shoulder yoke',fields:[(x,y,z)=>y-johnnyYokeEdge(x,y,z),(x,y)=>1.571-y,x=>.207-Math.abs(x)],thickness:.0065},
+  {name:'Johnny separately sewn white shoulder yoke',fields:[(x,y,z)=>y-johnnyYokeEdge(x,y,z),(x,y)=>1.571-y,x=>.207-Math.abs(x)],thickness:.0045},
   {name:'Johnny separately fitted white waist belt',fields:[(x,y)=>y-.874,(x,y)=>.943-y,x=>.208-Math.abs(x)],thickness:.0090},
   {name:'Johnny left raised glove cuff',fields:[(x,y)=>y-.995,(x,y)=>1.026-y,x=>-x-.212],thickness:.0065},
   {name:'Johnny right raised glove cuff',fields:[(x,y)=>y-.995,(x,y)=>1.026-y,x=>x-.212],thickness:.0065},
