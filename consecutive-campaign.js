@@ -3,8 +3,8 @@
 // fabricate a completion flag. Saves store a safe scene entrance, not a
 // fragile half-completed cutscene or object transform.
 export const CAMPAIGN_KEY='ff.legacy.connected.v1';
-export const CAMPAIGN_CHECKPOINTS=Object.freeze(['opening','manhattan','investigation','baxter','royal','complete']);
-const names=Object.freeze({opening:'Annual 17 · Stranded',manhattan:'Annual 17 · Flame On',investigation:'Annual 17 · King’s Crossing',baxter:'Annual 18 · Baxter Building',royal:'Annual 18 · Attilan',complete:'Annual 17 & 18 complete'});
+export const CAMPAIGN_CHECKPOINTS=Object.freeze(['opening','manhattan','investigation','lunar','baxter','royal','complete']);
+const names=Object.freeze({opening:'Annual 17 · Stranded',manhattan:'Annual 17 · Flame On',investigation:'Annual 17 · King’s Crossing',lunar:'Annual 18 · Lunar Conspiracy',baxter:'Annual 18 · Baxter Building',royal:'Annual 18 · Attilan',complete:'Annual 17 & 18 complete'});
 export function createCampaignProgress(){return {version:1,checkpoint:'opening',annual17:false,annual18:false};}
 export function readCampaignProgress(storage){
  const base=createCampaignProgress();try{

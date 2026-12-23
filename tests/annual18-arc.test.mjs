@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {createAnnual18Arc,inspectSite,resolveSite,discoverDistrict,meetInhuman,requestInhumanHelp,startCeremony,stepCeremony,resolveAnnual18Arc,ARC_SITES,arcSnapshot} from '../annual18-arc.js';
+import {createLunarRecord,recordMemory,selectAccord} from '../annual18-prologue.js';
+const p=createLunarRecord();assert.equal(recordMemory(p,'watcher'),true);assert.equal(recordMemory(p,'watcher'),false);assert.equal(recordMemory(p,'skrull'),true);assert.equal(recordMemory(p,'kree'),true);assert.equal(p.phase,'accord');assert.equal(selectAccord(p,'watcher'),false);for(const id of ['kree','skrull','watcher'])assert(selectAccord(p,id));assert(p.completed);
+const s=createAnnual18Arc();assert(discoverDistrict(s,'lunarLookout'));assert(meetInhuman(s,'crystal'));assert(!meetInhuman(s,'crystal'));assert(requestInhumanHelp(s,'crystal'));assert(!requestInhumanHelp(s,'crystal'));assert(!startCeremony(s));
+for(const id of ['transit','market','technology']){const q=ARC_SITES.find(a=>a.id===id);assert(inspectSite(s,id));assert(!resolveSite(s,(q.correct+1)%3));assert(resolveSite(s,q.correct));}
+assert.equal(arcSnapshot(s).phase,'wedding');assert(startCeremony(s));for(let i=0;i<16;i++)stepCeremony(s,.2);assert.equal(s.phase,'crisis');assert(resolveAnnual18Arc(s));assert(s.completed);console.log('Annual 18 prologue memory, accord, unordered fictional investigations, mistake recovery, optional conversations, ceremony and resolution pass.');
+const {festivalDistricts}=await import('../annual18-arc.js');const {createRoyalCrisis,updateRoyalCrisis}=await import('../royal-crisis.js');
+const crisis=createRoyalCrisis({requireSue:true});crisis.phase='crisis';crisis.sky=new Set([0,1,2,3]);crisis.circuit=2;
+updateRoyalCrisis(crisis,.05,{position:{x:0,y:0,z:0},rescued:3});assert.equal(crisis.phase,'crisis');assert.equal(festivalDistricts(crisis).palace,false);
+const events=updateRoyalCrisis(crisis,.05,{position:{x:0,y:0,z:0},rescued:3,sueComplete:true});assert(events.includes('sue')&&events.includes('complete'));assert.equal(crisis.phase,'celebration');assert.equal(Object.values(festivalDistricts(crisis)).filter(Boolean).length,6);console.log('Parallel four-role crisis gate and six dynamically restored districts pass.');

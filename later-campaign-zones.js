@@ -7,7 +7,7 @@
 // the campaign owns visibility, physics registration and progression.
 export const LATER_ZONE_ANCHORS=Object.freeze({
  baxter:Object.freeze({spawn:{x:30,z:32},briefing:{x:34,z:28},landing:{x:30,z:24}}),
- attilan:Object.freeze({spawn:{x:0,z:9},landing:{x:0,z:5},entrance:{x:0,z:30},ceremony:{x:0,z:36},return:{x:0,z:5},guests:[[-4,30],[4,30],[-4,32],[4,32],[-4,34],[4,34]],nodes:[[-8,28],[8,28],[0,41]],rescue:[[-7,32],[7,33],[0,41]],finale:{x:0,z:38}}),
+ attilan:Object.freeze({spawn:{x:0,z:9},landing:{x:0,z:5},entrance:{x:0,z:30},ceremony:{x:0,z:36},return:{x:0,z:5},guests:[[-4,30],[4,30],[-4,32],[4,32],[-4,34],[4,34]],nodes:[[-8,28],[8,28],[0,41]],rescue:[[-7,32],[7,33],[0,41]],finale:{x:0,z:38},landmarks:Object.freeze({palace:{x:0,z:51},residential:{x:-19,z:23},market:{x:19,z:23},technology:{x:-19,z:39},transit:{x:19,z:39},lunarLookout:{x:0,z:1}})}),
  ship:Object.freeze({spawn:{x:0,z:0},consoles:[[-3,-10],[3,-20],[0,-32]],command:{x:0,z:-32},systems:[[-3,-32],[3,-34]],return:{x:0,z:0}}),
  doom:Object.freeze({spawn:{x:0,z:0},systems:[[-7,-12],[7,-18],[0,-25]],finale:{x:0,z:-25}})
 });
@@ -148,6 +148,153 @@ export function createLaterCampaignZones(T,scene,{mobile=false}={}){
   cylinder(ar,.22,.51,1.42,gold,x,.94,z);sphere(ar,pale,x,1.78,z,.52,.39,.52);
   for(const z2 of [18,50]){box(ar,3.1,.22,2.1,violet,side*17,.11,z2);for(let i=0;i<3;i++)sphere(ar,material(0x537d84,.85),side*17+(i-1)*.87,.51,z2,.64,.46,.56);}
  }
+ // WALKABLE ATTILAN DISTRICTS. Inspired by the reference's magenta,
+ // tiered arcaded platforms, gold aircar portals and ice-blue paving.
+ // The interiors are roofed, open-sided, and share the exact street floor.
+ // Solid partitions match their visual rectangular footprints: entrances
+ // are physically open instead of being invisible teleport seams.
+ {
+ const porphyry=material(0xa27098,.68,.17),ivory=material(0xe3d9d7,.53,.12),bronze=material(0xb28949,.53,.26),
+       petal=material(0xc46f96,.65,.12),ink=material(0x364664,.68,.10),glass=material(0x7bc1cf,.44,.18),
+       platform=material(0x8aa3bf,.77),panel=material(0x687999,.57,.19),lamp=material(0xe9cc90,.37,.08,0xe8bc76);
+ function raisedTrim(x,z,w,d,color,y=.024){const o=box(ar,w,.016,d,color,x,y,z);o.castShadow=false;return o;}
+ function inlayRect(x,z,w,d,color){for(const side of [-1,1]){raisedTrim(x+side*w/2,z,.067,d,color);raisedTrim(x,z+side*d/2,w,.067,color);}}
+ function pier(x,z,w,h,d){solid(attilan,w,h,d,porphyry,x,z);box(ar,w+.20,.18,d+.20,bronze,x,.10,z);box(ar,w+.15,.18,d+.15,ivory,x,h-.24,z);
+  box(ar,.17,h*.73,d+.035,gold,x,h*.51,z);}
+ function arcadeHall({side,z,name,kind}) {
+  const x=side*20.1,front=side*15.8,back=side*24.45,lo=z-2.55,hi=z+2.55,h=4.35;
+  ground(attilan,x,z,8.7,5.25,platform);inlayRect(x,z,8.3,4.90,ivory);
+  // Rear masonry and two narrow end partitions, with open avenue-facing entry.
+  solid(attilan,.34,h,5.30,porphyry,back,z);
+  for(const end of [-1,1]){
+   solid(attilan,5.45,h,.32,petal,x+side*1.0,z+end*2.55);
+   pier(front,z+end*2.52,.58,h,.68);
+   // Strong cream/magenta lintels, ribbed facades and architectural fillets.
+   box(ar,5.8,.22,.39,ivory,x+side*.92,h-.22,z+end*2.55);
+   box(ar,5.6,.10,.41,gold,x+side*.94,h-.51,z+end*2.55);
+   for(let i=0;i<4;i++)box(ar,.135,2.85,.18,roseLight,x+side*(-1+i*1.33),1.9,z+end*2.72);
+  }
+  box(ar,.33,.44,5.68,bronze,front,h-.04,z);
+  box(ar,9.12,.32,5.73,porphyry,x,h+.14,z);
+  box(ar,9.42,.12,6.04,gold,x,h+.34,z);
+  // Layered, wing-shaped roof profile and octagonal crown.
+  const profile=[[0,0],[2.88,0],[2.40,.37],[1.70,.65],[1.21,.82],[.84,1.06],[0,1.06]].map(([a,b])=>new T.Vector2(a,b));
+  mesh(ar,new T.LatheGeometry(profile,mobile?16:24),kind===1?roseLight:petal,x,h+.39,z).scale.x=1.42;
+  const cap=cylinder(ar,.76,1.12,.38,bronze,x,h+1.57,z,8);sphere(ar,lamp,x,h+1.93,z,.35,.27,.35);
+  if(kind===0||kind===1){for(const e of [-1,1]){const trim=ring(ar,.95,.08,bronze,x+e*2.16,h+.55,z,Math.PI);trim.scale.y=.34;trim.rotation.y=Math.PI/2;}}
+  else {for(const e of [-1,1]){const fin=cylinder(ar,.22,.42,1.03,kind===2?glass:roseLight,x+e*2.41,h+.94,z,12);fin.rotation.z=e*.34;}}
+  // Warm alabaster soffit ribs and glowing circular inlays. Rooms differ
+  // in profile and palette, but retain a consistent comic-world form language.
+  box(ar,8.25,.065,4.86,ivory,x,h-.034,z);
+  for(const yy of [z-1.68,z+1.68])box(ar,7.9,.075,.18,bronze,x,h-.083,yy);
+  for(const px of [x-side*1.8,x+side*1.8]){const c=cylinder(ar,.39,.48,.07,lamp,px,h-.115,z,12);c.castShadow=false;}
+  for(const zz of [z-2.33,z+2.33]){
+   box(ar,4.65,.12,.09,gold,x+side*1.10,1.22,zz);
+   box(ar,4.65,.08,.09,ivory,x+side*1.10,1.35,zz);
+   for(const shift of [-.80,.80])box(ar,.06,1.75,.10,roseLight,x+side*(.8+shift),2.56,zz);
+  }
+  // Recessed cyan bays against the outer wall; row of ornamental reliefs.
+  for(let i=0;i<3;i++){
+   const zz=z+(i-1)*1.52;
+   box(ar,.075,1.70,1.18,ink,back-side*.19,2.55,zz);
+   box(ar,.09,1.50,.95,glass,back-side*.24,2.55,zz);
+   for(const t of [-1,1])box(ar,.11,.12,1.14,ivory,back-side*.29,2.55+t*.81,zz);
+   box(ar,.11,1.58,.10,ivory,back-side*.29,2.55,zz);
+  }
+  putSign(ar,name,3.9,.47,'#625172','#f3d8a2',front-side*.48,h-.01,z,-side*Math.PI/2);
+  // Distinct floor medallions at each site's public entry.
+  const insignia=[0xa1c6bf,0xbcaab8,0x6ca4b5,0xada2cf][kind];
+  raisedTrim(x-side*1.56,z,2.18,2.54,insignia,.033);
+  surfaceRing(ar,1.04,.049,gold,x-side*1.56,z,.052);
+  // Large empty approach lets the Thing pass all of the open rooms.
+  if(kind===0){
+   // Seats and small continuous planter blocks.
+   for(const zz of [z-1.62,z+1.62]){
+    solid(attilan,2.35,.47,.62,ink,x+side*2.15,zz);
+    box(ar,2.35,.09,.68,ivory,x+side*2.15,.51,zz);
+    box(ar,.20,.46,.67,petal,x+side*3.24,.70,zz);
+   }
+  }else if(kind===1){
+   // Display counters and jewel-toned fabric bolts of the public market.
+   for(const zz of [z-1.73,z+1.73]){
+    solid(attilan,2.5,.88,.69,porphyry,x+side*2.1,zz);
+    box(ar,2.64,.12,.78,gold,x+side*2.1,.94,zz);
+    for(let n=0;n<3;n++)cylinder(ar,.19,.19,.50,[petal,glass,ivory][n],x+side*(1.41+n*.62),1.24,zz,12).rotation.z=Math.PI/2;
+   }
+  }else if(kind===2){
+   // An original archival exhibit, not a functional real-world device.
+   for(const zz of [z-1.55,z+1.55]){
+    solid(attilan,1.7,1.15,.76,panel,x+side*2.25,zz);
+    box(ar,1.45,.10,.78,gold,x+side*2.25,1.19,zz);
+    sphere(ar,aGlow,x+side*2.24,1.74,zz,.37,.45,.37);
+    const h=ring(ar,.58,.04,ivory,x+side*2.25,1.74,zz);h.rotation.y=Math.PI/2;
+   }
+  }else{
+   // Transit map cases, open public waiting bay and streamlined ticket desks.
+   for(const zz of [z-1.53,z+1.53]){
+    solid(attilan,1.5,.72,.70,panel,x+side*2.15,zz);
+    box(ar,1.62,.12,.75,ivory,x+side*2.15,.78,zz);
+   }
+   for(let i=0;i<3;i++)box(ar,.10,.16,.69,[lamp,glass,roseLight][i],back-side*.43,2.5,z+(i-1)*.85);
+  }
+ }
+ arcadeHall({side:-1,z:23,name:'GARDEN RESIDENCES',kind:0});
+ arcadeHall({side:1,z:23,name:'CEREMONIAL MARKET',kind:1});
+ arcadeHall({side:-1,z:39,name:'CRYSTAL ARCHIVE',kind:2});
+ arcadeHall({side:1,z:39,name:'TRAVEL GALLERY',kind:3});
+ // Palace forecourt: tiered royal gallery with open central portal. Side
+ // galleries open to the court; ground-level portals are not collision boxes.
+ ground(attilan,0,51.4,13.3,10.9,tileB);inlayRect(0,51.3,12.75,10.05,gold);
+ for(const s of [-1,1]){
+  for(const z of [46.6,52.5])pier(s*5.75,z,.72,5.65,.78);
+  solid(attilan,.38,5.65,4.05,petal,s*6.40,52.9);
+  solid(attilan,3.65,5.65,.38,porphyry,s*4.2,55.0);
+  box(ar,3.91,.25,.54,ivory,s*4.2,5.56,54.99);
+  box(ar,1.35,.18,6.85,bronze,s*5.8,5.7,49.85);
+  box(ar,1.52,.16,7.05,gold,s*5.8,5.89,49.85);
+  const pane=box(ar,2.25,3.12,.075,ink,s*4.2,3.05,54.78);
+  box(ar,1.90,2.77,.095,glass,s*4.2,3.05,54.72);
+  for(const dx of [-.66,0,.66])box(ar,.10,2.96,.10,ivory,s*4.2+dx,3.05,54.63);
+  // Finials articulate the iconic layered, pink skyline.
+  cylinder(ar,.52,.94,.58,bronze,s*5.8,6.1,52.5,12);
+  sphere(ar,petal,s*5.8,6.83,52.5,.78,.92,.78);
+  cylinder(ar,.035,.25,1.06,gold,s*5.8,7.68,52.5,12);
+  solid(attilan,2.7,.48,.62,panel,s*4.0,53.0);
+  box(ar,2.8,.09,.70,ivory,s*4.0,.52,53.0);
+ }
+ box(ar,12.9,.38,7.02,porphyry,0,5.81,49.86);
+ box(ar,13.22,.14,7.3,gold,0,6.07,49.86);
+ box(ar,12.67,.08,6.77,ivory,0,5.59,49.86);
+ for(const z of [47.2,50.0,52.5])box(ar,12.45,.12,.22,bronze,0,5.46,z);
+ for(let i=0;i<3;i++){const light=cylinder(ar,.35,.62,.20,lamp,0,5.34,47.3+i*2.55,16);light.castShadow=false;}
+ for(const s of [-1,1]){
+  // Ruby and pearl tessellated relief on the exterior; guest-facing sides
+  // carry the paired colors of the original wedding frame.
+  for(let n=0;n<4;n++)box(ar,.07,.72,.20,[ivory,petal,gold,glass][n],s*6.61,3.25+n*.39,51.5);
+ }
+
+ const roofProfile=[[0,0],[3.2,0],[2.88,.34],[2.14,.73],[1.42,1.2],[1.08,1.76],[.44,2.07],[0,2.45]].map(([a,b])=>new T.Vector2(a,b));
+ mesh(ar,new T.LatheGeometry(roofProfile,mobile?24:40),rose,0,6.18,49.8).scale.x=1.95;
+ const highHalo=ring(ar,1.42,.075,gold,0,7.39,49.8);highHalo.rotation.x=-Math.PI/2;highHalo.scale.x=1.95;
+ sphere(ar,lamp,0,8.66,49.8,.28,.33,.28);
+ // Flattened arch at entrance echoes but does not compete with wedding frame.
+ const palaceArc=ring(ar,4.80,.17,gold,0,4.0,46.52,Math.PI);palaceArc.scale.y=.40;
+ putSign(ar,'ROYAL PALACE',3.5,.51,'#675078','#efd58d',0,5.58,46.16,Math.PI);
+ surfaceRing(ar,2.22,.070,ivory,0,51,.023);surfaceRing(ar,2.58,.042,gold,0,51,.024);
+ // Public lunar observation apron: open perimeter view, telescope sculptures
+ // at the flanks, safe open route to the landing and untouched car pad.
+ for(const s of [-1,1]){
+  ground(attilan,s*8.05,1.05,7.25,4.3,material(0x8996b4,.91));
+  inlayRect(s*8.05,1.05,6.8,3.9,ivory);
+  for(let i=0;i<4;i++)raisedTrim(s*(5.3+i*1.48),.62,.073,2.75,panel);
+  const x=s*8.05,z=.65;
+  const base=cylinder(ar,.77,.84,.30,porphyry,x,.15,z);solid(attilan,1.68,2.5,1.68,porphyry,x,z,{shape:base});
+  cylinder(ar,.18,.35,1.15,ivory,x,.875,z);
+  const telescope=cylinder(ar,.37,.44,1.38,ink,x,1.71,z,16);telescope.rotation.x=-Math.PI*.29;
+  const rim=ring(ar,.38,.075,gold,x,2.11,z-.55);rim.rotation.x=Math.PI*.84;
+ }
+ surfaceRing(ar,1.23,.047,gold,0,1,.022);
+ }
  // Moon city's raised terrace edge: clearly visible and physically bounded
  // around the actual walkable ground rectangle (the flight camera can still
  // look out toward the skyline).
@@ -156,9 +303,24 @@ export function createLaterCampaignZones(T,scene,{mobile=false}={}){
   for(let j=0;j<13;j++)box(ar,.47,.20,.47,roseLight,side*26.72,1.20,-.5+j*4.75);
  }
  for(const z of [-1.72,57.72]){solid(attilan,53.5,1.05,.42,violet,0,z);box(ar,53.7,.14,.53,gold,0,1.09,z);for(let j=0;j<11;j++)box(ar,.47,.19,.47,roseLight,-24+j*4.8,1.20,z);}
+ // Sculpted lunar regolith under the secondary city and around the plaza
+ // gives the raised terrace a grounded context. Play stays inside real
+ // bounded walkable geometry, while the landscape is visible from balconies.
+ const moonFloor=cylinder(ar,230,230,.29,material(0x747e9c,.96),0,-.67,43,64);moonFloor.castShadow=false;
+ for(let i=0;i<17;i++){
+  const x=(i%2?1:-1)*(32+(i*11)%32),z=-6+(i*13)%85,r=2.15+(i%5)*.73;
+  const depression=cylinder(ar,r*.86,r*.86,.055,material(0x636f91,.98),x,-.49,z,20);depression.castShadow=false;
+  const rim=ring(ar,r*.86,.22,material(0x828aa1,.95),x,-.42,z);rim.rotation.x=-Math.PI/2;rim.scale.y=.82;
+  for(let j=0;j<3;j++)sphere(ar,material(0x929bb1,.95),x+(j-1)*r*.72,-.22,z+r*.62,.31+j*.08,.35,.43);
+ }
  // Secondary city towers behind the courtyard sell the inhabited skyline.
  for(let i=0;i<9;i++){
   const x=-28+i*7,z=65+(i%3)*4,h=7.8+(i*7%6)*1.15,r=1.7+(i%3)*.43;
+  // Habitable platforms under the silhouettes, with detailed staged
+  // bases instead of isolated towers suspended above an empty backdrop.
+  cylinder(ar,r*1.38,r*1.48,.65,violet,x,-.15,z,16);
+  cylinder(ar,r*1.18,r*1.30,.22,gold,x,.29,z,16);
+  for(let n=0;n<6;n++){const theta=n*Math.PI/3,p=box(ar,.24,1.05,.11,aGlow,x+r*.91*Math.sin(theta),1.3,z+r*.91*Math.cos(theta));p.rotation.y=theta;}
   const pts=[[r,0],[r*.96,h*.22],[r*.72,h*.40],[r*.82,h*.55],[r*.46,h*.78],[.08,h]].map(([a,b])=>new T.Vector2(a,b));
   mesh(ar,new T.LatheGeometry(pts,mobile?18:26),i%2?rose:roseLight,x,0,z);
   for(const [y,rad] of [[h*.22,r*.97],[h*.55,r*.82]]){const p=ring(ar,rad,.055,gold,x,y,z);p.rotation.x=-Math.PI/2;}
