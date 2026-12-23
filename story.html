@@ -9,15 +9,28 @@ body[data-story-dialogue="open"] #storyControlHelp{display:none}body[data-story-
 body[data-story-dialogue="open"] #shove,body[data-story-dialogue="open"] #fieldNotes{visibility:hidden}
 body[data-controller="true"] #controls,body[data-controller="true"] #sprint,body[data-controller="true"] #actions{visibility:hidden}
 @media(max-height:500px){#routeCue{font-size:10px;margin-top:4px}#fieldNotes{top:88px;min-height:30px}#notesPanel{max-height:88vh;padding:12px;font-size:12px}#notesPanel li{padding:3px 0}#actions{gap:4px}#actions button{padding:0 8px}}
-</style></head><body><div id="horrorVeil"></div><div id="chapterTransition"></div><button id="soundToggle" hidden aria-label="Mute atmosphere">SOUND ON</button><div id="hud"><small>FANTASTIC FOUR: LEGACY · CHAPTER ONE · PART 1 · STRANDED</small><p id="objective">Upstate New York. Sharon's car has died miles from town. Inspect the engine.</p><p id="beat">PANEL 01 / 21 · A17-P02-01 · STRANDED</p><div id="chapterProgress"><i></i></div><div id="routeCue" aria-live="off"></div><p id="storyControlHelp" style="opacity:.7;font-size:12px">ONE CAMPAIGN · STORY + FREE ROAM · Explore freely between story beats. Move: WASD / left stick · Run: Shift / R2 · Jump: Space / X · Camera: drag / right stick · Interact: E / △ · Shove: Q / □ · Notes: J / Share</p></div><div id="controls"><span></span><button data-move="forward">▲</button><span></span><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div><button id="sprint" aria-label="Hold to run">RUN</button><div id="actions"><button id="jump">JUMP</button><button id="interact">INTERACT</button><button id="shove">SHOVE</button><button id="back">BACK</button></div><button id="fieldNotes" aria-label="Open field notes">FIELD NOTES</button><section id="notesPanel" hidden><h2>Sharon’s field notes</h2><p>Observations from the road to King’s Crossing.</p><ol id="notesList"></ol><button id="closeNotes">RESUME</button></section><div id="crosshair">+</div><div id="interactionHint" style="position:fixed;bottom:16%;left:50%;transform:translateX(-50%);padding:8px 14px;background:#101b27e0;border:1px solid #e8c66c;border-radius:7px;color:#fff;font:600 13px system-ui;pointer-events:none;display:none;z-index:8"></div><div id="storyFlash"></div><div id="storyCaption"></div><script>window.addEventListener("error",function(e){document.body.dataset.renderError=e.message;document.getElementById("objective").textContent="Chapter error: "+e.message;});window.addEventListener("unhandledrejection",function(e){document.getElementById("objective").textContent="Chapter error: "+String(e.reason);});</script><script type="module">
+
+#healthPanel{margin-top:8px;display:flex;align-items:center;gap:8px;color:#e9eee4;font-size:11px;letter-spacing:.8px}
+#healthTrack{height:7px;flex:1;min-width:70px;background:#100d14;border:1px solid #ffffff59;border-radius:2px;overflow:hidden}
+#healthTrack i{display:block;height:100%;width:100%;background:#e3c9ac;transition:width .18s linear,background .18s}
+#healthPanel[data-danger="true"] #healthTrack i{background:#e7827c}
+#dangerText{color:#ffc0a7;min-height:0;margin:4px 0 0;font-weight:700;letter-spacing:.35px;font-size:11px}#dangerText:empty{display:none}
+#damageVeil{position:fixed;inset:0;z-index:10;pointer-events:none;box-shadow:inset 0 0 85px 25px #831d31;opacity:0;transition:opacity .15s}
+#blackoutScreen{position:fixed;inset:0;z-index:40;background:#080811;color:#e8dccc;display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .35s;visibility:hidden}
+#blackoutScreen.visible{visibility:visible}#blackoutScreen div{text-align:center;max-width:80vw}#blackoutScreen strong{font:700 clamp(22px,4vw,42px) Georgia;letter-spacing:3px}#blackoutScreen p{font:15px Georgia;opacity:.8}
+body[data-survival-phase="blackout"] #actions,body[data-survival-phase="blackout"] #controls,body[data-survival-phase="blackout"] #sprint{visibility:hidden}
+@media(max-height:600px){#hud{max-width:min(350px,42vw);padding:7px;font-size:11px}#storyControlHelp{display:none}#healthPanel{margin-top:4px;font-size:9px}#dangerText{font-size:9px}#healthTrack{height:6px}}
+@media(prefers-reduced-motion:reduce){#damageVeil,#blackoutScreen{transition:none}}
+</style></head><body><div id="horrorVeil"></div><div id="damageVeil"></div><div id="blackoutScreen" aria-live="polite"><div><strong>THE WORLD GOES DARK</strong><p id="blackoutReason">Sharon loses consciousness.</p></div></div><div id="chapterTransition"></div><button id="soundToggle" hidden aria-label="Mute atmosphere">SOUND ON</button><div id="hud"><small>FANTASTIC FOUR: LEGACY · CHAPTER ONE · PART 1 · STRANDED</small><p id="objective">Upstate New York. Sharon's car has died miles from town. Inspect the engine.</p><p id="beat">PANEL 01 / 21 · A17-P02-01 · STRANDED</p><div id="healthPanel" role="meter" aria-label="Sharon health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span>HEALTH</span><div id="healthTrack"><i></i></div><span id="healthNumber">100</span></div><div id="dangerText" role="status"></div><div id="chapterProgress"><i></i></div><div id="routeCue" aria-live="off"></div><p id="storyControlHelp" style="opacity:.7;font-size:12px">ONE CAMPAIGN · STORY + FREE ROAM · Explore freely between story beats. Move: WASD / left stick · Run: Shift / R2 · Jump: Space / X · Camera: drag / right stick · Interact: E / △ · Shove: Q / □ · Notes: J / Share</p></div><div id="controls"><span></span><button data-move="forward">▲</button><span></span><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div><button id="sprint" aria-label="Hold to run">RUN</button><div id="actions"><button id="jump">JUMP</button><button id="interact">INTERACT</button><button id="shove">SHOVE</button><button id="back">BACK</button></div><button id="fieldNotes" aria-label="Open field notes">FIELD NOTES</button><section id="notesPanel" hidden><h2>Sharon’s field notes</h2><p>Observations from the road to King’s Crossing.</p><ol id="notesList"></ol><button id="closeNotes">RESUME</button></section><div id="crosshair">+</div><div id="interactionHint" style="position:fixed;bottom:16%;left:50%;transform:translateX(-50%);padding:8px 14px;background:#101b27e0;border:1px solid #e8c66c;border-radius:7px;color:#fff;font:600 13px system-ui;pointer-events:none;display:none;z-index:8"></div><div id="storyFlash"></div><div id="storyCaption"></div><script>window.addEventListener("error",function(e){document.body.dataset.renderError=e.message;document.getElementById("objective").textContent="Chapter error: "+e.message;});window.addEventListener("unhandledrejection",function(e){document.getElementById("objective").textContent="Chapter error: "+String(e.reason);});</script><script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import {createSharonSculpt} from './sharon-model.js?v=164';
+import {createSharonSculpt} from './sharon-model.js?v=167';
+import {createSurvival,stepSurvival,recoverSurvival,auraPressure,MAX_HEALTH} from './sharon-survival.js?v=167';
 import {createHorrorAtmosphere} from './horror-atmosphere.js?v=157';
 import {createOpeningProgress,nextOpeningAction,nearbyOpeningAction,advanceOpening,finishTruck,createShovePresentation,startShove,stepShove} from './opening-play.js?v=163';
 import {createContextPresentation,startContext,stepContext} from './cinematic-motion.js?v=161';
-import {createTownTree,createRoadsideMeadow} from './environment-polish.js?v=165';
+import {createTownTree,createRoadsideMeadow} from './environment-polish.js?v=167';
 import {readQuality,QUALITY_PRESETS,applyVisualQuality,adjustQuality} from './visual-quality.js?v=160';
-import {createKingsCrossing,FF17_PART3_SAVE_KEY,FF17_PART3_MESSAGE} from './kings-crossing.js?v=161';
+import {createKingsCrossing,FF17_PART3_SAVE_KEY,FF17_PART3_MESSAGE} from './kings-crossing.js?v=167';
 import {buildSharonRoadster,buildFarmTruck} from './vehicle-models.js?v=156';
 import {buildSharonHead,createStoryCharacterShell} from './annual-models.js?v=160';
 import {createPerformance,stepPerformance,sampleFoot,poseSecondary,solveLeg,plantedFoot} from './motion-quality.js?v=160';
@@ -38,17 +51,17 @@ function ball(r,m,x,y,z){return mesh(new THREE.SphereGeometry(r,16,12),m,x,y,z)}
 // not stretch into repeating diagonal bands along the long highway.
 function groundUV(o,tile=4){const g=o.geometry,p=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv;for(let i=0;i<p.count;i++)if(n.getY(i)>.8)uv.setXY(i,(p.getX(i)+o.position.x)/tile,(p.getZ(i)+o.position.z)/tile);uv.needsUpdate=true;return o;}
 function grainTexture(base,grassMode=false){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,256,256);let seed=723;const r=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};for(let i=0;i<18000;i++){let xx=r()*256,yy=r()*256;x.fillStyle=grassMode?(r()>.5?'#b0b86a16':'#293d2012'):(r()>.5?'#ffffff0b':'#0000000b');x.fillRect(xx,yy,1+(grassMode?r()*2:0),1+(grassMode?r()*2:0));}for(let i=0;i<30;i++){const xx=r()*256,yy=r()*256,rad=10+r()*26,g=x.createRadialGradient(xx,yy,0,xx,yy,rad);g.addColorStop(0,grassMode?'#596c382e':'#504d4810');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(xx-rad,yy-rad,rad*2,rad*2)}const tex=new THREE.CanvasTexture(c);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;return tex;}
-const asphalt=new THREE.MeshStandardMaterial({map:grainTexture('#777975'),roughness:.99});
-groundUV(box(220,.2,220,new THREE.MeshStandardMaterial({map:grainTexture('#6a7d51',true),roughness:1}),0,-.16,0),5.5);
-groundUV(box(12.6,.055,200,asphalt,0,.007,0),4);
+const asphalt=new THREE.MeshStandardMaterial({map:grainTexture('#ffffff'),roughness:.76,vertexColors:true});
+groundUV(box(220,.2,183,new THREE.MeshStandardMaterial({map:grainTexture('#6a7d51',true),roughness:1}),0,-.16,18.5),5.5);
+const countryRoad=mesh(new THREE.BoxGeometry(8,.06,169,1,1,28),asphalt,0,.035,15.5);const roadColors=[],roadPos=countryRoad.geometry.attributes.position,joinColor=new THREE.Color(0x41464b),countryColor=new THREE.Color(0x777975);for(let i=0;i<roadPos.count;i++){const f=THREE.MathUtils.smoothstep(roadPos.getZ(i)+15.5,-69,-31),c=joinColor.clone().lerp(countryColor,f);roadColors.push(c.r,c.g,c.b)}countryRoad.geometry.setAttribute('color',new THREE.Float32BufferAttribute(roadColors,3));groundUV(countryRoad,4);
 const shoulderMat=mat(0x8e8775),stripe=mat(0xe4d9b1);
-function paint(w,d,m,x,z){const o=mesh(new THREE.PlaneGeometry(w,d),m,x,.038,z,false);o.rotation.x=-Math.PI/2;o.castShadow=false;return o;}
-for(const side of [-1,1]){box(1.15,.035,200,shoulderMat,side*6.88,.02,0);paint(.12,200,mat(0xc8bb91),side*5.92,0);}
-for(let z=-96;z<96;z+=8)paint(.12,3.4,stripe,0,z);
+function paint(w,d,m,x,z){const o=mesh(new THREE.PlaneGeometry(w,d),m,x,.069,z,false);o.rotation.x=-Math.PI/2;o.castShadow=false;return o;}
+for(const side of [-1,1]){box(1.15,.035,169,shoulderMat,side*4.58,.02,15.5);paint(.12,169,mat(0xc8bb91),side*3.89,15.5);}
+for(let z=-64;z<96;z+=8)paint(.12,3.4,stripe,0,z);
 const foliage=[mat(0x315b35),mat(0x3b6939),mat(0x557c42),mat(0x708347)];
 function roadsideTree(x,z,seed){const group=createTownTree(THREE,seed*7103+41,mobileGPU);const scale=1.08+(seed%7)*.065;group.position.set(x,0,z);group.scale.setScalar(scale);scene.add(group);return group;}
 for(let i=0;i<34;i++){
- const side=i%2?-1:1,x=side*(19+(i*13%31)),z=(i*43%180)-90;
+ const side=i%2?-1:1,x=side*(19+(i*13%31)),z=(i*43%155)-65;
  roadsideTree(x,z,i);
 }
 const wallMat=mat(0xc3b6a2),roof=mat(0x5a453d),timber=mat(0x4d3a2e),windowMat=new THREE.MeshStandardMaterial({color:0x567c8c,metalness:.18,roughness:.19});
@@ -76,20 +89,20 @@ const car=buildSharonRoadster(THREE);car.position.set(-3,0,-15);scene.add(car);c
 // and small wind-responsive grass patches. Keep mobile draw calls bounded.
 const fenceWood=mat(0x897b62),hay=mat(0x9e9966),fieldGreen=mat(0x69834a);
 for(const side of [-1,1]){
- for(let z=-84;z<=84;z+=6){
+ for(let z=-66;z<=84;z+=6){
   const x=side*10.3;
   box(.12,1.18,.13,fenceWood,x,.59,z);
   if(!(side===-1&&z>=-48&&z<=-42)&&!(side===1&&z>=-24&&z<=-18))for(const y of [.50,.95])box(.07,.07,6.1,fenceWood,x,y,z+3);
  }
  for(let i=0;i<7;i++){
-  const z=-70+i*22,x=side*8.9;
+  const z=-66+i*22,x=side*8.9;
   const pole=mesh(new THREE.CylinderGeometry(.12,.19,7.8,8),mat(0x615546),x,3.9,z);
   box(2.2,.13,.13,fenceWood,x,7.2,z);
   for(const dx of [-.8,.8])ball(.13,mat(0xb2b4a8),x+dx,7.28,z);
  }
 }
 for(let i=0;i<90;i++){
- const x=(i*47%165)-82,z=(i*67%180)-90;
+ const x=(i*47%165)-82,z=(i*67%155)-65;
  if(Math.abs(x)<8.2||Math.abs(x-20)<6&&Math.abs(z+28)<8)continue;
  const tuft=new THREE.Group();tuft.position.set(x,0,z);scene.add(tuft);
  const m=i%3===0?hay:fieldGreen;
@@ -99,10 +112,21 @@ for(let i=0;i<90;i++){
  }
 }
 const barn=new THREE.Group();barn.position.set(-42,0,24);scene.add(barn);
-const barnRed=mat(0x794839),barnTrim=mat(0xc4bca6);
+const barnRed=mat(0x794839),barnTrim=mat(0xc4bca6);barnRed.map=periodTexture('wall');barnRed.map.repeat.set(3,2);barnRed.color.setHex(0xa45343);
 const barnBase=new THREE.Mesh(new THREE.BoxGeometry(10,6,12),barnRed);barnBase.position.y=3;barnBase.castShadow=true;barn.add(barnBase);
-const barnRoof=new THREE.Mesh(new THREE.ConeGeometry(8.4,3.6,4),roof);barnRoof.position.y=7.1;barnRoof.rotation.y=Math.PI/4;barnRoof.scale.z=1.2;barnRoof.castShadow=true;barn.add(barnRoof);
-for(const x of [-2.8,2.8]){const d=new THREE.Mesh(new THREE.BoxGeometry(2.4,3.8,.1),barnTrim);d.position.set(x,1.9,6.05);barn.add(d);}
+function barnBox(w,h,d,m,x,y,z,r=0){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.rotation.z=r;o.castShadow=o.receiveShadow=true;barn.add(o);return o;}
+const barnGable=new THREE.Shape();barnGable.moveTo(-5.36,0);barnGable.lineTo(-3.2,2.05);barnGable.lineTo(0,3.0);barnGable.lineTo(3.2,2.05);barnGable.lineTo(5.36,0);barnGable.closePath();
+const barnRoof=new THREE.Mesh(new THREE.ExtrudeGeometry(barnGable,{depth:12.7,bevelEnabled:false}),roof);barnRoof.position.set(0,5.98,-6.35);barnRoof.castShadow=true;barn.add(barnRoof);
+const barnDoorMat=mat(0x583e34);
+for(const side of [-1,1]){
+ barnBox(.18,6.03,.19,barnTrim,side*4.94,3.0,6.05);barnBox(.20,6.03,.19,barnTrim,side*4.94,3.0,-6.05);
+ barnBox(2.1,3.6,.13,barnDoorMat,side*1.1,1.8,6.10);barnBox(.12,3.65,.17,barnTrim,side*2.22,1.83,6.19);
+ barnBox(2.1,.16,.17,barnTrim,side*1.1,3.56,6.19);barnBox(2.1,.14,.17,barnTrim,side*1.1,.13,6.19);
+ barnBox(.12,4.00,.19,barnTrim,side*1.1,1.82,6.21,side*.55);barnBox(.12,4.00,.19,barnTrim,side*1.1,1.82,6.23,-side*.55);
+ barnBox(1.22,1.18,.16,windowMat,side*3.45,3.70,6.08);barnBox(.10,1.26,.22,barnTrim,side*3.45,3.70,6.19);barnBox(1.28,.10,.22,barnTrim,side*3.45,3.70,6.19);
+}
+barnBox(1.15,1.34,.19,barnDoorMat,0,7.02,6.42);barnBox(1.38,.12,.23,barnTrim,0,7.73,6.51);barnBox(.12,1.42,.23,barnTrim,-.65,7.02,6.51);barnBox(.12,1.42,.23,barnTrim,.65,7.02,6.51);
+barnBox(10.2,.25,12.15,foundation,0,.12,0);
 const sign=new THREE.Group();sign.position.set(4,0,-41);scene.add(sign);function signBox(w,h,d,m,x,y,z){let a=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);a.position.set(x,y,z);sign.add(a)}signBox(.25,3,.25,trunk,0,1.5,0);signBox(4,1,.22,mat(0x425c43),0,3.15,0);const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=128;let sc=signCanvas.getContext('2d');sc.fillStyle='#f6ebd6';sc.font='bold 38px sans-serif';sc.textAlign='center';sc.fillText("KING'S CROSSING",256,76);let signText=new THREE.Mesh(new THREE.PlaneGeometry(3.8,.95),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(signCanvas),transparent:true,side:THREE.DoubleSide}));signText.position.set(0,3.15,.13);sign.add(signText);
 // Annual #17 Chapter 1 playable panel spaces: roadside, shortcut fence, anomalous field and encounter.
 const fieldMat=mat(0x6f9148),cropMat=mat(0x71405f),cropDark=mat(0x4e2947),gravelMat=mat(0x77766c),milkMat=new THREE.MeshStandardMaterial({color:0xf3f0db,roughness:.35});
@@ -156,6 +180,20 @@ for(const side of [-1,1]){
  farmShell(leg,farmBoot,[[.015,.15,.24,0,-.06],[.10,.155,.23,0,-.06],[.19,.13,.135],[.29,.115,.12]],'work boot');
 }
 farmer.visible=false;
+const ruralOffset=145;
+const anomalies=[];
+function anomaly(x,z,radius,kind){
+ const group=new THREE.Group();group.position.set(x,0,z);group.visible=false;scene.add(group);
+ const glow=new THREE.MeshBasicMaterial({color:kind==='mist'?0xa5a572:0x56526e,transparent:true,opacity:.12,depthWrite:false,side:THREE.DoubleSide});
+ const rings=[];
+ for(let i=0;i<3;i++){const o=new THREE.Mesh(new THREE.TorusGeometry(radius*(.42+i*.24),.025,6,44),glow);o.rotation.x=-Math.PI/2;o.position.y=.055+i*.018;group.add(o);rings.push(o);}
+ const c=document.createElement('canvas');c.width=c.height=128;const a=c.getContext('2d'),g=a.createRadialGradient(64,64,2,64,64,62);g.addColorStop(0,kind==='mist'?'#b6b7997a':'#514c727a');g.addColorStop(.52,kind==='mist'?'#83866a38':'#69628044');g.addColorStop(1,'#00000000');a.fillStyle=g;a.fillRect(0,0,128,128);const tex=new THREE.CanvasTexture(c);
+ for(let i=0;i<5;i++){const o=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,opacity:.32,depthWrite:false,color:0xffffff}));o.position.set(Math.cos(i*2.1)*radius*.34,.35+.29*i,Math.sin(i*2.1)*radius*.34);o.scale.set(radius*1.2,1.65,1);group.add(o);}
+ if(kind==='shadow'){const h=document.createElement('canvas');h.width=96;h.height=160;const ctx=h.getContext('2d');const shade=ctx.createRadialGradient(48,74,10,48,74,62);shade.addColorStop(0,'#211b2ac7');shade.addColorStop(1,'#211b2a00');ctx.fillStyle=shade;ctx.beginPath();ctx.ellipse(48,82,25,62,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#252131ba';ctx.beginPath();ctx.ellipse(48,41,15,22,-.12,0,Math.PI*2);ctx.fill();const ghost=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(h),transparent:true,depthWrite:false,opacity:.66}));ghost.position.y=1.36;ghost.scale.set(1.55,2.85,1);group.add(ghost);}
+ const q={group,glow,rings,x,z,radius,strength:1,active:false,kind,reason:kind==='mist'?'The irrigation mist swallowed the field.':'The inexplicable shadow overtook Sharon.'};anomalies.push(q);return q;
+}
+const fieldMist=anomaly(-33,-54,4.1,'mist'),fieldShadow=anomaly(-27,-44,3.8,'shadow');
+const roadsideRoot=new THREE.Group();roadsideRoot.name="Stranded · contiguous countryside extension";for(const o of [...scene.children])if(!o.isLight)roadsideRoot.add(o);roadsideRoot.position.z=ruralOffset;scene.add(roadsideRoot);sun.target.position.set(0,0,ruralOffset);scene.add(sun.target);sun.position.set(-25,45,ruralOffset+25);
 const bean=new THREE.Group();scene.add(bean);bean.scale.setScalar(.84);
 const sharonSculptState={ready:false,root:null,bones:{},mixer:null};
 // Sculpted textured GLB, Mixamo-compatible humanoid skinning. Keep the old rig
@@ -318,7 +356,8 @@ const shadowMat=new THREE.MeshBasicMaterial({color:0x18271b,transparent:true,opa
 const contactShadow=new THREE.Mesh(new THREE.CircleGeometry(.8,24),shadowMat);contactShadow.rotation.x=-Math.PI/2;contactShadow.position.y=.014;scene.add(contactShadow);
 const feet=legRig.map(({side,foot})=>({mesh:foot,side,phase:side<0?0:Math.PI,planted:new THREE.Vector3(),init:false}));
 let turnVelocity=0,previousFacing=0,landImpact=0,airTime=0,stepCadence=0,climb=null;
-bean.position.set(-.6,0,-6);bean.rotation.y=0;let yaw=0,pitch=.27,stage=0,prev=performance.now(),pressed=false,clicked=false,jumpTap=false,jumpHeld=false,grounded=true,verticalSpeed=0,walkPhase=0,truckTimer=0,fieldAwake=false,chapterFinished=false;const velocity=new THREE.Vector3(),heading=new THREE.Vector3(0,0,-1);const keys=new Set(),touch=new Set();let touchRun=false;const sprintButton=document.querySelector('#sprint');sprintButton.addEventListener('pointerdown',e=>{e.preventDefault();touchRun=true;sprintButton.classList.add('active');sprintButton.setPointerCapture(e.pointerId)});for(const ev of ['pointerup','pointercancel','lostpointercapture'])sprintButton.addEventListener(ev,()=>{touchRun=false;sprintButton.classList.remove('active')});addEventListener('keydown',e=>{keys.add(e.code);if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});addEventListener('keyup',e=>keys.delete(e.code));document.querySelectorAll('[data-move]').forEach(b=>{const dir=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();touch.add(dir);b.setPointerCapture(e.pointerId)});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>touch.delete(dir))});document.querySelector('#interact').onclick=()=>clicked=true;document.querySelector('#jump').onclick=()=>jumpTap=true;document.querySelector('#back').onclick=()=>{try{parent.document.getElementById('exitStory')?.click()}catch{}};
+bean.position.set(-.6,0,-6+ruralOffset);bean.rotation.y=0;let yaw=0,pitch=.27,stage=0,prev=performance.now(),pressed=false,clicked=false,jumpTap=false,jumpHeld=false,grounded=true,verticalSpeed=0,walkPhase=0,truckTimer=0,fieldAwake=false,chapterFinished=false;const velocity=new THREE.Vector3(),heading=new THREE.Vector3(0,0,-1);const keys=new Set(),touch=new Set();let touchRun=false;const sprintButton=document.querySelector('#sprint');sprintButton.addEventListener('pointerdown',e=>{e.preventDefault();touchRun=true;sprintButton.classList.add('active');sprintButton.setPointerCapture(e.pointerId)});for(const ev of ['pointerup','pointercancel','lostpointercapture'])sprintButton.addEventListener(ev,()=>{touchRun=false;sprintButton.classList.remove('active')});addEventListener('keydown',e=>{keys.add(e.code);if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});addEventListener('keyup',e=>keys.delete(e.code));document.querySelectorAll('[data-move]').forEach(b=>{const dir=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();touch.add(dir);b.setPointerCapture(e.pointerId)});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>touch.delete(dir))});document.querySelector('#interact').onclick=()=>clicked=true;document.querySelector('#jump').onclick=()=>jumpTap=true;document.querySelector('#back').onclick=()=>{try{parent.document.getElementById('exitStory')?.click()}catch{}};
+const survival=createSurvival(),healthPanel=document.querySelector('#healthPanel'),healthBar=document.querySelector('#healthTrack i'),healthNum=document.querySelector('#healthNumber'),dangerText=document.querySelector('#dangerText'),damageVeil=document.querySelector('#damageVeil'),blackout=document.querySelector('#blackoutScreen'),blackoutReason=document.querySelector('#blackoutReason');let horrorMood=0,truckPreviousZ=-53,wakeClock=0;
 const opening=createOpeningProgress(),shoveState=createShovePresentation();let shoveTap=false,shoveHeld=false,notesOpen=false,noteHeld=false,routeAt=0;
 const notesPanel=document.querySelector('#notesPanel'),notesList=document.querySelector('#notesList'),cue=document.querySelector('#routeCue');
 function showNotes(open){notesOpen=!!open;notesPanel.hidden=!notesOpen;notesList.replaceChildren();for(const note of opening.clues.length?opening.clues:['Nothing recorded yet. Inspect the roadster to begin.']){const li=document.createElement('li');li.textContent=note;notesList.appendChild(li)}if(notesOpen){keys.clear();touch.clear();touchRun=false;sprintButton.classList.remove('active');velocity.set(0,0,0);}}
@@ -351,25 +390,19 @@ const PANEL_DIRECTOR=[
 {id:'A17-P06-03',name:'NOT ALONE',text:'A hand reaches into her path. Someone has been watching.'},
 {id:'A17-P06-04',name:'THE FARMER',text:'A huge local farmer blocks Sharon’s escape and demands to know why she crossed the fence.'}
 ];
-let panelCursor=0,panelTimers=[],townChapter=null,townFinished=false;
+let panelCursor=0,panelTimers=[],townChapter=null,sharedTown=null,townFinished=false;
 function presentPanel(index,hold=1500){
  index=THREE.MathUtils.clamp(index,0,PANEL_DIRECTOR.length-1);panelCursor=index;
  const p=PANEL_DIRECTOR[index];beatEl.textContent='PANEL '+String(index+1).padStart(2,'0')+' / '+PANEL_DIRECTOR.length+' · '+p.id+' · '+p.name;
  progressEl.style.width=((index+1)/PANEL_DIRECTOR.length*100)+'%';caption.textContent=p.text;caption.classList.add('show');
  try{localStorage.setItem('ff17.chapter1.panel',String(index))}catch{}
  setTimeout(()=>{if(panelCursor===index)caption.classList.remove('show')},hold);
- flash.classList.remove('pop');void flash.offsetWidth;flash.classList.add('pop');
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){flash.classList.remove('pop');void flash.offsetWidth;flash.classList.add('pop');}
 }
 function playPanels(indices,spacing=1150){panelTimers.forEach(clearTimeout);panelTimers=[];indices.forEach((id,n)=>panelTimers.push(setTimeout(()=>presentPanel(id,Math.max(900,spacing)),n*spacing)))}
 function setBeat(next,text,captionText='',panels=[]){stage=next;objective.textContent=text;if(panels.length)playPanels(panels);else if(captionText){caption.textContent=captionText;caption.classList.add('show');setTimeout(()=>caption.classList.remove('show'),2200)}}
-function startKingsCrossing(){
- if(townChapter)return;
- const mutedBeforeTown=roadsideSound.muted;roadsideSound.dispose();
- panelTimers.forEach(clearTimeout);panelTimers=[];fieldAwake=false;
- scene.children.forEach(o=>{if(o!==bean&&o!==contactShadow&&!o.isLight)o.visible=false});
- sun.position.set(-15,36,10);scene.background.setHex(0xb2b9bd);scene.fog.color.setHex(0xb2b9bd);
- velocity.set(0,0,0);verticalSpeed=0;grounded=true;yaw=Math.PI/2;
- townChapter=createKingsCrossing(THREE,scene,{player:bean,mobile:mobileGPU,onUpdate(index,total,objectiveText,page,part=2){
+function initializeSharedTown(){
+ return createKingsCrossing(THREE,scene,{player:bean,mobile:mobileGPU,deferStart:true,onUpdate(index,total,objectiveText,page,part=2){
   document.querySelector('#hud small').textContent=part===3?'FANTASTIC FOUR: LEGACY · CHAPTER ONE · PART 3 · SOMETHING IS WRONG':'FANTASTIC FOUR: LEGACY · CHAPTER ONE · PART 2 · KING’S CROSSING';
   objective.textContent=objectiveText;beatEl.textContent='PAGES '+page+' · '+Math.min(index+1,total)+' / '+total+' ENCOUNTERS';progressEl.style.width=(index/total*100)+'%';
   document.body.dataset.townBeat=String(index);document.body.dataset.chapter='1';document.body.dataset.part=String(part);
@@ -383,7 +416,7 @@ function startKingsCrossing(){
   scene.fog.density=night?(chase?.024:call?.019:.016):.0075;
   sun.color.setHex(night?0x81a8ec:0xffe4b5);sun.intensity=night?(dream?.48:.72):2.7;
   scene.traverse(o=>{if(o.isHemisphereLight){o.intensity=night?(dream?.68:.82):1.55;o.color.setHex(night?0x90b5ed:0xe8f3ff);o.groundColor.setHex(night?0x293443:0x65784b);}});
-  if(typeof setSharonPart3Outfit==='function')setSharonPart3Outfit(night);
+  if(townChapter?.part===3)setSharonPart3Outfit(night);
   document.body.dataset.mood=mood;velocity.set(0,0,0);
  },onTransition({x,z,angle}){
   velocity.set(0,0,0);verticalSpeed=0;grounded=true;yaw=angle;
@@ -405,24 +438,69 @@ function startKingsCrossing(){
   // continuing to Part Four at the shared King’s Crossing coordinate.
   if(parent!==window){parent.postMessage({type:FF17_PART3_MESSAGE,...payload},location.origin);}
  }});
- townChapter.setMuted(mutedBeforeTown);document.getElementById('soundToggle').textContent=mutedBeforeTown?'SOUND OFF':'SOUND ON';stage=7;document.title='Fantastic Four: Legacy · Chapter One · Part 2 · King’s Crossing';renderer.domElement.setAttribute('aria-label','King’s Crossing rendered world');document.getElementById('soundToggle').hidden=false;document.getElementById('soundToggle').onclick=()=>{const muted=!townChapter.muted;townChapter.setMuted(muted);document.getElementById('soundToggle').textContent=muted?'SOUND OFF':'SOUND ON';document.getElementById('soundToggle').setAttribute('aria-label',muted?'Unmute atmosphere':'Mute atmosphere');};document.body.dataset.chapter='1';document.body.dataset.part='2';camera.position.copy(bean.position).add(new THREE.Vector3(4.2,3.4,0));
- caption.textContent='CHAPTER ONE · PART 2 · KING’S CROSSING';caption.classList.add('show');setTimeout(()=>caption.classList.remove('show'),2600);
- try{localStorage.setItem('ff17.chapter1.opening','complete');localStorage.setItem('ff17.chapter1.panel','20')}catch{}
 }
-function finishChapter(delay=0){if(chapterFinished)return;chapterFinished=true;setTimeout(startKingsCrossing,delay)}
-camera.position.set(-.6,3.1,-1.65);camera.lookAt(bean.position.x,1.6,bean.position.z);renderer.render(scene,camera);presentPanel(0,2600);const sharonPerformance=createPerformance('Sharon'),sharonContext=createContextPresentation(),storyCamFocus=bean.position.clone().add(new THREE.Vector3(0,1.25,0));
-function animate(t){requestAnimationFrame(animate);const rawDt=(t-prev)/1000,dt=Math.max(0,Math.min(.05,rawDt));prev=Math.max(prev,t);if(paused)return;meadow.wind.value=t*.001;const ratio=adjustQuality(visualQuality,rawDt);if(ratio!==null)renderer.setPixelRatio(ratio);if(fieldAwake){farmer.rotation.y=Math.atan2(farmer.position.x-bean.position.x,farmer.position.z-bean.position.z);farmerChest.scale.y=1+Math.sin(t*.0017)*.008;for(const [i,arm] of farmerArms.entries())arm.rotation.x=Math.sin(t*.0018+i)*.055;for(let i=0;i<crops.length;i++){const q=crops[i];q.rotation.z=Math.sin(t*.004+i*.91)*.08;q.rotation.x=Math.cos(t*.003+i*.47)*.045}}let pad;try{pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p&&p.connected)}catch{}yaw-=(Math.abs(pad?.axes[2]||0)>.15?pad.axes[2]:0)*dt*2;pitch=THREE.MathUtils.clamp(pitch+(Math.abs(pad?.axes[3]||0)>.15?pad.axes[3]:0)*dt,-.15,.9);let forward=(keys.has('KeyW')||keys.has('ArrowUp')||touch.has('forward')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')||touch.has('back')?1:0)-(Math.abs(pad?.axes[1]||0)>.15?pad.axes[1]:0),right=(keys.has('KeyD')||keys.has('ArrowRight')||touch.has('right')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')||touch.has('left')?1:0)+(Math.abs(pad?.axes[0]||0)>.15?pad.axes[0]:0);// A grounded, stylized human locomotion model: finite acceleration, braking, traction,
+function startKingsCrossing({recover=false}={}){
+ if(townChapter)return;
+ const mutedBeforeTown=roadsideSound.muted;roadsideSound.dispose();
+ panelTimers.forEach(clearTimeout);panelTimers=[];fieldAwake=false;truck.visible=false;for(const a of anomalies){a.active=false;a.group.visible=false;}
+ scene.background.setHex(0xb2b9bd);scene.fog.color.setHex(0xb2b9bd);scene.fog.density=.0075;sun.intensity=2.7;sun.color.setHex(0xffe4b5);
+ velocity.set(0,0,0);verticalSpeed=0;grounded=true;
+ townChapter=sharedTown;townChapter.beginStory({preservePosition:true});if(recover)townChapter.recoverAtHotel();
+ townChapter.setMuted(mutedBeforeTown);document.getElementById('soundToggle').textContent=mutedBeforeTown?'SOUND OFF':'SOUND ON';stage=7;document.title='Fantastic Four: Legacy · Chapter One · Part 2 · King’s Crossing';renderer.domElement.setAttribute('aria-label','King’s Crossing rendered world');document.getElementById('soundToggle').hidden=false;document.getElementById('soundToggle').onclick=()=>{const muted=!townChapter.muted;townChapter.setMuted(muted);document.getElementById('soundToggle').textContent=muted?'SOUND OFF':'SOUND ON';document.getElementById('soundToggle').setAttribute('aria-label',muted?'Unmute atmosphere':'Mute atmosphere');};document.body.dataset.chapter='1';document.body.dataset.part='2';camera.position.copy(bean.position).add(new THREE.Vector3(Math.sin(yaw)*4.2,3.4,Math.cos(yaw)*4.2));
+ caption.textContent='CHAPTER ONE · PART 2 · KING’S CROSSING';caption.classList.add('show');setTimeout(()=>caption.classList.remove('show'),2600);
+ try{localStorage.setItem('ff17.chapter1.opening',recover?'hotel-recovery':'complete');localStorage.setItem('ff17.chapter1.panel',String(recover?panelCursor:20))}catch{}
+}
+function finishChapter(delay=0){if(chapterFinished)return;chapterFinished=true;setTimeout(()=>{if(survival.phase==='alive')startKingsCrossing()},delay)}
+sharedTown=initializeSharedTown();
+document.body.dataset.worldId=sharedTown.sharedWorldId||'shared';
+function updateSurvivalHUD(){
+ const hp=Math.max(0,Math.ceil(survival.health));healthBar.style.width=hp+'%';healthNum.textContent=hp;healthPanel.setAttribute('aria-valuenow',String(hp));healthPanel.dataset.danger=String(survival.pressure>.15||hp<35);document.body.dataset.survivalPhase=survival.phase;document.body.dataset.health=String(hp);
+ damageVeil.style.opacity=String(survival.hit*.60);
+}
+function progressSurvival(dt,t){
+ const localZ=bean.position.z-ruralOffset;
+ let pressure=0,reason='',contact=false;
+ if(!townChapter){
+  const field=opening.index>=6;
+  const disturbed=opening.index>=7;
+  // Localized visible dreamlike disturbances. The mandatory crop/pipe/exit markers remain accessible.
+  fieldMist.active=field;fieldShadow.active=disturbed;fieldShadow.x=-27+Math.sin(t*.00042)*1.2;fieldShadow.z=-44+Math.cos(t*.00036)*1.1;
+  for(const a of anomalies){a.group.visible=a.active;a.group.position.set(a.x,0,a.z);a.glow.opacity=a.active?.19+.06*Math.sin(t*.0018):0;for(let i=0;i<a.rings.length;i++)a.rings[i].scale.setScalar(1+.07*Math.sin(t*.0016+i));}
+  const aura=auraPressure(bean.position.x,localZ,anomalies);pressure=aura.pressure;reason=aura.reason;
+  contact=opening.truck&&truck.visible&&Math.abs(bean.position.x-truck.position.x)<.93&&localZ>=Math.min(truckPreviousZ,truck.position.z)-2&&localZ<=Math.max(truckPreviousZ,truck.position.z)+2&&bean.position.y<.75;
+  if(contact)reason='The passing truck filled the screen.';
+  horrorMood=THREE.MathUtils.damp(horrorMood,field?(disturbed?.66:.34):0,1.2,dt);scene.fog.density=.0075+horrorMood*.015;
+  sun.intensity=THREE.MathUtils.lerp(2.7,1.45,horrorMood);scene.background.lerp(new THREE.Color(field?0x78808a:0x9ab2bd),Math.min(1,dt*.6));scene.fog.color.copy(scene.background);
+  document.getElementById('horrorVeil').style.opacity=String(Math.min(.70,horrorMood*.65+pressure*.4));
+ }else{pressure=Number(townChapter.threatPressure)||0;reason='The silent figures closed in.';}
+ const locked=notesOpen||townChapter?.dialogueOpen||townFinished;
+ const ev=stepSurvival(survival,dt,{pressure,contact,reason,paused:locked});
+ if(ev.failed){
+  showNotes(false);keys.clear();touch.clear();touchRun=false;velocity.set(0,0,0);verticalSpeed=0;clicked=false;jumpTap=false;climb=null;blackoutReason.textContent=survival.reason;blackout.classList.add('visible');blackout.style.opacity='1';
+ }
+ if(ev.recover){
+  const first=!townChapter;
+  if(first){opening.clues.push('I woke in Lord’s Hotel. I cannot remember how I got here.');startKingsCrossing({recover:true});}
+  else townChapter.recoverAtHotel();
+  velocity.set(0,0,0);verticalSpeed=0;bean.position.y=0;grounded=true;climb=null;keys.clear();touch.clear();pressed=false;recoverSurvival(survival);wakeClock=1.45;startContext(sharonContext,'listen');
+  caption.textContent='LORD’S HOTEL · WHAT WAS THAT DREAM?';caption.classList.add('show');setTimeout(()=>caption.classList.remove('show'),3200);blackout.style.opacity='0';setTimeout(()=>blackout.classList.remove('visible'),400);
+ }
+ dangerText.textContent=survival.phase!=='alive'?'':survival.grace>0?'RECOVERING · LORD’S HOTEL':pressure>.20?'SOMETHING IS HERE · LEAVE THE DISTORTION':!townChapter&&opening.truck?'TRUCK APPROACHING · STAY CLEAR':survival.health<35?'HEALTH LOW':'';
+ updateSurvivalHUD();
+}
+camera.position.set(-.6,3.1,-1.65+ruralOffset);camera.lookAt(bean.position.x,1.6,bean.position.z);renderer.render(scene,camera);presentPanel(0,2600);const sharonPerformance=createPerformance('Sharon'),sharonContext=createContextPresentation(),storyCamFocus=bean.position.clone().add(new THREE.Vector3(0,1.25,0));
+function animate(t){requestAnimationFrame(animate);const rawDt=(t-prev)/1000,dt=Math.max(0,Math.min(.05,rawDt));prev=Math.max(prev,t);if(paused)return;wakeClock=Math.max(0,wakeClock-dt);meadow.wind.value=t*.001;const ratio=adjustQuality(visualQuality,rawDt);if(ratio!==null)renderer.setPixelRatio(ratio);if(fieldAwake){farmer.rotation.y=Math.atan2(farmer.position.x-bean.position.x,farmer.position.z+ruralOffset-bean.position.z);farmerChest.scale.y=1+Math.sin(t*.0017)*.008;for(const [i,arm] of farmerArms.entries())arm.rotation.x=Math.sin(t*.0018+i)*.055;for(let i=0;i<crops.length;i++){const q=crops[i];q.rotation.z=Math.sin(t*.004+i*.91)*.08;q.rotation.x=Math.cos(t*.003+i*.47)*.045}}let pad;try{pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p&&p.connected)}catch{}yaw-=(Math.abs(pad?.axes[2]||0)>.15?pad.axes[2]:0)*dt*2;pitch=THREE.MathUtils.clamp(pitch+(Math.abs(pad?.axes[3]||0)>.15?pad.axes[3]:0)*dt,-.15,.9);let forward=(keys.has('KeyW')||keys.has('ArrowUp')||touch.has('forward')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')||touch.has('back')?1:0)-(Math.abs(pad?.axes[1]||0)>.15?pad.axes[1]:0),right=(keys.has('KeyD')||keys.has('ArrowRight')||touch.has('right')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')||touch.has('left')?1:0)+(Math.abs(pad?.axes[0]||0)>.15?pad.axes[0]:0);// A grounded, stylized human locomotion model: finite acceleration, braking, traction,
 // body inertia, turning, gravity, jumping and compression on landing.
 const padActivity=pad&&(pad.axes.some(a=>Math.abs(a)>.18)||pad.buttons.some(b=>b.pressed));if(padActivity)document.body.dataset.controller='true';
 const notesRequest=!!pad?.buttons[8]?.pressed;if(notesRequest&&!noteHeld)showNotes(!notesOpen);noteHeld=notesRequest;
 const shoveRequest=shoveTap||!!pad?.buttons[2]?.pressed;shoveTap=false;
-const shoveEnabled=grounded&&!climb&&!townChapter?.talking&&!notesOpen;
+const shoveEnabled=survival.phase==='alive'&&wakeClock<=0&&grounded&&!climb&&!townChapter?.talking&&!notesOpen;
 if(shoveRequest&&!shoveHeld&&shoveEnabled)startShove(shoveState);shoveHeld=shoveRequest;
 const shove=stepShove(shoveState,dt,shoveEnabled);document.body.dataset.shove=shove.active?'active':'idle';
-if(townChapter?.talking||climb||notesOpen){forward=right=0;}else if(shove.active){forward*=.45;right*=.45;}
+if(survival.phase!=='alive'||wakeClock>0||townChapter?.talking||climb||notesOpen){forward=right=0;}else if(shove.active){forward*=.45;right*=.45;}
 const len=Math.hypot(forward,right),input=Math.min(1,len);
 const run=touchRun||keys.has('ShiftLeft')||keys.has('ShiftRight')||!!pad?.buttons[7]?.pressed;
-const maxSpeed=run?5.8:2.65,accel=grounded?(run?16:13):4.3,brake=grounded?19:1.2;
+const weakened=THREE.MathUtils.lerp(.72,1,survival.health/MAX_HEALTH);const maxSpeed=(run?5.8:2.65)*weakened,accel=grounded?(run?16:13):4.3,brake=grounded?19:1.2;
 let desiredX=0,desiredZ=0;
 if(input>.15){forward/=Math.max(1,len);right/=Math.max(1,len);desiredX=(-Math.sin(yaw)*forward+Math.cos(yaw)*right)*maxSpeed*input;desiredZ=(-Math.cos(yaw)*forward-Math.sin(yaw)*right)*maxSpeed*input;}
 const prevVX=velocity.x,prevVZ=velocity.z;
@@ -432,7 +510,7 @@ velocity.z=step(velocity.z,desiredZ,(input>.15?accel:brake)*dt);
 let speed=Math.hypot(velocity.x,velocity.z),actualSpeed=speed;
 const jumpRequest=jumpTap||keys.has('Space')||!!pad?.buttons[0]?.pressed;
 jumpTap=false;
-if(jumpRequest&&!jumpHeld&&grounded&&!townChapter?.talking&&!climb&&!notesOpen&&!shove.active){verticalSpeed=5.8;grounded=false;}
+if(survival.phase==='alive'&&wakeClock<=0&&jumpRequest&&!jumpHeld&&grounded&&!townChapter?.talking&&!climb&&!notesOpen&&!shove.active){verticalSpeed=5.8;grounded=false;}
 jumpHeld=jumpRequest;
 verticalSpeed-=17.5*dt;
 const oldY=bean.position.y;
@@ -441,11 +519,17 @@ if(bean.position.y<=0){bean.position.y=0;if(!grounded){landImpact=Math.min(1.3,M
 const oldX=bean.position.x,oldZ=bean.position.z;
 // Sweep each velocity increment against solid geometry. Momentum on an unobstructed
 // axis survives wall contact without sinking into the car or fence.
-const blocked=(x,z)=>townChapter?!townChapter.fits(x,z,.27,bean.position.y):((bean.position.y<.95&&Math.abs(Math.abs(x)-10.3)<.37&&Math.abs(z)<86&&!(x<0&&z> -48&&z< -36)&&!(x>0&&z> -24&&z< -12))||(Math.abs(x+18)<.42&&Math.abs(z+47)<12.35&&!climb)||(Math.abs(x-car.position.x)<1.9&&Math.abs(z-car.position.z)<3.15)||(x>14.8&&x<25.2&&z>-32.5&&z<-23.3));
+function blocked(x,z,y=bean.position.y){
+ const localZ=z-ruralOffset;
+ if(!sharedTown.fits(x,z,.27,y))return true;
+ if(localZ<-69||localZ>100)return false;
+ return (y<.95&&Math.abs(Math.abs(x)-10.3)<.37&&Math.abs(localZ)<86&&!(x<0&&localZ>-48&&localZ<-36)&&!(x>0&&localZ>-24&&localZ<-12))||(Math.abs(x+18)<.42&&Math.abs(localZ+47)<12.35&&!climb)||(Math.abs(x-car.position.x)<1.9&&Math.abs(localZ-car.position.z)<3.15)||(x>14.8&&x<25.2&&localZ>-32.5&&localZ<-23.3)||(Math.abs(x+42)<5.3&&Math.abs(localZ-24)<6.3);
+}
 const substeps=Math.max(1,Math.ceil(Math.hypot(velocity.x,velocity.z)*dt/.07)),subdt=dt/substeps;
-for(let i=0;i<substeps;i++){const nx=THREE.MathUtils.clamp(bean.position.x+velocity.x*subdt,-52,52),nz=THREE.MathUtils.clamp(bean.position.z+velocity.z*subdt,-82,82);if(!blocked(nx,bean.position.z))bean.position.x=nx;else velocity.x=0;if(!blocked(bean.position.x,nz))bean.position.z=nz;else velocity.z=0;}
+for(let i=0;i<substeps;i++){const nx=THREE.MathUtils.clamp(bean.position.x+velocity.x*subdt,-52,52),nz=THREE.MathUtils.clamp(bean.position.z+velocity.z*subdt,-82,235);if(!blocked(nx,bean.position.z))bean.position.x=nx;else velocity.x=0;if(!blocked(bean.position.x,nz))bean.position.z=nz;else velocity.z=0;}
 if(climb){climb.time+=Math.max(0,Math.min(.16,rawDt));const a=Math.min(1,climb.time/1.65),ease=a*a*(3-2*a);bean.position.x=THREE.MathUtils.lerp(climb.x,-19.4,ease);bean.position.z=climb.z;bean.position.y=Math.sin(Math.PI*a)*2.35;velocity.set(0,0,0);verticalSpeed=0;grounded=false;if(a>=1){bean.position.y=0;grounded=true;climb=null;setBeat(4,nextOpeningAction(opening)?.objective||'Explore the cultivated rows.','',[11]);}}
-speed=actualSpeed=Math.hypot(bean.position.x-oldX,bean.position.z-oldZ)/Math.max(dt,.001);if(!townChapter)roadsideSound.update(dt,{pace:actualSpeed});
+speed=actualSpeed=Math.hypot(bean.position.x-oldX,bean.position.z-oldZ)/Math.max(dt,.001);if(!townChapter){roadsideSound.update(dt,{pace:actualSpeed,crowd:survival.pressure});sharedTown.update(dt,t,false,null,new Set());}
+if(Math.hypot(bean.position.x-sun.target.position.x,bean.position.z-sun.target.position.z)>12){sun.target.position.set(bean.position.x,0,bean.position.z);sun.position.set(bean.position.x-25,45,bean.position.z+25);}
 if(speed>.12){const targetAngle=Math.atan2(-velocity.x,-velocity.z);let delta=Math.atan2(Math.sin(targetAngle-bean.rotation.y),Math.cos(targetAngle-bean.rotation.y));bean.rotation.y+=THREE.MathUtils.clamp(delta,-dt*(speed>3?8:5.5),dt*(speed>3?8:5.5));}
 const facingDelta=Math.atan2(Math.sin(bean.rotation.y-previousFacing),Math.cos(bean.rotation.y-previousFacing));turnVelocity=THREE.MathUtils.damp(turnVelocity,facingDelta/Math.max(dt,.001),9,dt);previousFacing=bean.rotation.y;
 // Secondary hair dynamics: spring-damped lag from lateral acceleration, forward acceleration,
@@ -465,9 +549,9 @@ stepCadence=perf.phase*Math.PI*2;walkPhase=stepCadence;
 const jumpRise=grounded?0:THREE.MathUtils.clamp(verticalSpeed/6,0,1),jumpFall=grounded?0:THREE.MathUtils.clamp(-verticalSpeed/8,0,1),jumpTuck=grounded?0:1-Math.max(jumpRise,jumpFall),
 climbU=climb?Math.min(1,climb.time/1.65):0,climbWave=climb?Math.sin(climbU*Math.PI*4):0,climbCrest=climb?Math.sin(climbU*Math.PI):0;
 const bob=secondary.bob-landImpact*.022,turn=THREE.MathUtils.clamp(-turnVelocity*.055,-.18,.18);
-const sharonWorld={x:bean.position.x,z:bean.position.z,yaw:bean.rotation.y},sharonTargets=[0,1].map(i=>plantedFoot(sharonPerformance,i,sampleFoot(perf.phase+i*.5,perf.g,perf.motion),sharonWorld,(i?1:-1)*.117,-1,grounded&&!climb));const reach=Math.max(...sharonTargets.map(f=>Math.hypot(f.z,f.x||0))),support=Math.min(0,Math.sqrt(Math.max(.25,.97*.97-reach*reach))-.96);const targetY=1.47+(grounded?bob+support-context.dip-shove.dip:.029);
+const sharonWorld={x:bean.position.x,z:bean.position.z,yaw:bean.rotation.y},sharonTargets=[0,1].map(i=>plantedFoot(sharonPerformance,i,sampleFoot(perf.phase+i*.5,perf.g,perf.motion),sharonWorld,(i?1:-1)*.117,-1,grounded&&!climb));const reach=Math.max(...sharonTargets.map(f=>Math.hypot(f.z,f.x||0))),support=Math.min(0,Math.sqrt(Math.max(.25,.97*.97-reach*reach))-.96);const targetY=1.47+(grounded?bob+support-context.dip-shove.dip-Math.min(.17,wakeClock*.12)-(survival.phase==='blackout'?survival.fade*.16:0):.029);
 body.position.y=THREE.MathUtils.damp(body.position.y,targetY,15,dt);
-body.rotation.x=THREE.MathUtils.damp(body.rotation.x,grounded?-secondary.lean-context.lean-shove.lean:climb?-.10+.26*climbCrest:.10*jumpRise-.16*jumpTuck+.22*jumpFall,12,dt);
+body.rotation.x=THREE.MathUtils.damp(body.rotation.x,grounded?-secondary.lean-context.lean-shove.lean-(survival.phase==='blackout'?survival.fade*.3:0):climb?-.10+.26*climbCrest:.10*jumpRise-.16*jumpTuck+.22*jumpFall,12,dt);
 body.rotation.y=THREE.MathUtils.damp(body.rotation.y,grounded?secondary.twist:climb?.10*climbWave:.035*jumpTuck,12,dt);
 body.rotation.z=THREE.MathUtils.damp(body.rotation.z,grounded?secondary.roll+turn:climb?.11*climbWave:.045*jumpTuck,12,dt);
 body.scale.y=THREE.MathUtils.damp(body.scale.y,grounded?1-landImpact*.035:.99,12,dt);
@@ -497,51 +581,51 @@ for(const arm of armRig){
  const wrist=climb?new THREE.Vector3(arm.side*.063,.33+.24*climbCrest+.16*arm.side*climbWave,-.35+.035*arm.side*climbWave):new THREE.Vector3(elbow.x+arm.side*.012,elbow.y-.28*Math.cos(upperAngle-bend),elbow.z+.28*Math.sin(upperAngle-bend));
  placeBone(arm.upper,shoulder,elbow);placeBone(arm.lower,elbow,wrist);placeBone(arm.jacketUpper,shoulder,elbow);placeBone(arm.jacketLower,elbow,wrist);arm.hand.position.copy(wrist);arm.hand.quaternion.copy(arm.lower.quaternion);
 }
-sharonSculpt.sync(sharonOutfit,dt,{hairVelX,hairVelZ,hairTurn,exertion:actualSpeed/5,time:t/1000,concern:townChapter?.chase ? .5 : 0});
+sharonSculpt.sync(sharonOutfit,dt,{hairVelX,hairVelZ,hairTurn,exertion:actualSpeed/5,time:t/1000,concern:Math.min(1,survival.pressure*.8+(townChapter?.chase?.45:0))});
 landImpact=Math.max(0,landImpact-dt*3.8);
 
 contactShadow.position.set(bean.position.x,.016,bean.position.z);
 const sh=1+bean.position.y*.22;contactShadow.scale.set(sh,sh,sh);
 shadowMat.opacity=.18/(1+bean.position.y*.45);
 
-const interact=!notesOpen&&(clicked||keys.has('KeyE')||!!pad?.buttons[3]?.pressed);clicked=false;
+const interact=survival.phase==='alive'&&wakeClock<=0&&!notesOpen&&(clicked||keys.has('KeyE')||!!pad?.buttons[3]?.pressed);clicked=false;
 if(townChapter){
  const wasTalking=townChapter.talking,targetName=townChapter.target?.name||"";
- const hint=notesOpen?'':townChapter.update(dt,t,interact&&!pressed&&!shove.active,pad,keys);
+ const hint=notesOpen||survival.phase!=='alive'?'':townChapter.update(dt,t,interact&&!pressed&&!shove.active,pad,keys);
  document.body.dataset.storyDialogue=townChapter.dialogueOpen?'open':'closed';
  if(!wasTalking&&townChapter.talking)startContext(sharonContext,/telephone/i.test(targetName)?"telephone":/window|register|culvert|nightmare/i.test(targetName)?"discover":"listen");
  interactionHint.textContent=hint;interactionHint.style.display=hint&&!notesOpen?'block':'none';
  if(t-routeAt>180){routeAt=t;const q=townChapter.target;cue.textContent=q&&!townChapter.talking?routeText(q.x,q.z,q.name):'';}
 }else{
  if(opening.index>2)hoodHinge.rotation.x=THREE.MathUtils.damp(hoodHinge.rotation.x,0,3,dt);
- if(opening.truck){truckTimer+=Math.max(0,Math.min(.25,rawDt));truck.visible=true;truck.position.z=-53+truckTimer*17;
+ if(opening.truck&&survival.phase==='alive'){truckPreviousZ=truck.position.z;truckTimer+=Math.max(0,Math.min(.25,rawDt));truck.visible=true;truck.position.z=-53+truckTimer*17;
    if(truckTimer>1.45&&panelCursor<4)presentPanel(4,1500);
    if(truckTimer>=4.0){truck.visible=false;finishTruck(opening);setBeat(1,nextOpeningAction(opening).objective,'',[5,6]);}}
- const q=nextOpeningAction(opening),near=nearbyOpeningAction(opening,bean.position.x,bean.position.z)&&!climb;
+ const q=nextOpeningAction(opening),near=nearbyOpeningAction(opening,bean.position.x,bean.position.z-ruralOffset)&&!climb;
  interactionHint.textContent=near?'E / △ · '+q.name:'';
  interactionHint.style.display=near&&!notesOpen?'block':'none';
- if(t-routeAt>180){routeAt=t;cue.textContent=q&&!climb?routeText(q.x,q.z,q.name):opening.truck?'A truck is passing…':'';}
+ if(t-routeAt>180){routeAt=t;cue.textContent=q&&!climb?routeText(q.x,q.z+ruralOffset,q.name):opening.truck?'A truck is passing…':'';}
  if(interact&&!pressed&&near&&!shove.active){
-  const action=advanceOpening(opening,bean.position.x,bean.position.z);
-  if(action&&Math.hypot(bean.position.x-q.x,bean.position.z-q.z)>.25){bean.rotation.y=Math.atan2(bean.position.x-q.x,bean.position.z-q.z);previousFacing=bean.rotation.y;}
+  const action=advanceOpening(opening,bean.position.x,bean.position.z-ruralOffset);
+  if(action&&Math.hypot(bean.position.x-q.x,bean.position.z-(q.z+ruralOffset))>.25){bean.rotation.y=Math.atan2(bean.position.x-q.x,bean.position.z-(q.z+ruralOffset));previousFacing=bean.rotation.y;}
   const next=nextOpeningAction(opening);
   switch(action){
    case 'engine':startContext(sharonContext,'inspect');hoodHinge.rotation.x=-.91;setBeat(1,next.objective,'',[1]);break;
    case 'map':startContext(sharonContext,'inspect');setBeat(1,next.objective,'',[2]);break;
-   case 'wave':startContext(sharonContext,'converse');truckTimer=0;truck.position.set(1,0,-53);truck.rotation.y=0;setBeat(1,'Wait on the shoulder as the truck goes by.','',[3]);break;
+   case 'wave':startContext(sharonContext,'converse');truckTimer=0;truckPreviousZ=-53;truck.position.set(1,0,-53);truck.rotation.y=0;setBeat(1,'Wait on the shoulder as the truck goes by.','',[3]);break;
    case 'pack':startContext(sharonContext,'inspect');setBeat(3,next.objective,'',[7,8,9]);break;
    case 'fence':climb={x:bean.position.x,z:bean.position.z,time:0};presentPanel(10,1650);break;
-   case 'crop':startContext(sharonContext,'discover');setBeat(4,next.objective,'',[12,13,14]);break;
-   case 'pipe':startContext(sharonContext,'discover');milkDrop.visible=true;fieldAwake=true;farmer.visible=true;roadsideSound.setMode('dream');roadsideSound.cue('vines');setBeat(5,next.objective,'',[15,16,17,18]);break;
+   case 'crop':startContext(sharonContext,'discover');roadsideSound.setMode('dream');roadsideSound.cue('vines');setBeat(4,next.objective,'',[12,13,14]);break;
+   case 'pipe':startContext(sharonContext,'discover');milkDrop.visible=true;fieldAwake=true;farmer.visible=true;roadsideSound.setMode('pursuit');roadsideSound.cue('vines');setBeat(5,next.objective,'',[15,16,17,18]);break;
    case 'farmer':startContext(sharonContext,'converse');setBeat(6,'The farmer has cut off your escape. Chapter One · Part 2 continues in King’s Crossing.','',[19,20]);finishChapter(2600);break;
   }
  }
 }
-pressed=interact;
+pressed=interact;progressSurvival(Math.min(.2,Math.max(0,rawDt)),t);
 function routeText(x,z,name){if(!Number.isFinite(x)||!Number.isFinite(z))return '';const delta=Math.atan2(-(x-bean.position.x),-(z-bean.position.z))-yaw;const dirs=['↑','↖','←','↙','↓','↘','→','↗'];const i=(Math.round(delta/(Math.PI/4))+8)%8;return dirs[i]+' '+name+' · '+Math.round(Math.hypot(x-bean.position.x,z-bean.position.z))+' m';}
-const target=bean.position.clone().add(new THREE.Vector3(Math.sin(yaw)*(townChapter?4.2:4.35),2.10+Math.sin(pitch)*2.8,Math.cos(yaw)*(townChapter?4.2:4.35)));let cameraFocus=bean.position.clone().add(new THREE.Vector3(0,1.25,0));
+const target=bean.position.clone().add(new THREE.Vector3(Math.sin(yaw)*(townChapter?4.2:4.35),2.10+Math.sin(pitch)*2.8,Math.cos(yaw)*(townChapter?4.2:4.35)));let cameraFocus=bean.position.clone().add(new THREE.Vector3(0,1.25-Math.min(.16,wakeClock*.12),0));
 if(!townChapter){
- const offset=target.clone().sub(cameraFocus);let clearance=1;for(let k=1;k<=14;k++){const u=k/14,q=cameraFocus.clone().addScaledVector(offset,u);if((q.x>14.7&&q.x<25.3&&q.z>-32.6&&q.z<-23.2&&q.y<7.3)||(Math.abs(q.x-car.position.x)<1.75&&Math.abs(q.z-car.position.z)<2.9&&q.y<1.7)){clearance=Math.max(.18,(k-1)/14-.025);break}}target.copy(cameraFocus).addScaledVector(offset,clearance);
+ const offset=target.clone().sub(cameraFocus);let clearance=1;for(let k=1;k<=14;k++){const u=k/14,q=cameraFocus.clone().addScaledVector(offset,u);if(!sharedTown.fits(q.x,q.z,.14,q.y)||(q.x>14.7&&q.x<25.3&&q.z-ruralOffset>-32.6&&q.z-ruralOffset<-23.2&&q.y<7.3)||(Math.abs(q.x-car.position.x)<1.75&&Math.abs(q.z-ruralOffset-car.position.z)<2.9&&q.y<1.7)){clearance=Math.max(.18,(k-1)/14-.025);break}}target.copy(cameraFocus).addScaledVector(offset,clearance);
 }
 if(townChapter){
  // A compact two-shot during dialogue, using the same actual swept clearance
@@ -559,7 +643,7 @@ if(townChapter){
  target.copy(cameraFocus).addScaledVector(offset,clearance);
 }
 camera.position.lerp(target,1-Math.exp(-dt*8));if(storyCamFocus.distanceTo(cameraFocus)>7)storyCamFocus.copy(cameraFocus);else storyCamFocus.lerp(cameraFocus,1-Math.exp(-dt*9));camera.lookAt(storyCamFocus);renderer.render(scene,camera);if(!firstFrameRendered){firstFrameRendered=true;document.body.dataset.renderState='ready';try{parent.postMessage({type:'ff17Chapter1RenderReady'},'*')}catch{}}}requestAnimationFrame(animate);
-if(new URLSearchParams(location.search).has('qa'))window.__storyQA={previewContext(name){startContext(sharonContext,name);return name},enterTown:startKingsCrossing,moveToTarget(){const e=townChapter?.target;if(e){bean.position.set(e.x,0,e.z);velocity.set(0,0,0);}},moveToOpeningTarget(){const q=nextOpeningAction(opening);if(q){bean.position.set(q.x===-18?-16.7:q.x,0,q.z+(q.x===-3?4:0));velocity.set(0,0,0);}},openingTarget(){return nextOpeningAction(opening)?.name||null},snapshot(){return {openingIndex:opening.index,clues:opening.clues.length,shove:shoveState.active,stage,x:bean.position.x,z:bean.position.z,speed:velocity.length(),rigY:body.position.y,rigScaleY:body.scale.y,rigRotation:[body.rotation.x,body.rotation.y,body.rotation.z],chapter:1,part:townChapter?.part??1,mood:townChapter?.mood??'day',chase:townChapter?.chase??false,beat:townChapter?.beat??0,talking:townChapter?.talking??false,finished:townFinished,state:document.body.dataset.renderState,paused}},getTarget(){return townChapter?.target?.name}};
+if(new URLSearchParams(location.search).has('qa'))window.__storyQA={inspectTownPoint(x,z,heading=0){bean.position.set(x,0,z);yaw=heading;velocity.set(0,0,0);return [bean.position.x,bean.position.z]},previewContext(name){startContext(sharonContext,name);return name},enterTown:startKingsCrossing,moveToTarget(){const e=townChapter?.target;if(e){bean.position.set(e.x,0,e.z);velocity.set(0,0,0);}},moveToOpeningTarget(){const q=nextOpeningAction(opening);if(q){bean.position.set(q.x===-18?-16.7:q.x,0,q.z+ruralOffset+(q.x===-3?4:0));velocity.set(0,0,0);}},openingTarget(){return nextOpeningAction(opening)?.name||null},moveToHazard(kind){if(kind==='truck'){bean.position.set(truck.position.x,0,truck.position.z+ruralOffset)}else{const a=anomalies.find(v=>v.kind===kind);if(a)bean.position.set(a.x,0,a.z+ruralOffset);}velocity.set(0,0,0);},snapshot(){return {worldId:sharedTown.sharedWorldId,health:survival.health,phase:survival.phase,deaths:survival.deaths,grace:survival.grace,pressure:survival.pressure,openingIndex:opening.index,clues:opening.clues.length,shove:shoveState.active,stage,x:bean.position.x,z:bean.position.z,speed:velocity.length(),rigY:body.position.y,rigScaleY:body.scale.y,rigRotation:[body.rotation.x,body.rotation.y,body.rotation.z],chapter:1,part:townChapter?.part??1,mood:townChapter?.mood??'day',chase:townChapter?.chase??false,beat:townChapter?.beat??0,talking:townChapter?.talking??false,finished:townFinished,state:document.body.dataset.renderState,paused}},getTarget(){return townChapter?.target?.name}};
 addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==parent||e.data?.type!=='ff17Graphics'||!QUALITY_PRESETS.includes(e.data.mode))return;graphicsMode=e.data.mode;visualQuality=applyVisualQuality(renderer,sun,graphicsMode,mobileGPU,devicePixelRatio);});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight,false)});
 </script></body></html>

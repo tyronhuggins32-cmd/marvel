@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {createSurvival,stepSurvival,recoverSurvival,auraPressure,MAX_HEALTH} from '../sharon-survival.js';
+const s=createSurvival();
+for(let i=0;i<1200;i++)stepSurvival(s,1/60);
+assert.equal(s.health,MAX_HEALTH,'safe exploration never drains health');
+assert.equal(auraPressure(20,20,[{x:0,z:0,radius:5,active:true}]).pressure,0);
+assert.equal(auraPressure(0,0,[{x:0,z:0,radius:5,active:true,strength:.7}]).pressure,.7);
+stepSurvival(s,.1,{pressure:1,paused:true});assert.equal(s.health,MAX_HEALTH);
+for(let i=0;i<1200&&s.phase==='alive';i++)stepSurvival(s,1/60,{pressure:1,reason:'Anomaly'});
+assert.equal(s.phase,'blackout');assert.equal(s.deaths,1);assert.equal(s.reason,'Anomaly');
+let events=0;for(let i=0;i<100;i++)events+=Number(stepSurvival(s,.05).recover);assert.equal(events,1);
+assert.equal(recoverSurvival(s),true);assert.equal(s.health,MAX_HEALTH);assert.equal(s.grace,5);
+stepSurvival(s,.2,{contact:true});assert.equal(s.health,MAX_HEALTH);
+for(let i=0;i<40;i++)stepSurvival(s,.2);
+stepSurvival(s,.1,{contact:true,reason:'Passing truck'});assert.equal(s.phase,'blackout');assert.equal(s.reason,'Passing truck');assert.equal(s.deaths,2);
+console.log('PASS: visible fictional hazards, safe exploration, blackout and hotel recovery, grace and pause');

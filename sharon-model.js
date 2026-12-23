@@ -1,6 +1,6 @@
 // Sharon Selleck: original skinned anatomical asset, Annual 17 pp.2–4,8,12–13.
 // The story's existing physical movement and contact pose solve remain authoritative.
-import {SHARON_SCULPT} from './sharon-sculpt-data.js?v=163';
+import {SHARON_SCULPT} from './sharon-sculpt-data.js?v=167';
 function bytes(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0));}
 function geometry(T,data){
  const geo=new T.BufferGeometry(),raw=new Int16Array(bytes(data.p).buffer);
@@ -24,47 +24,57 @@ restSharon=position;
 vec4 armBones=step(vec4(1.5),skinIndex)*(vec4(1.)-step(vec4(7.5),skinIndex));restArmWeight=dot(armBones,skinWeight);`);
   s.fragmentShader='varying vec3 restSharon; varying float restArmWeight; uniform float outfit;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec3 p=restSharon;float x=abs(p.x),y=p.y,z=p.z;
-   vec3 skin=${color(0xe9b48e)},denim=${color(0x69a7ca)},darkerDenim=${color(0x376991)},navy=${color(0x193b62)},red=${color(0xb92232)},cream=${color(0xf8eee1)},shoe=${color(0xb22432)};
+   vec3 skin=${color(0xe9b7a0)},denim=${color(0x78b4d8)},darkerDenim=${color(0x3e729b)},navy=${color(0x15365e)},red=${color(0xc43037)},cream=${color(0xf8eee1)},shoe=${color(0xb22432)};
    float front=1.-smoothstep(-.11,.02,z),side=smoothstep(.108,.205,x);
    float longJeans=step(1.5,outfit),coat=step(.5,outfit)*(1.-step(1.5,outfit))+step(2.5,outfit);
    float fade=.004;
    float arm=smoothstep(.12,.72,restArmWeight);
    float legBottom=mix(.805+.006*sin(x*73.)+.004*sin(z*71.),.077,longJeans);
    float jeans=smoothstep(legBottom-fade,legBottom+fade,y)*(1.-smoothstep(1.151,1.158,y))*(1.-arm);
-   float clothGrain=sin(p.x*760.+p.y*530.)*sin(p.z*640.-p.y*490.)*.027;
+   float clothGrain=(sin(p.x*330.+p.y*240.)*sin(p.z*290.-p.y*225.)*.016+sin(y*45.+z*63.)*.015);
    float denimSide=smoothstep(.105,.165,x)*(1.-front*.22);
-   vec3 jeanColor=mix(denim,darkerDenim,denimSide*.37+.14)+clothGrain;
+   vec2 washDelta=vec2((x-.104)/.069,(y-.93)/.09);
+   float fadeWash=exp(-dot(washDelta,washDelta))*front;
+   vec3 jeanColor=mix(denim,darkerDenim,denimSide*.31+.11)+clothGrain+fadeWash*.058;
    float topBand=smoothstep(1.144,1.151,y)*(1.-smoothstep(1.16,1.166,y));
    float waist=smoothstep(1.112,1.117,y)*(1.-smoothstep(1.151,1.156,y));
    float seam=(1.-smoothstep(.003,.008,abs(x-.200)))*smoothstep(.79,1.02,y);
    float fly=(1.-smoothstep(.0025,.0065,x))*front*smoothstep(.954,1.01,y)*(1.-smoothstep(1.12,1.14,y));
    float pocket=(1.-smoothstep(.003,.008,abs(y-(1.085-(x-.13)*.38))))*smoothstep(.07,.10,x)*(1.-smoothstep(.15,.19,x))*front;
-   float cuff=(1.-smoothstep(.004,.010,abs(y-legBottom-.012)))*(1.-longJeans);
-   jeanColor=mix(jeanColor,darkerDenim,clamp(.52*waist+.59*seam+.68*fly+.70*pocket,0.,.75));
-   jeanColor=mix(jeanColor,cream,.52*cuff);
+   float cuff=(1.-smoothstep(.003,.010,abs(y-legBottom-.010)))*(1.-longJeans);
+   float stitch=(1.-smoothstep(.0015,.004,abs(x-.190)))*smoothstep(.79,1.02,y);
+   float backPocket=(1.-front)*(1.-smoothstep(.002,.006,abs(abs(x-.10)-.041)))*smoothstep(.958,.977,y)*(1.-smoothstep(1.054,1.061,y));
+   float pocketEdge=(1.-front)*(1.-smoothstep(.002,.005,abs(y-1.056)))*smoothstep(.05,.064,x)*(1.-smoothstep(.143,.15,x));
+   float button=(1.-smoothstep(.008,.013,length(vec2(x,y-1.139))))*front;
+   jeanColor=mix(jeanColor,darkerDenim,clamp(.52*waist+.59*seam+.68*fly+.70*pocket+.59*backPocket+.56*pocketEdge,0.,.75));
+   jeanColor=mix(jeanColor,cream,.52*cuff+.18*stitch);
+   jeanColor=mix(jeanColor,vec3(.50,.42,.26),button*.8);
    vec3 col=mix(skin,jeanColor,max(jeans,topBand*.75*(1.-arm)));
    float bandeau=smoothstep(1.534,1.540,y)*(1.-smoothstep(1.723,1.731,y))*(1.-arm)*(1.-longJeans);
-   float stripe=smoothstep(.46,.52,fract((y+z*.035+x*.025)*22.));
-   vec3 striped=mix(red,cream,stripe);
+   float stripe=smoothstep(.46,.52,fract((y+z*.025+x*.015+.006*sin(p.x*15.))*20.));
+   vec3 striped=mix(red,cream,stripe)*(.97+clothGrain);
    float bandEdge=max(1.-smoothstep(.002,.007,abs(y-1.542)),1.-smoothstep(.002,.007,abs(y-1.723)));
    col=mix(col,mix(striped,red,bandEdge*.65),bandeau);
    float tiedOpen=smoothstep(.012,.072,x)+1.-front;
    float tied=(smoothstep(1.545+.055*smoothstep(.02,.15,x),1.555+.055*smoothstep(.02,.15,x),y)*(1.-smoothstep(1.830,1.862,y))*clamp(tiedOpen,0.,1.)+arm*smoothstep(1.60,1.65,y))*longJeans;
-   float fold=sin(y*79.+x*45.+z*38.)*.04+clothGrain;
-   col=mix(col,red*(.93+fold),clamp(tied,0.,1.));
+   float fold=sin(y*53.+x*45.+z*38.)*.045+clothGrain;
+   float tiedKnot=(1.-smoothstep(.010,.030,length(vec2(x-.008,y-1.555))))*front;
+   col=mix(col,red*(.93+fold-.18*tiedKnot),clamp(tied,0.,1.));
    float collarOpening=mix(.082,.025,smoothstep(1.37,1.49,y))+.08*smoothstep(1.68,1.85,y);
    float openFront=1.-front*(1.-smoothstep(collarOpening-.007,collarOpening+.007,x));
    float jacket=(smoothstep(1.255,1.29,y)*(1.-smoothstep(1.86,1.887,y))*openFront*(1.-arm)+arm*smoothstep(1.213,1.242,y))*coat;
-   float lapel=(1.-smoothstep(.004,.018,abs(x-collarOpening-.009)))*front;
+   float lapel=(1.-smoothstep(.003,.014,abs(x-collarOpening-.012)))*front;
+   float jacketSeam=(1.-smoothstep(.003,.008,abs(y-1.29)))*(1.-arm);
+   float sleeveCuff=arm*(1.-smoothstep(.003,.010,abs(y-1.24)));
    float rippled=sin(y*55.+x*32.)*.025+clothGrain;
-   col=mix(col,navy*(.91+rippled+.34*lapel+.20*side),clamp(jacket,0.,1.));
+   col=mix(col,navy*(.94+rippled+.32*lapel+.18*side-.12*jacketSeam-.15*sleeveCuff),clamp(jacket,0.,1.));
    float flatMask=(1.-smoothstep(.060,.110+z*.12,y));
    col=mix(col,shoe,flatMask);
    col=mix(col,${color(0x472329)},1.-smoothstep(.020,.027,y));
    diffuseColor.rgb*=col;
   `);
  };
- m.customProgramCacheKey=()=>'sharon-sculpt-clothes-v1';
+ m.customProgramCacheKey=()=>'sharon-sculpt-clothes-v2';
  return m;
 }
 function garmentMorphs(T,geo){
@@ -84,32 +94,51 @@ function createFace(T,parent){
  const root=new T.Group();root.rotation.y=Math.PI;root.position.y=-.040;root.scale.setScalar(1.055);parent.add(root);
  const facial=mesh(T,root,geometry(T,SHARON_SCULPT.face),new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.78}),'Sharon original sculpted face');
  const hairGeo=geometry(T,SHARON_SCULPT.hair),ha=hairGeo.attributes.position,hc=hairGeo.attributes.color;
- // Shape the layered '80s silhouette to the reference: lifted, asymmetrical
- // fringe (rather than a blunt helmet), feathered side tips and wavy nape.
+ // The new pale-blonde feather sculpt provides the rounded crown,
+ // off-centre part and layered shoulder-length nape in the baked surface.
+ // Runtime correction is deliberately subtle so the tips don't become spikes.
  for(let i=0;i<ha.count;i++){
   let x=ha.getX(i),y=ha.getY(i),z=ha.getZ(i);
-  const crown=T.MathUtils.smoothstep(y,.10,.215),front=T.MathUtils.smoothstep(z,.035,.11),lower=1-T.MathUtils.smoothstep(y,-.235,-.025),side=T.MathUtils.smoothstep(Math.abs(x),.075,.15);
+  const crown=T.MathUtils.smoothstep(y,.10,.215),front=T.MathUtils.smoothstep(z,.035,.11),lower=1-T.MathUtils.smoothstep(y,-.235,-.025);
   const fringe=front*(1-T.MathUtils.smoothstep(y,.12,.17))*T.MathUtils.smoothstep(y,.015,.065);
-  const shag=Math.sin(x*73+y*29+z*45),wave=Math.sin(x*35+z*27);
-  x*=1-.12*crown;x+=fringe*(.018+.012*wave)+lower*side*Math.sign(x)*(.009+.013*Math.sin(y*43+z*30));
-  y+=crown*(.013*Math.sin(x*39+z*48)+.009*Math.sin(x*78-z*28)) + fringe*(.018+.018*shag) + lower*(.016+.023*Math.sin(x*65+z*37));
-  z+=lower*.008*Math.sin(y*47+x*53)+fringe*.005*wave;
+  const cheekSide=T.MathUtils.smoothstep(Math.abs(x),.077,.125),earY=T.MathUtils.smoothstep(y,-.073,-.026)*(1-T.MathUtils.smoothstep(y,.038,.095));
+  x+=fringe*.005+crown*.003+Math.sign(x)*lower*cheekSide*(.011+.004*Math.sin(y*26+z*22));
+  y+=crown*.003*Math.sin(x*34+z*26)+lower*.007*Math.sin(x*37+z*25);
+  z+=lower*.004*Math.sin(y*32+x*23)-.025*cheekSide*earY*T.MathUtils.smoothstep(z,-.063,-.012);
   ha.setXYZ(i,x,y,z);
-  const groove=.92+.08*Math.sin(x*220+y*54+z*89);
-  hc.setXYZ(i,Math.min(1,hc.getX(i)*1.07*groove),Math.min(1,hc.getY(i)*.98*groove),hc.getZ(i)*.70*groove);
+  hc.setXYZ(i,Math.min(1,hc.getX(i)*1.005),Math.min(1,hc.getY(i)*.995),hc.getZ(i)*.96);
  }
  ha.needsUpdate=true;hc.needsUpdate=true;hairGeo.computeVertexNormals();hairGeo.computeBoundingSphere();
- const hair=mesh(T,root,hairGeo,new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.76}),'Sharon unified feathered blond groom');
+ // Flowing comic-inspired hair striations. Evaluate in local rest coordinates
+ // so a turn or head animation does not slide the painted strands.
+ const groomMat=new T.MeshStandardMaterial({color:0xfff6dd,vertexColors:true,roughness:.79});
+ groomMat.onBeforeCompile=shader=>{
+  shader.vertexShader='varying vec3 groomRest;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ngroomRest=position;');
+  shader.fragmentShader='varying vec3 groomRest;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    float theta=atan(groomRest.x,groomRest.z+.025);
+    float crownFlow=smoothstep(.04,.19,groomRest.y);
+    float flow=theta*57.+sin(groomRest.y*22.+theta*6.)*1.32+sin(groomRest.y*41.-theta*11.)*.48;
+    float narrow=sin(flow)*.5+.5;
+    float highlight=sin(flow*.36+groomRest.y*26.)*.5+.5;
+    float flowLine=smoothstep(.055,.40,narrow);
+    float fade=1.-smoothstep(1.5,4.0,fwidth(flow));
+    float ink=(1.-flowLine)*(.16+.19*highlight)*fade;
+    float warmShade=.94+.06*highlight-.055*(1.-crownFlow);
+    diffuseColor.rgb*=vec3(warmShade-ink*.68,warmShade-ink*.89,warmShade-ink*1.10);
+  `);
+ };
+ groomMat.customProgramCacheKey=()=>'sharon-groom-striations-v2';
+ const hair=mesh(T,root,hairGeo,groomMat,'Sharon unified feathered blond groom');
  const eyes=mesh(T,root,geometry(T,SHARON_SCULPT.eyes),new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.49,side:T.DoubleSide}),'Anatomically surface-fitted eyes');eyes.castShadow=false;
- const metal=new T.MeshStandardMaterial({color:0xa99370,metalness:.70,roughness:.31});
- const lens=new T.MeshPhysicalMaterial({color:0x9f9b98,roughness:.19,metalness:0,transparent:true,opacity:.27,depthWrite:false,side:T.DoubleSide});
+ const metal=new T.MeshStandardMaterial({color:0xb9b9ad,metalness:.62,roughness:.27});
+ const lens=new T.MeshPhysicalMaterial({color:0xb1c0c1,roughness:.19,metalness:0,transparent:true,opacity:.25,depthWrite:false,side:T.DoubleSide});
  function wire(points,r,name){const path=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));return mesh(T,root,new T.TubeGeometry(path,24,r,8,false),metal,name);}
  for(const s of [-1,1]){
-  const rim=mesh(T,root,new T.TorusGeometry(.051,.0023,10,48),metal,'round gold spectacle frame');rim.position.set(s*.055,.021,.113);rim.scale.y=1.04;
-  const l=mesh(T,root,new T.SphereGeometry(1,32,16),lens,'lightly smoked clear lens');l.position.copy(rim.position);l.scale.set(.0485,.051,.003);
-  l.castShadow=false;wire([[s*.106,.031,.112],[s*.126,.032,.050],[s*.110,.018,-.020]],.0026,'spectacle temple');
+  const rim=mesh(T,root,new T.TorusGeometry(.052,.0018,10,64),metal,'round gold spectacle frame');rim.position.set(s*.055,.022,.115);rim.scale.y=1.06;
+  const l=mesh(T,root,new T.SphereGeometry(1,32,16),lens,'lightly smoked clear lens');l.position.copy(rim.position);l.scale.set(.0504,.053,.003);
+  l.castShadow=false;wire([[s*.106,.031,.114],[s*.119,.032,.050],[s*.110,.018,-.020]],.0019,'spectacle temple');
  }
- wire([[-.006,.026,.115],[0,.035,.119],[.006,.026,.115]],.0025,'spectacle nose bridge');
+ wire([[-.005,.027,.117],[0,.036,.121],[.005,.027,.117]],.0019,'spectacle nose bridge');
  const fp=facial.geometry.attributes.position,breath=new Float32Array(fp.count*3),concern=new Float32Array(fp.count*3);
  for(let i=0;i<fp.count;i++){const x=fp.getX(i),y=fp.getY(i),z=fp.getZ(i),front=T.MathUtils.smoothstep(z,.025,.10),mouth=bell(y,-.084,.022)*bell(x,0,.04)*front;breath[i*3+1]=-.0028*mouth;concern[i*3+1]=.004*bell(y,.043,.019)*bell(Math.abs(x),.036,.026)*front;}
  facial.geometry.morphAttributes.position=[new T.BufferAttribute(breath,3),new T.BufferAttribute(concern,3)];facial.geometry.morphTargetsRelative=true;facial.updateMorphTargets();
@@ -175,6 +204,6 @@ export function createSharonSculpt(T,bean,handles){
   for(const l of legRig){const i=l.side<0?8:11;drive(i,l.thigh,i+1);drive(i+1,l.calf,i+2);rootPose(i+2,l.foot);}
   facial.update(clamp(dt,0,.04),state);model.updateMatrixWorld(true);
  }
- bean.userData.sharonSculpt='annual17-continuous-v1';
+ bean.userData.sharonSculpt='annual17-continuous-v2';
  return {mesh:model,bones,facial,sync,setOutfit:outfit,hidden};
 }

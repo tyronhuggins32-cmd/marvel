@@ -95,15 +95,17 @@ for v in body.data.vertices:
 print('body heat weights',len(weights))
 # Head features: carefully shaped oval, tapered jaw and chin, almond sockets,
 # sculpted cheeks, nose bridge and lips. Head forward is +Z for existing pivot.
-FACE=[(-.147,.026,.040,0,.003),(-.131,.049,.058,0,0),(-.108,.069,.073,0,-.003),(-.076,.084,.083,0,-.004),(-.033,.101,.093,0,-.004),(.014,.104,.099,0,-.006),(.057,.102,.095,0,-.009),(.103,.093,.084,0,-.010),(.144,.069,.068,0,-.010),(.170,.004,.004,0,-.013)]
+# Annual 17 close-ups: cheekbones are soft and broad, chin gently tapered,
+# not an angular superhero face. Slightly shorter lower face and defined nose.
+FACE=[(-.144,.027,.043,0,.002),(-.132,.049,.059,0,.001),(-.109,.074,.080,0,-.001),(-.076,.089,.089,0,-.004),(-.033,.103,.096,0,-.004),(.014,.105,.097,0,-.006),(.057,.102,.095,0,-.009),(.103,.093,.084,0,-.010),(.144,.069,.068,0,-.010),(.170,.004,.004,0,-.013)]
 def face_relief(x,y,c):
  f=max(0,c)**4
- cheeks=.011*bell(abs(x),.060,.030)*bell(y,-.026,.036)
- sockets=-.008*bell(abs(x),.045,.025)*bell(y,.020,.016)
- brow=.007*bell(abs(x),.045,.035)*bell(y,.045,.012)
- nose=.018*bell(x,0,.015)*bell(y,-.031,.020)+.014*bell(x,0,.014)*bell(y,.005,.039)
+ cheeks=.015*bell(abs(x),.060,.034)*bell(y,-.026,.041)
+ sockets=-.009*bell(abs(x),.045,.025)*bell(y,.020,.018)
+ brow=.009*bell(abs(x),.046,.035)*bell(y,.044,.014)
+ nose=.028*bell(x,0,.015)*bell(y,-.031,.019)+.019*bell(x,0,.015)*bell(y,.005,.039)
  nostrils=.004*bell(abs(x),.015,.007)*bell(y,-.040,.008)
- mouth=.006*bell(x,0,.032)*bell(y,-.079,.012)
+ mouth=.008*bell(x,0,.033)*(bell(y,-.075,.006)+.6*bell(y,-.087,.007))
  chin=.005*bell(x,0,.033)*bell(y,-.118,.016)
  return f*(cheeks+sockets+brow+nose+nostrils+mouth+chin)
 def front(x,y):
@@ -113,12 +115,12 @@ for s in (-1,1):
  face_parts.append(shell('ear helix',[(-.052,.007,.009,s*.096,-.009),(-.036,.013,.018,s*.100,-.011),(-.006,.016,.020,s*.104,-.011),(.022,.012,.017,s*.101,-.012),(.038,.005,.009,s*.096,-.012)],32,spacing=.004))
 face=remesh(face_parts,'Sharon facial sculpt',.003,8200,3)
 def face_color(x,y,z):
- f=clamp((z-.01)/.07,0,1);col=[.79,.50,.37]
+ f=clamp((z-.01)/.07,0,1);col=[.80,.52,.415]
  blush=bell(abs(x),.064,.037)*bell(y,-.032,.036)*f;lip=bell(y,-.081,.010)*bell(x,0,.033)*f
  brow=bell(y,.043+.005*(1-bell(abs(x),.042,.02)),.005)*bell(abs(x),.046,.026)*f
  nostril=bell(abs(x),.013,.006)*bell(y,-.042,.004)*f
  mouth=bell(y,-.082-.003*bell(x,0,.012),.0018)*bell(x,0,.028)*f
- for target,w in [([.80,.37,.29],blush*.43),([.54,.16,.17],lip*.64),([.26,.14,.056],brow*.82),([.30,.14,.10],nostril*.86),([.30,.095,.09],mouth*.90)]:
+ for target,w in [([.82,.43,.34],blush*.37),([.61,.25,.23],lip*.58),([.34,.21,.09],brow*.72),([.30,.14,.10],nostril*.86),([.30,.095,.09],mouth*.90)]:
   col=[mix(a,b,w) for a,b in zip(col,target)]
  return col
 # Large feathered cut: scalp crown, soft bangs, sides swept backward, and thick
@@ -136,26 +138,56 @@ def lock(name,pts,steps=20,n=12):
  for j in range(steps):
   for k in range(n):a=j*n+k;b=j*n+(k+1)%n;f.append((a,b,b+n,a+n))
  f.extend([tuple(reversed(range(n))),tuple(steps*n+k for k in range(n))]);return obj(name,v,f)
-hair_parts=[shell('feathered crown',[(-.018,.102,.066,0,-.044),(.038,.115,.078,0,-.032),(.10,.115,.082,0,-.018),(.155,.101,.081,0,-.014),(.193,.068,.059,0,-.009),(.212,.008,.009,0,-.005)],64,spacing=.005),shell('layered nape',[(-.220,.039,.020,0,-.086),(-.202,.075,.030,0,-.097),(-.170,.110,.050,0,-.094),(-.103,.117,.060,0,-.075),(-.029,.107,.084,0,-.047),(.060,.096,.078,0,-.028)],56,spacing=.006)]
-# Soft asymmetric fringe across forehead, with tapered brush-like tips.
-for i in range(11):
- x=-.114+i*.022;tip=.064+.020*math.sin(i*1.63)+.009*math.sin(i*3.1)
- hair_parts.append(lock('asymmetric feathered bang',[(x*.42-.012,.158+.016*math.sin(i*.9),.037,.022,.016),(x*.72-.016,.158,.077,.019,.014),(x-.009,.116,.101,.017,.012),(x+.005*math.sin(i*1.5),tip,.100,.0035,.003)]))
+hair_parts=[
+ shell('pale-blonde rounded crown',[
+  (-.024,.104,.067,0,-.047),(.035,.118,.077,0,-.039),(.105,.120,.085,0,-.025),(.159,.110,.090,0,-.014),(.190,.081,.068,0,-.009),(.208,.043,.041,0,-.007),(.217,.004,.004,0,-.007)],96,spacing=.0038),
+ shell('layered rounded nape',[
+  (-.224,.046,.026,0,-.075),(-.204,.092,.044,0,-.084),(-.182,.126,.061,0,-.079),(-.113,.123,.071,0,-.073),(-.045,.106,.081,0,-.049),(.068,.094,.081,0,-.028)],80,spacing=.0042)]
+# Combed, wispy fringe; the comic underlines individually flowing wisps from a
+# shallow off-center part. Wisps overlap along the rounded scalp rather than
+# emerge as isolated bulky spikes. Each ends with a softened tapered tip.
+for i in range(17):
+ t=i/16;x=-.106+t*.212
+ tip=.052+.020*math.sin(i*1.27)+.008*math.cos(i*2.73)
+ lean=.013*math.sin(i*.53)-.011
+ hair_parts.append(lock('fine swept fringe',[
+  (x*.27-.010,.198-.017*abs(x)/.106,.027,.014,.010),
+  (x*.60-.015,.177+.005*math.sin(i),.076,.018,.012),
+  (x*.93+lean,.128,.106-.010*abs(x)/.106,.016,.013),
+  (x+lean*.45,.086+.010*math.sin(i*1.31),.106-.008*abs(x)/.106,.012,.008),
+  (x+lean,tip,.101-.009*abs(x)/.106,.003,.003)],steps=26,n=14))
+# Crown flow originates around the part and fans rearwards in fine grooves,
+# leaving a soft fluffy silhouette at the crown, like pp. 3, 8 and 13.
+for i in range(20):
+ a=2*PI*i/20;dx=math.sin(a);dz=math.cos(a)
+ hair_parts.append(lock('crown feather',[
+  (.018+dx*.022,.204,-.022+dz*.020,.013,.009),(.013+dx*.064,.195,-.022+dz*.049,.019,.012),(.007+dx*.093,.153,-.024+dz*.080,.021,.012),(dx*.115,.108,-.031+dz*.088,.014,.009),(dx*.114,.080,-.029+dz*.080,.0035,.003)],steps=22,n=14))
 for s in (-1,1):
- # Layering follows cheek/ear back, hair tips flick out over shoulder.
+ # Ear remains partly visible in profile. Thick side locks sweep behind the
+ # cheekbones; lower locks curl outward softly and taper above the shoulders.
+ for i in range(11):
+  a=i/10;x=s*(.080+.030*a);z=.009-.118*a
+  hair_parts.append(lock('soft feathered side layer',[
+   (x*.66,.157,z*.60,.020,.015),(x,.104,z,.024,.019),
+   (s*(.116+.006*a),-.032,z-.020,.025,.018),
+   (s*(.129+.022*a+.007*math.sin(i*1.65)),-.126-.037*a,z-.012,.024,.016),
+   (s*(.146+.024*a+.008*math.sin(i*1.91)),-.180-.048*a+.010*math.sin(i*1.7),z+.011,.0035,.003)],steps=23,n=14))
  for i in range(8):
-  a=i/7; x=s*(.079+.034*a);z=-.008-.105*a
-  hair_parts.append(lock('swept side layer',[(x*.66,.151,z*.63,.024,.018),(x,.093,z,.031,.020),(s*(.111+.017*a),-.046,z-.018,.027,.019),(s*(.125+.025*a+.010*math.sin(i*1.9)),-.145-.065*a,z-.008,.019,.013),(s*(.145+.021*a+.012*math.sin(i*2.1)),-.186-.066*a-.013*math.sin(i*2),z+.010,.004,.003)]))
- for i in range(5):
-  x=s*(.025+.019*i);z=-.137+.009*i
-  hair_parts.append(lock('back feather',[(x*.65,.078,z+.038,.028,.019),(x,.002,z,.033,.022),(x*1.10,-.101,z-.009,.032,.024),(x*1.15+.008*math.sin(i*1.7),-.208-.014*i,z+.011,.018,.013),(x*1.18+.012*math.sin(i*2.4),-.247-.011*i-.012*math.sin(i*2.9),z+.028,.004,.003)]))
-hair=remesh(hair_parts,'Sharon continuous golden feathered groom',.0031,10000,3)
+  x=s*(.013+.016*i);z=-.125+.005*i
+  hair_parts.append(lock('curved back feather',[
+   (x*.75,.092,z+.039,.021,.016),(x,.000,z,.024,.019),(x*1.12,-.096,z-.014,.026,.019),
+   (x*1.16+.005*math.sin(i*1.8),-.176-.006*(i%3),z-.005,.019,.013),
+   (x*1.20+.012*math.sin(i*2.2),-.234-.008*(i%4)+.014*math.sin(i*1.46),z+.023,.004,.003)],steps=24,n=14))
+hair=remesh(hair_parts,'Sharon continuous rounded feathered groom',.0028,14000,4)
 def hair_color(x,y,z):
- # Fine varied strands, lit highlights over feathered volumes.
- ridge=.5+.5*math.sin((x+math.sin(y*16)*.007+math.cos(z*18)*.004)*240)
- broad=.5+.5*math.sin(x*50+y*19+z*14)
- tone=.50+.23*ridge+.19*broad+.08*clamp((y+.18)/.38,0,1)
- return [mix(.42,.94,tone),mix(.235,.76,tone),mix(.032,.34,tone)]
+ # Pale butter blonde, softly contrasted root shadows and long flowing streaks.
+ # The tonal field follows the feather direction and uses fine, irregular bands.
+ phase=x+math.sin(y*14)*.012+math.cos(z*17)*.006
+ ridge=.5+.5*math.sin(phase*300+math.sin(y*41+z*21)*.80)
+ broad=.5+.5*math.cos(x*49+y*17+z*11)
+ roots=clamp((y+.14)/.37,0,1)
+ tone=.55+.22*ridge+.17*broad+.06*roots
+ return [mix(.57,.99,tone),mix(.35,.92,tone),mix(.085,.59,tone)]
 # Surface-fitted eye patches painted with grey-blue irises and small highlights.
 ev=[];ef=[];ec=[]
 for s in (-1,1):
@@ -163,10 +195,10 @@ for s in (-1,1):
  for j in range(11):
   v=j/10
   for i in range(29):
-   t=i/14-1;x=cx+t*.025;half=.0088*max(0,1-t*t)**.8;y=cy+(v*2-1)*half+s*t*.002
+   t=i/14-1;x=cx+t*.025;half=.0083*max(0,1-t*t)**.65;y=cy+(v*2-1)*half+s*t*.002
    z=front(x,y)+.0018+.001*math.sin(PI*v);ev.append((x,y,z))
    r=math.hypot((x-cx)/.008,(y-cy)/.008)
-   c=(.10,.115,.13) if r<.42 else (.25,.42,.49) if r<.92 else (.16,.28,.35) if r<1.1 else (.88,.85,.80)
+   c=(.10,.115,.13) if r<.42 else (.29,.43,.51) if r<.92 else (.16,.25,.32) if r<1.1 else (.88,.85,.80)
    if v>.92 and abs(t)<.96:c=(.23,.18,.15)
    if (x-cx+.0025)**2+(y-cy-.0025)**2<.0017**2:c=(1,1,1)
    ec.append(c)

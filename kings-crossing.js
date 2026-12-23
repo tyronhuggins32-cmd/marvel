@@ -3,6 +3,7 @@ import {createPerformance,stepPerformance,sampleFoot,solveLeg,poseSecondary} fro
 import {buildTrafficVehicle,buildSharonRoadster,PERIOD_TRAFFIC} from './vehicle-models.js?v=156';
 import {steerBody,clearMotion} from './movement-physics.js?v=156';
 import {createHorrorAtmosphere} from './horror-atmosphere.js?v=157';
+import {createSharedTownWorld,SHARED_TOWN_WORLD_ID} from './shared-town-world.js?v=167';
 import {createAdvancedNPCBehavior} from './advanced-npc-behavior.js?v=157';
 // Annual 17, pp. 7–18. Both Sharon's chapters and the hero world use these anchors.
 // All dimensions are in world metres, X is east/west, negative Z heads toward the outskirts.
@@ -25,10 +26,17 @@ export const FF17_PART3_SAVE_KEY='ff17.chapter1.part3';
 export const FF17_PART3_MESSAGE='ff17Part3Complete';
 
 // No comic art embedded. Town streets and interiors use the same camera/rig as Stranded.
-export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=false, mode='story', onUpdate=()=>{}, onFinish=()=>{}, onResponse, onPart3, onMood, onTransition, onAtmosphere}={}) {
+export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=false, mode='story', baseWorld=null,deferStart=false, onUpdate=()=>{}, onFinish=()=>{}, onResponse, onPart3, onMood, onTransition, onAtmosphere}={}) {
   const heroes=mode==='heroes';
   const town = new T.Group(); scene.add(town);
+  const baseRoot=new T.Group();
+  if(!baseWorld){town.add(baseRoot);baseWorld=createSharedTownWorld(T,baseRoot,{mobileRender:mobile,heroFeatures:false});}
+  town.userData.sharedWorldId=baseWorld.id||SHARED_TOWN_WORLD_ID;
   const mats = new Map(), solids = [], actors = [], landmarks = [];
+  // The hero engine owns this same registry already. The story scene shares
+  // the exact physical obstacles, but never creates duplicate colliders.
+  const baseSolids=baseWorld.obstacles;
+  let started=heroes||!deferStart,hotelGrace=0,threatPressure=0;
   const m = (c, rough=.83) => {const k=c+':'+rough;if(!mats.has(k))mats.set(k,new T.MeshStandardMaterial({color:c,roughness:rough}));return mats.get(k)};
   const boxGeo = new T.BoxGeometry(1,1,1), sphere = new T.SphereGeometry(1,12,8);
   function place(parent,geo,mat,x,y,z,sx=1,sy=1,sz=1){
@@ -37,22 +45,12 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
   const box=(p,w,h,d,mat,x,y,z)=>place(p,boxGeo,mat,x,y,z,w,h,d);
   const ell=(p,x,y,z,rx,ry,rz,mat)=>place(p,sphere,mat,x,y,z,rx,ry,rz);
   function wall(w,h,d,mat,x,y,z){const o=box(town,w,h,d,mat,x,y,z);solids.push({x,z,w,d,h:y+h/2,mesh:o,fixed:true});return o;}
-  function fits(x,z,r=.27,y=0){return !solids.some(b=>Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.d/2+r&&y<(b.h??1.1)-.06);}
-  function pat(base,kind){const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,128,128);let a=31;const r=()=>{a=(a*1664525+1013904223)>>>0;return a/4294967296};for(let i=0;i<1300;i++){ctx.fillStyle=r()>.5?'#ffffff14':'#00000013';ctx.fillRect(r()*128,r()*128,1+r()*5,1+r()*3)}if(kind==='tile'){ctx.strokeStyle='#645c56';ctx.lineWidth=2;for(let x=0;x<=128;x+=32){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,128);ctx.stroke();ctx.beginPath();ctx.moveTo(0,x);ctx.lineTo(128,x);ctx.stroke()}}if(kind==='brick'){ctx.strokeStyle='#665349';ctx.lineWidth=2;for(let y=0;y<128;y+=16){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(128,y);ctx.stroke();for(let x=(y%32)*2;x<128;x+=32){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+16);ctx.stroke()}}}const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(3,3);tex.anisotropy=4;return new T.MeshStandardMaterial({map:tex,roughness:.94});}
+  function fits(x,z,r=.27,y=0){const collides=b=>Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.d/2+r&&y<(b.h??1.1)-.06;return !solids.some(collides)&&!baseSolids.some(collides);}
+  function pat(base,kind){const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,128,128);let a=31;const r=()=>{a=(a*1664525+1013904223)>>>0;return a/4294967296};for(let i=0;i<1300;i++){ctx.fillStyle=r()>.5?'#ffffff14':'#00000013';ctx.fillRect(r()*128,r()*128,1+r()*5,1+r()*3)}if(kind==='tile'){ctx.strokeStyle='#645c56';ctx.lineWidth=2;for(let x=0;x<=128;x+=32){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,128);ctx.stroke();ctx.beginPath();ctx.moveTo(0,x);ctx.lineTo(128,x);ctx.stroke()}}if(kind==='brick'||kind==='stone'){ctx.strokeStyle=kind==='brick'?'#665349':'#837658';ctx.lineWidth=2;for(let y=0;y<128;y+=16){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(128,y);ctx.stroke();for(let x=(y%32)*2;x<128;x+=32){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+16);ctx.stroke()}}}if(kind==='siding'){for(let y=0;y<128;y+=11){ctx.fillStyle='#312f252a';ctx.fillRect(0,y,128,2);ctx.fillStyle='#fff3da35';ctx.fillRect(0,y+2,128,1);}}
+    if(kind==='wood'){for(let x=0;x<128;x+=9){ctx.fillStyle='#201b1433';ctx.fillRect(x,0,1,128);ctx.fillStyle='#edd49e22';ctx.fillRect(x+1,0,2,128);}}const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(3,3);tex.anisotropy=4;return new T.MeshStandardMaterial({map:tex,roughness:.94});}
   const asphalt=pat('#666764','asphalt'),walk=m(0xb8afa0),brick=pat('#a66d54','brick'),cream=m(0xd4b984),trim=m(0x384b53),glass=m(0x6c9caf,.35),wood=m(0x79503f),green=m(0x8c9a7d),floor=pat('#ae9f86','tile'),dark=m(0x252c37);
-  // The hero engine already owns its ground/cross streets. Its shared landmark mode
-  // reuses this exact architecture without layering a second highway or terrain plane.
-  if(!heroes){
-    box(town,110,.15,150,m(0x71834d),0,-.12,0);
-    box(town,8,.08,132,asphalt,0,.01,0);
-    for(const z of [-18,15,-48,55])box(town,102,.06,z===-18?7:6,asphalt,0,.004,z);
-    for (const side of [-1,1]) {
-      box(town,2.4,.16,126,walk,side*5.2,.025,0);
-      box(town,.18,.18,126,m(0x89867d),side*4.1,.026,0);
-      for(let z=-56;z<59;z+=3)box(town,2.36,.007,.035,m(0x89867d),side*5.2,.114,z);
-    }
-    for(let z=-58;z<60;z+=7)box(town,.09,.011,2.9,m(0xd6cda3),0,.065,z);
-  }
+  // Streets, terrain, shops, house interiors and outskirts come exclusively
+  // from the shared free-roam factory, in both hero and civilian modes.
   function textSign(text,w,h,bg,fg,x,y,z,rotation=0){
     const c=document.createElement('canvas');c.width=512;c.height=128;
     const ctx=c.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,512,128);ctx.strokeStyle=fg;ctx.lineWidth=5;ctx.strokeRect(8,8,496,112);
@@ -92,22 +90,91 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
     // Interior view avoids camera clipping by hiding upper floor and facade accents.
     const roofGroup=group;
     interiors.push({x,z,d,w,roofGroup,frontWalls,entrance,f});
-    return {x,z,d,w,entrance,front:f,insideX:x+f*1.7};
+    return {x,z,d,w,height,entrance,front:f,insideX:x+f*1.7,group,facade};
   }
+  // Annual 17 p7's ochre brick street, pp8 police sash windows, pp9 hotel's
+  // dark green-masonry exterior, pp10 café yellow sign and glazed front,
+  // p11 weathered garage. Original procedural materials, no copied art.
   const L=KINGSCROSSING_LAYOUT;
-  const police=building({...L.police,label:'CHIEF OF POLICE',facade:cream,interior:green,frontSide:-1});
-  const hotel=building({...L.hotel,backOpening:L.hotel.z+2.7,label:"LORD'S HOTEL",facade:m(0x897c72),interior:m(0xc7b6a0),signColor:'#293f44',frontSide:1});
-  const cafe=building({...L.cafe,label:'CAFÉ',facade:m(0xcaa58e),interior:green,signColor:'#713b35',frontSide:1});
-  const garage=building({...L.garage,label:"STRZLTSKI'S GARAGE",facade:m(0x797d7d),interior:m(0x92938b),signColor:'#5e334c',frontSide:-1});
+  const policeMasonry=pat('#c0a45d','stone'),hotelMasonry=pat('#77786a','brick'),cafeMasonry=pat('#b49773','brick'),garageSiding=pat('#948776','siding');
+  const brass=m(0xb29559,.48),windowTrim=m(0xceb991),roofCap=m(0x655b48);
+  const cafeYellow=m(0xe3bd56),cafePurple=m(0x774652);
+  const police=building({...L.police,label:'CHIEF OF POLICE',facade:policeMasonry,interior:green,frontSide:-1});
+  const hotel=building({...L.hotel,backOpening:L.hotel.z+2.7,label:"LORD'S HOTEL",facade:hotelMasonry,interior:m(0xafa18a),signColor:'#293f44',frontSide:1});
+  const cafe=building({...L.cafe,label:'CAFÉ',facade:cafeMasonry,interior:green,signColor:'#c4a044',frontSide:1});
+  const garage=building({...L.garage,label:"STRZLTSKI'S GARAGE",facade:garageSiding,interior:m(0x92938b),signColor:'#76623b',frontSide:-1});
   for(const [site,label] of [[L.general,'GENERAL STORE'],[L.hardware,'HARDWARE'],[L.post,'POST OFFICE'],[L.dry,'DRY GOODS']]){
     const side=Math.sign(site.x),b=building({...site,label,facade:brick,interior:cream,frontSide:side});
     const z=site.z;
     // Closed, decorative stores don't block the main campaign.
-    wall(.30,2.5,2.06,wood,b.entrance,1.25,z);
+    wall(.30,2.5,2.06,wood,b.entrance,1.25,z);detailFacade(b,'retail');
   }
+  // Period storefront depth and actual framed glazing preserve entrance geometry.
+  function detailFacade(b,kind){
+    const {x,z,d,w,height:h,entrance:e,front:f,group:g}=b;
+    const put=(a,b,c,ma,X,Y,Z)=>box(g,a,b,c,ma,X,Y,Z);
+    const sash=kind==='hotel'?m(0x496062):windowTrim;
+    const wallGlass=m(kind==='police'?0x5f97af:0x617d8c,.27);
+    // Horizontal belt courses, thick lintels, sandstone sill and roof coping.
+    for(const edge of [-1,1]){
+      const ex=x+edge*(d/2+.025);
+      put(.24,.16,w+.15,roofCap,ex,h+.05,z);
+      for(const end of [-1,1])put(.24,h,.21,sash,ex,h*.5,z+end*(w/2+.025));
+    }
+    for(const end of [-1,1]){
+      const ez=z+end*(w/2+.035);
+      put(d+.2,.22,.15,roofCap,x,h+.05,ez);
+      for(const wy of h>5?[1.78,4.45]:[1.72]){
+        for(let j=0;j<Math.max(2,Math.floor(d/2.7));j++){
+          const px=x-d*.5+1.5+j*(d-3)/(Math.max(2,Math.floor(d/2.7))-1);
+          put(1.42,1.53,.065,sash,px,wy,ez);
+          put(1.25,1.36,.085,wallGlass,px,wy,ez+end*.065);
+          put(.075,1.39,.10,sash,px,wy,ez+end*.12);
+          put(1.25,.075,.10,sash,px,wy,ez+end*.12);
+          put(1.62,.15,.24,sash,px,wy-.79,ez+end*.09);
+        }
+      }
+    }
+    for(const y of [.25,3.08,h-.33])put(.18,.13,w+.15,sash,e-f*.13,y,z);
+    for(const end of [-1,1]){
+      const wz=z+end*w*.29;
+      const ww=kind==='cafe'?Math.min(2.5,w*.29):Math.min(1.67,w*.24),wh=kind==='cafe'?1.85:1.65;
+      put(.09,wh+.18,ww+.20,sash,e-f*.20,1.78,wz);
+      put(.13,wh,ww,wallGlass,e-f*.24,1.78,wz);
+      for(const offset of [-ww/4,0,ww/4])put(.17,wh,.055,sash,e-f*.31,1.78,wz+offset);
+      put(.18,.07,ww,sash,e-f*.31,1.78,wz);
+      put(.38,.12,ww+.22,sash,e-f*.19,.85,wz);
+      if(h>5){put(.08,1.42,1.35,sash,e-f*.20,4.55,wz);put(.12,1.24,1.17,wallGlass,e-f*.24,4.55,wz);put(.14,1.24,.07,sash,e-f*.30,4.55,wz);put(.14,.07,1.22,sash,e-f*.30,4.55,wz);}
+    }
+    for(const side of [-1,1]){put(.34,2.27,.13,sash,e-f*.18,1.135,z+side*1.09);put(.36,.18,2.35,sash,e-f*.17,2.28,z);}
+    put(.9,.11,2.4,roofCap,e-f*.35,.07,z);
+    if(kind==='hotel'){
+      // Recessed transom, vertical canopy posts and masonry entrance; room window remains actual opening.
+      for(const side of [-1,1]){put(.13,2.7,.13,m(0x64554b),e-f*1.05,1.35,z+side*1.45);put(.13,.16,.30,brass,e-f*.35,2.4,z+side*1.08);}
+      put(1.55,.18,3.4,roofCap,e-f*.72,2.77,z);put(.8,.12,2.55,sash,e-f*.4,.14,z);
+    }
+    if(kind==='cafe'){
+      // Annual p10 yellow projecting sign and canvas shop canopy.
+      const canopy=put(1.13,.15,w*.91,cafeYellow,e-f*.63,2.97,z);canopy.rotation.z=f*.09;
+      for(let j=0;j<8;j++)put(.10,.22,w*.91/8,cafePurple,e-f*1.17,2.78,z-w*.91/2+(j+.5)*w*.91/8);
+      const badge=textSign('CAFÉ',2.25,.70,'#eed05c','#74416f',e-f*1.13,3.65,z,-f*Math.PI/2);g.add(badge);
+    }
+    if(kind==='garage'){
+      // Corrugated workshop sign frame, fuel islands and prominent sliding bay door silhouette without blocking walk-in.
+      const fascia=put(.17,.32,w*.95,m(0x786351),e-f*.16,h-.32,z);
+      for(const side of [-1,1]){put(.09,2.0,.095,roofCap,e-f*.26,1.11,z+side*1.13);put(.42,.15,.42,brass,e-f*.55,2.6,z+side*w*.35);}
+      for(let i=0;i<8;i++)put(.035,.03,w*.36,roofCap,e-f*.29,1.15+i*.25,z+w*.25);
+    }
+  }
+  for(const [b,kind] of [[police,'police'],[hotel,'hotel'],[cafe,'cafe'],[garage,'garage']])detailFacade(b,kind);
   // Police interview room, hotel desk and staircase, café seating, lift/workbench.
   function furniture(b,w,h,d,mat,dx,dz,solid=true){const x=b.x+dx,z=b.z+dz,o=box(town,w,h,d,mat,x,h/2+.1,z);if(solid)solids.push({x,z,w,d,h:h+.1,mesh:o,fixed:true});return o;}
-  furniture(police,1.2,.95,3.4,m(0x783d32),-2.2,0);
+  const deskClaret=pat('#844537','wood');
+  furniture(police,1.2,.95,3.4,deskClaret,-2.2,0);
+  for(const z of [-1.25,0,1.25]){box(town,.055,.72,.92,m(0x653629),police.x-1.56,.54,police.z+z);box(town,.07,.06,.68,m(0xaf8355),police.x-1.53,.70,police.z+z);}
+  // Tall sash windows visible from the chief's desk, plus wall trim and molding.
+  for(const q of [-1,1]){for(const k of [-1,1]){box(town,.07,1.6,1.16,windowTrim,police.x-4.35,1.9,police.z+q*2.3+k*.52);box(town,.09,1.43,.98,m(0x7fafbd,.31),police.x-4.28,1.9,police.z+q*2.3+k*.52);}}
+
   for(let i=0;i<3;i++)furniture(police,.9,1.6,1.0,m(0x8b9b9a),-3.7,-3+i*1.15);
   furniture(police,.65,.6,.65,wood,1,-2);
   for(const q of [-1,1])box(town,.035,.68,1.05,trim,police.x-1.58,.55,police.z+q);
@@ -120,11 +187,27 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
   wall(.18,2.9,lo,green,partitionX,1.45,hotelMinZ+lo/2);
   wall(.18,2.9,hi,green,partitionX,1.45,hotelMaxZ-hi/2);
   box(town,.20,.14,2.1,wood,partitionX,2.32,roomDoorZ);
-  furniture(hotel,.9,1.12,2.45,wood,-2.2,-1.20);
+  const lobbyWood=pat('#855b3c','wood');
+  furniture(hotel,.9,1.12,2.45,lobbyWood,-2.2,-1.20);
+  // Banister at lobby far wall (visual only) recalls the p9 staircase.
+  for(let i=0;i<7;i++){
+    const stepZ=hotel.z-4.55+i*.23,stepY=.18+i*.18;
+    box(town,1.15,.17,.31,lobbyWood,hotel.x-4.75,stepY,stepZ);
+    box(town,.07,.64,.07,wood,hotel.x-4.11,stepY+.37,stepZ);
+  }
+  const banister=box(town,.09,.10,2.18,wood,hotel.x-4.11,1.13,hotel.z-3.9);banister.rotation.x=-.59;
+  for(let j=0;j<6;j++)box(town,.05,.05,.62,brass,hotel.x-1.72,.25+j*.13,hotel.z-1.2);
+
   box(town,.42,.07,.72,m(0xeee3bb),hotel.x-2.2,1.27,hotel.z-1.0);
   for(let i=0;i<8;i++)box(town,.035,.34,.24,wood,hotel.x-.4,1.45+Math.floor(i/4)*.4,hotel.z-2+(i%4)*.37);
   furniture(hotel,1.7,.64,.7,m(0x967578),-4.0,3.9);
   furniture(cafe,1.0,.99,5,wood,2.4,0);
+  const chrome=m(0xbac9c8,.28),dinerRed=m(0x9a4d47),tileBlack=m(0x5b6060),tileCream=m(0xd8d1bf);
+  // Checkerboard café floor and rounded chrome-edge counter, from pp10–11.
+  for(let ix=0;ix<9;ix++)for(let iz=0;iz<10;iz++)box(town,.98,.008,.98,(ix+iz)%2?tileCream:tileBlack,cafe.x-4+ix,.113,cafe.z-4.5+iz);
+  box(town,1.06,.075,5.10,chrome,cafe.x+2.4,1.15,cafe.z);
+  for(const z of [-1.8,-.6,.6,1.8]){const stool=place(town,new T.CylinderGeometry(.27,.27,.10,20),dinerRed,cafe.x+1.15,.76,cafe.z+z);place(town,new T.CylinderGeometry(.19,.23,.05,16),chrome,cafe.x+1.15,.15,cafe.z+z);}
+
   for(let i=0;i<5;i++){box(town,.035,.65,.75,trim,cafe.x+1.88,.6,cafe.z-2+i);box(town,.22,.23,.18,cream,cafe.x+2.05,1.12,cafe.z-2+i);}
   box(town,.55,.8,1.8,m(0xa7b7af),cafe.x+4.0,.65,cafe.z-2.8);
   for(let i=0;i<4;i++){
@@ -149,7 +232,6 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
     town.add(g);g.position.set(x,0,z);g.scale.setScalar(scale);
     solids.push({x,z,w:garageCar?2:PERIOD_TRAFFIC[type].width*scale,d:garageCar?4:PERIOD_TRAFFIC[type].length*scale,h:1.6,mesh:g,fixed:true});return g;
   }
-  if(!heroes){let i=0;for(const side of [-1,1])for(const z of [3,-8,-26]){const colors=[0x526b79,0x8b493b,0xb8b1a0,0x4e684d,0xb19a70,0x6e5968];parked(side*3.1,z,colors[i],1,i++);}}
   parked(garage.x,garage.z+3,0xd5b83d,.82);
   // Continuous silhouette mesh for town civilians, with rigged limbs and different
   // hairstyles/uniform details drawn from Annual 17 pp.7–11.
@@ -215,7 +297,15 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
   box(town,1.68,.26,2.78,m(0xc6d3cd),bedX,.52,bedZ);
   box(town,1.70,.13,1.85,m(0x486b58),bedX,.72,bedZ+.35);
   box(town,.70,.11,.47,cream,bedX,.73,bedZ-1);
-  const bedHead=m(0x426356);for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
+  const bedHead=m(0x426356,.58);
+  // Floral wallpaper stripes, green metal headboard, framed wall picture and
+  // p14 narrow window curtains; no colliders added to the walkable room.
+  const wallpaper=pat('#87978c','siding');
+  box(town,5.95,.009,7.2,m(0x78928b),17.74,.114,7.05);
+  box(town,.04,2.78,5.0,wallpaper,14.82,1.55,5.0);
+  box(town,.055,2.0,.12,windowTrim,14.89,1.7,4.22);
+  box(town,.07,.66,.95,wood,14.93,1.85,5.15);box(town,.08,.49,.75,m(0xb4b8a1),14.99,1.85,5.15);
+for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
   box(town,1.73,.085,.12,bedHead,bedX,1,bedZ-1.39);
   const bedside=box(town,.68,.72,.72,wood,19.95,.37,4.8);
   box(town,.10,.38,.1,trim,19.95,.91,4.8);
@@ -281,6 +371,7 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
   const crowd=[];for(let i=0;i<(heroes?0:mobile?8:12);i++){const person=npc('Silent resident',-5+(i%5)*2.3,43+Math.floor(i/5)*2.0,[0x786f63,0x546f70,0x6e6476,0x416577][i%4]);person.root.visible=false;crowd.push(person);}
   function updateScenery(p=player){
     const pos=p.position||p;
+    if(!heroes)baseWorld.updateCivilianHomes(pos);
     for(const it of interiors){
       const inside=Math.abs(pos.x-it.x)<it.d/2+.2&&Math.abs(pos.z-it.z)<it.w/2&&Math.abs(pos.y||0)<3.1;
       it.roofGroup.visible=true;it.frontWalls.forEach(w=>w.visible=true);
@@ -290,7 +381,7 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
     // The index engine owns actor rigs, controls, missions and traffic. No duplicate
     // actors, dialogs, player relocation or audio nodes are created in this mode.
     garageNotice.visible=true;batchArchitecture();
-    return {town,solids,landmarks:KINGSCROSSING_LAYOUT,updateScenery,fits};
+    return {town,solids,landmarks:KINGSCROSSING_LAYOUT,updateScenery,fits,sharedWorldId:baseWorld.id,sharedHomes:baseWorld.townHomes.length};
   }
   const sound=createHorrorAtmosphere();
   // Preserve the concurrent perception-based NPC implementation for ambient
@@ -333,16 +424,18 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
     {name:'Culvert',page:'16–17',actor:{name:'Sharon'},x:L.culvert.x,z:L.culvert.z+1.8,objective:'Cross the roadside ditch and search for a working phone.',speech:'The splash of cold water proves it is no dream. A dim telephone sign glows in the distance.',choices:[['Head for the telephone','There may still be a working line out of town.']],after(){sound.cue('water');}},
     {name:'Public telephone',page:'17–18',actor:{name:'Baxter Building operator'},x:phoneX,z:phoneZ+.32,objective:'Reach the public telephone booth and call the Fantastic Four.',speech:'The Baxter Building answers. Sharon explains that something is terribly wrong as strange foliage moves in the moonlight.',choices:[['Tell the operator about King’s Crossing','The operator hears the town name. Then the line cuts out.']],after(){chase=false;vines.visible=true;vines.scale.setScalar(.04);vineTime=.01;sound.cue('vines');setMood('call');cinematic(2.6,()=>{finish=true;sound.cue('cut');sound.setPaused(true);onFinish({chapter:1,part:3,layout:'kings-crossing-157',destination:'kings-crossing',arrival:{...L.arrival},phone:{...L.phone},checkpoint:FF17_PART3_SAVE_KEY});});}}
   ];
-  const marker=new T.Group();town.add(marker);
+  const marker=new T.Group();town.add(marker);marker.visible=false;
   const ring=place(marker,new T.TorusGeometry(.65,.065,8,32),new T.MeshBasicMaterial({color:0xf4ca73}),0,.15,0);ring.rotation.x=-Math.PI/2;
   const markerGem=place(marker,new T.OctahedronGeometry(.18),new T.MeshBasicMaterial({color:0xffdf9e}),0,1.8,0);
   const dialog=document.createElement('section');dialog.id='townDialogue';dialog.hidden=true;
   dialog.style.cssText='position:fixed;z-index:30;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,76vw);background:#172537f5;color:#eee;border:1px solid #e9c88c;border-radius:8px;padding:10px;box-shadow:0 10px 30px #0008';document.body.append(dialog);
-  function objective(){const e=events[beat],part=beat>=5?3:2,begin=part===3?5:0,total=part===3?events.length-5:5;marker.visible=!!e;if(e)marker.position.set(e.x,0,e.z);onUpdate(Math.min(total,beat-begin),total,e?.objective||'Chapter One · Part 3 complete. The Fantastic Four have received Sharon’s message.',e?.page||'18',part);}
+  function objective(){if(!started)return;const e=events[beat],part=beat>=5?3:2,begin=part===3?5:0,total=part===3?events.length-5:5;marker.visible=!!e;if(e)marker.position.set(e.x,0,e.z);onUpdate(Math.min(total,beat-begin),total,e?.objective||'Chapter One · Part 3 complete. The Fantastic Four have received Sharon’s message.',e?.page||'18',part);}
   function choose(i){if(!responseOpen)return;const e=events[beat];const c=e?.choices[i];if(!c)return;dialog.hidden=true;responseOpen=false;beat++;sound.start();e.after?.();onResponse?.(c[1]);if(beat===2)morph=0;objective();}
   function open(){if(responseOpen||finish||transition)return;const e=events[beat];if(!e)return;sound.start();if(e.name.includes('telephone'))sound.cue('phone');responseOpen=true;selected=0;if(e.actor?.context)startContext(e.actor.context,'converse');dialog.replaceChildren();const heading=document.createElement('strong'),p=document.createElement('p');heading.textContent=e.actor.name+' · PAGE '+e.page;p.textContent=e.speech;dialog.append(heading,p);e.choices.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c[0];b.style.cssText='display:block;width:100%;margin-top:8px;padding:10px';b.onclick=()=>choose(i);dialog.append(b)});dialog.hidden=false;drawChoice();}
   function drawChoice(){[...dialog.querySelectorAll('button')].forEach((b,i)=>{b.style.borderColor=i===selected?'#f6d287':'#ffffff60';b.style.background=i===selected?'#4b637b':'#253e58'});}
   function update(dt,t,interactEdge,pad,keys){
+    if(!started){updateScenery();return '';}
+    hotelGrace=Math.max(0,hotelGrace-dt);
     dt=Math.max(0,Math.min(.05,dt));updateScenery();if(!night&&!transition&&!responseOpen)npcBehavior.update(dt,t);
     // Bounded two nearest streetlights, ambient lamps for the same room and booth,
     // and a gentle faltering glow. No fast flashes.
@@ -378,6 +471,7 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
       const motion=steerBody(a.root,dt,p.x,p.z,1.55+(i%3)*.08,6.8,allowed,{acceleration:2.2,braking:5.1,turnRate:1.8,maxSpeed:1.9});
       animateResident(a,motion.speed);
     }}
+    threatPressure=chase&&hotelGrace<=0&&!(p.x>hotel.x+.2&&p.x<hotel.x+hotel.d/2-.25&&Math.abs(p.z-hotel.z)<hotel.w/2-.35)&&!responseOpen&&!transition?T.MathUtils.clamp(1-(closest-2.4)/6.5,0,1):0;
     sound.update(dt,{pace:Math.min(pace,6.5),crowd:chase?Math.max(0,1-(closest-6.8)/22):0});
     creep=T.MathUtils.damp(creep,chase?Math.max(.26,Math.min(.85,1-(closest-7)/52)):mood==='dream'?.62:night?.23:0,1.9,dt);
     if(t-lastMoodStamp>95){lastMoodStamp=t;onAtmosphere?.({mood,chase,creep,transition:!!transition});}
@@ -401,7 +495,27 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
     }
   }
   batchArchitecture();
-  player.position.set(-7.4,0,L.police.z);player.rotation.y=Math.PI/2;previousPosition.copy(player.position);
-  objective();
-  return {fits,update,npcBehavior,updateScenery,landmarks:L,solids,setPaused:sound.setPaused,setMuted:sound.setMuted,get muted(){return sound.muted},get talking(){return responseOpen||!!transition},get dialogueOpen(){return responseOpen},get dialogueActor(){return responseOpen?events[beat]?.actor?.root||null:null},get beat(){return beat},get finished(){return finish},get part(){return beat>=5?3:2},get mood(){return mood},get chase(){return chase},get target(){return events[beat]},town};
+  function beginStory({preservePosition=false}={}){
+    if(started&&marker.visible)return;
+    started=true;
+    if(!preservePosition){player.position.set(-7.4,0,L.police.z);player.rotation.y=Math.PI/2;}
+    clearMotion(player);previousPosition.copy(player.position);objective();
+  }
+  function recoverAtHotel(){
+    if(!started)beginStory({preservePosition:true});
+    responseOpen=false;dialog.hidden=true;lastNav=0;lastConfirm=false;
+    const interrupted=transition;transition=null;
+    if(beat===6&&mood==='dream'){garageNotice.visible=true;mechanic.root.visible=false;setMood('day');}
+    if(beat===11&&!chase)beginPursuit();
+    if(beat>=events.length&&interrupted){interrupted.action?.();return {x:player.position.x,z:player.position.z};}
+    hotelGrace=7;threatPressure=0;creep=0;for(const a of actors){clearMotion(a.root);a.lastPosition=null;}
+    let safe={x:17.45,z:7.65};if(!fits(safe.x,safe.z,.3,0))safe={x:16.8,z:9.3};
+    // A hotel wake-up preserves the current story beat and all earned clues.
+    // The next dialogue stays available; an abstract recovery grace prevents
+    // repeated immediate blackout.
+    moveTo(safe.x,safe.z,Math.PI/2);onAtmosphere?.({mood,chase,creep,transition:false});objective();
+    return {...safe};
+  }
+  if(!deferStart){started=false;beginStory();}
+  return {fits,update,npcBehavior,updateScenery,landmarks:L,solids,sharedSolids:baseSolids,sharedWorldId:baseWorld.id,sharedHomes:baseWorld.townHomes.length,beginStory,recoverAtHotel,get started(){return started},get threatPressure(){return threatPressure},setPaused:sound.setPaused,setMuted:sound.setMuted,get muted(){return sound.muted},get talking(){return responseOpen||!!transition},get dialogueOpen(){return responseOpen},get dialogueActor(){return responseOpen?events[beat]?.actor?.root||null:null},get beat(){return beat},get finished(){return finish},get part(){return beat>=5?3:2},get mood(){return mood},get chase(){return chase},get target(){return events[beat]},town};
 }

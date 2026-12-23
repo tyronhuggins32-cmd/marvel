@@ -40,3 +40,16 @@ dialogue responses. Direction and distance cues locate story landmarks only;
 they never steer the player. The original Part 2/3 town and hero handoff remain.
 Q / Square / SHOVE is a short non-combat character animation that blends back
 into locomotion. J / Share / FIELD NOTES opens the observations.
+
+### Shared King’s Crossing and survival checkpoint
+The countryside is an extension of the shared free-roam town, connected at the
+southern approach. Both hero and Sharon scenes use the same common world
+factory, landmark positions and physical building collisions. Part 1 normally
+ends without relocating Sharon; she can walk directly into town in Part 2.
+A visible fiction-only field distortion, the passing truck and later pursuit
+pressure affect Sharon’s abstract health meter. If it reaches zero, a brief
+blackout transitions to her actual Lord’s Hotel room, restoring health with a
+short recovery grace. Early failures preserve all discovered notes and continue
+at the start of Part 2 rather than marking unplayed panels as completed; later
+failures retain the current story encounter. No new town loads during these
+transitions.
