@@ -110,19 +110,29 @@ function inkMaterial(T,head=false){
 
 const RINGS=22, SIDES=10;
 function ribbonGeometry(T){
- const p=new Float32Array(RINGS*SIDES*3),colors=new Float32Array(p.length),idx=[];
+ const p=new Float32Array(RINGS*SIDES*3),colors=new Float32Array(p.length),uv=new Float32Array(RINGS*SIDES*2),idx=[];
  for(let j=0;j<RINGS;j++)for(let k=0;k<SIDES;k++){
-  // Two broad yellow faces, with orange edge facets and warm tips.
-  const t=j/(RINGS-1),facet=Math.abs(Math.cos(k/SIDES*Math.PI*2)),edge=facet>.86,red=t<.15?.48:0;
-  const c=new T.Color(edge?0xf36e0c:t>.88?0xffd82b:facet>.5?0xffb419:0xffe84a);
-  if(red)c.lerp(new T.Color(0xf55013),red);
-  colors.set([c.r,c.g,c.b],(j*SIDES+k)*3);
-  if(j<RINGS-1){const a=j*SIDES+k,b=j*SIDES+(k+1)%SIDES;idx.push(a,b,a+SIDES,b,b+SIDES,a+SIDES);}
+ const t=j/(RINGS-1),i=j*SIDES+k;colors.set([1,1,1],i*3);uv.set([k/SIDES,t],i*2);
+ if(j<RINGS-1){const n=j*SIDES+k,m=j*SIDES+(k+1)%SIDES;idx.push(n,m,n+SIDES,m,m+SIDES,n+SIDES);}
  }
- const g=new T.BufferGeometry();
- g.setAttribute('position',new T.BufferAttribute(p,3).setUsage(T.DynamicDrawUsage));
- g.setAttribute('color',new T.BufferAttribute(colors,3));
- g.setIndex(idx);return g;
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3).setUsage(T.DynamicDrawUsage));g.setAttribute('color',new T.BufferAttribute(colors,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(idx);return g;
+}
+function flowingFireMaterial(T,phase){
+ const m=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,
+ uniforms:{clock:{value:0},alpha:{value:0},phase:{value:phase}},
+ vertexShader:`varying vec2 vFire; void main(){vFire=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`varying vec2 vFire;uniform float clock,alpha,phase;
+ void main(){
+ float y=vFire.y,a=vFire.x*6.2831853;
+ float flow=sin(y*19.-clock*7.+sin(a*2.+y*8.)*1.6+phase);
+ float fold=sin(y*31.-clock*9.+cos(a*3.-y*5.)*2.+phase);
+ float heat=(1.-y)*.62+.24*flow+.14*fold;
+ vec3 red=vec3(.78,.025,.008),orange=vec3(1.,.29,.015),gold=vec3(1.,.82,.045),white=vec3(1.,1.,.72);
+ vec3 c=mix(red,orange,smoothstep(.04,.32,heat));c=mix(c,gold,smoothstep(.32,.59,heat));c=mix(c,white,smoothstep(.64,.88,heat));
+ float holes=smoothstep(-.89,-.47,flow*.68+fold*.32);
+ float opacity=alpha*mix(1.,holes,smoothstep(.22,.8,y))*(1.-smoothstep(.88,1.,y));
+ gl_FragColor=vec4(c,opacity);
+ }`});return m;
 }
 function designRig(rig){
  const {jHead,jSpine,jArms,jLegs}=rig;
@@ -290,14 +300,14 @@ export function createJohnnyFlameArt(T,johnny,rig,{mobile=false}={}){
  const specs=designRig(rig),emitter=createFlameEmitterSchedule(mobile?7:11,specs.length);
  const ribbons=emitter.slots.map((slot,i)=>{
   const geometry=ribbonGeometry(T);
-  const flameMaterial=colors.clone();
+  const flameMaterial=flowingFireMaterial(T,i*2.39996323);
   flameMaterial.transparent=true;flameMaterial.opacity=0;flameMaterial.depthWrite=false;
   const mesh=new T.Mesh(geometry,flameMaterial);
   mesh.name=`Migrating cel flame ${i+1}`;
   mesh.userData.flameVisual=true;mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;group.add(mesh);
   return {slot,mesh,geometry,material:flameMaterial,phase:i*2.39996323};
  });
- const fleckCount=mobile?9:15, fleckGeo=new T.BufferGeometry();
+ const fleckCount=mobile?16:32, fleckGeo=new T.BufferGeometry();
  const fleckPos=new T.BufferAttribute(new Float32Array(fleckCount*3),3).setUsage(T.DynamicDrawUsage);
  fleckGeo.setAttribute('position',fleckPos);
  const fleckMat=new T.PointsMaterial({color:0xffd341,size:.020,transparent:true,opacity:.72,depthWrite:false,sizeAttenuation:true});
@@ -326,7 +336,7 @@ export function createJohnnyFlameArt(T,johnny,rig,{mobile=false}={}){
   for(const q of ribbons){
    const slot=q.slot,[node,offset,authoredDir,authoredLength,authoredWidth,kind]=specs[slot.anchor];
    q.mesh.visible=slot.opacity>.014;
-   q.material.opacity=slot.opacity*level*(.80+.19*state.swelling);
+   q.material.opacity=slot.opacity*level*(.80+.19*state.swelling);q.material.uniforms.alpha.value=q.material.opacity;q.material.uniforms.clock.value=state.clock;
    temp.set(...offset);node.localToWorld(temp);base.copy(temp);johnny.worldToLocal(base);
    // The emitted flame never owns the character's position. It follows the
    // actual moving shoulder/forearm/head/leg joint, with subtle local drift.
@@ -357,15 +367,15 @@ export function createJohnnyFlameArt(T,johnny,rig,{mobile=false}={}){
     const wave1=Math.sin(t*13.-time*1.38+slot.drift);
     const wave2=Math.sin(t*26.+time*.91+q.phase);
     const spread=width*taper*(.78+.22*wave1+.09*wave2)+.0007;
-    const curl=(Math.sin(t*7.1+time)*.57+Math.sin(t*13.0-time*.77)*.22)*Math.pow(t,1.30)*length*.31;
-    const curl2=Math.cos(t*6.7+time*.93+slot.drift)*t*t*length*.18;
+    const curl=(Math.sin(t*7.1+time)*.57+Math.sin(t*13.0-time*.77)*.22)*Math.pow(t,1.30)*length*.48;
+    const curl2=Math.cos(t*6.7+time*.93+slot.drift)*t*t*length*.26;
     center.copy(base).addScaledVector(dir,length*t).addScaledVector(normalSide,curl).addScaledVector(crossSide,curl2);
     for(let k=0;k<SIDES;k++){
      const a=k/SIDES*Math.PI*2;
      const asym=1+.22*Math.sin(a*3+t*16-time*.68+slot.drift);
      const twist=a+t*(1.8+.55*Math.sin(time*.26));
      vertex.copy(center).addScaledVector(normalSide,Math.cos(twist)*spread*asym)
-       .addScaledVector(crossSide,Math.sin(twist)*spread*.60);
+       .addScaledVector(crossSide,Math.sin(twist)*spread*.34);
      ar.setXYZ(j*SIDES+k,vertex.x,vertex.y,vertex.z);
     }
    }
@@ -375,7 +385,7 @@ export function createJohnnyFlameArt(T,johnny,rig,{mobile=false}={}){
   for(let i=0;i<fleckCount;i++){
    const r=ribbons[(i*7)%ribbons.length],site=specs[r.slot.anchor],u=(state.clock*(.79+i%3*.16)+i*.381966)%1,a=i*2.39996;
    temp.set(...site[1]);site[0].localToWorld(temp);johnny.worldToLocal(temp);
-   temp.addScaledVector(worldTrail,(.06+u*.24)*level);
+   temp.addScaledVector(worldTrail,(.06+u*.48)*level);
    temp.x+=Math.sin(a+u*.8)*(.04+.07*u)*level;
    temp.z+=Math.cos(a+u*.8)*(.04+.07*u)*level;
    fleckPos.setXYZ(i,temp.x,temp.y,temp.z);
