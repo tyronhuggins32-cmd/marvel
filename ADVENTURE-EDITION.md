@@ -1,4 +1,4 @@
-# Adventure Edition / Build 1.84
+# Adventure Edition / Build 1.85
 The old campaign is preserved under **Chapter / Part Select**. The new main button opens a condensed Annual 18 adaptation from the wedding plaza (reference pages 13–22, with a brief implied recap of Annual 17). The interruption creates one open event rather than a chain of required marker interactions. This is an original gameplay adaptation of that story beat, not a panel-by-panel replacement of the full issue.
 
 - **Johnny**: four independent sky signals; flight physics remain intact. Passing through the physical volumes in any order records each discovery and maintains an optional airborne streak; stationary visits on the ground do not count.
