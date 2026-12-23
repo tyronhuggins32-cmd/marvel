@@ -1,5 +1,6 @@
-import {createBenFace204} from './ben-face204.js?v=204';
-import {createBenHand204} from './ben-hands204.js?v=204';
+import {createBenFace206} from './ben-face206.js?v=206';
+import {createBenHand206} from './ben-hands206.js?v=206';
+import {createBenSkeleton206} from './ben-skeleton206.js?v=206';
 // Restore the reference-led silhouette the player preferred in 1.90.
 // Geometry and appearance intentionally use that original art direction;
 // the pose rig remains independently editable for each character instance.
@@ -52,29 +53,29 @@ openBand(body,[[1.033,.389,.278],[1.040,.384,.274],[1.047,.376,.267]],beltMat,'R
 // The head rotates about the center of the short stone neck, not the
 // center of the cranium. Raise the jaw clear of the shoulder planes and
 // keep the back of the neck supported inside the lower skull.
-const head=new T.Group();head.name='Ben neck articulation';head.position.set(0,1.817,.022);body.add(head);
+const head=new T.Bone();head.name='Ben neck articulation';head.position.set(0,1.817,.022);body.add(head);
 const skull=new T.Group();skull.name='Ben supported skull';skull.position.set(0,.168,.043);skull.scale.set(.91,1.01,.97);head.add(skull);
 let hr=[[-.24,.19,.17],[-.20,.240,.212],[-.12,.245,.212],[-.04,.237,.20],[.04,.268,.226],[.11,.245,.215],[.18,.225,.20],[.22,.19,.17],[.235,.12,.11],[.24,.002,.002]];
 let dense=[];for(let j=0;j<hr.length-1;j++)for(let k=0;k<8;k++){let t=k/8;dense.push(hr[j].map((v,i)=>v+(hr[j+1][i]-v)*t))}dense.push(hr.at(-1));
 const face=loft(skull,dense,stone,80,(x,y,c)=>c>0?Math.pow(c,.7)*(.105*gauss(Math.abs(x),y,.13,.045,.17,.048)-.07*gauss(Math.abs(x),y,.12,-.025,.08,.04)+.07*gauss(x,y,0,-.055,.065,.08)+.045*gauss(Math.abs(x),y,.17,-.10,.09,.06)+.035*gauss(x,y,0,-.155,.20,.045)-.025*gauss(x,y,0,-.19,.18,.012)):0);
-const faceActor=createBenFace204(T,{head,face,part,black,eyeWhite,eyeBlue,stone,gauss});
+const faceActor=createBenFace206(T,{head,face,part,black,eyeWhite,eyeBlue,stone,gauss});
 const arms=[],legs=[],feet=[],elbows=[],hands=[];
 for(const s of [-1,1]){
-let arm=new T.Group();arm.position.set(s*.49,1.56,0);body.add(arm);
+let arm=new T.Bone();arm.position.set(s*.49,1.56,0);body.add(arm);
 loft(arm,[[-.45,.145,.15,s*.10],[-.38,.16,.17,s*.10],[-.30,.185,.195,s*.085],[-.20,.210,.219,s*.06],[-.10,.225,.228,s*.025],[0,.234,.228],[.08,.20,.197,-s*.025],[.14,.12,.13,-s*.045],[.16,.025,.035,-s*.06]],stone,32,(x,y,c)=>.018*Math.abs(c)*Math.sin(y*12)*Math.sign(c));
-let elbow=new T.Group();elbow.position.set(s*.10,-.38,0);arm.add(elbow);part(new T.SphereGeometry(1,20,14),stone,0,0,0,.147,.14,.148,elbow);
+let elbow=new T.Bone();elbow.position.set(s*.10,-.38,0);arm.add(elbow);part(new T.SphereGeometry(1,20,14),stone,0,0,0,.147,.14,.148,elbow);
 loft(elbow,[[-.36,.150,.158],[-.30,.172,.181],[-.23,.203,.207],[-.14,.223,.219],[-.05,.192,.194],[.04,.155,.16],[.085,.12,.12]],stone,32);
-hands.push(createBenHand204(T,elbow,s,{stone,loft}));
+hands.push(createBenHand206(T,elbow,s,{stone,loft}));
 arms.push(arm);elbows.push(elbow);
-let leg=new T.Group();leg.position.set(s*.19,.85,0);body.add(leg);
+let leg=new T.Bone();leg.position.set(s*.19,.85,0);body.add(leg);
 loft(leg,[[-.45,.145,.15],[-.37,.16,.17],[-.28,.185,.19],[-.18,.208,.221],[-.08,.221,.226],[.04,.211,.215],[.13,.17,.17]],stone,32);
 // Individually rigged open leg openings change naturally with the thigh,
 // rather than the blue hip shape being painted onto bare rock.
 openBand(leg,[[-.092,.229,.235],[-.078,.235,.240],[-.055,.231,.238],[-.020,.230,.237],[.035,.223,.226],[.084,.201,.204],[.122,.184,.183]],blue,(s<0?'Left':'Right')+' tailored leg panel',48);
 openBand(leg,[[-.094,.232,.238],[-.086,.239,.244],[-.078,.236,.242]],trim,(s<0?'Left':'Right')+' bound cloth leg hem',48);
-let knee=new T.Group();knee.position.y=-.38;leg.add(knee);part(new T.SphereGeometry(1,20,14),stone,0,0,0,.145,.13,.15,knee);
+let knee=new T.Bone();knee.position.y=-.38;leg.add(knee);part(new T.SphereGeometry(1,20,14),stone,0,0,0,.145,.13,.15,knee);
 loft(knee,[[-.39,.137,.145],[-.30,.152,.163],[-.22,.176,.184],[-.12,.192,.199],[-.03,.16,.17],[.08,.135,.14]],stone,32);
-let foot=new T.Group();foot.position.set(0,-.36,0);knee.add(foot);
+let foot=new T.Bone();foot.position.set(0,-.36,0);knee.add(foot);
 stoneCap(loft(foot,[[-.105,.181,.251,0,.10],[-.095,.188,.267,0,.10],[-.075,.196,.277,0,.10],[-.04,.197,.271,0,.10],[-.015,.191,.26,0,.09],[.025,.175,.228,0,.06],[.055,.159,.20,0,.04],[.13,.138,.151]],stone,40,(x,y,c)=>{
   // Three shallow stone toe lobes, sculpted directly into the original foot.
   if(c<=0)return 0;const toeWeight=gauss(x,y,0,-.057,.182,.07),lobes=.014*(gauss(x,y,-.107,-.052,.07,.08)+gauss(x,y,0,-.052,.076,.08)+gauss(x,y,.107,-.052,.07,.08));
@@ -83,7 +84,8 @@ stoneCap(loft(foot,[[-.105,.181,.251,0,.10],[-.095,.188,.267,0,.10],[-.075,.196,
 feet.push(foot);legs.push({leg,knee});
 }
 
+ const benSkeleton=createBenSkeleton206(T,{body,arms,elbows,legs,feet,head,stone});
  let bodyVertices=0;body.traverse(o=>{if(o.isMesh)bodyVertices+=o.geometry?.attributes?.position?.count||0;});
- body.userData.modelVersion='2.04 · 1.93 refined classic Thing silhouette · sculpted hands and expressive portrait';body.userData.comicReference='Fantastic Four Annual 17: pages 21, 22, 25, 32–33; Annual 18 period styling; preferred classic geometry retained';
- return {head,arms,elbows,legs,feet,model:{root:body,face,skull,trunks,outfit,hands,bodyVertices,eyeState:faceActor.eyeState,updateExpression:faceActor.update,faceActor}};
+ body.userData.modelVersion='2.06 · 1.93 refined classic Thing silhouette · continuous skeletal body and restored portrait';body.userData.comicReference='Fantastic Four Annual 17: pages 21, 22, 25, 32–33; Annual 18 period styling; preferred classic geometry retained';
+ return {head,arms,elbows,legs,feet,model:{root:body,face,skull,trunks,outfit,hands,benSkeleton,bodyVertices,eyeState:faceActor.eyeState,updateExpression:faceActor.update,faceActor}};
 }
