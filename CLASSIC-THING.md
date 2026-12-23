@@ -1,0 +1,10 @@
+# Build 1.92 — Classic Thing / response pass
+The owner’s gameplay recording showed that the replacement model, timing, grounding, and camera presentation needed correction. This is a focused recovery of Ben rather than another speculative redesign.
+
+- Restore the original 1.90 Thing’s silhouette and large stone plates, resulting in the previous model's classic comic appearance. Fit the blue eyes to the original brow recess and add the thin original-style white waistband.
+- Resolve Ben’s visual ankle contact against the game's already-resolved floor. The sole is no longer suspended from the shadow at rest or during a planted stride. Keep physics-based acceleration and movement.
+- Preserve a consistent signature walk or run throughout continuous input, with contextual variant changes after stopping. A steadier top speed and clearer, longer arm/leg rhythm replace rapid arbitrary changes of gait.
+- Ben's superhero leap uses three distinct visual states (launch, tucked apex, descent); the fictional vertical arc is shorter than the floaty prior arc. Charged and landing poses do not continuously raise both fists.
+- Focus the render action system on a coherent pair of alternating comic performances and a larger fantasy flourish. Remove double filtering that made the old animations read like delayed arm curls; preserve the current virtual gameplay resolution. Use safe read-only visual effects, not new damage or targeting logic.
+- The virtual breakaway scenery ability remains distinct: R1 + L3 / B / touch, while ordinary sprint contact leaves a non-destructive scuff. Camera occlusion temporarily clears a blocking tree crown without changing its geometry ownership or collisions. Shorten the Free Roam banner in phone portrait orientation.
+- Tests: unit tests for gait, virtual leap state, contact and camera clearance; actual portrait WebGL walkthrough with player input, normal and charged movement, pose recovery, covered-camera fixture, ordinary sprint scuff, and emulated standard controller. Physical-device confirmation is separate.

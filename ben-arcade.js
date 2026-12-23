@@ -11,16 +11,11 @@ export function stepBulldozeInput(state,{ben=false,r1=false,l3=false,key=false,t
 }
 export function benSprintSpeed(momentum){return 7.8+6.25*clamp(momentum);}
 export const BEN_COMIC_REELS=Object.freeze([
- {name:'Boulder Beat',anticipation:.35,open:1.38,curve:.18,tilt:.10,drop:.10,shape:1.0},
- {name:'Granite Pop',anticipation:.38,open:1.12,curve:.30,tilt:.07,drop:.07,shape:1.15},
- {name:'Kirby Panel',anticipation:.46,open:1.50,curve:.42,tilt:.15,drop:.12,shape:1.24},
- {name:'Meteor Pose',anticipation:.27,open:1.72,curve:.36,tilt:-.10,drop:.09,shape:1.12},
- {name:'Orange Thunder',anticipation:.41,open:1.26,curve:.50,tilt:.18,drop:.10,shape:1.28},
- {name:'Rocky Flourish',anticipation:.32,open:1.44,curve:.56,tilt:-.06,drop:.08,shape:1.06},
- {name:'Comic Close-Up',anticipation:.24,open:1.16,curve:.22,tilt:.15,drop:.07,shape:1.04},
- {name:'Big Ben',anticipation:.44,open:1.60,curve:.38,tilt:.13,drop:.11,shape:1.30}
+ {name:'Rocky Beat I',anticipation:.31,open:1.45,curve:.22,tilt:.11,drop:.09,shape:1.15},
+ {name:'Rocky Beat II',anticipation:.36,open:1.53,curve:.34,tilt:.13,drop:.10,shape:1.18},
+ {name:'Boulder Flourish',anticipation:.42,open:1.68,curve:.48,tilt:.15,drop:.12,shape:1.30}
 ].map(Object.freeze));
-export const getBenReel=i=>BEN_COMIC_REELS[((i% BEN_COMIC_REELS.length)+BEN_COMIC_REELS.length)%BEN_COMIC_REELS.length];
+export const getBenReel=i=>BEN_COMIC_REELS[((i%BEN_COMIC_REELS.length)+BEN_COMIC_REELS.length)%BEN_COMIC_REELS.length];
 // The whimsical extremes are silhouette keyframes for a superhuman rock
 // character, not a physical fighting technique. The game retains all prior
 // attack resolution; these visual ranges do not control contact.
@@ -29,33 +24,22 @@ export const getBenReel=i=>BEN_COMIC_REELS[((i% BEN_COMIC_REELS.length)+BEN_COMI
 const rest=[-.60,.15,0,-1.12,0,.04,.02];
 const panel=(...v)=>v;
 const reelKeys=[
- [panel(-.14,.29,.16,-1.34,.27,.09,.105),panel(-1.48,.14,-.22,-.31,-.39,.12,.065),panel(-1.18,.24,-.16,-.59,-.26,.10,.065)],
- [panel(-.42,.17,.08,-1.16,.14,.04,.05),panel(-1.22,.10,-.07,-.44,-.22,.05,.035),panel(-.87,.16,-.04,-.56,-.12,.03,.03)],
- [panel(-.21,.54,.28,-1.25,.38,.09,.13),panel(-1.43,.37,-.35,-.52,-.45,.14,.08),panel(-.97,.43,-.18,-.62,-.27,.11,.08)],
- [panel(-1.00,.36,.17,-1.38,.18,-.07,.09),panel(-1.80,.20,-.21,-.37,-.26,-.07,.047),panel(-1.37,.29,-.18,-.57,-.17,.035,.05)],
- [panel(-.32,.42,.25,-1.28,.35,.17,.14),panel(-1.26,.16,-.21,-.35,-.40,.20,.10),panel(-.90,.30,-.20,-.65,-.28,.12,.06)],
- [panel(-.18,.60,.31,-1.13,.32,.01,.075),panel(-1.34,.48,-.37,-.64,-.42,-.025,.045),panel(-1.04,.53,-.21,-.82,-.26,.025,.06)],
- [panel(-.42,.19,.06,-1.20,.14,.07,.08),panel(-1.04,.15,-.11,-.52,-.18,.14,.05),panel(-.78,.22,-.07,-.72,-.10,.09,.04)],
- [panel(-.11,.43,.27,-1.37,.32,.12,.14),panel(-1.62,.25,-.22,-.21,-.42,.16,.09),panel(-1.32,.37,-.17,-.39,-.28,.13,.07)]
+ [panel(-.18,.26,.18,-.93,.25,.05,.065),panel(-1.58,.11,-.24,-.16,-.40,.09,.045),panel(-.98,.19,-.13,-.47,-.23,.065,.045)],
+ [panel(-.31,.35,.23,-1.13,.28,.035,.075),panel(-1.46,.10,-.30,-.21,-.44,.15,.065),panel(-1.05,.23,-.18,-.49,-.25,.09,.05)],
+ [panel(-.09,.50,.35,-1.22,.40,.10,.13),panel(-1.72,.30,-.43,-.23,-.51,.18,.085),panel(-1.21,.42,-.26,-.49,-.29,.12,.07)]
 ];
 export function sampleBenComicPose(i,t){
- const n=((i%reelKeys.length)+reelKeys.length)%reelKeys.length,[a,b,c]=reelKeys[n],keys=[[0,rest],[.28,a],[.50,b],[.69,c],[1,rest]];
+ const n=((i%reelKeys.length)+reelKeys.length)%reelKeys.length,[a,b,c]=reelKeys[n],keys=[[0,rest],[.20,a],[.42,b],[.66,c],[1,rest]];
  t=clamp(t);if(t===0||t===1)return rest.slice();let j=1;while(j<keys.length-1&&t>keys[j][0])j++;
  const [time0,v0]=keys[j-1],[time1,v1]=keys[j],u=smooth((t-time0)/(time1-time0));
  return v0.map((v,k)=>v+(v1[k]-v)*u);
 }
 export function sampleBenSecondary(i,t){
- const n=((i%8)+8)%8,phase=Math.sin(Math.PI*clamp(t)),swing=Math.sin(Math.PI*smooth(clamp((t-.16)/.69)));
- const idle=[-.57,.14,-.95,0,0,0];
- const shapes=[
-  [-.84,.17,-1.21,.08,-.04,.025],
-  [-.64,.11,-.78,.045,.02,.014],
-  [-.55,.43,-.97,.10,-.06,.065],
-  [-1.10,.30,-1.05,.04,-.13,-.035],
-  [-.48,.31,-1.24,.07,.065,.045],
-  [-.75,.47,-1.11,.14,-.05,-.06],
-  [-.61,.13,-1.09,.055,.06,.02],
-  [-.92,.31,-1.32,.02,-.08,.035]
+ const n=((i%3)+3)%3,phase=Math.sin(Math.PI*clamp(t)),swing=Math.sin(Math.PI*smooth(clamp((t-.11)/.78)));
+ const idle=[-.25,.09,-.42,0,0,0],shapes=[
+  [-.57,.19,-.82,.07,-.04,.035],
+  [-.52,.15,-.74,.08,-.03,-.025],
+  [-.86,.35,-1.05,.12,-.065,.06]
  ][n];
  return idle.map((v,k)=>v+(shapes[k]-v)*(k<3?phase:swing));
 }
@@ -68,8 +52,8 @@ export function stepBenAnimationDirector(s,dt,{eligible=true,active=false,index=
  active=!!active;
  if(active){s.progress=clamp(progress);s.index=index;s.side=side;}
  else s.progress=1;
- const desired=active?smooth(s.progress/.15)*(1-.42*smooth((s.progress-.72)/.28)):0;
- s.weight+=(desired-s.weight)*(1-Math.exp(-dt*(active?25:16)));
+ const desired=active?smooth(s.progress/.09)*(1-.35*smooth((s.progress-.76)/.24)):0;
+ s.weight+=(desired-s.weight)*(1-Math.exp(-dt*(active?39:19)));
  if(s.weight<.004&&!active)s.weight=0;
  const panel=active?Math.sin(Math.PI*clamp((s.progress-.27)/.48)):0;
  s.pulse+=(panel-s.pulse)*(1-Math.exp(-dt*24));

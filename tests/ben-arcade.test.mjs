@@ -21,4 +21,4 @@ const T=await import(process.env.THREE_MODULE_PATH||'three');const scene=new T.S
 const o={x:1,z:0,w:1,d:2,h:3,mesh},before={x:o.x,z:o.z,w:o.w,d:o.d,h:o.h};
 const art=createBenCrackArt(T,scene);assert.equal(art.stamp(o,{x:0,z:0,y:0}),true);assert.equal(art.stamp(o,{x:0,z:0,y:0}),false);assert.equal(art.count(),1);assert.deepEqual({x:o.x,z:o.z,w:o.w,d:o.d,h:o.h},before);assert(scene.children.includes(mesh));
 art.update([o]);assert.equal(art.count(),1);art.update([]);assert.equal(art.count(),0);assert(scene.children.includes(mesh));
-console.log('PASS controller combination; separate keyboard/touch activation; eight expressive visual reels; surface scuffs leave gameplay geometry unchanged.');
+console.log('PASS controller combination; separate keyboard/touch activation; coherent expressive visual reels; surface scuffs leave gameplay geometry unchanged.');

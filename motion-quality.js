@@ -1,6 +1,6 @@
 // Distance-driven locomotion, separate from collision and game rules.
 // Each performer has five authored walk, run and idle intentions.
-import {HERO_GAITS,GAIT_SHAPE_KEYS,SHAPE_DEFAULTS} from './hero-gait-performances.js?v=191';
+import {HERO_GAITS,GAIT_SHAPE_KEYS,SHAPE_DEFAULTS} from './hero-gait-performances.js?v=192';
 const tau=Math.PI*2, clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), mix=(a,b,t)=>a+(b-a)*t;
 export const ease=t=>{t=clamp(t);return t*t*(3-2*t)};
 const walk=(name,step,stance,lift,arm,elbow,lean,roll,twist)=>({name,step,stance,lift,arm,elbow,lean,roll,twist});
@@ -23,21 +23,21 @@ const running={
  Civilian:[walk('Jog',.80,.48,.16,.40,.51,.11,.030,.10),walk('Quick run',.92,.42,.22,.53,.63,.19,.028,.13),walk('Careful jog',.74,.50,.19,.37,.58,.12,.022,.08),walk('Easy run',.86,.47,.18,.43,.50,.09,.040,.10),walk('Brisk run',.98,.41,.22,.57,.69,.20,.027,.12)]
 };
 for(const [name,clips] of Object.entries(performances)){const hero=HERO_GAITS[name];if(hero)clips.walks=hero.walks;clips.runs=hero?hero.runs:running[name];}
-export function createPerformance(name,offset=0){const clips=performances[name]||performances.Civilian;return {clips,hero:!!HERO_GAITS[name],feet:[null,null],maxRunReach:({Johnny:.47,Reed:.45,Sue:.45,Ben:.49,Sharon:.46,Civilian:.40})[name]||.40,maxReach:({Johnny:.34,Reed:.33,Sue:.33,Ben:.39,Sharon:.36,Civilian:.30})[name]||.30,index:Math.floor(offset)%5,previous:Math.floor(offset)%5,blend:1,phase:offset%1,distance:0,previousSpeed:0,accel:0,settle:0,wasGrounded:true,landing:0,idleTime:offset*.6,idleIndex:Math.floor(offset)%5,motion:0,run:0};}
+export function createPerformance(name,offset=0){const clips=performances[name]||performances.Civilian;return {clips,hero:!!HERO_GAITS[name],stableGait:name==="Ben",feet:[null,null],maxRunReach:({Johnny:.47,Reed:.45,Sue:.45,Ben:.38,Sharon:.46,Civilian:.40})[name]||.40,maxReach:({Johnny:.34,Reed:.33,Sue:.33,Ben:.32,Sharon:.36,Civilian:.30})[name]||.30,index:Math.floor(offset)%5,previous:Math.floor(offset)%5,blend:1,phase:offset%1,distance:0,previousSpeed:0,accel:0,settle:0,wasGrounded:true,landing:0,idleTime:offset*.6,idleIndex:Math.floor(offset)%5,motion:0,run:0};}
 export function stepPerformance(s,dt,speed,grounded=true,{running=null}={}){
  dt=clamp(dt,0,.10);speed=clamp(speed,0,12);
  const aTarget=clamp((speed-s.previousSpeed)/Math.max(dt,.001),-15,15);s.previousSpeed=speed;s.accel=mix(s.accel,aTarget,1-Math.exp(-7*dt));
  if(grounded&&!s.wasGrounded)s.landing=1;s.wasGrounded=grounded;s.landing*=Math.exp(-dt*7);
  let desired=grounded?clamp(speed/.75):0;
  s.motion=mix(s.motion,desired,1-Math.exp(-10*dt));const runWeight=running!==null&&s.hero?(running&&speed>.8?clamp((speed-.8)/1.8):0):clamp((speed-(s.hero?3.5:2.6))/(s.hero?2.0:3.8));s.run=mix(s.run,runWeight,1-Math.exp(-7*dt));
- if(grounded&&speed>.12){s.distance+=speed*dt;if(s.distance>=4.8){s.distance-=4.8;s.previous=s.index;s.index=(s.index+1)%5;s.blend=0;}s.idleTime=0;}
+ if(grounded&&speed>.12){s.distance+=speed*dt;if(s.stableGait){if(s.idleTime>2.8){s.previous=s.index;s.index=(s.index+1)%5;s.blend=0;}s.distance=0;}else if(s.distance>=4.8){s.distance-=4.8;s.previous=s.index;s.index=(s.index+1)%5;s.blend=0;}s.idleTime=0;}
  else if(grounded){s.idleTime+=dt;const clip=s.clips.idles[s.idleIndex];if(s.idleTime>=clip.duration){s.idleTime-=clip.duration;s.idleIndex=(s.idleIndex+1)%5;}}
  s.blend=Math.min(1,s.blend+dt*2.3);let a=s.clips.walks[s.previous],b=s.clips.walks[s.index],g={name:b.name};const keys=['step','stance','lift','arm','elbow','lean','roll','twist',...GAIT_SHAPE_KEYS];for(const key of keys)g[key]=mix(a[key]??SHAPE_DEFAULTS[key],b[key]??SHAPE_DEFAULTS[key],ease(s.blend));
  const ar=s.clips.runs[s.previous],br=s.clips.runs[s.index];for(const key of keys)g[key]=mix(g[key],mix(ar[key]??SHAPE_DEFAULTS[key],br[key]??SHAPE_DEFAULTS[key],ease(s.blend)),s.run);
  // The cycle distance is bounded by anatomical reach before advancing the phase.
  // This keeps stance-foot velocity matched to the actual ground speed.
  g.step=Math.min(g.step,mix(s.maxReach,s.maxRunReach,s.run)/g.stance);
- if(grounded)s.phase=(s.phase+speed*dt/(2*g.step))%1;
+ if(grounded)s.phase=(s.phase+(s.stableGait?Math.min(speed,5.9):speed)*dt/(2*g.step))%1;
  const clip=s.clips.idles[s.idleIndex],u=clamp(s.idleTime/clip.duration),w=ease(Math.min(u/.22,(1-u)/.22,1))*(1-s.motion),breath=Math.sin(s.idleTime*2.05)*(1-s.motion);
  // Lead with the eyes and chest; hands arrive later and release independently.
  const envelope=(start,end)=>ease(Math.min((u-start)/.19,(end-u)/.22,1))*(1-s.motion);

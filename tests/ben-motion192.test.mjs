@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {benRunSpeed,BEN_JUMP_GRAVITY,benJumpSpeed,sampleBenLeap,supportedPelvis,contactCorrection,sampleBenClobber} from '../ben-motion192.js';
+import {createFoliageClearance} from '../camera-foliage192.js';
+assert(benRunSpeed(1)>benRunSpeed(0)&&benRunSpeed(1)<14);
+assert(2*benJumpSpeed(1)/BEN_JUMP_GRAVITY<3.0);
+const poses=[sampleBenLeap({vertical:20,launchSpeed:20,age:.1}),sampleBenLeap({vertical:0,launchSpeed:20,age:1}),sampleBenLeap({vertical:-15,launchSpeed:20,age:2})];
+assert.deepEqual(poses.map(p=>p.phase),['launch','apex','descent']);assert.notDeepEqual(poses[0].shoulder,poses[1].shoulder);assert.notDeepEqual(poses[1].offset,poses[2].offset);
+assert(supportedPelvis({targets:[{contact:1,z:.35,x:0,lift:0}]})<supportedPelvis({targets:[{contact:1,z:0,x:0,lift:0}]}));
+assert(contactCorrection(.07)>0&&contactCorrection(-.07)<0);
+assert.notDeepEqual(sampleBenClobber(.2),sampleBenClobber(.50));assert.equal(sampleBenClobber(.95).phase,'settle');
+const T=await import(process.env.THREE_MODULE_PATH||'three'),s=new T.Scene(),tree=new T.Group(),foliage=new T.Mesh(new T.SphereGeometry(1.2,12,8),new T.MeshBasicMaterial());foliage.position.set(0,0,2);tree.userData.foliage=foliage;tree.add(foliage);s.add(tree);s.updateMatrixWorld(true);
+const camera=createFoliageClearance(T,[tree],s);assert.equal(camera.count(),1);
+assert.equal(camera.update(new T.Vector3(0,0,5),new T.Vector3(0,0,0)),1);assert(!foliage.visible);
+assert.equal(camera.update(new T.Vector3(0,0,5),new T.Vector3(0,0,0)),1);assert(!foliage.visible);
+assert.equal(camera.update(new T.Vector3(5,0,5),new T.Vector3(5,0,0)),0);assert(foliage.visible);
+console.log('PASS weight-driven virtual leap phases, support-ankle reach, grounding correction and reversible camera foliage clearance.');

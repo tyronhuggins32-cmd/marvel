@@ -16,7 +16,8 @@ for(const [name,clips] of Object.entries(performances)){
  }
  const s=createPerformance(name),seen=new Set();let step;
  for(let i=0;i<3600;i++){step=stepPerformance(s,1/60,2.3,true);seen.add(step.walkName);assert(Object.values(poseSecondary(step)).every(Number.isFinite))}
- assert.equal(seen.size,5,name+' all gaits activate from actual distance');const runSeen=new Set();for(let i=0;i<1200;i++){let p=stepPerformance(s,1/60,6.8,true);if(p.run>.95)runSeen.add(p.runName);}assert.equal(runSeen.size,5,name+' running profiles cycle');
+ if(name==='Ben'){assert.equal(seen.size,1,'Ben holds a consistent stride throughout continuous movement');for(let c=0;c<4;c++){for(let i=0;i<189;i++)stepPerformance(s,1/60,0,true);for(let i=0;i<70;i++)seen.add(stepPerformance(s,1/60,2.3,true).walkName);}}assert.equal(seen.size,5,name+' five available gait intentions');
+ const runSeen=new Set();for(let i=0;i<1200;i++){let p=stepPerformance(s,1/60,6.8,true);if(p.run>.95)runSeen.add(p.runName);}if(name==='Ben'){assert.equal(runSeen.size,1,'Ben maintains one run during a continuous sprint');for(let c=0;c<4;c++){for(let i=0;i<189;i++)stepPerformance(s,1/60,0,true);for(let i=0;i<90;i++){const p=stepPerformance(s,1/60,6.8,true);if(p.run>.95)runSeen.add(p.runName);}}}assert.equal(runSeen.size,5,name+' five running profiles');
  const paused=s.phase;for(let i=0;i<120;i++)stepPerformance(s,1/60,0,true);assert.equal(s.phase,paused,name+' no foot creep when blocked');
  const idles=new Set(),values=new Set();for(let i=0;i<3600;i++){const p=stepPerformance(s,1/60,0,true);idles.add(p.idleName);if(s.idleTime>1&&s.idleTime<1.03)values.add(JSON.stringify(p.secondary))}
  assert.equal(idles.size,5);assert(values.size>=5);console.log(name,'five walk, five run, five idle gestures; counter-swing and stationary feet PASS');
