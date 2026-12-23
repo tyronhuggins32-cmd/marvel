@@ -328,12 +328,14 @@ function initHeat(){
   const m=prop(new T.CylinderGeometry(.42,.42,.8,16),0x536b7c,x,4.8,-25);
   add(m,'relay',{relay:true,flammable:false});
  }
- for(const c of [...streetCars,...looseProps])add(c.m,c.car?'vehicle':'prop',{flammable:!c.car});
+ for(const c of [...streetCars,...looseProps])add(c.m,c.car?'vehicle':'prop',{flammable:true});
  // Target the existing environment, never spawn a second set of props.
  for(const root of townSceneRoots)if(root.userData?.foliage)add(root,'tree',{flammable:true});
  for(const home of townHomes){
   add(home.door,'timber',{flammable:true});
   add(home.roof,'roof',{flammable:true});
+  // House facades must ignite when Johnny's beam actually hits their walls.
+  for(const wall of home.walls)add(wall.mesh,'timber',{flammable:true});
  }
  for(const o of obstacles)if(o.mesh&&!o.fixed&&o.w<=3.2&&o.d<=3.2&&o.h>=.25&&o.h<=2.6)add(o.mesh,'prop',{flammable:true});
  // Standalone furniture, boxes and bins whose mesh is not a building wall.
@@ -638,7 +640,7 @@ const townBirds=[];for(let i=0;i<9;i++){let g=new T.Group();scene.add(g);let win
 // Ambient life beyond front-yard loops: cross-town walkers, moving traffic and animals.
 const streetWalkers=[];for(let i=0;i<8;i++){let g=new T.Group(),side=i%2?1:-1;scene.add(g);let rig=buildCivilian(g,i+14);g.position.set(side*5.35,0,-32+i*6.2);inkCharacter(g,.002);streetWalkers.push({g,rig,side,dir:i%3===0?-1:1,phase:i*.9,speed:.76+(i%4)*.17,wait:0})}
 // Sparse sandbox traffic: four vehicles, wider spacing, main-road-only routing.
-const livingTraffic=[];for(let i=0;i<4;i++){const type=[1,2,3,0][i],car=buildRoadCar(type,[0x455d73,0x8b493b,0xb8b1a0,0x526b59][i]),dir=i%2?-1:1,lane=dir>0?-1.42:1.42;scene.add(car);car.visible=false;car.rotation.y=dir>0?0:Math.PI;const o={x:lane,z:0,w:ROAD_CAR_TYPES[type].width,d:ROAD_CAR_TYPES[type].length,h:1.6,mesh:car,damage:0};const v={g:car,m:car,o,y:0,car:true,flight:null,dir,lane,z:0,speed:4.8+(i%3)*.65,currentSpeed:0,waiting:true};livingTraffic.push(v);streetCars.push(v);if(heatReady)heatTargets.push({m:car,kind:'vehicle',burn:0,lit:false,flammable:false})}
+const livingTraffic=[];for(let i=0;i<4;i++){const type=[1,2,3,0][i],car=buildRoadCar(type,[0x455d73,0x8b493b,0xb8b1a0,0x526b59][i]),dir=i%2?-1:1,lane=dir>0?-1.42:1.42;scene.add(car);car.visible=false;car.rotation.y=dir>0?0:Math.PI;const o={x:lane,z:0,w:ROAD_CAR_TYPES[type].width,d:ROAD_CAR_TYPES[type].length,h:1.6,mesh:car,damage:0};const v={g:car,m:car,o,y:0,car:true,flight:null,dir,lane,z:0,speed:4.8+(i%3)*.65,currentSpeed:0,waiting:true};livingTraffic.push(v);streetCars.push(v);if(heatReady)heatTargets.push({m:car,kind:'vehicle',burn:0,lit:false,flammable:true})}
 function trafficDetach(v){let i=obstacles.indexOf(v.o);if(i>=0)obstacles.splice(i,1);for(const [h,o] of rocks)if(o===v.o){const c=world.getCollider(h);if(c)world.removeCollider(c,true);rocks.delete(h);obstacleColliderHandles.delete(v.o)}}
 function trafficAttach(v){if(!obstacles.includes(v.o))obstacles.push(v.o);const c=world.createCollider(RAPIER.ColliderDesc.cuboid(v.o.w/2,v.o.h/2,v.o.d/2).setTranslation(v.o.x,v.o.h/2,v.o.z));rocks.set(c.handle,v.o);obstacleColliderHandles.set(v.o,c.handle)}
 function trafficFree(v,z,p,pad=.18){const o=v.o;return z>=-19&&z<=20&&!obstacles.some(q=>q!==o&&Math.abs(q.x-v.lane)<(q.w+o.w)/2+pad&&Math.abs(q.z-z)<(q.d+o.d)/2+pad)&&!(p.y<1.8&&Math.abs(p.x-v.lane)<o.w/2+.65&&Math.abs(p.z-z)<o.d/2+.65)&&![...streetWalkers,...townResidents,...enemies,...allies].some(n=>n.g.visible&&n.g.position.y<1.8&&Math.abs(n.g.position.x-v.lane)<o.w/2+.45&&Math.abs(n.g.position.z-z)<o.d/2+.45)}
