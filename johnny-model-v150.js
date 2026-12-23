@@ -1,9 +1,10 @@
+import {makeJohnnyGroomInk} from './johnny-groom202.js?v=202';
 // Johnny Storm, Annual 17 (pp.19–21) / Annual 18 & 19.
 // A fresh original Blender sculpt, remeshed into one continuous body surface,
 // with weighted shoulders, elbows, hips and knees. The existing controls and
 // animation poses animate real bones; no disconnected limb primitives.
 import { JOHNNY_BODY } from './johnny-sculpt-data.js?v=157';
-import { JOHNNY_HEAD } from './johnny-head-data.js?v=201';
+import { JOHNNY_HEAD } from './johnny-head-data.js?v=202';
 import {shapeJohnnyWardrobe,createJohnnyTailoring} from './johnny-wardrobe198.js?v=198';
 function bytes(s){const b=atob(s);const out=new Uint8Array(b.length);for(let i=0;i<b.length;i++)out[i]=b.charCodeAt(i);return out;}
 function geometry(T,data){
@@ -103,16 +104,16 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.065,.022,.016),max(seam*.79,max(nostril*.53,corner*.57)));
    `);
  };jSkin.customProgramCacheKey=()=>'johnny-panel-portrait-201';
- const jHair=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.83,side:T.DoubleSide});
+ const jHair=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.91,side:T.DoubleSide,map:makeJohnnyGroomInk(T)});
  jHair.onBeforeCompile=s=>{
   s.vertexShader='varying vec3 johnnyGroomRest;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\njohnnyGroomRest=position;');
   s.fragmentShader='varying vec3 johnnyGroomRest;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-   vec3 q=johnnyGroomRest;float az=atan(q.x,q.z+.010),theta=acos(clamp((q.y-.023)/.158,-1.,1.)),u=az*9.+theta*8.5+2.5*sin(theta*2.3+az*.65);
+   vec3 q=johnnyGroomRest;float az=atan(q.x,q.z+.010),theta=acos(clamp((q.y-.023)/.160,-1.,1.)),u=az*14.+theta*13.+4.5*sin(theta*2.35+az*.85);
    float strand=.5+.5*cos(u),fine=.5+.5*sin(u*3.0+sin(az*7.)*1.3);
    float groove=smoothstep(.83,.98,1.-strand)*(.60+.40*fine);
-   diffuseColor.rgb*=1.-.25*groove;
+   diffuseColor.rgb*=1.-.11*groove;
    `);
- };jHair.customProgramCacheKey=()=>'johnny-panel-wave-groom-201';
+ };jHair.customProgramCacheKey=()=>'johnny-hand-inked-wave-groom-202';
  const jFlame=new T.MeshStandardMaterial({color:0xcf2815,emissive:0xa12909,emissiveIntensity:.58,roughness:.78,map:makeFireMap(T)});
  // This is the skin skeleton, matching the game's existing pose handles.
  const root=new T.Bone();root.name='Johnny pelvis/spine';johnny.add(root);
@@ -202,7 +203,7 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
   const attr=hairGeo.attributes.position;for(let i=0;i<attr.count;i++){const x=hairRest[i*3],y=hairRest[i*3+1],z=hairRest[i*3+2],pin=T.MathUtils.smoothstep(y,.035,.18)**1.45;attr.setXYZ(i,x+pin*lagX,y+pin*Math.abs(lagZ)*.08,z+pin*lagZ);}attr.needsUpdate=true;
  }
  function updateBurningHead(time,flight=false){for(const q of tongues){const t=time*8+q.phase;q.g.rotation.x=(flight?-.4:-.12)+.13*Math.sin(t);q.g.rotation.z=.09*Math.cos(t*.83);q.g.scale.y=1+.12*Math.sin(t);}}
- johnny.userData.modelVersion='2.01 landmark portrait with independent tailored uniform';johnny.userData.comicReference='Annual 17 pages 19, 21, 22, 27, 37; Annual 18 classic uniform';
+ johnny.userData.modelVersion='2.02 hand-inked era-correct golden hair, 2.01 portrait, tailored uniform';johnny.userData.comicReference='Annual 17 pages 19, 21, 22, 27, 37; Annual 19 page 11 rear hairstyle; Annual 18 classic uniform';
  return {jSuit,jWhite,jSkin,jHair,jFlame,jParts,jHuman,jArms,jLegs,jHairRig,jHead,jBurningHead,updateBurningHead,updateHairMotion,updateExpression,root,spine,body,tailoring};
 }
 export function setJohnnyFlameForm(model,on,flameMaterial){
