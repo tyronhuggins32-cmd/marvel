@@ -4,7 +4,8 @@
 import { BEN_SKELETON206 } from './ben-skeleton-data206.js?v=206';
 import { BEN_SKELETON209 } from './ben-skeleton-data209.js?v=209';
 import { BEN_SKELETON210 } from './ben-skeleton-data210.js?v=210';
-import {benHandStone210} from './ben-hand-stone210.js?v=210';
+import { BEN_SKELETON211 } from './ben-skeleton-data211.js?v=211';
+import {benHandStone210} from './ben-hand-stone210.js?v=211';
 
 function bytes(encoded){return Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))}
 function geometry(T,data){
@@ -62,8 +63,9 @@ function markMesh(m,name){
 }
 export function createBenSkeleton208(T,{body,arms,elbows,legs,feet,head,stone,hands=null}){
  const unified=hands?.length===2&&hands.every(h=>h.boneList?.length===13);
- const handArt210=unified&&hands.every(h=>h.artVersion===210);
- const data=unified?(handArt210?BEN_SKELETON210:BEN_SKELETON209):BEN_SKELETON206;
+ const handArt211=unified&&hands.every(h=>h.artVersion===211);
+ const handArt210=unified&&hands.every(h=>h.artVersion===210||h.artVersion===211);
+ const data=unified?(handArt211?BEN_SKELETON211:handArt210?BEN_SKELETON210:BEN_SKELETON209):BEN_SKELETON206;
  if([...arms,...elbows,...legs.flatMap(v=>[v.leg,v.knee]),...feet,head].some(b=>!b?.isBone))
   throw new Error('Ben208 requires real THREE.Bone pose handles');
  // Remove only the obsolete component surfaces. The garments, palms
@@ -193,7 +195,7 @@ export function createBenSkeleton208(T,{body,arms,elbows,legs,feet,head,stone,ha
   for(let i=0;i<2;i++){
    const s=i===0?-1:1,p=phase*2*Math.PI+i*Math.PI;
    damp(clavicles[i],blend*.016*Math.sin(p+.4),blend*s*.017*Math.cos(p),blend*s*.009*Math.sin(p)+idle*s*.005*Math.sin(visualAge*1.3+i*.75));
-   damp(wrists[i],blend*.032*Math.sin(p-.5),blend*s*.018*Math.sin(p+.25)-(handArt210&&grounded?s*(.67-.20*run)*(.84+.16*idle):0),blend*s*.011*Math.cos(p));
+   damp(wrists[i],blend*.032*Math.sin(p-.5),blend*s*.018*Math.sin(p+.25)-(handArt210&&grounded?s*((handArt211?.84:.67)-.20*run)*(.84+.16*idle):0),blend*s*.011*Math.cos(p));
   }
  }
  function metrics(){

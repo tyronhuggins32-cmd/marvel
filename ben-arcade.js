@@ -77,9 +77,24 @@ export function createBenComicArt(T,root,{mobile=false}={}){
  const geom=new T.BufferGeometry(),pos=new Float32Array(count*segments*2*3);const attr=new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage);geom.setAttribute('position',attr);
  const mat=new T.LineBasicMaterial({color:0xffd7a2,transparent:true,opacity:0,depthWrite:false});
  const lines=new T.LineSegments(geom,mat);lines.frustumCulled=false;g.add(lines);
+ const swashGeo=new T.BufferGeometry(),swashPos=new Float32Array(34*3),swashIndex=[];
+ for(let i=0;i<16;i++)swashIndex.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);
+ swashGeo.setAttribute('position',new T.BufferAttribute(swashPos,3).setUsage(T.DynamicDrawUsage));swashGeo.setIndex(swashIndex);
+ const swashMat=new T.MeshBasicMaterial({color:0xffba71,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false});
+ const swash=new T.Mesh(swashGeo,swashMat);swash.name='Granite sweep panel ink';swash.frustumCulled=false;swash.visible=false;g.add(swash);
+
  function update({active=false,t=0,side=0,index=0,reduced=false}={}){
   const pulse=active&&!reduced?Math.sin(Math.PI*clamp((t-.30)/.38)):0;
   g.visible=pulse>.02;mat.opacity=.77*pulse;
+  // The hand action remains the old abstract fictional motion. A lightweight
+  // inked panel swash distinguishes the broad sweep from the regular poses.
+  swash.visible=g.visible&&(index===3||index===4);
+  if(swash.visible){
+   const sign=side===0?-1:1,phase=clamp((t-.30)/.38);
+   for(let k=0;k<=16;k++){const u=k/16,a=-1.1+u*2.2,r=.49+.09*Math.sin(Math.PI*u)+.12*phase,w=.065*Math.sin(Math.PI*u);
+    for(let l=0;l<2;l++){const rr=r+(l?w:-w),o=(2*k+l)*3;swashPos[o]=sign*(.22+rr*Math.sin(a));swashPos[o+1]=1.39+.20*Math.sin(a*.75);swashPos[o+2]=.44+rr*Math.cos(a);}}
+   swashGeo.attributes.position.needsUpdate=true;swashMat.opacity=.58*pulse;
+  }
   if(!g.visible)return;
   const s=side===0?-1:1,r=getBenReel(index),motion=clamp((t-.30)/.38);
   for(let j=0;j<count;j++){
@@ -93,7 +108,7 @@ export function createBenComicArt(T,root,{mobile=false}={}){
   }
   attr.needsUpdate=true;
  }
- return {update,visible:()=>g.visible,dispose(){g.removeFromParent();geom.dispose();mat.dispose();}};
+ return {update,visible:()=>g.visible,dispose(){g.removeFromParent();geom.dispose();mat.dispose();swashGeo.dispose();swashMat.dispose();}};
 }
 // Non-destructive stylized stencil. It only paints a tiny mark on the
 // visible face of an already-contacted virtual object, never alters a collider.

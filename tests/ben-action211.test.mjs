@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {handGesture211,createBenReticle211} from '../ben-action211.js';
+import {benHandStone210} from '../ben-hand-stone210.js';
+const T=await import(process.env.THREE_MODULE_PATH||'three');
+assert.equal(handGesture211({active:true,side:0,hand:0}),'comic-fist');
+assert.equal(handGesture211({active:true,sweep:true,side:1,hand:1}),'comic-sweep');
+assert.equal(handGesture211({active:true,side:0,hand:1}),'relaxed');
+assert.equal(handGesture211({active:false,pet:true}),'pet');
+let appended;const fake={createElement(){return {style:{},setAttribute(){}}},body:{append(e){appended=e}}};
+const r=createBenReticle211(fake);assert.equal(appended.id,'ben-reticle211');r.update(true);assert.equal(appended.style.display,'block');r.update(false);assert.equal(appended.style.display,'none');
+const tex=benHandStone210(T),data=tex.image.data;for(let j=0;j<data.length;j+=4)assert(data[j]>=data[j+1]&&data[j+1]>=data[j+2],'no wrapped channel artifacts in orange rock atlas');
+console.log('PASS independent hand gesture selection, static distinct reticle and clamped stone colors');

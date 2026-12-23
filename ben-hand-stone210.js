@@ -13,7 +13,7 @@ export function benHandStone210(T){
   const u=x*C/N+.023*Math.sin(y*.061),v=y*C/N+.021*Math.sin(x*.053),ix=Math.floor(u),iy=Math.floor(v);let d1=9,d2=9,tone=1;
   for(let j=iy-1;j<=iy+1;j++)for(let i=ix-1;i<=ix+1;i++){const [a,b,k]=sample(i,j),dx=i+a-u,dy=j+b-v,d=dx*dx+dy*dy;if(d<d1){d2=d1;d1=d;tone=k}else if(d<d2)d2=d}
   const edge=Math.sqrt(d2)-Math.sqrt(d1),line=smooth(.019,.049,edge),bevel=smooth(.049,.103,edge);
-  const shade=(.13+.63*line+.24*bevel)*tone*(.981+.038*rand()),k=(y*N+x)*4;
+  const shade=Math.min(1,Math.max(0,(.13+.63*line+.24*bevel)*tone*(.981+.038*rand()))),k=(y*N+x)*4;
   data[k]=Math.round(255*shade);data[k+1]=Math.round(137*shade);data[k+2]=Math.round(49*shade);data[k+3]=255;
  }
  const tex=new T.DataTexture(data,N,N,T.RGBAFormat);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true;cache.set(T,tex);return tex;
