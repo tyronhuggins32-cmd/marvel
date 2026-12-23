@@ -1,3 +1,4 @@
+import {sampleVisualCurve212} from './ben-presentation212.js?v=212';
 // Render-only comic-book performance and separate virtual scenery input.
 // No hit detection, damage, target selection or real structural simulation.
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
@@ -40,9 +41,7 @@ export function sampleBenComicPose(i,t){
  [.60,panel(i===3?-1.38:-1.27,-.28,i===3?-.95:-.83,-.38,-.38,.08,.02)],
  [.78,panel(-.93,-.12,-.56,-.77,-.23,.05,.02)],[1,rest]]:
  [[0,rest],[.20,a],[.42,b],[.66,c],[1,rest]];
- t=clamp(t);if(t===0||t===1)return rest.slice();let j=1;while(j<keys.length-1&&t>keys[j][0])j++;
- const [time0,v0]=keys[j-1],[time1,v1]=keys[j],u=smooth((t-time0)/(time1-time0));
- return v0.map((v,k)=>v+(v1[k]-v)*u);
+ return sampleVisualCurve212(keys,clamp(t));
 }
 export function sampleBenSecondary(i,t){
  const n=((i%3)+3)%3,phase=Math.sin(Math.PI*clamp(t)),swing=Math.sin(Math.PI*smooth(clamp((t-.11)/.78)));
