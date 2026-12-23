@@ -1,0 +1,19 @@
+const {chromium}=require('playwright');const assert=require('node:assert/strict');
+(async()=>{const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM||undefined,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:680,height:420},deviceScaleFactor:1,hasTouch:true});let errors=[];p.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message)});await p.addInitScript(()=>{localStorage.setItem("ff17.graphics.quality","performance");localStorage.setItem("ff17.art.style","clean")});
+const deps={'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js':'three160.mjs','https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js':'three170.mjs','https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.17.3/+esm':'rapier.mjs'};
+if(process.env.CDN_VENDOR)for(const [url,path] of Object.entries(deps))await p.route(url,r=>r.fulfill({path:require('node:path').join(process.env.CDN_VENDOR,path),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
+const wait=(f,a=null,t=90000)=>p.waitForFunction(f,a,{timeout:t});const state=()=>p.evaluate(()=>__chapterOneQA.royalState());const at=(x,z,y=0)=>p.evaluate(([x,z,y])=>__chapterOneQA.goToObjective(x,z,y),[x,z,y]);
+try{await p.goto((process.env.BASE||'http://127.0.0.1:8872')+'/index.html?qa=1',{waitUntil:'domcontentloaded',timeout:90000});await wait(()=>window.__chapterOneQA);
+assert.match(await p.locator('#menuStory').textContent(),/ANNUAL 18/);await p.locator('#menuStory').click();await wait(()=>__chapterOneQA.royalState()?.phase==='crisis');console.log('WELCOME AND CRISIS',await state(),await p.evaluate(()=>__chapterOneQA.zoneAudit()));
+// Actual movement before a bounded fixture to inspect each gameplay station.
+let before=(await state()).player;await p.keyboard.down('w');await wait(a=>Math.hypot(__chapterOneQA.royalState().player[0]-a[0],__chapterOneQA.royalState().player[2]-a[2])>.3,before);await p.keyboard.up('w');console.log('NORMAL MOVEMENT PASS');
+// Rescue #2 first to prove nonlinear order; actual held input drives progress.
+for(const i of [1,0,2]){let q=(await state()).rescues[i];await at(q.x,q.z);await p.keyboard.down('g');await wait(i=>__chapterOneQA.royalState().rescues[i].done,i);await p.keyboard.up('g');console.log('RESCUE',i,(await state()).rescues[i]);if(process.env.FIRST_ONLY)break;}
+if(!process.env.FIRST_ONLY){
+await p.locator('#royalPanel button').filter({hasText:'REED'}).click();await wait(()=>__chapterOneQA.royalState().role==='reed');const pads={moon:[-8,19],sun:[0,23],star:[8,19]};
+for(const [i,id] of ['moon','star','sun','sun','moon','star'].entries()){await at(0,17);await wait(()=>true);await p.waitForTimeout(550);await at(...pads[id]);await wait(([i])=>__chapterOneQA.royalState().circuit*3+__chapterOneQA.royalState().step>=i+1,[i]);console.log('CIRCUIT',id,(await state()).circuit,(await state()).step);}
+await p.locator('#royalPanel button').filter({hasText:'JOHNNY'}).click();await wait(()=>__chapterOneQA.royalState().role==='torch');await p.keyboard.down('h');await wait(()=>__chapterOneQA.campaignState().flameEnabled);await p.keyboard.up('h');await p.keyboard.down('Space');await wait(()=>__chapterOneQA.royalState().flying);await p.keyboard.up('Space');
+for(const [i,pos] of [[3,[8,49,8]],[0,[-9,19,7]],[2,[-8,44,10]],[1,[9,25,12]]]){await at(...pos);await wait(i=>__chapterOneQA.royalState().sky.includes(i),i);console.log('AERIAL SIGNAL',i);}
+await wait(()=>__chapterOneQA.royalState().phase==='celebration');console.log('COMPLETE',await state());assert.equal(await p.evaluate(()=>localStorage.getItem('ff18.adventure.complete')),'true');
+}assert.deepEqual(errors,[]);
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,0 +1,12 @@
+# Adventure Edition / Build 1.84
+The old campaign is preserved under **Chapter / Part Select**. The new main button opens a condensed Annual 18 adaptation from the wedding plaza (reference pages 13–22, with a brief implied recap of Annual 17). The interruption creates one open event rather than a chain of required marker interactions. This is an original gameplay adaptation of that story beat, not a panel-by-panel replacement of the full issue.
+
+- **Johnny**: four independent sky signals; flight physics remain intact. Passing through the physical volumes in any order records each discovery and maintains an optional airborne streak; stationary visits on the ground do not count.
+- **Reed**: two three-glyph resonance circuits. Infer the chord from its displayed clue, physically stand on the matching pads, and step off between symbols. Incorrect orders reset the current chord. There is no cutscene or interaction-button requirement.
+- **Ben**: any of three guest-rescue stations can be handled in any order. Sustained LIFT / G / Circle controls progress, with animated release and recovery. No rapid button mashing.
+- **Sue**: visible fictional protective field and royal party support. Guests seek an open shelter using the existing acceleration and collision steering; no runtime pathfinding.
+- Switch heroes from the HUD, keyboard 1–3 or controller Options. Completion requires all three activity families; the player decides the order, and can change roles during the event. Festival stability and completion time provide a replay grade without a hard fail timer. Turn-based minigames and forced greetings are skipped.
+- Completion enables free exploration and an optional handoff to the existing subsequent campaign. **King's Crossing Free Roam** is also now independently available with no mandatory plot objective or arrival wait. Optional existing hero challenges remain available in pause.
+- The original Annual 18 route is selectable separately. No existing Annual 17 saved completion flag is fabricated or removed.
+
+Tests: pure simulation, actual later-zone collider clearance, ceremony mesh geometry, legacy movement / aerial / page mapping regressions. Browser QA script enters via the actual menu and verifies movement, sustained rescue input, circuit traversal and aviation; test-only positioning is used to inspect remote stations without crediting progress. Physical iPhone/PS5 controller tests must still be performed.
