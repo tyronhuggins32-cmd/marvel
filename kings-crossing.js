@@ -1,5 +1,5 @@
 import {createContextPresentation,startContext,stepContext} from './cinematic-motion.js?v=161';
-import {createPerformance,stepPerformance,sampleFoot,solveLeg,poseSecondary} from './motion-quality.js?v=160';
+import {createPerformance,stepPerformance,sampleFoot,solveLeg,poseSecondary} from './motion-quality.js?v=186';
 import {buildTrafficVehicle,buildSharonRoadster,PERIOD_TRAFFIC} from './vehicle-models.js?v=156';
 import {steerBody,clearMotion} from './movement-physics.js?v=156';
 import {createHorrorAtmosphere} from './horror-atmosphere.js?v=180';
@@ -27,7 +27,7 @@ export const FF17_PART3_SAVE_KEY='ff17.chapter1.part3';
 export const FF17_PART3_MESSAGE='ff17Part3Complete';
 
 // No comic art embedded. Town streets and interiors use the same camera/rig as Stranded.
-export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=false, mode='story', baseWorld=null,deferStart=false, onUpdate=()=>{}, onFinish=()=>{}, onResponse, onPart3, onMood, onTransition, onAtmosphere}={}) {
+export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=false, mode='story', baseWorld=null,deferStart=false, onUpdate=()=>{}, onFinish=()=>{}, onResponse, onChallenge, onPart3, onMood, onTransition, onAtmosphere}={}) {
   const heroes=mode==='heroes';
   const town = new T.Group(); scene.add(town);
   const baseRoot=new T.Group();
@@ -409,7 +409,7 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
   // own interactions so a moving NPC cannot remove a required dialogue.
   const npcBehavior=createAdvancedNPCBehavior({actors:actors.filter(a=>a.name==='Resident'),player,canOccupy:(x,z)=>fits(x,z,.24),onStateChange:(actor,from,to)=>{actor.root.userData.npcState=to;},onSignal:(type,x,z)=>{town.userData.lastNPCSignal={type,x,z,time:performance.now()};}});
 
-  let beat=0,responseOpen=false,selected=0,lastNav=0,lastConfirm=false,morph=-1,finish=false,night=false,part3=false;
+  let investigationOpen=false;let beat=0,responseOpen=false,selected=0,lastNav=0,lastConfirm=false,morph=-1,finish=false,night=false,part3=false;
   let mood='day',transition=null,chase=false,creep=0,lastMoodStamp=0,previousPosition=player.position.clone(),vineTime=0;
   const reducedMotion=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   function moveTo(x,z,angle=0){player.position.set(x,0,z);player.rotation.y=angle;clearMotion(player);previousPosition.copy(player.position);onTransition?.({x,z,angle});}
@@ -450,7 +450,7 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
   const dialog=document.createElement('section');dialog.id='townDialogue';dialog.hidden=true;
   dialog.style.cssText='position:fixed;z-index:30;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,76vw);background:#172537f5;color:#eee;border:1px solid #e9c88c;border-radius:8px;padding:10px;box-shadow:0 10px 30px #0008';document.body.append(dialog);
   function objective(){if(!started)return;const e=events[beat],part=beat>=5?3:2,begin=part===3?5:0,total=part===3?events.length-5:5;if(transition&&mood==='dream'){marker.visible=false;onUpdate(0,total,'Something is in the room. Try to wake up.','12',3);return;}if(transition&&mood==='call'){marker.visible=false;onUpdate(total,total,'Stay on the line. Something is moving outside.','18',3);return;}marker.visible=!!e;if(e)marker.position.set(e.x,0,e.z);onUpdate(Math.min(total,beat-begin),total,e?.objective||'Chapter One · Part 3 complete. The Fantastic Four have received Sharon’s message.',e?.page||'18',part);}
-  function choose(i){if(!responseOpen)return;const e=events[beat];const c=e?.choices[i];if(!c)return;dialog.hidden=true;responseOpen=false;beat++;sound.start();e.after?.();onResponse?.(c[1]);if(beat===2)morph=0;objective();}
+  function choose(i){if(!responseOpen||investigationOpen)return;const e=events[beat];const c=e?.choices[i];if(!c)return;const finishChoice=()=>{investigationOpen=false;dialog.hidden=true;responseOpen=false;beat++;sound.start();e.after?.();onResponse?.(c[1]);if(beat===2)morph=0;objective();};if(onChallenge){investigationOpen=true;dialog.hidden=true;if(onChallenge(e,finishChoice))return;investigationOpen=false;}finishChoice();}
   function open(){if(responseOpen||finish||transition)return;const e=events[beat];if(!e)return;sound.start();if(e.name.includes('telephone'))sound.cue('phone');responseOpen=true;selected=0;if(e.actor?.context)startContext(e.actor.context,'converse');dialog.replaceChildren();const heading=document.createElement('strong'),p=document.createElement('p');heading.textContent=e.actor.name+' · PAGE '+e.page;p.textContent=e.speech;dialog.append(heading,p);e.choices.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c[0];b.style.cssText='display:block;width:100%;margin-top:8px;padding:10px';b.onclick=()=>choose(i);dialog.append(b)});dialog.hidden=false;drawChoice();}
   function drawChoice(){[...dialog.querySelectorAll('button')].forEach((b,i)=>{b.style.borderColor=i===selected?'#f6d287':'#ffffff60';b.style.background=i===selected?'#4b637b':'#253e58'});}
   function update(dt,t,interactEdge,pad,keys){
@@ -500,6 +500,7 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     if(vines.visible){vineTime+=dt;vines.scale.setScalar(Math.min(1.35,.07+vineTime*.64));vines.rotation.z=reducedMotion?0:Math.sin(t*.0016)*.028;}
     if(transition){transition.left-=dt;if(transition.left<=0){const q=transition;transition=null;q.action?.();onAtmosphere?.({mood,chase,creep,transition:false});objective();}return '';}
     markerGem.rotation.y+=dt;markerGem.position.y=1.65+Math.sin(t*.003)*.2;
+    if(investigationOpen)return '';
     if(responseOpen){const nav=keys.has('ArrowDown')||pad?.buttons[13]?.pressed?1:keys.has('ArrowUp')||pad?.buttons[12]?.pressed?-1:0;if(nav&&!lastNav){selected=(selected+nav+events[beat].choices.length)%events[beat].choices.length;drawChoice();}lastNav=nav;if(interactEdge&&lastConfirm===false)choose(selected);lastConfirm=interactEdge;return '';}
     lastConfirm=false;const e=events[beat];if(!e)return '';const dist=Math.hypot(player.position.x-e.x,player.position.z-e.z);if(dist<(e.name==='Public telephone'?1.05:1.60)){if(interactEdge)open();return 'E / △ · '+e.name;}return '';
   }
@@ -526,7 +527,7 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
   function beginPartThree(){beginStory({preservePosition:true});beat=5;part3=true;onPart3?.();setMood("night");moveTo(17.45,7.65,Math.PI/2);objective();}
   function recoverAtHotel(){
     if(!started)beginStory({preservePosition:true});
-    responseOpen=false;dialog.hidden=true;lastNav=0;lastConfirm=false;
+    investigationOpen=false;responseOpen=false;dialog.hidden=true;lastNav=0;lastConfirm=false;
     const interrupted=transition;transition=null;
     if(beat===6&&mood==='dream'){garageNotice.visible=true;mechanic.root.visible=false;setMood('day');}
     if(beat===11&&!chase)beginPursuit();

@@ -1,5 +1,6 @@
 // Distance-driven locomotion, separate from collision and game rules.
-// Each performer has five authored walk intentions and five idle gestures.
+// Each performer has five authored walk, run and idle intentions.
+import {HERO_GAITS,GAIT_SHAPE_KEYS,SHAPE_DEFAULTS} from './hero-gait-performances.js?v=186';
 const tau=Math.PI*2, clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), mix=(a,b,t)=>a+(b-a)*t;
 export const ease=t=>{t=clamp(t);return t*t*(3-2*t)};
 const walk=(name,step,stance,lift,arm,elbow,lean,roll,twist)=>({name,step,stance,lift,arm,elbow,lean,roll,twist});
@@ -21,18 +22,18 @@ const running={
  Sharon:[walk('Natural jog',.88,.45,.18,.48,.53,.12,.034,.10),walk('Easy jog',.85,.48,.16,.39,.52,.10,.043,.10),walk('Urgent running',.97,.40,.22,.58,.72,.19,.030,.13),walk('Anxious sprint',.86,.39,.24,.42,.75,.22,.023,.11),walk('Determined sprint',1.04,.40,.25,.65,.78,.23,.030,.15)],
  Civilian:[walk('Jog',.80,.48,.16,.40,.51,.11,.030,.10),walk('Quick run',.92,.42,.22,.53,.63,.19,.028,.13),walk('Careful jog',.74,.50,.19,.37,.58,.12,.022,.08),walk('Easy run',.86,.47,.18,.43,.50,.09,.040,.10),walk('Brisk run',.98,.41,.22,.57,.69,.20,.027,.12)]
 };
-for(const [name,clips] of Object.entries(performances))clips.runs=running[name];
-export function createPerformance(name,offset=0){const clips=performances[name]||performances.Civilian;return {clips,feet:[null,null],maxRunReach:({Johnny:.47,Reed:.45,Sue:.45,Ben:.49,Sharon:.46,Civilian:.40})[name]||.40,maxReach:({Johnny:.34,Reed:.33,Sue:.33,Ben:.39,Sharon:.36,Civilian:.30})[name]||.30,index:Math.floor(offset)%5,previous:Math.floor(offset)%5,blend:1,phase:offset%1,distance:0,previousSpeed:0,accel:0,settle:0,wasGrounded:true,landing:0,idleTime:offset*.6,idleIndex:Math.floor(offset)%5,motion:0,run:0};}
-export function stepPerformance(s,dt,speed,grounded=true){
+for(const [name,clips] of Object.entries(performances)){const hero=HERO_GAITS[name];if(hero)clips.walks=hero.walks;clips.runs=hero?hero.runs:running[name];}
+export function createPerformance(name,offset=0){const clips=performances[name]||performances.Civilian;return {clips,hero:!!HERO_GAITS[name],feet:[null,null],maxRunReach:({Johnny:.47,Reed:.45,Sue:.45,Ben:.49,Sharon:.46,Civilian:.40})[name]||.40,maxReach:({Johnny:.34,Reed:.33,Sue:.33,Ben:.39,Sharon:.36,Civilian:.30})[name]||.30,index:Math.floor(offset)%5,previous:Math.floor(offset)%5,blend:1,phase:offset%1,distance:0,previousSpeed:0,accel:0,settle:0,wasGrounded:true,landing:0,idleTime:offset*.6,idleIndex:Math.floor(offset)%5,motion:0,run:0};}
+export function stepPerformance(s,dt,speed,grounded=true,{running=null}={}){
  dt=clamp(dt,0,.10);speed=clamp(speed,0,12);
  const aTarget=clamp((speed-s.previousSpeed)/Math.max(dt,.001),-15,15);s.previousSpeed=speed;s.accel=mix(s.accel,aTarget,1-Math.exp(-7*dt));
  if(grounded&&!s.wasGrounded)s.landing=1;s.wasGrounded=grounded;s.landing*=Math.exp(-dt*7);
  let desired=grounded?clamp(speed/.75):0;
- s.motion=mix(s.motion,desired,1-Math.exp(-10*dt));s.run=mix(s.run,clamp((speed-2.6)/3.8),1-Math.exp(-5*dt));
+ s.motion=mix(s.motion,desired,1-Math.exp(-10*dt));const runWeight=running!==null&&s.hero?(running&&speed>.8?clamp((speed-.8)/1.8):0):clamp((speed-(s.hero?3.5:2.6))/(s.hero?2.0:3.8));s.run=mix(s.run,runWeight,1-Math.exp(-7*dt));
  if(grounded&&speed>.12){s.distance+=speed*dt;if(s.distance>=4.8){s.distance-=4.8;s.previous=s.index;s.index=(s.index+1)%5;s.blend=0;}s.idleTime=0;}
  else if(grounded){s.idleTime+=dt;const clip=s.clips.idles[s.idleIndex];if(s.idleTime>=clip.duration){s.idleTime-=clip.duration;s.idleIndex=(s.idleIndex+1)%5;}}
- s.blend=Math.min(1,s.blend+dt*2.3);let a=s.clips.walks[s.previous],b=s.clips.walks[s.index],g={name:b.name};for(const key of ['step','stance','lift','arm','elbow','lean','roll','twist'])g[key]=mix(a[key],b[key],ease(s.blend));
- const ar=s.clips.runs[s.previous],br=s.clips.runs[s.index];for(const key of ['step','stance','lift','arm','elbow','lean','roll','twist'])g[key]=mix(g[key],mix(ar[key],br[key],ease(s.blend)),s.run);
+ s.blend=Math.min(1,s.blend+dt*2.3);let a=s.clips.walks[s.previous],b=s.clips.walks[s.index],g={name:b.name};const keys=['step','stance','lift','arm','elbow','lean','roll','twist',...GAIT_SHAPE_KEYS];for(const key of keys)g[key]=mix(a[key]??SHAPE_DEFAULTS[key],b[key]??SHAPE_DEFAULTS[key],ease(s.blend));
+ const ar=s.clips.runs[s.previous],br=s.clips.runs[s.index];for(const key of keys)g[key]=mix(g[key],mix(ar[key]??SHAPE_DEFAULTS[key],br[key]??SHAPE_DEFAULTS[key],ease(s.blend)),s.run);
  // The cycle distance is bounded by anatomical reach before advancing the phase.
  // This keeps stance-foot velocity matched to the actual ground speed.
  g.step=Math.min(g.step,mix(s.maxReach,s.maxRunReach,s.run)/g.stance);
@@ -47,16 +48,20 @@ export function stepPerformance(s,dt,speed,grounded=true){
 export function sampleFoot(phase,g,amount=1){
  const t=((phase%1)+1)%1,stance=g.stance,reach=g.step*stance,sw=clamp((t-stance)/(1-stance));
  // Constant backward stance speed equals actual root speed; swing eases through toe-off.
- const z=(t<stance?reach*(1-2*t/stance):reach*(2*ease(sw)-1))*amount;
- const lift=(t<stance?0:Math.pow(Math.sin(Math.PI*sw),1.4)*g.lift)*amount;
- const roll=(t<stance?-.13*(1-ease(t/stance/.16))+.21*ease((t/stance-.78)/.22):.18*Math.cos(Math.PI*sw))*amount;
- const arm=Math.cos(t*tau)*g.arm*amount,elbow=-.13-g.elbow*(.45+.55*Math.max(0,-arm));
+ const sh=g.skew??0,warped=sw+sh*sw*(1-sw),apex=g.apex??.5;
+ const peak=sw<apex?.5*sw/apex:.5+.5*(sw-apex)/(1-apex);
+ const z=(t<stance?reach*(1-2*t/stance):reach*(2*ease(warped)-1))*amount;
+ const lift=(t<stance?0:Math.pow(Math.sin(Math.PI*peak),1.6)*g.lift)*amount;
+ const heel=g.heel??.13,toe=g.toe??.21;
+ const roll=(t<stance?-heel*(1-ease(t/stance/.16))+toe*ease((t/stance-.78)/.22):mix(toe,-heel,ease(sw)))*amount;
+ const arm=(Math.cos(t*tau+(g.armPhase??0))+(g.harmonic??0)*Math.sin(2*t*tau))*g.arm*amount+(g.bias??0)*amount;
+ const elbow=-.13-g.elbow*(.45+.55*Math.max(0,-arm));
  return {z,lift,roll,arm,elbow,contact:t<stance?1:0,cycle:t,stance};
 }
 export function solveLeg(z,down,L,M){const d=clamp(Math.hypot(z,down),.04,L+M-.003),knee=Math.acos(clamp((d*d-L*L-M*M)/(2*L*M),-1,1));return {hip:-Math.atan2(z,down)-Math.atan2(M*Math.sin(knee),L+M*Math.cos(knee)),knee};}
-export function poseSecondary(p){let t=p.phase*tau,w=p.motion,q=p.secondary,g=p.g;return {bob:(.013+.029*p.run)*(1-Math.cos(t*2))*w+.004*q.breath-.035*p.landing,lean:g.lean*w+q.lean+clamp(p.accel*.006,-.055,.075)*w,roll:Math.sin(t)*g.roll*w+q.shift,twist:Math.sin(t)*g.twist*w,headYaw:-Math.sin(t)*g.twist*.45*w+q.look,headPitch:-g.lean*.35*w+q.nod,headRoll:-Math.sin(t)*g.roll*.65*w-q.shift*.45};}
+export function poseSecondary(p){let t=p.phase*tau,w=p.motion,q=p.secondary,g=p.g;return {bob:(g.bob??(.013+.029*p.run))*(1-Math.cos(t*2))*w+.004*q.breath-.035*p.landing,lean:g.lean*w+q.lean+clamp(p.accel*.006,-.055,.075)*w,roll:Math.sin(t)*g.roll*w+q.shift,twist:Math.sin(t)*g.twist*w,headYaw:-Math.sin(t)*g.twist*.45*w+q.look,headPitch:-g.lean*.35*w+q.nod,headRoll:-Math.sin(t)*g.roll*.65*w-q.shift*.45};}
 // Lightweight shared adapter for the existing separate-part civilian models.
-export function poseCivilian(T,rig,state,dt,speed){const p=stepPerformance(state,dt,speed),b=poseSecondary(p),d=(o,k,v)=>{if(o)o.rotation[k]=T.MathUtils.damp(o.rotation[k],v,16,dt)};for(let i=0;i<2;i++){const l=rig.legs[i],a=rig.arms[i],f=sampleFoot(p.phase+i*.5,p.g,p.motion),h=solveLeg(f.z,.754-f.lift,.39,.38);d(l.leg,'x',h.hip);d(l.knee,'x',h.knee);d(l.foot,'x',-h.hip-h.knee+f.roll);d(a.arm,'x',f.arm+(i?p.secondary.right:p.secondary.left));d(a.elbow,'x',f.elbow-p.secondary.elbow);d(a.arm,'z',(i?1:-1)*(.035+.10*Math.abs(p.secondary.shift)));}rig.root.position.y=b.bob;d(rig.head,'y',b.headYaw);d(rig.head,'x',b.headPitch);d(rig.head,'z',b.headRoll);return p;}
+export function poseCivilian(T,rig,state,dt,speed){const p=stepPerformance(state,dt,speed),b=poseSecondary(p),d=(o,k,v)=>{if(o)o.rotation[k]=T.MathUtils.damp(o.rotation[k],v,16,dt)};for(let i=0;i<2;i++){const l=rig.legs[i],a=rig.arms[i],f=sampleFoot(p.phase+i*.5,p.g,p.motion),L=state.hero?Math.abs(l.knee?.position.y??.39):.39,M=state.hero?Math.abs(l.foot?.position.y??.38):.38,down=state.hero?Math.min(L+M-.015-f.lift,Math.sqrt(Math.max(.04,(L+M-.006)**2-f.z*f.z))):.754-f.lift,h=solveLeg(f.z,down,L,M);d(l.leg,'x',h.hip);d(l.knee,'x',h.knee);d(l.foot,'x',-h.hip-h.knee+f.roll);d(a.arm,'x',f.arm+(i?p.secondary.right:p.secondary.left));d(a.elbow,'x',f.elbow-p.secondary.elbow);d(a.arm,'z',(i?1:-1)*((p.g.spread??.035)+.10*Math.abs(p.secondary.shift)));}rig.root.position.y=b.bob;d(rig.head,'y',b.headYaw);d(rig.head,'x',b.headPitch);d(rig.head,'z',b.headRoll);return p;}
 
 export function plantedFoot(state,i,pose,world,hipX,forward=1,enabled=true){
  let anchor=state.feet[i],sin=Math.sin(world.yaw),cos=Math.cos(world.yaw),z=pose.z*forward;

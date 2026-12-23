@@ -31,10 +31,10 @@ test('All five gait styles match their physical descriptions and loop cleanly',a
  });
  expect(measures.length).toBe(5);expect(new Set(measures.map(x=>x.name)).size).toBe(5);
  const get=n=>measures.find(x=>x.name===n);
- expect(get('Confident').step).toBeGreaterThan(get('Alert').step);
- expect(get('Confident').arm).toBeGreaterThan(get('Casual swagger').arm);
- expect(get('Alert').lift).toBeGreaterThan(get('Casual swagger').lift);
- expect(get('Purposeful').lean).toBeGreaterThan(get('Confident').lean);
+ expect(get('Confident spring step').step).toBeGreaterThan(get('Quick curious walk').step);
+ expect(get('Confident spring step').arm).toBeGreaterThan(get('Casual shoulder swagger').arm);
+ expect(get('Quick curious walk').lift).toBeGreaterThan(get('Casual shoulder swagger').lift);
+ expect(get('Long purposeful walk').lean).toBeGreaterThan(get('Confident spring step').lean);
  for(const m of measures){
   let first=m.frames[0],last=m.frames.at(-1);
   for(let k of ['left','right'])for(let j=0;j<first[k].length;j++)expect(Math.abs(first[k][j]-last[k][j])).toBeLessThan(.00001);

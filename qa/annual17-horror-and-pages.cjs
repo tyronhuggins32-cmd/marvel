@@ -1,3 +1,4 @@
+const {solveSharonInvestigation}=require('./solve-sharon-investigation.cjs');
 /* Actual WebGL, real UI actions, QA positions only between objective markers. */
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path');
 (async()=>{const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{}),args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const errors=[];
@@ -13,7 +14,7 @@ try{
   const p=await open('story.html?qa=1&part=3');await p.waitForFunction(()=>window.__storyQA?.snapshot().state==='ready',{}, {timeout:120000});
   let st=()=>p.evaluate(()=>__storyQA.snapshot());assert.equal((await st()).beat,5);console.log('PART 3',await st());
   for(let i=5;i<14;i++){
-    await p.waitForFunction(()=>!__storyQA.snapshot().talking,{}, {timeout:180000});await p.evaluate(()=>__storyQA.moveToTarget());await p.waitForTimeout(250);await p.locator('#interact').click();await p.waitForFunction(()=>document.querySelector('#townDialogue:not([hidden])'),{}, {timeout:60000});await p.locator('#townDialogue button').first().click();await p.waitForFunction(n=>__storyQA.snapshot().beat===n+1,i,{timeout:60000});
+    await p.waitForFunction(()=>!__storyQA.snapshot().talking,{}, {timeout:180000});await p.evaluate(()=>__storyQA.moveToTarget());await p.waitForTimeout(250);await p.locator('#interact').click();await p.waitForFunction(()=>document.querySelector('#townDialogue:not([hidden])'),{}, {timeout:60000});await p.locator('#townDialogue button').first().click();if([5,6,8,9,10,12,13].includes(i))await solveSharonInvestigation(p);await p.waitForFunction(n=>__storyQA.snapshot().beat===n+1,i,{timeout:60000});
     if(i===5){await p.waitForFunction(()=>__storyQA.snapshot().mood==='dream'&&__storyQA.snapshot().dread.visibleFigures>=3,{}, {timeout:60000});console.log('NIGHTMARE',await st());await p.screenshot({path:'/tmp/annual180-nightmare.png'});if(process.env.NIGHTMARE_ONLY){await p.close();assert.deepEqual(errors,[]);console.log('NIGHTMARE VISUAL PASS');return;}}
     if(i===10){await p.waitForFunction(()=>__storyQA.snapshot().chase===true,{}, {timeout:180000});console.log('PURSUIT START',await st());}
     if(i===11){console.log('PURSUIT',await st());await p.screenshot({path:'/tmp/annual180-pursuit.png'});}

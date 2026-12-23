@@ -1,4 +1,4 @@
-import {createPerformance,stepPerformance,sampleFoot,solveLeg,poseSecondary,plantedFoot} from './motion-quality.js?v=160';
+import {createPerformance,stepPerformance,sampleFoot,solveLeg,poseSecondary,plantedFoot} from './motion-quality.js?v=186';
 // Sculpted character art from Fantastic Four Annual #17 pp.21,24,38,
 // #18 pp.17,29 and #19 pp.22,39.  Chapter One uses the #17 silhouettes.
 // Smooth profiles + surface-fit features and material regions keep costume
@@ -274,11 +274,11 @@ function buildHero(T,scene,male){
 }
 export function buildReedV156(T,scene){return buildHero(T,scene,true);}
 export function buildSueV155(T,scene){return buildHero(T,scene,false);}
-export function updateAnnualGait(T,actor,dt,speed,grounded=true){
+export function updateAnnualGait(T,actor,dt,speed,grounded=true,running=null){
  const rig=actor.walkRig;if(!rig||!Number.isFinite(dt)||dt<=0)return;
  rig.performance??=createPerformance(actor.name==='REED'?'Reed':'Sue',actor.name==='REED'?0:2);
- const p=stepPerformance(rig.performance,dt,speed,grounded),b=poseSecondary(p),d=(o,k,v)=>{if(o)o.rotation[k]=T.MathUtils.damp(o.rotation[k],v,16,dt)};
- actor.g.userData.walkAnimation=p.walkName;actor.g.userData.runAnimation=p.runName;actor.g.userData.idleAnimation=p.idleName;
+ const p=stepPerformance(rig.performance,dt,speed,grounded,{running}),b=poseSecondary(p),d=(o,k,v)=>{if(o)o.rotation[k]=T.MathUtils.damp(o.rotation[k],v,16,dt)};
+ actor.g.userData.walkAnimation=p.walkName;actor.g.userData.runAnimation=p.runName;actor.g.userData.idleAnimation=p.idleName;actor.g.userData.locomotion={phase:p.phase,motion:p.motion,run:p.run,walk:p.walkName,runName:p.runName};
  // Pelvis leads movement; chest rotates about the pelvis rather than the floor.
  const pivotY=rig.baseY??(rig.baseY=rig.legs[0].position.y),origin=new T.Vector3(0,pivotY,0);
  d(rig.body,'x',grounded?b.lean:-.12);d(rig.body,'y',b.twist);d(rig.body,'z',b.roll);
@@ -286,7 +286,7 @@ export function updateAnnualGait(T,actor,dt,speed,grounded=true){
  rig.body.position.copy(origin.sub(spun));
  const length=-rig.legs[0].userData.knee.position.y-rig.legs[0].userData.foot.position.y;
  const world={x:actor.g.position.x,z:actor.g.position.z,yaw:actor.g.rotation.y},targets=[0,1].map(i=>plantedFoot(rig.performance,i,sampleFoot(p.phase+i*.5,p.g,p.motion),world,rig.legs[i].position.x,1,grounded));const reach=Math.max(...targets.map(f=>Math.hypot(f.z,f.x||0)));
- const pelvisY=Math.min(Math.sqrt(Math.max(.12,(length-.008)**2-reach*reach))-(length-.015),0)+.004*p.secondary.breath-.025*p.landing;
+ const pelvisY=Math.min(Math.sqrt(Math.max(.12,(length-.008)**2-reach*reach))-(length-.015),0)+Math.min(.018,b.bob*.32)+.004*p.secondary.breath-.025*p.landing;
  rig.body.position.y+=pelvisY;
  for(let i=0;i<2;i++){
   const leg=rig.legs[i],arm=rig.arms[i],knee=leg.userData.knee,foot=leg.userData.foot;
@@ -297,7 +297,7 @@ export function updateAnnualGait(T,actor,dt,speed,grounded=true){
   leg.position.y=pivotY+pelvisY;d(leg,'x',grounded?pose.hip:-.20+(i?.22:-.12));d(knee,'x',grounded?pose.knee:.58);
   d(foot,'x',grounded?-pose.hip-pose.knee+f.roll:.15);d(leg,'z',grounded?Math.atan2(f.x||0,Math.max(.30,down)):0);
   d(arm,'x',grounded?f.arm+(i?p.secondary.right:p.secondary.left):-.50);d(arm,'y',Math.sin((p.phase+i*.5)*Math.PI*2)*.055*p.motion);
-  d(arm,'z',(i?1:-1)*(.095+Math.abs(p.secondary.shift)*.45));d(arm.userData.elbow,'x',grounded?f.elbow-p.secondary.elbow:-.45);
+  d(arm,'z',(i?1:-1)*(.052+(p.g.spread??.035)+Math.abs(p.secondary.shift)*.45));d(arm.userData.elbow,'x',grounded?f.elbow-p.secondary.elbow:-.45);
  }
  d(rig.head,'y',b.headYaw);d(rig.head,'x',b.headPitch);d(rig.head,'z',b.headRoll);
 }

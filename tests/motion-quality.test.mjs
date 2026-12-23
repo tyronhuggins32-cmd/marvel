@@ -28,3 +28,17 @@ const performance=createPerformance('Johnny');performance.motion=1;performance.r
 const g=performance.clips.walks[0],first=sampleFoot(.20,g);const a=plantedFoot(performance,0,first,{x:0,z:0,yaw:0},-.103,1,true);
 const moved=plantedFoot(performance,0,first,{x:0,z:.05,yaw:0},-.103,1,true);assert(Math.abs((moved.z+.05)-a.z)<.005);const turned=plantedFoot(performance,0,first,{x:0,z:.05,yaw:.1},-.103,1,true);assert(Math.abs(turned.x)<.17);
 const released=plantedFoot(performance,0,first,{x:9,z:9,yaw:0},-.103,1,true);assert.equal(released.z,first.z);console.log('world planted contacts retain anchor and release after teleport PASS');
+
+// Walk versus run follows explicit input but never plays in place when blocked.
+for(const name of ['Ben','Johnny','Reed','Sue']){
+ const s=createPerformance(name);let p;
+ for(let i=0;i<120;i++)p=stepPerformance(s,1/60,3.2,true,{running:false});
+ assert(p.motion>.99&&p.run<.001,name+' walk input remains walk');
+ for(let i=0;i<120;i++)p=stepPerformance(s,1/60,3.2,true,{running:true});
+ assert(p.run>.99,name+' run input selects running gait');
+ const phase=p.phase;for(let i=0;i<120;i++)p=stepPerformance(s,1/60,0,true,{running:true});
+ assert.equal(p.phase,phase);assert(p.motion<.001,name+' blocked actor stops moving');
+ const signatures=performances[name].walks.concat(performances[name].runs).map(g=>JSON.stringify(Array.from({length:64},(_,i)=>sampleFoot(i/64,g))));
+ assert.equal(new Set(signatures).size,10,name+' all ten performances have different joint traces');
+}
+console.log('Explicit input gait families, stationary phase, and forty independent traces PASS');
