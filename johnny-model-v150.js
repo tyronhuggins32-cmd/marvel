@@ -1,4 +1,5 @@
 import {applyJohnnyPortrait205} from './johnny-portrait205.js?v=205';
+import {refineJohnnyHead206} from './johnny-head-refine206.js?v=206';
 import {makeJohnnyFaceMorphs,createJohnnyFacePerformance,inkJohnnyLight} from './johnny-performance203.js?v=205';
 import {makeJohnnyGroomInk} from './johnny-groom202.js?v=202';
 // Johnny Storm, Annual 17 (pp.19–21) / Annual 18 & 19.
@@ -140,6 +141,8 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
  const jParts=[{mesh:garment,m:jSuit}],jHuman=[],jHairRig=[];
  const jHead=new T.Group();jHead.name='Johnny head joint';jHead.position.set(0,1.727-spine.position.y,.004);spine.add(jHead);
  const faceGeo=geometry(T,JOHNNY_HEAD.face),hairGeo=geometry(T,JOHNNY_HEAD.hair),eyesGeo=geometry(T,JOHNNY_HEAD.eyes);
+ // Anatomical corrections take effect before expression targets, eye materials and hair springs are built.
+ const portrait206=refineJohnnyHead206(T,faceGeo,eyesGeo,hairGeo);
  // Independent expression shapes, procedural iris gaze and eyelid closure.
  makeJohnnyFaceMorphs(T,faceGeo);
  const eyeMaterial=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.64,side:T.DoubleSide});
@@ -172,7 +175,7 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
   const attr=hairGeo.attributes.position;for(let i=0;i<attr.count;i++){const x=hairRest[i*3],y=hairRest[i*3+1],z=hairRest[i*3+2],pin=T.MathUtils.smoothstep(y,.035,.18)**1.45;attr.setXYZ(i,x+pin*lagX,y+pin*Math.abs(lagZ)*.08,z+pin*lagZ);}attr.needsUpdate=true;
  }
  function updateBurningHead(time,flight=false){for(const q of tongues){const t=time*8+q.phase;q.g.rotation.x=(flight?-.4:-.12)+.13*Math.sin(t);q.g.rotation.z=.09*Math.cos(t*.83);q.g.scale.y=1+.12*Math.sin(t);}}
- johnny.userData.modelVersion='2.03 comic cel portrait, live expression and fitted costume';johnny.userData.comicReference='Annual 17 pages 19, 21, 22, 27, 37; Annual 19 page 11 rear hairstyle; Annual 18 classic uniform';
+ johnny.userData.modelVersion='2.06 Annual 17 facial sculpt, expressive portrait and fitted costume';johnny.userData.headPortraitMetrics=portrait206;johnny.userData.comicReference='Annual 17 pages 19, 21, 22, 27, 37; Annual 19 page 11 rear hairstyle; Annual 18 classic uniform';
  return {jSuit,jWhite,jSkin,jHair,jFlame,jParts,jHuman,jArms,jLegs,jHairRig,jHead,jBurningHead,updateBurningHead,updateHairMotion,updateExpression,facePerformance,root,spine,body,tailoring};
 }
 export function setJohnnyFlameForm(model,on,flameMaterial){
