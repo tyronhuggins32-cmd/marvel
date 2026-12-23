@@ -39,7 +39,7 @@ export const AERIAL_CLIPS=Object.freeze([
  clip('Right banking arc','bankRight',3.65,.065,pose([-.29,-.14],[.42,.22],[.37,-1.24],[-.57,-.45],[.19,.55],[.12,.18],.96,.10,-.29)),
  clip('Nova comet','nova',2.45,.035,pose([.05,.015],[.06,.08],[.82,.92],[-.06,-.08],[.055,.06],[.28,.28],1.40,-.035,-.51))
 ]);
-export function createAerialDirector(random=Math.random){return {random,selected:-1,family:'',pending:'',pendingAge:0,age:0,clock:0,nextAt:0,elapsed:0,pose:null,active:false,changes:0,override:null};}
+export function createAerialDirector(random=Math.random){return {random,selected:-1,family:'',pending:'',pendingAge:0,age:0,clock:0,nextAt:0,elapsed:0,pose:null,active:false,changes:0,override:null,transition:0};}
 function familyFor(mode){if(mode==='hover')return 'hover';if(['cruise','swift'].includes(mode))return 'travel';return mode;}
 function sampleClip(c,clock,bank=0){
  const t=clock*Math.PI*2/c.period,beat=Math.sin(t),cross=Math.cos(t*.77),a=c.amplitude;
@@ -68,62 +68,99 @@ export function advanceAerialDirector(s,dt,wallDt,base,{flying=false,bank=0,vert
  if(!flying){s.active=false;s.pendingAge=0;s.pending='';s.pose=null;return {...base,clipIndex:-1,scheduledSeconds:s.nextAt};}
  const first=!s.active;s.active=true;s.clock+=dt;s.elapsed+=wallDt;
  let family=familyFor(base.mode);if(family==='launch')family='ascend';
- if(first){s.family=family;const id=s.override??pick(s,family);setSelection(s,id<0?0:id);}
+ if(first){s.transition=.52;s.family=family;const id=s.override??pick(s,family);setSelection(s,id<0?0:id);}
  if(s.override!==null){if(s.selected!==s.override)setSelection(s,s.override);}
  else if(family!==s.family){
   if(s.pending!==family){s.pending=family;s.pendingAge=0;}s.pendingAge+=dt;
-  if(s.pendingAge>.18){s.family=family;s.pending='';s.pendingAge=0;const id=pick(s,family);if(id>=0)setSelection(s,id);}
+  if(s.pendingAge>.085){s.transition=.48;s.family=family;s.pending='';s.pendingAge=0;const id=pick(s,family);if(id>=0)setSelection(s,id);}
  }else{s.pending='';s.pendingAge=0;if(s.elapsed>=s.nextAt){const id=pick(s,s.family);if(id>=0)setSelection(s,id);}}
  const c=AERIAL_CLIPS[s.selected]??AERIAL_CLIPS[0],target=sampleClip(c,s.clock,bank);
+ // The timed pose remains recognizable, but steering, ascent and braking
+ // have priority in the render layer. No physical position is commanded.
+ const contextual=['launch','ascend','descent','dive','bankLeft','bankRight','brake'].includes(base.mode);
+ const cue=contextual?.28:.12;
+ for(const k of arrayKeys)target[k]=target[k].map((v,i)=>lerp(v,base[k][i],cue));
+ target.bodyPitch=lerp(target.bodyPitch,base.bodyPitch,contextual?.36:.16);
+ target.chestRoll+=clamp(bank,-1,1)*.055;
+ target.headYaw+=clamp(bank,-1,1)*.085;
+ target.headRoll-=clamp(bank,-1,1)*.08;
+ target.hoverBob*=1-clamp(speed/22)*.75;
  // Actual launch/landing remain responsive, distinct from the timed showcase.
  if(base.mode==='launch'){const w=.6;for(const k of arrayKeys)target[k]=target[k].map((v,i)=>lerp(v,base[k][i],w));target.bodyPitch=lerp(target.bodyPitch,base.bodyPitch,w);}
  if(!s.pose){s.pose={};for(const k of arrayKeys)s.pose[k]=base[k].slice();for(const k of scalarKeys)s.pose[k]=base[k]??0;}
- const p=s.pose,b=1-Math.exp(-dt*2.8),fast=1-Math.exp(-dt*5.2);
+ s.transition=Math.max(0,s.transition-dt);const p=s.pose,b=1-Math.exp(-dt*(s.transition>0?6.0:3.0)),fast=1-Math.exp(-dt*8.0);
  for(const k of arrayKeys)for(let i=0;i<2;i++)p[k][i]=lerp(p[k][i],target[k][i],b);
  for(const k of scalarKeys)p[k]=lerp(p[k],target[k],k==='bodyRoll'?fast:b);
  return {...base,...Object.fromEntries(arrayKeys.map(k=>[k,p[k].slice()])),...Object.fromEntries(scalarKeys.map(k=>[k,p[k]])),label:c.name,clipIndex:s.selected,scheduledSeconds:Math.max(0,s.nextAt-s.elapsed)};
 }
 // Visual-only performance of Johnny conjuring imaginary comic fire. The existing
 // game decides whether an effect was emitted; these keyframes never command it.
+// Original exaggerated visual panels. Each is an animated full-body comic
+// gesture: gathering, bloom, extension and settling. No ability rules/timing.
 const FIREBALL_POSES=[
- {name:'Comet cast',shoulder:[-.44,-1.75],elbow:[-.75,-.48],spread:[.26,.14],twist:-.10},
- {name:'Radiant cast',shoulder:[-1.70,-.42],elbow:[-.50,-.76],spread:[.16,.24],twist:.10},
- {name:'Spark flourish',shoulder:[-.92,-1.58],elbow:[-.92,-.36],spread:[.28,.16],twist:-.05},
- {name:'Twin glow',shoulder:[-1.28,-1.36],elbow:[-.55,-.48],spread:[.22,.21],twist:0},
- {name:'Sunburst gesture',shoulder:[-.35,-1.92],elbow:[-.65,-.31],spread:[.32,.19],twist:-.12}
+ {name:'Comet cast',hand:1,reach:1.70,spread:.20,tilt:-.12,curve:.28},
+ {name:'Radiant cast',hand:0,reach:1.60,spread:.27,tilt:.12,curve:.36},
+ {name:'Spark flourish',hand:1,reach:1.89,spread:.35,tilt:-.10,curve:.48},
+ {name:'Twin glow',hand:0,reach:1.48,spread:.20,tilt:.045,curve:.23},
+ {name:'Sunburst gesture',hand:1,reach:1.95,spread:.30,tilt:-.15,curve:.42}
 ];
 export const FIREBALL_CLIP_COUNT=FIREBALL_POSES.length;
-export function createFireballPerformance(){return {age:1,index:-1,aim:0,weight:0,serial:0};}
-export function flashFireballPose(s){s.index=(s.index+1)%FIREBALL_POSES.length;s.age=0;s.weight=Math.max(s.weight,.42);s.serial++;return s.index%2===0?1:0;}
+export function createFireballPerformance(){return {age:1,index:-1,aim:0,weight:0,serial:0,novaAge:1,beam:0,phase:'idle'};}
+export function flashFireballPose(s){s.index=(s.index+1)%FIREBALL_POSES.length;s.age=0;s.weight=Math.max(s.weight,.38);s.serial++;return FIREBALL_POSES[s.index].hand;}
+export function flashNovaPose(s){s.novaAge=0;}
+const ease=x=>{x=clamp(x);return x*x*(3-2*x);};
+const panel=(p,t)=>{
+ const cast=p.hand,other=1-cast,shoulder=[0,0],elbow=[0,0],spread=[0,0],yaw=[0,0];
+ const wind=Math.sin(Math.PI*clamp(t/.31)),release=ease((t-.14)/.28)*(1-ease((t-.58)/.42));
+ shoulder[cast]=lerp(-.46+.36*wind,-p.reach,release);elbow[cast]=lerp(-1.12-.24*wind,-.14,release);
+ spread[cast]=lerp(.28+p.curve*wind,p.spread,release);yaw[cast]=lerp(.33*wind,-.24*release,release);
+ shoulder[other]=-.34-.66*wind-.42*release;elbow[other]=-.52-.62*wind+.10*release;
+ spread[other]=.28+.19*wind; yaw[other]=-.12*wind;
+ return {shoulder,elbow,spread,yaw,twist:p.tilt*(wind-release*1.35),chest:.07*wind-.12*release,roll:p.tilt*.55*wind,head:.06*wind-.09*release,glow:Math.max(wind*.60,release*.82)};
+};
 export function sampleFireballPerformance(s,dt,{aiming=false,streaming=false,active=true}={}){
- s.age+=clamp(dt,0,.06);const targetAim=active&&(aiming||streaming)?1:0;s.aim=lerp(s.aim,targetAim,1-Math.exp(-dt*8));
- const t=clamp(s.age/.46),peak=active?Math.max(0,.62*(1-t)+.46*Math.sin(Math.PI*t)):0;s.weight=lerp(s.weight,peak,1-Math.exp(-dt*16));
- const c=FIREBALL_POSES[Math.max(0,s.index)],w=Math.max(s.aim,s.weight),a=s.aim;
- return {label:s.weight>.025?c.name:s.aim>.04?'Focused flame pose':'',weight:w,hand:s.index%2===0?1:0,glow:Math.max(peak,a*.42),
-  shoulder:c.shoulder.map((v,i)=>lerp(v,i===1?-1.47:-.93,a)),elbow:c.elbow.map((v,i)=>lerp(v,i===1?-.18:-.95,a)),
-  spread:c.spread.map(v=>lerp(v,.13,a)),twist:c.twist*s.weight};
+ dt=clamp(dt,0,.066);s.age+=dt;s.novaAge+=dt;
+ const aim=active&&(aiming||streaming)?1:0;s.aim=lerp(s.aim,aim,1-Math.exp(-dt*11));
+ s.beam=lerp(s.beam,active&&streaming?1:0,1-Math.exp(-dt*16));
+ const t=clamp(s.age/.43),peak=active?(1-ease((t-.64)/.36))*ease((t+.07)/.23):0;
+ s.weight=lerp(s.weight,peak,1-Math.exp(-dt*22));
+ const c=FIREBALL_POSES[Math.max(0,s.index)],p=panel(c,t),a=s.aim,b=s.beam,n=active?Math.sin(Math.PI*clamp(s.novaAge/.67)):0;
+ const blend=(key,targets,w)=>p[key]=p[key].map((v,i)=>lerp(v,targets[i],w));
+ blend('shoulder',[-.94,-1.49],a);blend('elbow',[-.89,-.22],a);blend('spread',[.23,.18],a);blend('yaw',[.12,-.04],a);
+ // Beam performance is a broad iconic silhouette, with a clear wrist and
+ // natural visual overlap between the arms, chest and head.
+ blend('shoulder',[-1.08,-1.70],b);blend('elbow',[-.74,-.13],b);blend('spread',[.33,.17],b);blend('yaw',[.18,-.02],b);
+ p.twist=lerp(p.twist,-.12,a);p.chest=lerp(p.chest,-.095,b);p.head=lerp(p.head,-.06,b);
+ if(n>0){blend('shoulder',[-1.10,-1.10],n);blend('elbow',[-.42,-.42],n);blend('spread',[.94,.94],n);blend('yaw',[.20,-.20],n);p.twist*=1-n;p.chest-=n*.11;}
+ const w=active?Math.max(s.aim,s.weight,n):0;
+ s.phase=n>.035?'nova':b>.10?'beam':s.weight>.035?(t<.27?'gather':t<.56?'bloom':t<.78?'extension':'settle'):a>.035?'aim':'idle';
+ return {...p,label:s.phase==='nova'?'Solar bloom':s.phase==='beam'?'Solar ribbon':s.weight>.025?c.name:a>.04?'Focused flame pose':'',phase:s.phase,weight:w,hand:streaming?1:c.hand,glow:active?Math.max(p.glow*s.weight,b*.44,n*.65):0};
 }
 
 // Decorative comic energy, not the game projectile's hit geometry. The game
 // retains its existing world position and collision record.
 export function createFantasyFireballVisual(T,gameRoot,elbow){
- const art=new T.Group(),hand=new T.Vector3(0,-.32,.04);if(elbow){elbow.updateWorldMatrix(true,false);elbow.localToWorld(hand);art.position.copy(hand).sub(gameRoot.position);if(art.position.length()>1.4)art.position.setLength(1.4);}
+ const art=new T.Group(),hand=new T.Vector3(0,-.32,.04);
+ if(elbow){elbow.updateWorldMatrix(true,false);elbow.localToWorld(hand);art.position.copy(hand).sub(gameRoot.position);if(art.position.length()>1.4)art.position.setLength(1.4);}
  gameRoot.add(art);gameRoot.material.visible=false;
- const outer=new T.Mesh(new T.IcosahedronGeometry(.28,2),new T.MeshBasicMaterial({color:0xff9c28}));art.add(outer);
- const core=new T.Mesh(new T.IcosahedronGeometry(.24,2),new T.MeshBasicMaterial({color:0xffe47a}));art.add(core);
- const pieces=[];for(let i=0;i<6;i++){const a=i*Math.PI/3;const p=new T.Mesh(new T.TetrahedronGeometry(.14),new T.MeshBasicMaterial({color:i%2?0xfff1ad:0xff6622,side:T.DoubleSide}));p.position.set(Math.cos(a)*.23,Math.sin(a)*.23,0);p.rotation.set(a*.7,a,Math.PI*.25);p.scale.set(.65,1.6,.75);art.add(p);pieces.push(p);}
- return {art,outer,core,pieces,age:0,offset:art.position.clone()};
+ // Sculpted graphic comet, not a floating ball: a tapered golden core and
+ // three thin curling orange shapes extending rearward.
+ const core=new T.Mesh(new T.IcosahedronGeometry(.25,2),new T.MeshBasicMaterial({color:0xffeb94,toneMapped:false}));core.scale.set(.75,.75,1.44);art.add(core);
+ const outer=new T.Mesh(new T.ConeGeometry(.24,.84,12,1),new T.MeshBasicMaterial({color:0xff8c21,toneMapped:false}));outer.rotation.x=-Math.PI/2;outer.position.z=-.24;art.add(outer);
+ const pieces=[];for(let i=0;i<5;i++){const a=i*Math.PI*2/5,p=new T.Mesh(new T.ConeGeometry(.06,.43,5),new T.MeshBasicMaterial({color:i%2?0xffd64c:0xf65a16,toneMapped:false}));p.rotation.x=-Math.PI/2;p.position.set(Math.cos(a)*.16,Math.sin(a)*.16,-.33);art.add(p);pieces.push(p);}
+ return {art,outer,core,pieces,age:0,offset:art.position.clone(),axis:new T.Vector3(0,0,1)};
 }
-export function updateFantasyFireballVisual(visual,dt){
- if(!visual)return;visual.age+=dt;const t=clamp(visual.age/.17),ease=t*t*(3-2*t);visual.art.position.copy(visual.offset).multiplyScalar(1-ease);
- visual.outer.rotation.y+=dt*4;visual.core.rotation.x+=dt*3.5;
- visual.pieces.forEach((p,i)=>{const a=i*Math.PI/3+visual.age*2.3;p.position.x=Math.cos(a)*(.22+.02*Math.sin(visual.age*12+i));p.position.y=Math.sin(a)*(.22+.02*Math.cos(visual.age*12+i));p.rotation.z=a;});
+export function updateFantasyFireballVisual(visual,dt,velocity){
+ if(!visual)return;visual.age+=dt;const t=ease(visual.age/.14);visual.art.position.copy(visual.offset).multiplyScalar(1-t);
+ if(velocity?.lengthSq()>1e-6)visual.art.quaternion.setFromUnitVectors(visual.axis,velocity.clone().normalize());
+ visual.core.scale.set(.75+.05*Math.sin(visual.age*22),.75,1.44+.13*Math.sin(visual.age*20));
+ visual.pieces.forEach((p,i)=>{const a=i*Math.PI*2/5+visual.age*4;p.position.x=Math.cos(a)*.16;p.position.y=Math.sin(a)*.16;p.position.z=-.33-.045*Math.sin(i+visual.age*15);});
 }
 export function createCastingGlow(T,arms){
  const hands=arms.map(({elbow})=>{const g=new T.Group();g.position.set(0,-.31,.025);elbow.add(g);g.visible=false;
- const sphere=new T.Mesh(new T.IcosahedronGeometry(.15,2),new T.MeshBasicMaterial({color:0xffffae}));g.add(sphere);
- const r=new T.Mesh(new T.TorusGeometry(.18,.015,8,24),new T.MeshBasicMaterial({color:0xffac35}));r.rotation.x=Math.PI/2;g.add(r);return g;});
- return {update(p,enabled){hands.forEach((h,i)=>{h.visible=enabled&&i===p.hand&&p.glow>.05;h.scale.setScalar(.35+.65*p.glow);});}};
+ for(let i=0;i<6;i++){const a=i*Math.PI/3,p=new T.Mesh(new T.ConeGeometry(.033,.19,4),new T.MeshBasicMaterial({color:i%2?0xffd84a:0xff8225,toneMapped:false}));p.position.set(Math.cos(a)*.13,-.02,Math.sin(a)*.13);p.rotation.z=Math.sin(a)*.55;p.rotation.x=Math.cos(a)*.55;g.add(p);}
+ const r=new T.Mesh(new T.RingGeometry(.12,.15,18,1),new T.MeshBasicMaterial({color:0xffed9b,side:T.DoubleSide,transparent:true,opacity:.72,depthWrite:false}));r.rotation.x=Math.PI/2;r.position.y=-.075;g.add(r);return g;});
+ return {update(p,enabled){hands.forEach((h,i)=>{h.visible=enabled&&(i===p.hand||p.phase==='nova')&&p.glow>.05;h.scale.setScalar(.45+.8*p.glow);h.rotation.y+=.08;});}};
 }
 // Fictional game flight stick curve and capped momentum response; the existing
 // movement integrator remains authoritative. These are not aircraft controls.
