@@ -3,6 +3,8 @@
 // are informed by the comic; all geometry and textures here are newly authored.
 // This module constructs only virtual scenery, landmarks and static collision.
 import {buildTrafficVehicle,PERIOD_TRAFFIC} from './vehicle-models.js?v=156';
+import {createJulieAngel214} from './julie-angel214.js?v=214';
+import {createBaxterInterior214} from './baxter-interior214.js?v=214';
 export const PART4_MANHATTAN_ANCHORS=Object.freeze({
  spawn:Object.freeze({x:0,y:22,z:44}),
  sky:Object.freeze([
@@ -212,52 +214,19 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
  // weapon or action mechanics; chapter code owns all interaction.
  const visitRim=mat(0xdfbd62,.47,.05,0x9b7836);
  const julieMarker=ring(1.35,.060,visitRim,-25,9.47,18);
- const julieActor=new T.Group();julieActor.name='Julie Angel — rooftop visit';julieActor.position.set(-26.8,9.42,19.6);root.add(julieActor);julieActor.rotation.y=.9;
- const skin=mat(0xdba884,.86),shirt=mat(0xe8e2d4,.9),shorts=mat(0xb74746,.85),hair=mat(0x27242e,.95),shoe=mat(0x3d4960,.72);
- const lip=mat(0xa96764),pupil=mat(0x302c35),eyeWhite=mat(0xede8d8);
- function actorGroup(p,x,y,z){const g=new T.Group();g.position.set(x,y,z);p.add(g);return g;}
- // Continuous contoured torso, tapered arms/legs and a layered dark curl silhouette.
- function loft(rows,m,p){const pos=[],uv=[],ix=[],n=mobile?12:20;
-  for(let j=0;j<rows.length;j++){const [y,rx,rz,cz=0]=rows[j];for(let i=0;i<n;i++){const a=i/n*Math.PI*2;pos.push(Math.cos(a)*rx,y,cz+Math.sin(a)*rz);uv.push(i/n,j/(rows.length-1));}}
-  for(let j=0;j<rows.length-1;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n,c=b+n,d=a+n;ix.push(a,d,b,b,d,c);}
-  for(let i=1;i<n-1;i++){ix.push(0,i,i+1);const a=(rows.length-1)*n;ix.push(a,a+i+1,a+i);}
-  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();return mesh(geo,m,0,0,0,p);
- }
- const body=actorGroup(julieActor,0,0,0);
- loft([[.76,.19,.13],[.91,.185,.13],[1.03,.155,.12],[1.14,.195,.145,.016],[1.27,.215,.12],[1.35,.145,.10]],shirt,body);
- loft([[.72,.194,.13],[.78,.222,.15],[.90,.205,.143],[.94,.175,.12]],shorts,body);
- ball(skin,0,1.365,.005,.072,.12,.067,body);
- for(const s of [-1,1]){const collar=box(.105,.017,.11,mat(0xf4eee3),s*.056,1.33,.094,body);collar.rotation.z=s*.35;}
- const head=actorGroup(body,0,1.53,.015);
- loft([[-.19,.055,.065,.045],[-.145,.11,.115,.017],[-.075,.146,.129],[.06,.153,.132],[.145,.120,.114],[.19,.04,.055]],skin,head);
- ball(hair,0,.105,-.035,.16,.139,.145,head);ball(hair,0,-.035,-.095,.17,.17,.088,head);
- for(let j=0;j<24;j++){const a=j*2.39996,rr=.136+.024*Math.sin(j*1.7),yy=.11+.091*Math.sin(j*.89);if(Math.sin(a)>.45&&yy<.1)continue;ball(hair,Math.cos(a)*rr,yy,Math.sin(a)*rr-.024,.073,.079,.069,head);}
- ball(skin,0,-.035,.132,.03,.046,.048,head);ball(lip,0,-.103,.133,.05,.013,.01,head);
- const arms=[],legs=[];
- for(const s of [-1,1]){
-  ball(skin,s*.148,-.023,-.005,.029,.052,.027,head);
-  ball(eyeWhite,s*.060,.015,.123,.039,.019,.012,head);ball(pupil,s*.061,.012,.135,.013,.015,.008,head);
-  const brow=box(.068,.012,.012,hair,s*.06,.054,.125,head);brow.rotation.z=s*.10;
-  const arm=actorGroup(body,s*.19,1.275,0);ball(shirt,s*.018,-.073,0,.088,.105,.087,arm);
-  loft([[-.245,.05,.045],[-.17,.059,.056],[-.084,.073,.071]],skin,arm);
-  const fore=actorGroup(arm,0,-.235,0);loft([[-.24,.035,.034],[-.14,.044,.041],[-.025,.05,.046]],skin,fore);ball(skin,0,-.26,.016,.045,.067,.035,fore);arm.rotation.z=s*.12;arms.push({arm,fore,s});
-  const leg=actorGroup(body,s*.105,.82,0);
-  loft([[-.12,.084,.082],[-.03,.107,.113],[.06,.097,.09]],shorts,leg);
-  loft([[-.36,.056,.052],[-.20,.073,.070],[-.11,.084,.08]],skin,leg);
-  const knee=actorGroup(leg,0,-.35,0);loft([[-.38,.035,.035],[-.20,.056,.053],[-.05,.055,.05]],skin,knee);
-  ball(shoe,0,-.39,.045,.061,.045,.123,knee);box(.112,.027,.20,black,0,-.425,.045,knee);legs.push({leg,knee,s});
- }
- let animTime=0,poseBlend=0;
- function updateScenery(dt,{phase='',flying=false,playerPosition=null}={}){
+ const julieArt=createJulieAngel214(T,root,{mobile}),julieActor=julieArt.actor;
+ julieActor.position.set(-26.8,9.42,19.6);julieActor.rotation.y=.9;
+ const baxterInterior=createBaxterInterior214(T,scene,{mobile});
+ let animTime=0;
+ function updateScenery(dt,{phase='',flying=false,playerPosition=null,carry=null,traceActive=false}={}){
   dt=Math.max(0,Math.min(.1,Number(dt)||0));animTime+=dt;
-  const carry=julieActor.parent!==root, blend=1-Math.exp(-dt*6);poseBlend+=(Number(carry)-poseBlend)*blend;
-  body.position.y=.016*Math.sin(animTime*2.05)*(1-poseBlend);
-  head.rotation.y=.13*Math.sin(animTime*.64);head.rotation.x=.045*Math.sin(animTime*1.1);
-  for(const {arm,fore,s} of arms){arm.rotation.x=-.43*poseBlend+Math.sin(animTime*1.7+s)*.04;arm.rotation.z=s*(.12+.23*poseBlend);fore.rotation.x=-.17-.57*poseBlend;}
-  for(const {leg,knee,s} of legs){leg.rotation.x=-.31*poseBlend+s*.025*Math.sin(animTime*1.4);knee.rotation.x=.65*poseBlend;}
+  const inInterior=baxterInterior.root.visible;
+  const carried=carry===null?phase==='baxter'&&julieActor.parent!==root&&!inInterior:!!carry;
+  julieArt.poseJulie({dt,carry:carried,talking:phase==='julieTalk'||phase==='julieInterior'||phase==='briefed'||phase==='baxterInterior',playerPosition});
+  baxterInterior.update(dt,{traceActive});
   for(const item of animated)item.rotation.y=item.userData.baseYaw+Math.sin(animTime*item.userData.rate)*item.userData.swing;
-  if(julieMarker){julieMarker.scale.setScalar(1+.05*Math.sin(animTime*2));}
-  if(baxterMarker){baxterMarker.scale.setScalar(1+.04*Math.sin(animTime*2+.8));}
+  if(julieMarker)julieMarker.scale.setScalar(1+.05*Math.sin(animTime*2));
+  if(baxterMarker)baxterMarker.scale.setScalar(1+.04*Math.sin(animTime*2+.8));
  }
  // Angular blue-glass Baxter silhouette, with raised teal glass wing and
  // alternating white structural strips, and a clearly open rooftop apron.
@@ -265,20 +234,56 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
  solid(24,-26,16.4,27.8,16.4,baxterM,{name:'Baxter Building'});const bb=buildings.at(-1);
  for(const side of [-1,1]){
   for(let y=1.35;y<27.5;y+=1.35){
-   panel(16.38,.98,.11,y%4.05<1.36?baxterBright:baxterDark,24,y,-26+side*8.24);
-   panel(16.38,.98,.11,baxterDark,24+side*8.24,y,-26,Math.PI/2);
+   // Recessed alternating tinted panes with distinct structural mullions
+   // break the former flat glass-box silhouette.
+   for(let k=-3;k<=3;k++){
+    const tint=(k+Math.round(y/1.35))%5===0?baxterBright:(k%3===0?baxterM:baxterDark);
+    panel(2.12,.94,.15,tint,24+k*2.3,y,-26+side*8.265);
+    panel(2.12,.94,.15,tint,24+side*8.265,y,-26+k*2.3,Math.PI/2);
+    panel(2.10,.10,.17,baxterM,24+k*2.3,y+.39,-26+side*8.28);
+    panel(2.10,.10,.17,baxterM,24+side*8.28,y+.39,-26+k*2.3,Math.PI/2);
+   }
    panel(16.55,.11,.18,baxterSteel,24,y-.56,-26+side*8.27);
    panel(16.55,.11,.18,baxterSteel,24+side*8.27,y-.56,-26,Math.PI/2);
   }
   for(let k=-3;k<=3;k++){panel(.10,26.8,.14,baxterBright,24+k*2.30,13.85,-26+side*8.29);panel(.10,26.8,.14,baxterSteel,24+side*8.29,13.85,-26+k*2.30,Math.PI/2);}
  }
+ // Layered white structural corner columns, balcony fascia, distinct lobby
+ // plinth and setbacks, inspired by the angular blue Baxter illustrations.
+ for(const a of [-1,1])for(const b of [-1,1]){
+  panel(.46,27.7,.46,baxterSteel,24+a*8.27,13.86,-26+b*8.27);
+  panel(.65,1.55,.65,baxterBright,24+a*8.31,27.1,-26+b*8.31);
+ }
+ for(const side of [-1,1]){
+  panel(16.78,.34,.32,baxterSteel,24,3.55,-26+side*8.30);
+  panel(16.78,.34,.32,baxterSteel,24+side*8.30,3.55,-26,Math.PI/2);
+  for(let k=-3;k<=3;k++){
+   panel(2.02,2.72,.16,k%2?baxterDark:baxterBright,24+k*2.30,1.68,-26+side*8.35);
+   panel(2.02,2.72,.16,baxterDark,24+side*8.35,1.68,-26+k*2.30,Math.PI/2);
+  }
+  panel(15.8,.38,.45,baxterSteel,24,20.55,-26+side*8.27);
+  panel(15.8,.38,.45,baxterSteel,24+side*8.27,20.55,-26,Math.PI/2);
+ }
+ // Entrance canopy and roof landing-pattern inlay remain cosmetic and
+ // outside aerial landing/briefing anchors.
+ panel(6.7,.24,2.2,baxterSteel,24,3.55,-16.70);
+ for(const x of [21.2,26.8])panel(.17,3.25,.17,baxterSteel,x,1.63,-16.0);
+ for(const x of [21.2,26.8])panel(.06,2.40,.19,baxterBright,x,1.40,-17.65);
  panel(16.65,.13,16.65,baxterSteel,24,27.84,-26);panel(9.5,.028,9.5,baxterDark,24,27.92,-26);
  const baxterMarker=ring(2.6,.09,visitRim,24,27.96,-26);
+ const roofStamp=mat(0xece5cf,.83);panel(.14,.021,5.75,roofStamp,24+2.87,27.97,-26);panel(.14,.021,5.75,roofStamp,24-2.87,27.97,-26);
+ panel(5.75,.021,.14,roofStamp,24,27.97,-26+2.87);panel(5.75,.021,.14,roofStamp,24,27.97,-26-2.87);
+
  for(const x of [-1,1])for(const z of [-1,1])panel(.45,.06,.45,baxterBright,24+x*3.45,27.97,-26+z*3.45);
  // The stepped lift/control housing sits rear-right of the clear apron.
  box(3.0,2.7,3.0,baxterDark,29.8,29.15,-31.6);
  box(3.25,.22,3.25,baxterSteel,29.8,30.55,-31.6);box(1.15,1.92,.10,baxterBright,29.8,28.84,-30.02);
  rooftopObstacle(29.8,-31.6,3.25,3.25,30.66,'Baxter lift housing');
+ panel(2.62,.25,.11,labellingMat(),29.80,30.05,-30.0);
+ function labellingMat(){return mat(0x244261,.55,.1);}
+ panel(.08,1.68,.035,baxterSteel,29.8,28.82,-29.89);panel(.16,.48,.12,baxterDark,30.55,28.96,-29.88);
+ panel(.072,.09,.15,baxterBright,30.55,29.1,-29.84);
+
  // Open-sided research annex. The science and narrative prompts remain at
  // their original coordinates, unobstructed by the new perimeter props.
  const labWarm=mat(0x96dadd,.56,0,0x507d84),labConsole=mat(0x424c55),labPanel=mat(0xd4d3cb);
@@ -337,5 +342,6 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
   // Actual immutable instance batches preserve depth/material separation
  // but keep mobile rendering inexpensive, even from rooftop viewpoints.
  for(const b of batches.values()){const inst=new T.InstancedMesh(unit,b.m,b.entries.length);for(let i=0;i<b.entries.length;i++)inst.setMatrixAt(i,b.entries[i]);inst.receiveShadow=true;inst.castShadow=false;inst.instanceMatrix.needsUpdate=true;root.add(inst);}
- return {...zone,buildings,julieActor,julieMarker,baxterMarker,updateScenery};
+ return {...zone,buildings,julieActor,julieMarker,baxterMarker,baxterInterior,
+  poseJulie:options=>julieArt.poseJulie(options),julieMetrics:()=>julieArt.metrics(),updateScenery};
 }

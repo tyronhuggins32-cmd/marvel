@@ -1,5 +1,5 @@
 import {createCommunityVitals} from './character-vitals213.js?v=213';
-import {createCountyPerson207} from './county-people207.js?v=207';
+import {createCountyPerson207} from './county-people207.js?v=214';
 import {createCountyPet207} from './county-pets207.js?v=207';
 import {createCountyAmbient207,stepCountyAmbient207,countyStreetHeight207} from './county-ambient207.js?v=207';
 import {createInkArchitecture} from './ink-architecture200.js?v=200';
@@ -9,7 +9,7 @@ import {buildTrafficVehicle,buildSharonRoadster,PERIOD_TRAFFIC} from './vehicle-
 import {steerBody,clearMotion} from './movement-physics.js?v=156';
 import {createHorrorAtmosphere} from './horror-atmosphere.js?v=180';
 import {createSharonDread} from './sharon-dread.js?v=180';
-import {createSharedTownWorld,SHARED_TOWN_WORLD_ID} from './shared-town-world.js?v=213';
+import {createSharedTownWorld,SHARED_TOWN_WORLD_ID} from './shared-town-world.js?v=214';
 import {createAdvancedNPCBehavior} from './advanced-npc-behavior.js?v=157';
 // Annual 17, pp. 7–18. Both Sharon's chapters and the hero world use these anchors.
 // All dimensions are in world metres, X is east/west, negative Z heads toward the outskirts.
@@ -410,7 +410,8 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
    for(let k=1;k<=4;k++){const at=curve.getPoint(k/5);ell(vines,at.x+.05,at.y,at.z,.065,.045,.11,tips);}
   }
   const crowd=[];for(let i=0;i<(heroes?0:mobile?8:12);i++){const person=npc('Silent resident',-5+(i%5)*2.3,43+Math.floor(i/5)*2.0,[0x786f63,0x546f70,0x6e6476,0x416577][i%4]);person.root.visible=false;crowd.push(person);}
-  function updateScenery(p=player){
+  function updateScenery(p=player,dt=.016){
+    baseWorld.stepTreeWind?.(dt);
     const pos=p.position||p;
     baseWorld.updatePlantVisibility?.(pos);
     if(!heroes)baseWorld.updateCivilianHomes(pos);
@@ -480,7 +481,7 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
   function update(dt,t,interactEdge,pad,keys){
     if(!started){updateScenery();return '';}
     hotelGrace=Math.max(0,hotelGrace-dt);
-    dt=Math.max(0,Math.min(.05,dt));updateScenery();if(!night&&!transition&&!responseOpen)npcBehavior.update(dt,t);
+    dt=Math.max(0,Math.min(.05,dt));updateScenery(player,dt);if(!night&&!transition&&!responseOpen)npcBehavior.update(dt,t);
     wellnessClock+=dt;saveClock+=dt;if(wellnessClock>=.5){actors.forEach((a,i)=>{if(!a.root.visible)return;const pos=a.root.position,old=a.wellnessPos, moving=old?Math.hypot(pos.x-old.x,pos.z-old.z)>.12:false;a.wellnessPos={x:pos.x,z:pos.z};storyCommunity.update("story:resident:"+i,wellnessClock,{moving,unsettled:night});});wellnessClock=0;}if(saveClock>12){storyCommunity.save();saveClock=0;}
     // Bounded two nearest streetlights, ambient lamps for the same room and booth,
     // and a gentle faltering glow. No fast flashes.

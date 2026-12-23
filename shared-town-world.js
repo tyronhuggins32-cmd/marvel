@@ -1,6 +1,6 @@
 import {createInkArchitecture} from './ink-architecture200.js?v=200';
 import {addPlantCourtyard209,buildFactoryRoof209,createPlantOverhead209} from './factory-art209.js?v=209';
-import {createTownTree} from './environment-polish.js?v=176';
+import {createTownTree,stepTownWind214} from './environment-polish.js?v=214';
 import {buildTrafficVehicle,PERIOD_TRAFFIC} from './vehicle-models.js?v=156';
 
 // Source of truth for the actual full free-roam King’s Crossing geometry.
@@ -650,5 +650,5 @@ function updateCivilianHomes(pos,dt=.016){
   home.roof.visible=!inside;
  }
 }
-return {id:SHARED_TOWN_WORLD_ID,mat,ground,grid,obstacles,box,envMat,prop,slab,road,roadPaint,houseFinish,architectureMat,detailMesh,architecturalBox,townHomes,townResidents,houseLots,shopSites,streetSurfaces,roadSurfaces:streetSurfaces,recreationPad,trainingYard:{x:37,z:36},plantSite,tree,ROAD_CAR_TYPES,buildRoadCar,streetCars,shop,roadLinks,explorationItems,rooftopChecks,explorationStats,attilanMeshes,attilanObstacles,showAttilan,surfaceTexture,cityGround,updateCivilianHomes,updatePlantVisibility};
+return {stepTreeWind:stepTownWind214,id:SHARED_TOWN_WORLD_ID,mat,ground,grid,obstacles,box,envMat,prop,slab,road,roadPaint,houseFinish,architectureMat,detailMesh,architecturalBox,townHomes,townResidents,houseLots,shopSites,streetSurfaces,roadSurfaces:streetSurfaces,recreationPad,trainingYard:{x:37,z:36},plantSite,tree,ROAD_CAR_TYPES,buildRoadCar,streetCars,shop,roadLinks,explorationItems,rooftopChecks,explorationStats,attilanMeshes,attilanObstacles,showAttilan,surfaceTexture,cityGround,updateCivilianHomes,updatePlantVisibility};
 }

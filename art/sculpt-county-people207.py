@@ -1,4 +1,4 @@
-"""Original period town residents, inspired by Annual 17 pp 6–11. Generate with blender -b -t 4 -P art/sculpt-county-people207.py. No comic imagery included."""
+"""Original period town residents, reconstructed from Annual 17 pp 6–11 silhouettes and period workwear. 214 sculpt update. Generate with blender -b -t 4 -P art/sculpt-county-people207.py. No comic imagery included."""
 import bpy, math, struct, base64, json
 from pathlib import Path
 PI=math.pi
@@ -94,24 +94,41 @@ def make_body(d,idx):
  def chest(x,y,c):
   f=max(0,c)**1.4;back=max(0,-c)**1.4;a=abs(x)
   # Chest and shoulder fabric planes, small belly profile, shoulderblade.
-  return f*((.039 if idx==5 else .012)*bell(a,.080 if idx==5 else .11,.070 if idx==5 else .10)*bell(y,1.28,.11)+.012*bell(x,0,.18)*bell(y,1.00,.16)-.006*bell(x,0,.025)*bell(y,1.28,.09)) + back*(.009*bell(a,.12,.08)*bell(y,1.30,.12))
- parts=[shell('Continuous fitted torso',[(.745,hi*.62,.087,0,0),(.79,hi*.95,.104,0,.014),(.87,hi,.119,0,.009),(.96,be,.126,0,.008),(1.06,be*.97,.127,0,0),(1.17,ch*.95,.133,0,0),(1.28,ch,.143,0,.005),(1.36,sh*.97,.121,0,0),(1.43,sh*.72,.084,0,0),(1.475,ne,.068,0,0),(1.54,ne*.9,.067,0,0),(1.59,ne*.88,.064,0,0)],60,chest,.011)]
+  return f*((.030 if idx==5 else .012)*bell(a,.080 if idx==5 else .11,.064 if idx==5 else .10)*bell(y,1.28,.11)+.010*bell(x,0,.18)*bell(y,1.00,.16)-.008*bell(x,0,.025)*bell(y,1.28,.09)+.004*math.sin(41*y+24*a)*bell(y,1.02,.09)+.0032*math.sin(50*y-21*a)*bell(a,ch*.74,.09)*bell(y,1.18,.14)) + back*(.012*bell(a,.12,.08)*bell(y,1.30,.12)+.004*math.sin(y*44+a*26)*bell(y,1.04,.11))
+ parts=[shell('Continuous fitted torso',[(.745,hi*.63,.080,0,0),(.79,hi*.95,.096,0,.014),(.87,hi,.111,0,.009),(.934,be*.98,.119,0,.006),(.979,be,.125,0,.008),(1.06,be*.97,.123,0,0),(1.17,ch*.96,.131,0,0),(1.28,ch,.139,0,.006),(1.36,sh*.98,.113,0,0),(1.391,sh*.92,.099,0,0),(1.435,sh*.64,.080,0,0),(1.475,ne,.068,0,0),(1.54,ne*.9,.067,0,0),(1.59,ne*.88,.064,0,0)],60,chest,.011)]
  for side in [-1,1]:
   tr=pose(side,ARMS,side*sh,1.36)
   # One arm surface: shoulder, triceps, elbow, forearm, wrist and
   # hand. Small crease relief and a flexed thumb on the inside.
   def sleeve(x,y,c):
    return (max(0,c)**2*.003*math.sin(y*95+x*20)*bell(y,-.26,.045)+max(0,-c)**2*.004*bell(x,0,.06)*bell(y,-.19,.09))
-  parts.append(shell('Sleeved continuous arm',[(-.575,.033,.026,-side*.004,.006),(-.547,.039,.030,-side*.004,.005),(-.515,.045,.036,0,.010),(-.484,.037,.030,0,0),(-.450,.036,.040,0,0),(-.415,.045,.046,0,0),(-.365,.052,.051,0,0),(-.302,.048,.049,0,0),(-.266,.052,.054,0,0),(-.210,ar*.82,ar*.83,0,0),(-.12,ar*.93,ar*.92,0,0),(-.045,ar,ar*.98,0,0),(.025,ar*.77,ar*.77,-side*.009,0),(.060,.038,.041,-side*.026,0)],44,sleeve,.009,tr))
-  parts.append(shell('Hand thumb sculpt',[(-.545,.013,.014,-side*.035,.025),(-.524,.017,.016,-side*.040,.026),(-.499,.015,.018,-side*.031,.016),(-.470,.009,.011,-side*.024,.004)],24,None,.006,tr))
+  # Folded fabric sleeves terminate at a sculpted cuff; relaxed hand
+  # palms face inward with distinct fingers curling toward the palm.
+  cuff=[-.20,-.34,-.435,-.25,-.43,-.32][idx]
+  cuffy=cuff-.014
+  armrings=[(-.548,.026,.037,-side*.003,.004),(-.525,.030,.043,-side*.003,.008),(-.500,.033,.042,0,.009),(-.474,.031,.030,0,0),(-.449,.035,.033,0,0),(-.415,.044,.044,0,0),(-.365,.048,.048,0,0),(-.303,.046,.045,0,0),(-.266,.050,.051,0,0),(-.210,ar*.81,ar*.82,0,0),(-.12,ar*.97,ar*.95,0,0),(-.045,ar*.97,ar*.94,-side*.004,0),(.025,ar*.73,ar*.74,-side*.018,0),(.060,.035,.038,-side*.026,0)]
+  # Cuff roll and sleeve body build real silhouette separation.
+  crx,crz,cx,cz=interp(armrings,cuffy)
+  for off,k in [(-.018,1.02),(-.012,1.12),(.004,1.12),(.017,1.04)]:
+   yy=cuffy+off
+   if not any(abs(q[0]-yy)<.002 for q in armrings):armrings.append((yy,crx*k,crz*k,cx,cz))
+  armrings.sort(key=lambda q:q[0])
+  parts.append(shell('Sleeved continuous arm',armrings,44,sleeve,.0075,tr))
+  # Four individually rounded fingertips, staggered length and unequal
+  # widths. At .004 m remesh, the webbing is fused but tips remain separate.
+  for k,(zc,length,r) in enumerate([(-.028,.046,.009),(-.010,.066,.010),(.010,.070,.010),(.030,.058,.011)]):
+   top=-.523;tip=top-length
+   fr=[(tip,.0045,.0045,-side*.020,zc+.002),(tip+.008,r*.88,r*.86,-side*.020,zc+.001),(tip+length*.47,r,r,-side*.013,zc),(top-.009,r*1.03,r*1.06,-side*.005,zc),(top+.010,r*.69,r*.79,-side*.001,zc)]
+   parts.append(shell('Palm articulated finger '+str(k),fr,22,None,.0038,tr,1.0))
+  parts.append(shell('Curved opposable thumb',[(-.553,.005,.006,-side*.027,.049),(-.544,.011,.013,-side*.035,.050),(-.527,.014,.016,-side*.039,.043),(-.505,.014,.016,-side*.030,.026),(-.477,.009,.013,-side*.016,.015)],28,None,.0045,tr))
   lx=side*hi*.57
   lp=pose(side,HIPS,lx,.82)
   def trousers(x,y,c):
    f=max(0,c)**2;b=max(0,-c)**2
    return f*(.006*bell(x,0,.021)*bell(y,-.23,.15)+.005*math.sin(y*60+x*20)*bell(y,-.39,.075)+.004*math.sin(y*83+x*20)*bell(y,-.69,.045)) +b*.005*math.sin(y*77+x*15)*bell(y,-.43,.065)
-  parts.append(shell('Tailored continuous trousers',[(-.77,th*.59,.064,0,0),(-.71,th*.60,.065,0,0),(-.62,th*.71,.067,0,-.005),(-.53,th*.83,.078,0,-.006),(-.445,th*.72,.071,0,0),(-.39,th*.75,.078,0,.003),(-.32,th*.83,.091,0,0),(-.23,th*.92,.104,0,.006),(-.13,th,.108,0,.004),(-.02,th,.108,0,0),(.095,th*.78,.093,0,0),(.13,th*.58,.077,0,0)],48,trousers,.010,lp))
-  parts.append(shell('Fused boot foot',[(-.818,.060,.122,0,.057),(-.804,.069,.135,0,.060),(-.775,.070,.139,0,.061),(-.74,.065,.122,0,.050),(-.70,.060,.089,0,.025),(-.64,.052,.062,0,0)],40,None,.009,lp,.73))
- o,keep=fused(parts,.0057,11500,'County person '+str(idx))
+  parts.append(shell('Tailored continuous trousers',[(-.77,th*.59,.064,0,0),(-.71,th*.60,.065,0,0),(-.62,th*.71,.067,0,-.005),(-.53,th*.83,.078,0,-.006),(-.445,th*.72,.071,0,0),(-.39,th*.75,.078,0,.003),(-.32,th*.83,.091,0,0),(-.23,th*.92,.104,0,.006),(-.13,th,.108,0,.004),(-.02,th,.108,0,0),(.095,th*.77,.087,0,0),(.13,th*.58,.071,0,0)],48,trousers,.010,lp))
+  parts.append(shell('Fused boot foot',[(-.818,.056,.120,0,.054),(-.810,.067,.138,0,.061),(-.798,.068,.140,0,.062),(-.788,.064,.133,0,.061),(-.768,.063,.132,0,.060),(-.74,.060,.118,0,.047),(-.70,.057,.085,0,.025),(-.64,.052,.062,0,0)],40,None,.009,lp,.73))
+ o,keep=fused(parts,.0040,9200,'County person '+str(idx))
  def weights(pos):
   x,y,z=pos;s=1 if x>=0 else -1;a=abs(x)
   dx=x-s*sh;dy=y-1.36;ay=dy*math.cos(ARMS)-dx*s*math.sin(ARMS)
@@ -130,19 +147,19 @@ def make_body(d,idx):
  return serialize(o,keep,weights)
 def make_head(d,idx):
  hw,dep,jaw,nose,cheek=(d[k] for k in ['head','depth','jaw','nose','cheek'])
- heights=[(-.145,jaw*.53,dep*.46,0,.015),(-.128,jaw*.79,dep*.65,0,.012),(-.105,jaw,dep*.84,0,.006),(-.055,hw*.94,dep*.95,0,0),(0,hw,dep,0,0),(.056,hw*.98,dep*.98,0,-.004),(.107,hw*.91,dep*.93,0,-.008),(.151,hw*.62,dep*.65,0,-.010),(.174,.005,.006,0,-.012)]
+ heights=[(-.145,jaw*.44,dep*.44,0,.021),(-.132,jaw*.74,dep*.65,0,.017),(-.111,jaw*.96,dep*.81,0,.012),(-.080,jaw*1.02,dep*.88,0,.006),(-.045,hw*.93,dep*.94,0,.002),(0,hw,dep,0,0),(.040,hw*.94,dep*.96,0,-.002),(.078,hw*.96,dep*.96,0,-.006),(.114,hw*.88,dep*.89,0,-.008),(.149,hw*.63,dep*.64,0,-.010),(.174,.004,.005,0,-.012)]
  def relief(x,y,c):
   f=max(0,c)**1.8;a=abs(x);eye=.043*(hw/.103)
-  bro=.011*bell(a,eye,.030)*bell(y,.049,.021)
-  socket=-.014*bell(a,eye,.025)*bell(y,.022,.021)
-  cheekbone=(.010+cheek*.45)*bell(a,.068*(hw/.103),.033)*bell(y,-.006,.035)
+  bro=(.012 if idx in [0,2,4] else .007)*bell(a,eye,.034)*bell(y,.050,.021)+.003*bell(x,0,.020)*bell(y,.050,.023)
+  socket=-.010*bell(a,eye,.026)*bell(y,.022,.018)-.003*bell(a,eye+.027,.015)*bell(y,.032,.029)
+  cheekbone=(.015+cheek*.55)*bell(a,.067*(hw/.103),.030)*bell(y,-.010,.025)
   hollow=cheek*bell(a,.070*(hw/.103),.020)*bell(y,-.056,.030)
-  bridge=nose*.79*bell(x,0,.017)*bell(y,-.015,.042)
-  tip=nose*.46*bell(x,0,.018)*bell(y,-.034,.018)
-  ala=.010*bell(a,.019,.012)*bell(y,-.040,.012)
-  mouth=.010*bell(x,0,.042)*bell(y,-.079,.016)-.003*bell(x,0,.045)*bell(y,-.087,.004)
-  chin=.010*bell(x,0,.038)*bell(y,-.115,.018)
-  return f*(bro+socket+cheekbone+hollow+bridge+tip+ala+mouth+chin)
+  bridge=nose*.71*bell(x,0,.014)*bell(y,-.003,.044)
+  tip=nose*.58*bell(x,0,.017 if idx!=0 else .022)*bell(y,-.034+(idx==3)*-.003,.015)
+  ala=.011*bell(a,.019,.010)*bell(y,-.039,.010)-.004*bell(a,.018,.005)*bell(y,-.049,.0035)
+  mouth=.008*bell(x,0,.039)*bell(y,-.077,.008)+.007*bell(x,0,.032)*bell(y,-.095,.006)-.0038*bell(x,0,.038)*bell(y,-.086,.003)-.002*bell(x,0,.006)*bell(y,-.065,.009)
+  chin=(.013 if idx in [0,2,4] else .009)*bell(x,0,.037)*bell(y,-.116,.016)
+  return f*(bro+socket+cheekbone+hollow+bridge+tip+ala+mouth+chin-.003*bell(a,.034+.28*max(0,-y-.047),.006)*bell(y,-.068,.025)-.004*bell(a,.032,.032)*bell(y,-.107,.005))
  parts=[shell('Individual facial sculpt',heights,80,relief,.0048,power=.91 if idx!=0 else .79)]
  for s in [-1,1]:
   # Rounded pinna with concha relief, fused to the temple.
@@ -150,7 +167,7 @@ def make_head(d,idx):
   def ee(x,y,c):
    return -.005*max(0,c)*bell(x,ex,.012)*bell(y,-.004,.018)
   parts.append(shell('Fused ear', [(-.044,.008,.013,ex,-.006),(-.030,.016,.020,ex+s*.006,-.008),(-.010,.020,.024,ex+s*.005,-.010),(.019,.019,.021,ex+s*.003,-.009),(.038,.013,.016,ex+s*.001,-.009),(.047,.005,.006,ex,-.010)],40,ee,.004))
- o,keep=fused(parts,.0028,7000,'Distinct face '+str(idx))
+ o,keep=fused(parts,.0025,5900,'Distinct face '+str(idx))
  return serialize(o,keep)
 out=[]
 for i,d in enumerate(DESIGNS):
@@ -160,4 +177,4 @@ for i,d in enumerate(DESIGNS):
  out.append(dict(body=body,head=face,shape=d))
  bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
  print('MODEL',i,body['vertices'],face['vertices'])
-Path('county-people-data207.js').write_text('// Original five blended plate-era County NPC sculpts; generated by art/sculpt-county-people207.py.\nexport const COUNTY_PEOPLE_DATA='+json.dumps(out,separators=(',',':'))+';\n')
+Path('county-people-data207.js').write_text('// County NPC sculpt 214: individually shaped clothes, relaxed digits and facial relief; generated by art/sculpt-county-people207.py.\nexport const COUNTY_PEOPLE_DATA='+json.dumps(out,separators=(',',':'))+';\n')

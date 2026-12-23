@@ -1,0 +1,28 @@
+<!doctype html><html><head><style>html,body{margin:0;height:100%;overflow:hidden}</style></head><body><script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
+import {createBaxterInterior214} from '../baxter-interior214.js?v=214';
+import {createJulieAngel214} from '../julie-angel214.js?v=214';
+import {createPart4Manhattan} from '../part4-manhattan.js?v=214';
+const renderer=new T.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});renderer.setPixelRatio(1);renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;document.body.append(renderer.domElement);
+const scene=new T.Scene();scene.background=new T.Color(0xa0acb2);scene.add(new T.HemisphereLight(0xfff5ee,0x758ca1,2.2));const sun=new T.DirectionalLight(0xfff2dd,2.35);sun.position.set(7,9,7);scene.add(sun);sun.castShadow=true;sun.shadow.camera.left=-16;sun.shadow.camera.right=16;sun.shadow.camera.top=16;sun.shadow.camera.bottom=-16;sun.shadow.mapSize.set(1024,1024);
+const camera=new T.PerspectiveCamera(43,innerWidth/innerHeight,.02,350);
+const mobile=location.search.includes('mobile');const exterior=createPart4Manhattan(T,scene,{mobile}),interior=exterior.baxterInterior,julie=exterior.julieActor;
+function show(id){
+ exterior.root.visible=false;interior.hide();julie.visible=false;
+ if(id.startsWith('julie-')){
+  scene.add(julie);julie.position.set(0,0,0);julie.rotation.set(0,0,0);julie.visible=true;
+  for(let i=0;i<60;i++)exterior.poseJulie({dt:1/60,carry:id==='julie-carry'});
+  const face=id==='julie-face';camera.position.set(face?.20:0,face?1.60:id==='julie-carry'?1.3:1.25,face?.60:3.25);camera.lookAt(face?0:id==='julie-carry'?.7:0,face?1.60:id==='julie-carry'?.7:.94,0);
+  if(id==='julie-profile'){camera.position.set(2.4,1.35,2.4);camera.lookAt(0,.94,0);}
+ }else if(id==='exterior'){
+  exterior.root.visible=true;exterior.root.add(julie);julie.visible=true;julie.position.set(-26.8,9.42,19.6);camera.position.set(40,40,8);camera.lookAt(24,20,-26);
+ }else{
+  const f=interior.showFloor(id);if(id==='julie'){f.group.add(julie);julie.visible=true;julie.position.set(f.julieSpot.x,0,f.julieSpot.z);julie.rotation.y=.6;for(let i=0;i<30;i++)exterior.poseJulie({dt:1/60,carry:false});}
+  if(id==='command'){camera.position.set(1.5,3.1,7.6);camera.lookAt(0,1.7,-6.5);}
+  else if(id==='julie'){camera.position.set(0,2.6,5.0);camera.lookAt(-1.0,1.1,-3.8);}
+  else {camera.position.set(0,5.6,10.5);camera.lookAt(0,1.4,-2.9);}
+ }
+ renderer.render(scene,camera);return renderer.info.render;
+}
+window.art214={show};show('julie-face');
+</script></body></html>

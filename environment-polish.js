@@ -1,3 +1,23 @@
+// Shared, bounded spring for rooted period-town trees. All trees share one clock.
+const townWind214={time:{value:0},gust:{value:.012},velocity:0};
+export function stepTownWind214(dt){
+ dt=Math.max(0,Math.min(.05,Number.isFinite(dt)?dt:0));townWind214.time.value+=dt;
+ const t=townWind214.time.value,target=.016+.008*Math.sin(t*.57)+.005*Math.sin(t*1.44);
+ townWind214.velocity+=(target-townWind214.gust.value)*18*dt;townWind214.velocity*=Math.exp(-4.8*dt);
+ townWind214.gust.value=Math.max(0,Math.min(.033,townWind214.gust.value+townWind214.velocity*dt));
+}
+function coreTreeWind214(mat){
+ mat.onBeforeCompile=shader=>{
+  shader.uniforms.townWindTime=townWind214.time;shader.uniforms.townWindGust=townWind214.gust;
+  shader.vertexShader='uniform float townWindTime; uniform float townWindGust;\n'+shader.vertexShader;
+  shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   float a=max(0.0,position.y),phase=dot(modelMatrix[3].xz,vec2(.067,.049));
+   float sway=a*a*townWindGust*(.72+.28*sin(townWindTime*.95+phase));
+   transformed.x+=sway;transformed.z+=sway*.42*sin(townWindTime*.73+phase*.4);
+  `);
+ };
+ mat.customProgramCacheKey=()=> 'town-core-wind214';return mat;
+}
 // Organic, batched foliage for the period town. Geometry is original and
 // deterministic; no texture downloads or extra collision bodies.
 export function createTownTree(T,seed=1,mobile=false){
@@ -31,9 +51,9 @@ export function createTownTree(T,seed=1,mobile=false){
  }
  ico.dispose();
  const bark=new T.BufferGeometry();bark.setAttribute('position',new T.Float32BufferAttribute(barkP,3));bark.setAttribute('normal',new T.Float32BufferAttribute(barkN,3));bark.setAttribute('color',new T.Float32BufferAttribute(barkC,3));bark.computeBoundingSphere();
- const limbs=new T.Mesh(bark,new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.96}));limbs.castShadow=true;limbs.receiveShadow=true;group.add(limbs);
+ const limbs=new T.Mesh(bark,coreTreeWind214(new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.96})));limbs.castShadow=true;limbs.receiveShadow=true;group.add(limbs);
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setAttribute('normal',new T.Float32BufferAttribute(normals,3));geo.computeBoundingSphere();
- const foliage=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,color:0xffffff,roughness:.94,side:T.DoubleSide}));foliage.castShadow=!mobile;foliage.receiveShadow=true;group.add(foliage);group.userData.foliage=foliage;return group;
+ const foliage=new T.Mesh(geo,coreTreeWind214(new T.MeshStandardMaterial({vertexColors:true,color:0xffffff,roughness:.94,side:T.DoubleSide})));foliage.castShadow=!mobile;foliage.receiveShadow=true;group.add(foliage);group.userData.foliage=foliage;return group;
 }
 export function softSkyEnvironment(T){
  const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,128);g.addColorStop(0,'#486b8f');g.addColorStop(.32,'#a7c4db');g.addColorStop(.50,'#dadfd4');g.addColorStop(.58,'#9b9e89');g.addColorStop(1,'#434a3b');x.fillStyle=g;x.fillRect(0,0,256,128);const glow=x.createRadialGradient(175,38,1,175,38,26);glow.addColorStop(0,'#fff9df');glow.addColorStop(1,'rgba(255,243,205,0)');x.fillStyle=glow;x.fillRect(145,8,60,60);const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.mapping=T.EquirectangularReflectionMapping;return texture;

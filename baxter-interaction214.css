@@ -1,0 +1,30 @@
+#baxterInteraction214{position:fixed;inset:0;z-index:120;background:#091521cf;display:grid;place-items:center;pointer-events:auto;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right));box-sizing:border-box}
+#baxterInteraction214[hidden]{display:none!important}
+.bx214-sheet{width:min(600px,94vw);max-height:88vh;overflow:auto;background:linear-gradient(145deg,#f6e6ba,#e4d1a4);border:3px solid #182a40;box-shadow:6px 7px 0 #0e1c2d;color:#16273b;padding:clamp(13px,3vw,24px);font:600 14px/1.35 system-ui;box-sizing:border-box}
+.bx214-kicker{font:900 11px/1.2 system-ui;letter-spacing:1.65px;border-bottom:1px solid #74807c;padding-bottom:6px}
+.bx214-sheet h2{font:900 italic clamp(22px,4vw,35px)/1.08 Georgia,serif;margin:9px 0;text-transform:uppercase;letter-spacing:.4px}
+.bx214-description{margin:5px 0 12px;font-size:13px}
+.bx214-body{display:grid;gap:8px}
+#baxterInteraction214 button{color:#eff5ed;background:#263e53;border:2px solid #314c61;border-radius:3px;min-height:42px;height:auto;width:auto;padding:8px;text-align:left;font:700 13px/1.2 system-ui;touch-action:manipulation;box-sizing:border-box}
+#baxterInteraction214 button.focused{background:#8e4b31;border-color:#fbda84;box-shadow:0 0 0 2px #a9703a}
+.bx214-option{display:grid;gap:3px}
+.bx214-option small{font:500 11px/1.3 system-ui;color:#d6e2e4}
+.bx214-track{display:grid;grid-template-columns:65px 1fr 1fr;align-items:center;gap:6px}
+.bx214-track>b{font:900 11px system-ui}
+.bx214-reference{padding:5px;background:#233044;border:2px solid #698991}
+.bx214-wave{display:flex;gap:3px;align-items:center;justify-content:center;height:38px}
+.bx214-wave i{height:var(--height);width:5px;border-radius:1px;background:#f0d79a}
+.bx214-current[data-match="true"] .bx214-wave i{background:#84dcb1}
+#baxterInteraction214 .bx214-current{padding:4px;background:#294f60}
+#baxterInteraction214 .bx214-submit{background:#355d50;text-align:center}
+.bx214-status{color:#78462a;font-size:12px;min-height:14px;margin:8px 0}
+.bx214-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #9d946e;padding-top:8px}
+.bx214-footer span{font-size:9px;color:#53605a}
+@media(max-width:450px){.bx214-sheet{padding:11px}.bx214-track{grid-template-columns:49px 1fr 1fr}.bx214-wave{gap:2px}.bx214-wave i{width:4px}}
+@media(max-height:450px){.bx214-sheet{max-height:95vh;padding:9px 13px}.bx214-sheet h2{font-size:20px}.bx214-track .bx214-wave{height:26px}.bx214-track .bx214-wave i{max-height:24px}}
+.baxter-floor-fade214{position:fixed;inset:0;display:grid;place-items:center;background:#111b2be8;z-index:110;pointer-events:none;animation:bx214-fade 1.08s ease both;color:#f4dca0;text-align:center;font:900 italic clamp(20px,5vw,45px)/1.12 Georgia,serif;text-transform:uppercase;letter-spacing:2px}
+@keyframes bx214-fade{0%,100%{opacity:0}25%,50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.baxter-floor-fade214{animation-duration:.5s}}
+/* Quiet indoor story controls keep attention on walking and interacting. */
+body.part4Interior214 #attack,body.part4Interior214 #smash,body.part4Interior214 #guard,body.part4Interior214 #torchFlameButton{display:none!important}
+body.part4Interior214 #statusPanel .meterLabel:has(#guardText),body.part4Interior214 #statusPanel .meterLabel:has(#clobberText),body.part4Interior214 #statusPanel .meter:has(#guardFill),body.part4Interior214 #statusPanel .meter:has(#clobberFill){display:none!important}
