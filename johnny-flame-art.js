@@ -1,5 +1,5 @@
-// Original comic flame presentation inspired by the red silhouette, black ink,
-// and bright yellow continuous ribbons on Annual 17 pp. 19–20 and 32–34.
+// Hand-inked Scarlet Torch presentation. Reference: Annual 17 pp.19–20, 33–34;
+// Annual 18 pp.24–27: opaque crimson figure with black engraving and bright yellow contour flames.
 // This is an animation/material system only. It never moves the hero, modifies
 // a gameplay state, or affects collision, flight inputs, or any other system.
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
@@ -21,10 +21,10 @@ export function stepFlameArtState(state,dt,input={}){
  const on=!!input.on;
  if(on&&!state.on){state.cueIndex=(state.cueIndex+1)%FLAME_ART_CUES.length;state.cue=FLAME_ART_CUES[state.cueIndex];state.age=0;}
  state.on=on;state.age+=dt;state.clock+=dt;
- state.level=mix(state.level,on?1:0,1-Math.exp(-dt*(on?5.4:10.0)));
+ state.level=mix(state.level,on?1:0,1-Math.exp(-dt*(on?4.6:14.0)));
  if(state.level>.999)state.level=1;if(state.level<.001)state.level=0;
  state.active=state.level>.012;
- const t=clamp(state.age/state.cue.tempo);
+ const t=clamp(state.age/(state.cue.tempo+.30));
  state.swelling=on?Math.sin(Math.PI*t)*(input.ignition?1:.82):0;
  state.speedBlend=mix(state.speedBlend,input.flight?clamp((Number(input.speed)||0)/45):0,1-Math.exp(-dt*4.8));
  state.flight=!!input.flight;
@@ -34,9 +34,9 @@ export function stepFlameArtState(state,dt,input={}){
 function inkMaterial(T,head=false){
  // Use a RedFormat ramp: sampler2D samples red channel for cartoon bands.
  // A fresh texture avoids mutating anyone else's uniform material.
- const gradient=new T.DataTexture(new Uint8Array([82,173,255]),3,1,T.RedFormat);
+ const gradient=new T.DataTexture(new Uint8Array([38,118,255]),3,1,T.RedFormat);
  gradient.minFilter=gradient.magFilter=T.NearestFilter;gradient.generateMipmaps=false;gradient.needsUpdate=true;
- const mat=new T.MeshToonMaterial({color:0xffffff,emissive:0xff7b18,emissiveIntensity:.72,gradientMap:gradient});
+ const mat=new T.MeshToonMaterial({color:0xffffff,emissive:0xa91b08,emissiveIntensity:.48,gradientMap:gradient});
  mat.name=head?'Scarlet ink face':'Scarlet ink skinned costume';
  // Compatible with existing clock updates. The shader is a patch to Three's
  // supported toon shader, retaining the built-in skinning and morph chunks.
@@ -55,15 +55,18 @@ function inkMaterial(T,head=false){
   float sx=abs(inkRest.x);
   float curve=sin(inkRest.y*20.+inkRest.z*12.)*.22;
   // Broken, curving pen lines in rest-space remain attached to the sculpt.
-  float lineCoord=fy*${head?'54.':'91.'}+inkRest.x*${head?'28.':'39.'}+curve+sin(inkRest.z*43.+fy*31.)*.21;
+  float limbCenter=0.;
+  ${head?'':'limbCenter=(1.-smoothstep(.75,.90,fy))*sign(inkRest.x)*.11; limbCenter=mix(limbCenter,sign(inkRest.x)*(.273+(1.40-fy)*.095),smoothstep(.205,.302,sx)*smoothstep(.65,.95,fy));'}
+  float angle=atan(inkRest.z,inkRest.x-limbCenter+.0003);
+  float lineCoord=angle*${head?'4.':'7.'}+fy*${head?'3.':'2.4'}+curve+sin(fy*18.+inkRest.x*22.)*.20;
   float lineDist=abs(fract(lineCoord)-.5);
   float aa=max(fwidth(lineCoord),.035);
-  float stroke=1.-smoothstep(.09,.09+aa,lineDist);
+  float stroke=(1.-smoothstep(.047,.047+aa,lineDist))*(.72+.28*smoothstep(-.2,.4,sin(fy*42.+angle*6.)));
   float crossCoord=inkRest.x*84.-fy*42.+sin(inkRest.z*31.)*.5;
   float crossDist=abs(fract(crossCoord)-.5);
   float darkPanel=smoothstep(.015,.25,abs(inkRest.x)+abs(inkRest.z)*.27);
   float hatch2=(1.-smoothstep(.06,.06+max(fwidth(crossCoord),.03),crossDist))*darkPanel*.52;
-  float ink=clamp(max(stroke*(.48+darkPanel*.20),hatch2*.55),0.,.78);
+  float ink=clamp(max(stroke*(.63+darkPanel*.30),hatch2*.29),0.,.86);
   // Animated reveal sweeps over the sculpt's material only.
   float revealAxis=normY;
   if(uFlameArtWave>0.5 && uFlameArtWave<1.5)revealAxis=.65*normY+.35*smoothstep(.04,.24,sx);
@@ -73,9 +76,9 @@ function inkMaterial(T,head=false){
   float reveal=smoothstep(revealAxis-.13,revealAxis+.13,uFlameArtRise*1.31-.08);
   float firePulse=.5+.5*sin(uFlameArtClock*5.7+normY*11.+inkRest.x*8.);
   float fireBand=smoothstep(.18,.82,.48+.32*sin(normY*7.+inkRest.z*9.-uFlameArtClock*2.8));
-  vec3 scarlet=mix(vec3(.96,.19,.025),vec3(1.,.77,.12),fireBand*.79+.11*firePulse);
-  scarlet=mix(scarlet,vec3(.32,.028,.009),ink*.58);
-  scarlet=mix(scarlet,vec3(1.,.89,.31),(.12+.15*firePulse)*(1.-ink));
+  vec3 scarlet=mix(vec3(.32,.006,.004),vec3(.72,.024,.007),.4+fireBand*.40+.08*firePulse);
+  scarlet=mix(scarlet,vec3(.030,.001,.002),ink*.91);
+  scarlet=mix(scarlet,vec3(1.,.26,.015),(.025+.075*firePulse)*(1.-ink));
   ${head?`vec3 previous=vec3(.73,.37,.21);`:`vec3 previous=vec3(.016,.056,.15);
   float collar=smoothstep(1.41,1.45,fy)*(1.-smoothstep(.22,.26,sx));
   float belt=smoothstep(.87,.88,fy)*(1.-smoothstep(.942,.95,fy));
@@ -83,27 +86,27 @@ function inkMaterial(T,head=false){
   previous=mix(previous,vec3(.80,.83,.78),max(collar,max(belt,boots)));`}
   diffuseColor.rgb=mix(previous,scarlet,reveal);
  `).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-  totalEmissiveRadiance*=reveal*mix(.58,1.28,1.-ink);
+  totalEmissiveRadiance*=reveal*mix(.06,1.0,1.-ink);
  `).replace('#include <opaque_fragment>',`
   float rim=1.-clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.);
-  float edge=smoothstep(.84,.975,rim)*reveal;
+  float edge=smoothstep(.92,.993,rim)*reveal;
   // A fine, sun-yellow comic edge opens the contour without replacing the face.
-  outgoingLight=mix(outgoingLight,vec3(1.,.73,.075),edge*.84);
-  outgoingLight=mix(outgoingLight,vec3(1.,.63,.045),uFlameArtPulse*edge*.25);
+  outgoingLight=mix(outgoingLight,vec3(1.,.36,.018),edge*.88);
+  outgoingLight=mix(outgoingLight,vec3(1.,.84,.045),uFlameArtPulse*edge*.45);
   #include <opaque_fragment>`);
  };
- mat.customProgramCacheKey=()=>head?'johnny-golden-ink-face-v183':'johnny-golden-ink-body-v183';
+ mat.customProgramCacheKey=()=>head?'johnny-scarlet-etched-face-v190':'johnny-scarlet-etched-body-v190';
  mat.userData.flameArt=true;
  return mat;
 }
 
-const RINGS=13, SIDES=6;
+const RINGS=22, SIDES=10;
 function ribbonGeometry(T){
  const p=new Float32Array(RINGS*SIDES*3),colors=new Float32Array(p.length),idx=[];
  for(let j=0;j<RINGS;j++)for(let k=0;k<SIDES;k++){
   // Two broad yellow faces, with orange edge facets and warm tips.
-  const t=j/(RINGS-1),edge=(k===0||k===3),red=t<.12?.32:0;
-  const c=new T.Color(edge?0xf98a10:t>.76?0xffdb36:0xffe941);
+  const t=j/(RINGS-1),facet=Math.abs(Math.cos(k/SIDES*Math.PI*2)),edge=facet>.86,red=t<.15?.48:0;
+  const c=new T.Color(edge?0xe8780b:t>.88?0xffdf38:facet>.5?0xffcd0a:0xffee31);
   if(red)c.lerp(new T.Color(0xf55013),red);
   colors.set([c.r,c.g,c.b],(j*SIDES+k)*3);
   if(j<RINGS-1){const a=j*SIDES+k,b=j*SIDES+(k+1)%SIDES;idx.push(a,b,a+SIDES,b,b+SIDES,a+SIDES);}
@@ -118,15 +121,15 @@ function designRig(rig){
  // Wide areas of flame overlap from adjacent joint anchors at their roots,
  // then narrow to distinct curling tips. Nothing floats separately from rig.
  const specs=[
-  [jHead,[-.077,.084,.005],[-.26,.66,-.08],.30,.102,'crown'],
-  [jHead,[ .077,.084,.005],[ .24,.65,-.09],.35,.097,'crown'],
-  [jHead,[ .000,.091,-.061],[ .02,.78,-.22],.30,.123,'crown'],
-  [jHead,[ .000,.097,.055],[ .03,.75,.02],.23,.090,'crown'],
-  [jSpine,[-.165,.24,-.080],[-.32,.32,-.36],.44,.123,'body'],
-  [jSpine,[ .165,.24,-.080],[ .34,.32,-.39],.49,.123,'body'],
-  [jSpine,[ 0,.24,-.133],[ .05,.28,-.62],.55,.150,'body'],
-  [jSpine,[-.155,.03,-.075],[-.28,.33,-.27],.43,.125,'body'],
-  [jSpine,[ .155,.03,-.075],[ .28,.34,-.30],.42,.120,'body'],
+  [jHead,[-.077,.055,-.012],[-.28,.83,-.15],.23,.096,'crown'],
+  [jHead,[ .077,.057,-.016],[ .23,.85,-.17],.24,.095,'crown'],
+  [jHead,[ .000,.072,-.074],[ .02,.88,-.28],.30,.12,'crown'],
+  [jHead,[ .000,.098,.018],[ .03,.84,-.16],.19,.082,'crown'],
+  [jSpine,[-.165,.21,-.080],[-.21,.68,-.24],.39,.100,'body'],
+  [jSpine,[ .165,.21,-.080],[ .22,.68,-.24],.43,.105,'body'],
+  [jSpine,[ 0,.19,-.133],[ .05,.71,-.30],.49,.136,'body'],
+  [jSpine,[-.155,.03,-.075],[-.19,.73,-.26],.40,.102,'body'],
+  [jSpine,[ .155,.03,-.075],[ .18,.72,-.25],.39,.100,'body'],
   [jArms[0].a,[-.042,-.09,-.052],[-.35,.45,-.10],.35,.090,'limb'],
   [jArms[1].a,[ .042,-.09,-.052],[ .35,.45,-.10],.38,.090,'limb'],
   [jArms[0].elbow,[-.040,-.16,-.035],[-.20,.36,-.29],.34,.078,'limb'],
@@ -143,12 +146,12 @@ function designRig(rig){
 
 export function createJohnnyFlameArt(T,johnny,rig,{mobile=false}={}){
  const state=createFlameArtState(),material=inkMaterial(T,false),faceMaterial=inkMaterial(T,true);
- const group=new T.Group();group.name='Anchored hand-inked flame ribbons';group.userData.flameArt=true;
+ const group=new T.Group();group.name='Sculpted golden fire contours';group.userData.flameArt=true;
  group.visible=false;johnny.add(group);
  const burningFace=rig.jBurningHead.children.find(x=>x.isMesh&&x.name==='same sculpt, flame material');
  const burningEyes=rig.jBurningHead.children.find(x=>x.isMesh&&x.name==='gold flame eyes');
  if(burningFace){burningFace.material=faceMaterial;}
- if(burningEyes){burningEyes.material.color.setHex(0xffed69);}
+ if(burningEyes){burningEyes.material.color.setHex(0xffb93a);}
  // Retain both the burning face and surface-fitted eyes. Only replace the
  // older crown tongue geometry. The shared rig still toggles the parent.
  for(const o of rig.jBurningHead.children)if(o.isGroup)o.visible=false;
@@ -161,6 +164,11 @@ export function createJohnnyFlameArt(T,johnny,rig,{mobile=false}={}){
   mesh.userData.flameVisual=true;mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;group.add(mesh);
   return {node,offset:new T.Vector3(...offset),natural:new T.Vector3(...dir).normalize(),length,width,kind,mesh,geometry,phase:i*2.39996323};
  });
+ const fleckCount=mobile?18:34, fleckGeo=new T.BufferGeometry();
+ const fleckPos=new T.BufferAttribute(new Float32Array(fleckCount*3),3).setUsage(T.DynamicDrawUsage);
+ fleckGeo.setAttribute('position',fleckPos);
+ const fleckMat=new T.PointsMaterial({color:0xffd341,size:.026,transparent:true,opacity:.72,depthWrite:false,sizeAttenuation:true});
+ const flecks=new T.Points(fleckGeo,fleckMat);flecks.frustumCulled=false;flecks.name='Golden flecks';group.add(flecks);
  const temp=new T.Vector3(),base=new T.Vector3(),dir=new T.Vector3(),worldTrail=new T.Vector3(),normalSide=new T.Vector3(),crossSide=new T.Vector3(),center=new T.Vector3(),vertex=new T.Vector3(),quat=new T.Quaternion(),up=new T.Vector3(0,1,0),right=new T.Vector3(1,0,0);
  function update(dt,input={}){
   stepFlameArtState(state,dt,input);
@@ -184,33 +192,47 @@ export function createJohnnyFlameArt(T,johnny,rig,{mobile=false}={}){
    temp.copy(q.offset);q.node.localToWorld(temp);base.copy(temp);johnny.worldToLocal(base);
    // Natural directions are authored in the hero-local silhouette rather than
    // bone rotation; anchor positions follow all real skeletal poses.
-   dir.copy(q.natural).lerp(worldTrail,.74*state.speedBlend);
+   dir.copy(q.natural).lerp(up,q.kind==='crown'?.08:.22).lerp(worldTrail,.74*state.speedBlend);
    if(q.kind==='crown')dir.lerp(worldTrail,.24*state.speedBlend);
    dir.normalize();
    normalSide.crossVectors(dir,Math.abs(dir.y)>.92?right:up).normalize();
    crossSide.crossVectors(dir,normalSide).normalize();
    const time=state.clock*3.2+q.phase;
-   const travel=state.flight?(input.nova?1.00:.66)*state.speedBlend:0;
+   const travel=state.flight?(input.nova?.72:.46)*state.speedBlend:0;
    const crown=q.kind==='crown'?state.cue.crown:1;
-   const length=q.length*crown*(.78+.20*Math.sin(time))*Math.max(.05,level)+travel*(q.kind==='body'||q.kind==='foot'?1:.50)+state.swelling*.17;
-   const width=q.width*(1.13+.15*Math.sin(time*.8))*level*(1+state.swelling*(state.cue.ribbon-.68));
+   const rootRise=smooth(clamp((state.level-(q.kind==='crown'?.30:q.kind==='body'?.18:0))/.62));
+   const length=q.length*crown*(.89+.14*Math.sin(time))*Math.max(.035,rootRise)+travel*(q.kind==='body'||q.kind==='foot'?1:.45)+state.swelling*.17;
+   const width=q.width*(1.18+.12*Math.sin(time*.8))*rootRise*(1+state.swelling*(state.cue.ribbon-.68));
    const ar=q.geometry.attributes.position;
    for(let j=0;j<RINGS;j++){
-    const t=j/(RINGS-1),bell=Math.pow(Math.max(.002,Math.sin(Math.PI*t*.89+.17)),.45)*(1-t*.42);
-    const spread=width*bell*(1-t*t*.94)+.0008;
-    const curl=Math.sin(t*5.8+time)*Math.pow(t,1.20)*state.cue.sweep*length*.48;
-    const curl2=Math.cos(t*4.4+time*.82)*t*t*length*.11;
+    const t=j/(RINGS-1);
+    // Broad irregular base, two alternating lobes, thin curled tip.
+    const taper=Math.pow(Math.max(.001,1-t),.75);
+    const lobes=.75+.17*Math.sin(t*13+q.phase+time*.75)+.08*Math.sin(t*25-time*.47);
+    const spread=width*taper*(.42+.74*lobes)+.0006;
+    const curl=(Math.sin(t*5.6+time)*.53+Math.sin(t*10.7-time*.6)*.10)*Math.pow(t,1.12)*length*.42;
+    const curl2=Math.cos(t*6.2+time*.82)*t*t*length*.24;
     center.copy(base).addScaledVector(dir,length*t).addScaledVector(normalSide,curl).addScaledVector(crossSide,curl2);
     for(let k=0;k<SIDES;k++){
      const a=k/SIDES*Math.PI*2;
-     vertex.copy(center).addScaledVector(normalSide,Math.cos(a)*spread).addScaledVector(crossSide,Math.sin(a)*spread*.36);
+     const asym=1+.19*Math.sin(a*3+t*14+time*.48);
+     vertex.copy(center).addScaledVector(normalSide,Math.cos(a)*spread*asym).addScaledVector(crossSide,Math.sin(a)*spread*.62*(1+.14*Math.sin(t*15+a)));
      ar.setXYZ(j*SIDES+k,vertex.x,vertex.y,vertex.z);
     }
    }
    ar.needsUpdate=true;
   }
+  // Small flecks follow joint positions and recede in flight; no halo.
+  for(let i=0;i<fleckCount;i++){
+   const r=ribbons[(i*7)%ribbons.length],u=(state.clock*(.79+i%3*.16)+i*.381966)%1,a=i*2.39996;
+   temp.copy(r.offset);r.node.localToWorld(temp);johnny.worldToLocal(temp);
+   temp.addScaledVector(worldTrail,(.11+u*.45)*level);
+   temp.x+=Math.sin(a+u*.8)*(.07+.14*u)*level;
+   temp.z+=Math.cos(a+u*.8)*(.07+.14*u)*level;
+   fleckPos.setXYZ(i,temp.x,temp.y,temp.z);
+  }fleckPos.needsUpdate=true;fleckMat.opacity=level*(.55+state.swelling*.28);
  }
  function metrics(){return {visible:group.visible,ribbons:ribbons.length,level:state.level,cue:state.cue.name,age:state.age,speed:state.speedBlend,skinnedParts:rig.jParts.filter(p=>p.mesh.isSkinnedMesh).length,bodyAttached:rig.jParts.some(p=>p.mesh.isSkinnedMesh&&p.mesh.parent===johnny),burningFace:!!burningFace,eyes:!!burningEyes};}
- function dispose(){for(const q of ribbons)q.geometry.dispose();colors.dispose();material.gradientMap?.dispose();faceMaterial.gradientMap?.dispose();material.dispose();faceMaterial.dispose();group.removeFromParent();}
+ function dispose(){for(const q of ribbons)q.geometry.dispose();colors.dispose();fleckGeo.dispose();fleckMat.dispose();material.gradientMap?.dispose();faceMaterial.gradientMap?.dispose();material.dispose();faceMaterial.dispose();group.removeFromParent();}
  return {material,faceMaterial,group,state,update,metrics,dispose};
 }
