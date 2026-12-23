@@ -38,10 +38,16 @@ export const AERIAL_CLIPS=Object.freeze([
  clip('Brake open bloom','brake',3.1,.1,pose([-.45,-.27],[.61,.47],[-.71,-.62],[-.54,-.64],[.74,.69],[.09,.16],.28,.14,.07)),
  clip('Left banking arc','bankLeft',3.6,.065,pose([-.15,-.30],[.21,.43],[-1.26,.39],[-.43,-.58],[.55,.19],[.18,.12],.94,.10,-.28)),
  clip('Right banking arc','bankRight',3.65,.065,pose([-.29,-.14],[.42,.22],[.37,-1.24],[-.57,-.45],[.19,.55],[.12,.18],.96,.10,-.29)),
- clip('Nova comet','nova',2.45,.035,pose([.05,.015],[.06,.08],[.82,.92],[-.06,-.08],[.055,.06],[.28,.28],1.40,-.035,-.51))
+ clip('Nova comet','nova',2.45,.035,pose([.05,.015],[.06,.08],[.82,.92],[-.06,-.08],[.055,.06],[.28,.28],1.40,-.035,-.51)),
+ clip('Velocity spear','swift',2.25,.032,pose([.02,.01],[.07,.06],[-2.32,.83],[-.18,-.10],[.07,.06],[.28,.28],1.39,-.10,-.47)),
+ clip('Fast comet dive','swift',2.40,.044,pose([-.01,.06],[.07,.10],[.84,.80],[-.10,-.11],[.08,.07],[.31,.30],1.42,-.12,-.51)),
+ clip('Supersonic punch','swift',2.65,.055,pose([-.09,.04],[.15,.08],[-2.54,.64],[-.17,-.21],[.12,.13],[.28,.22],1.34,-.06,-.45)),
+ clip('Arrowhead bank','swift',2.70,.035,pose([-.08,-.02],[.07,.14],[-2.28,-2.16],[-.14,-.13],[.12,.12],[.31,.29],1.37,-.07,-.46)),
+ clip('Rocket streamline','nova',2.35,.030,pose([-.015,-.02],[.055,.065],[.72,.86],[-.04,-.05],[.052,.052],[.32,.31],1.43,-.14,-.56)),
+ clip('Nova overdrive','nova',2.22,.036,pose([.0,-.04],[.06,.07],[-2.33,.87],[-.08,-.09],[.07,.08],[.32,.30],1.42,-.11,-.51))
 ]);
 export function createAerialDirector(random=Math.random){return {random,selected:-1,family:'',pending:'',pendingAge:0,age:0,clock:0,nextAt:0,elapsed:0,pose:null,active:false,changes:0,override:null,transition:0};}
-function familyFor(mode){if(mode==='hover')return 'hover';if(['cruise','swift'].includes(mode))return 'travel';return mode;}
+function familyFor(mode){if(mode==='hover')return 'hover';if(mode==='cruise')return 'travel';if(mode==='swift')return 'swift';return mode;}
 function sampleClip(c,clock,bank=0){
  const t=clock*Math.PI*2/c.period,beat=Math.sin(t),cross=Math.cos(t*.77),a=c.amplitude;
  const p={};for(const k of arrayKeys)p[k]=c[k].map((x,i)=>x+(i===0?1:-1)*a*Math.sin(t+(i?1.4:.2)+arrayKeys.indexOf(k)*.74));
@@ -159,4 +165,4 @@ export function createCastingGlow(T,arms){
 // Fictional game flight stick curve and capped momentum response; the existing
 // movement integrator remains authoritative. These are not aircraft controls.
 export function aerialStickResponse(magnitude){const t=clamp((clamp(magnitude)-.105)/.895);return .64*t+.36*t*t;}
-export function aerialGameAcceleration(currentSpeed,desiredSpeed,alignment,tier){const v=Math.max(0,currentSpeed),d=Math.max(0,desiredSpeed),n=clamp(tier,0,4);if(d<.12)return Math.max(23,v*1.42);if(alignment<.25&&v>1.2)return Math.max(36,v*1.08);return [26,30,34,39,45][Math.round(n)];}
+export function aerialGameAcceleration(currentSpeed,desiredSpeed,alignment,tier){const v=Math.max(0,currentSpeed),d=Math.max(0,desiredSpeed),n=clamp(tier,0,4);if(d<.12)return Math.max(32,v*1.52);if(alignment<.25&&v>1.2)return Math.max(54,v*1.20);return [32,46,68,102,140][Math.round(n)];}
