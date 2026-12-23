@@ -25,3 +25,15 @@ Check `tests/motion-quality.test.mjs` (set THREE_MODULE_PATH to the game's Three
 - Reference-led softer blond groom, inertial hair motion and separate joint-local garment folds.
 - Five full-body contextual gestures: inspecting, conversing, listening, telephone, discovery. Sharon and townspeople play these only around ordinary story interactions. Compact dialogue choices and wall-swept two-shot camera reveal the gestures. Dialog choices, story outcomes, collisions, controls and saves are unchanged.
 - References reviewed: Annual 17 pp.19–20, Annual 19 p.11. No comic pages are included in this repository.
+
+### Reference-led fictional creature performances
+Annual 17's transformed creatures are now represented by distinct original
+blue, violet and olive silhouettes rather than the same generic model. The
+Skrull variants retain their classic uniforms and use the same presentation
+pipeline. Each archetype has four authored performances (one standard move
+and three individually keyed fantasy/comic special effects) instead of a
+shared randomized animation pool. The existing arcade health, character
+controls, movement and collision remain authoritative; the artwork and
+animation module never calculates real-world harm, changes targeting, or
+moves the actor around obstacles. Interrupted or defeated performances
+cancel their visual effects.
