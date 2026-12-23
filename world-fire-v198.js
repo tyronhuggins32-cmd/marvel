@@ -1,3 +1,4 @@
+import {createThermalPlumes} from './world-fire-physics213.js?v=213';
 // Comic-world combustion presentation. The environment owns ignition rules;
 // this module owns only bounded visual effects and exact contact geometry.
 export const FIRE_KINDS=Object.freeze({
@@ -92,7 +93,10 @@ export function createWorldFire(T,scene,{mobile=false}={}){
     emberGeo.setAttribute('position',new T.BufferAttribute(points,3).setUsage(T.DynamicDrawUsage));
     const embers=new T.Points(emberGeo,emberMaterial.clone());embers.name='Flying sparks and embers';root.add(embers);
     scene.add(root);target.fx=root;
-    target.fireArt={root,flames,smoke,scorch,embers,glow,emberCount,phase:Math.random()*6.28};
+    target.fireArt={root,flames,smoke,scorch,embers,glow,emberCount,phase:Math.random()*6.28,
+      flameFlow:createThermalPlumes(PLUMES,STEPS),
+      smokeFlow:createThermalPlumes(Math.max(2,Math.floor(PLUMES/2)),STEPS,{smoke:true}),
+      lastWorld:null};
     effects.add(target);return root;
   }
   function remove(target){
@@ -101,8 +105,8 @@ export function createWorldFire(T,scene,{mobile=false}={}){
     for(const m of [art.flames,art.smoke,art.scorch,art.embers,art.glow]){m.geometry.dispose();m.material.dispose();}
     target.fx=null;target.fireArt=null;effects.delete(target);
   }
-  function draw(mesh,count,width,height,time,phase,smoke=false,kind='prop',objectHeight=1){
-    const data=mesh.geometry.attributes.position.array;
+  function draw(mesh,count,width,height,time,phase,smoke=false,kind='prop',objectHeight=1,flow=null){
+    const data=mesh.geometry.attributes.position.array,parcelPoint={x:0,y:0,z:0};
     for(let i=0;i<count;i++){
       const seed=i*2.399963+phase,rate=smoke?.40:1.24,
         lifetime=time*rate+i*.37,cycle=Math.floor(lifetime),
@@ -128,24 +132,19 @@ export function createWorldFire(T,scene,{mobile=false}={}){
         const theta=baseAngle+plane*Math.PI/2,dx=Math.cos(theta),dz=Math.sin(theta);
         for(let j=0;j<=STEPS;j++){
           const u=j/STEPS,tip=u*u;
-          const twist=baseAngle+u*(1.2+.45*slowSwirl)+time*.42;
-          const lateral=Math.sin(u*8.2-time*2.1+seed)*width*.22*u+
-            Math.sin(u*15.6+time*.9+seed)*width*.08*tip;
-          const curl=Math.sin(u*5.4+time*(smoke?.54:1.8)+seed)*width*.34*tip;
-          const drift=smoke?.48:1;
-          const centerX=birthX+Math.cos(twist)*curl+
-            Math.sin(baseAngle+Math.PI/2)*lateral+
-            drift*tip*width*.15*sweep;
-          const centerZ=birthZ+Math.sin(twist)*curl+
-            Math.cos(baseAngle+Math.PI/2)*lateral;
+          // Thermally buoyant parcel positions now determine the centerline,
+          // not a repeating sine-wave animation. Roots stay on the object.
+          const parcel=flow.sample(i,j,parcelPoint);
+          const fold=Math.sin(time*2.5+seed+u*14)*width*.038*u;
+          const centerX=birthX+parcel.x*pulse+fold;
+          const centerZ=birthZ+parcel.z*pulse+Math.cos(time*2.1+seed+u*12)*width*.038*u;
           const flare=(.77+.20*Math.sin(time*3.3+seed+u*9))*
             (1+.18*Math.sin(time*5.1+seed+u*14.0));
           const taper=Math.pow(Math.max(.0001,1-u),smoke?.54:.88);
           const span=width*(smoke?.33:.31)*taper*flare*
             (smoke?1.08:(.72+.26*Math.sin(u*7+seed-time*1.6)))+
             (j===STEPS?.0003:0);
-          const rise=birthY+u*localHeight+
-            Math.sin(time*2.8+i*4.5+u*10)*.035*tip;
+          const rise=birthY+parcel.y*pulse;
           const base=((i*2+plane)*(STEPS+1)+j)*4*3;
           const widths=[-span,-span*.38,span*.38,span];
           for(let k=0;k<4;k++){
@@ -182,16 +181,29 @@ export function createWorldFire(T,scene,{mobile=false}={}){
       art.glow.material.uniforms.clock.value=elapsed+art.phase;
       art.glow.material.uniforms.strength.value=.8+.2*Math.sin(elapsed*6.1+art.phase);
       const phase=elapsed+art.phase;
-      draw(art.flames,PLUMES,radius,height,phase,art.phase,false,target.kind,size.y);
-      draw(art.smoke,Math.max(2,Math.floor(PLUMES/2)),radius*.91,height*1.28,phase*.83,art.phase,true,target.kind,size.y);
-      const a=art.embers.geometry.attributes.position.array;
+      const frame=Math.min(.05,Math.max(0,Number.isFinite(dt)?dt:0));
+      // Inherit ambient wind when the level provides it, otherwise use
+      // slowly changing outdoor gusts. No gameplay spread rules are altered.
+      const ambient=scene.userData.fireWind;
+      const windX=Number.isFinite(ambient?.x)?ambient.x:Math.sin(elapsed*.27)*.80+Math.cos(elapsed*.59)*.26;
+      const windZ=Number.isFinite(ambient?.z)?ambient.z:Math.cos(elapsed*.23)*.65;
+      const sourceX=art.lastWorld&&frame>.0001?(center.x-art.lastWorld.x)/frame:0;
+      const sourceZ=art.lastWorld&&frame>.0001?(center.z-art.lastWorld.z)/frame:0;
+      if(!art.lastWorld)art.lastWorld=center.clone();else art.lastWorld.copy(center);
+      const inputs={windX,windZ,sourceX,sourceZ,width:radius,height};
+      art.flameFlow.advance(frame,inputs);
+      art.smokeFlow.advance(frame,{...inputs,height:height*1.28,width:radius*.91});
+      draw(art.flames,PLUMES,radius,height,phase,art.phase,false,target.kind,size.y,art.flameFlow);
+      draw(art.smoke,Math.max(2,Math.floor(PLUMES/2)),radius*.91,height*1.28,phase*.83,art.phase,true,target.kind,size.y,art.smokeFlow);
+      const a=art.embers.geometry.attributes.position.array,emberParcel={x:0,y:0,z:0};
       for(let k=0;k<art.emberCount;k++){
         const t=(elapsed*(.36+(k%5)*.115)+k*.137+art.phase)%1;
         const ang=k*2.399+elapsed*(.38+(k%4)*.13);
         const ziggle=Math.sin(t*11+ang)*radius*.12*t;
-        a[k*3]=Math.cos(ang)*radius*(.2+.78*t)+ziggle;
-        a[k*3+1]=height*(.14+1.46*t*t);
-        a[k*3+2]=Math.sin(ang)*radius*(.2+.78*t);
+        const parcel=art.flameFlow.sample(k%PLUMES,Math.min(STEPS,Math.floor(t*STEPS)),emberParcel);
+        a[k*3]=Math.cos(ang)*radius*(.2+.38*t)+ziggle+parcel.x*.7;
+        a[k*3+1]=height*(.14+1.08*t*t)+parcel.y*.65;
+        a[k*3+2]=Math.sin(ang)*radius*(.2+.38*t)+parcel.z*.7;
       }
       art.embers.geometry.attributes.position.needsUpdate=true;
       art.embers.geometry.computeBoundingSphere();
@@ -200,5 +212,5 @@ export function createWorldFire(T,scene,{mobile=false}={}){
     if(brightest?.fireArt){light.position.copy(brightest.fireArt.root.position).add(new T.Vector3(0,1.1,0));light.intensity=(mobile?.8:1.35)*(.91+.09*Math.sin(elapsed*9));light.distance=7;}else light.intensity=0;
   }
   function clear(){for(const t of [...effects])remove(t);}
-  return {make,remove,update,clear,metrics:()=>({burning:effects.size,limit:MAX_FIRES})};
+  return {make,remove,update,clear,metrics:()=>({burning:effects.size,limit:MAX_FIRES,physics:'buoyancy-wind-turbulence-v213',simulatedPlumes:[...effects].reduce((n,t)=>n+(t.fireArt?PLUMES+Math.max(2,Math.floor(PLUMES/2)):0),0)})};
 }
