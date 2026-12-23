@@ -1,3 +1,4 @@
+import {createInkArchitecture} from './ink-architecture200.js?v=200';
 import {createTownTree} from './environment-polish.js?v=176';
 import {buildTrafficVehicle,PERIOD_TRAFFIC} from './vehicle-models.js?v=156';
 
@@ -6,6 +7,7 @@ import {buildTrafficVehicle,PERIOD_TRAFFIC} from './vehicle-models.js?v=156';
 export const SHARED_TOWN_WORLD_ID='kings-crossing-free-roam-167';
 export const APPROACH_ROAD={x:0,z:70,w:8,d:12};
 export function createSharedTownWorld(T,scene,{mobileRender=false,heroFeatures=true}={}){
+const inkArt=createInkArchitecture(T);
 const mat=(color)=>new T.MeshStandardMaterial({color,roughness:.76});const ground=new T.Mesh(new T.PlaneGeometry(144,144),mat(0x9aa8a1));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);const grid=new T.GridHelper(144,144,0x667d78,0x889c96);grid.position.y=.012;scene.add(grid);grid.material.transparent=true;grid.material.opacity=.24;
 const obstacles=[];function box(x,z,w,d,h,color){let m=new T.Mesh(new T.BoxGeometry(w,h,d),mat(color));m.position.set(x,h/2,z);m.castShadow=m.receiveShadow=true;scene.add(m);obstacles.push({x,z,w,d,h,mesh:m,damage:0});return m}
 
@@ -279,6 +281,7 @@ function house(x,z,i){
  for(let n=0;n<3;n++)put(picture,.037,.08+n*.055,.25,architectureMat(0xe8d6ac),s*.065,-.15,-.26+n*.27);
  const pendant=detailMesh(indoor,new T.CylinderGeometry(.25,.39,.22,16),architectureMat(0xe0d4a4),.1,2.75,.15);put(indoor,.045,.44,.045,dark,.1,3.08,.15);
  put(indoor,.20,.035,.20,architectureMat(0xe4d6b1),.1,2.62,.15);
+ inkArt.house(home,i);
  claimResidence(home,oldChildren,obstacleStart);townHomes.push(home);makeResidenceRubble(home,style);
 }
 for(let s of [-1,1])for(let i=0;i<3;i++)house(s*32,9-i*10,i+(s>0?1:0));for(let s of [-1,1])for(let i=0;i<2;i++)house(s*27,29+i*12,i+2);for(const s of [-1,1])for(const x of [19,27]){const walk=slab(s*x,0,1.5,27.5,.09,0xb9b5a7);walk.userData.publicInfrastructure=true;}
@@ -325,6 +328,7 @@ function shop(x,z,w,d,color,name){
  const c=document.createElement('canvas');c.width=512;c.height=96;const q=c.getContext('2d');q.fillStyle='#e9dfc4';q.fillRect(0,0,512,96);q.fillStyle='#283b49';q.font='bold 52px serif';q.textAlign='center';q.textBaseline='middle';q.fillText(name,256,48);const sign=new T.Mesh(new T.PlaneGeometry(d*.83,.52),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),side:T.DoubleSide}));sign.position.set(front-s*.18,3.15,z);sign.rotation.y=-s*Math.PI/2;scene.add(sign);
  const counter=box(x+s*(w*.29),z-.85,.68,1.90,.92,0x8f7357);put(.78,.075,1.98,0xd1b995,0,.49,0,counter);
  for(let i=0;i<3;i++){const shelf=put(.34,.10,1.44,0x936f4e,x+s*(w*.42),.29+i*.53,z+1.32);for(let k=0;k<4;k++)put(.20,.24,.20,[0xc9bc9c,0x758a7e,0xb6886d,0xb9b8b5][(i+k)%4],0,.16,(k-1.5)*.30,shelf);}
+ inkArt.shop(scene,x,z,w,d,name);
  shopSites.push({x,z,w,d,name,entrance:{x:front,z},bounds:{minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2}});
 }
 // Central civic shops use the exact same landmark meshes as Sharon’s town.
@@ -377,16 +381,16 @@ for(let s of [-1,1])for(let z of [-35,-17,2,20,38,56]){let x=s*49.9;let lamp=new
 // widened access lane leads to the story's unchanged hero mission gate.
 const plantSite={x:0,z:-32,w:27,d:19,driveway:{x:0,z:-23.5,w:10.2,d:6.1},gate:{x:0,z:-27},station:{x:0,z:-35},wings:[]};
 slab(0,-32,27,19,.04,0x9c9b8d);slab(0,-23.5,10.2,6.1,.039,0x97958a);
-const plantBrick=architectureMat(0xa1816b,'brick'),plantSteel=architectureMat(0x758785,'siding'),plantRoof=architectureMat(0x4d5c60,'shingle'),plantTrim=architectureMat(0xc5bfa7),plantMetal=new T.MeshStandardMaterial({color:0xb9c6c6,roughness:.38,metalness:.56}),plantDark=architectureMat(0x526164);
+const plantBrick=architectureMat(0x596b7b,'brick'),plantSteel=architectureMat(0x527e80,'siding'),plantRoof=architectureMat(0x344452,'shingle'),plantTrim=architectureMat(0xe2c995),plantMetal=new T.MeshStandardMaterial({color:0xb9c6c6,roughness:.38,metalness:.56}),plantDark=architectureMat(0x526164);
 function plantPart(w,h,d,ma,x,y,z,parent=scene){return detailMesh(parent,architecturalBox(w,h,d),ma,x,y,z);}
-const hallStyle={wall:0xa1816b,trim:0xc8c4b0,roof:0x536367,kind:'brick',door:0x838a82,accent:0x888d81};
+const hallStyle={wall:0x697b89,trim:0xdac28e,roof:0x344452,kind:'brick',door:0x546576,accent:0x3b5267};
 // Graphic teal/lavender machinery and open pale circular vats recall the
 // fictional setting's page 26 palette. The equipment is entirely imaginary,
 // visual-only comic scenery, not a real processing installation.
 const plantMint=architectureMat(0x7f9f94,'metal'),plantPale=architectureMat(0xcbdad0,'metal'),plantInk=architectureMat(0x405451,'metal');
 const plantFlange=new T.MeshStandardMaterial({color:0xced3d0,metalness:.42,roughness:.34});
 const vatWhite=new T.MeshStandardMaterial({color:0xe1f0ef,roughness:.24,metalness:.06,emissive:0x94adbc,emissiveIntensity:.075});
-const vatBodyMats=[architectureMat(0x897f9b,'metal'),architectureMat(0x77a2a1,'metal')];
+const vatBodyMats=[architectureMat(0x9c8bb6,'metal'),architectureMat(0x73b6b2,'metal')];
 const plantFloor=architectureMat(0xaba99b,'tile'),crateWood=architectureMat(0x8c7155,'wood');
 function plantName(parent,label,width=1.3,height=.26,x=0,y=0,z=0){
  const c=document.createElement('canvas');c.width=512;c.height=96;const q=c.getContext('2d');q.fillStyle='#334d49';q.fillRect(0,0,512,96);q.strokeStyle='#d3d0b1';q.lineWidth=5;q.strokeRect(5,5,502,86);q.fillStyle='#f2e8c9';q.font='bold 39px serif';q.textAlign='center';q.textBaseline='middle';q.fillText(label,256,50);
@@ -429,7 +433,7 @@ for(const sign of [-1,1]){
   for(const z of [-28.1,-30.55,-33,-35.45,-37.9]){
    plantPart(.20,5.50,.16,plantTrim,sideX+sign*.035,2.75,z);
    plantPart(.08,1.05,2.05,plantDark,sideX,4.25,z);
-   const glass=new T.Mesh(new T.BoxGeometry(.095,.84,1.86),new T.MeshStandardMaterial({color:0xc9ddd4,emissive:0xa49a59,emissiveIntensity:.22,roughness:.25,metalness:.04}));glass.position.set(sideX+sign*.085,4.25,z);scene.add(glass);
+   const glass=new T.Mesh(new T.BoxGeometry(.095,.84,1.86),new T.MeshStandardMaterial({color:0xffdf9b,emissive:0xb48d48,emissiveIntensity:.45,roughness:.25,metalness:.04}));glass.position.set(sideX+sign*.085,4.25,z);scene.add(glass);
    for(let j=-1;j<=1;j++)plantPart(.14,.88,.035,plantTrim,sideX+sign*.13,4.25,z+j*.49);
    plantPart(.15,.034,1.90,plantTrim,sideX+sign*.13,4.25,z);
    plantPart(.28,.12,2.13,plantTrim,sideX+sign*.11,3.68,z);
@@ -440,19 +444,7 @@ for(const sign of [-1,1]){
  // Low pitched industrial roof plus stepped monitor roof. The industrial
  // interior is not a solid block: the shared center is an open service court.
  const roof=new T.Group();roof.name='Dairy elevated roof • visibility cutaway';roof.position.set(x,5.4,-33);scene.add(roof);wing.roof=roof;
- for(const k of [-1,1]){const panel=plantPart(3.86,.18,13.35,plantRoof,k*1.72,.31,0,roof);panel.rotation.z=k*.14;}
- plantPart(2.48,.16,12.8,plantTrim,0,.83,0,roof);
- plantPart(2.2,1.0,12.25,plantSteel,0,1.22,0,roof);
- for(const k of [-1,1]){
-  for(let j=0;j<5;j++){plantPart(.10,.63,2.15,plantDark,k*1.14,1.25,-4.8+j*2.4,roof);plantPart(.14,.49,1.93,plantTrim,k*1.21,1.25,-4.8+j*2.4,roof);for(let u=-1;u<=1;u++)plantPart(.18,.55,.04,plantDark,k*1.27,1.25,-4.8+j*2.4+u*.48,roof);}
- }
- plantPart(2.55,.20,12.62,plantRoof,0,1.85,0,roof);
- for(const k of [-1,1]){
-  for(let j=0;j<9;j++)plantPart(.18,.10,.13,plantPale,k*3.48,.16,-5.35+j*1.33,roof);
-  plantPart(.09,.20,12.56,plantMint,k*1.30,1.78,0,roof);
- }
- for(const z0 of [-5.75,5.75]){plantPart(2.63,.17,.22,plantDark,0,1.94,z0,roof);plantPart(6.9,.17,.22,plantTrim,0,.71,z0,roof);}
-
+ inkArt.factoryWing(wing,sign);
  // Oversized open pale vats: scalloped top lip, layered side bands,
  // original comic-coloured shells and the pale white graphic interior.
  for(const [vatIndex,z] of [-30.5,-36.4].entries()){
@@ -462,6 +454,8 @@ for(const sign of [-1,1]){
   const surface=new T.Mesh(new T.CircleGeometry(1.17,48),vatWhite);surface.name='Original pale liquid graphic';surface.rotation.x=-Math.PI/2;surface.position.y=1.351;vat.add(surface);
   for(const radius of [.44,.83]){const swirl=new T.Mesh(new T.TorusGeometry(radius,.015,6,40),new T.MeshBasicMaterial({color:0xb4d1d4,transparent:true,opacity:.55}));swirl.rotation.x=Math.PI/2;swirl.position.y=1.365;vat.add(swirl);}
   for(const y of [-1.17,-.72,.23,.96,1.19]){const band=new T.Mesh(new T.TorusGeometry(1.263,.025,7,40),plantInk);band.rotation.x=Math.PI/2;band.position.y=y;vat.add(band);}
+  // Broad alternating inked panels painted around the stylised vat shell.
+  for(let n=0;n<8;n++){const a=n*Math.PI/4;const panel=inkArt.cub(vat,.055,.66,.58,n%2===0?0xbcc9dc:0x627d90,Math.cos(a)*1.249,-.12,Math.sin(a)*1.249);panel.rotation.y=-a;}
   const baseRing=new T.Mesh(new T.TorusGeometry(1.18,.075,8,32),plantMint);baseRing.rotation.x=Math.PI/2;baseRing.position.y=-1.20;vat.add(baseRing);
   for(let j=0;j<6;j++){const a=j*Math.PI/3;const foot=plantPart(.22,.18,.25,plantInk,Math.cos(a)*1.03,-1.21,Math.sin(a)*1.03,vat);foot.rotation.y=a;}
   // Stylised central medallion and three pastel crossbars on the open rim.
@@ -504,10 +498,26 @@ for(const sign of [-1,1]){
    plantPart(.02,.14,.16,plantMint,-sign*.146,.04,0,carton);
   }
  }
+ // Graphic interior walls reference the mint and lavender panels on page 26.
+ for(const edge of [-1,1]){
+  const wx=x+edge*3.36;
+  for(let j=0;j<5;j++){const zz=-28.1-j*2.45;
+   inkArt.cub(interior,.10,.12,2.26,0x253d4b,wx,3.30,zz);
+   inkArt.cub(interior,.11,.23,2.24,0x9bb9aa,wx,3.10,zz);
+   inkArt.cub(interior,.12,.80,.12,0x557a7d,wx,3.65,zz-1.10);
+  }
+ }
  // Exterior service stairs, door canopy and actual inset front details.
  plantPart(1.04,.05,3.4,plantDark,x,2.66,-25.97);
- const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=128;const g=signCanvas.getContext('2d');g.fillStyle='#53645f';g.fillRect(0,0,512,128);g.strokeStyle='#c9c6aa';g.lineWidth=7;g.strokeRect(5,5,502,118);g.font='bold 33px serif';g.textAlign='center';g.fillStyle='#eee6c6';g.fillText(sign<0?'KING’S CROSSING':'DAIRY CO. • PROCESSING',256,75);
- const name=new T.Mesh(new T.PlaneGeometry(5.9,.60),new T.MeshBasicMaterial({map:new T.CanvasTexture(signCanvas),side:T.DoubleSide}));name.position.set(x,5.02,-26.34);scene.add(name);
+ inkArt.cub(scene,5.95,.76,.18,0x283848,x,5.02,-26.34);
+ inkArt.sign(scene,sign<0?'KING’S CROSSING':'DAIRY COMPANY',5.67,.64,x,5.02,-26.22,0);
+ // Dark graphic pilasters, deep masonry footing and highlighted clerestory bands.
+ for(const xSide of [inner,outer]){
+  const dir=Math.sign(xSide-x);
+  for(const zz of [-28.1,-30.55,-35.45,-37.9])inkArt.window(scene,xSide+dir*.20,4.30,zz,1.82,.84,dir,0xe4c993,0xffde96,0x243043,true);
+  inkArt.cub(scene,.25,.18,12.55,0x263747,xSide,3.54,-33);
+  inkArt.cub(scene,.30,.20,12.8,0xb5ad8b,xSide,.23,-33);
+ }
  // Period chimneys at the back, not in the roadway.
  const chimney=new T.Mesh(new T.CylinderGeometry(.46,.57,3.5,16),plantBrick);chimney.position.set(outer-sign*.65,7.11,-38.5);scene.add(chimney);
  const cap=new T.Mesh(new T.CylinderGeometry(.60,.60,.18,20),plantTrim);cap.position.set(outer-sign*.65,8.91,-38.5);scene.add(cap);

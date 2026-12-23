@@ -1,10 +1,11 @@
+import {createInkArchitecture} from './ink-architecture200.js?v=200';
 import {createContextPresentation,startContext,stepContext} from './cinematic-motion.js?v=161';
 import {createPerformance,stepPerformance,sampleFoot,solveLeg,poseSecondary} from './motion-quality.js?v=186';
 import {buildTrafficVehicle,buildSharonRoadster,PERIOD_TRAFFIC} from './vehicle-models.js?v=156';
 import {steerBody,clearMotion} from './movement-physics.js?v=156';
 import {createHorrorAtmosphere} from './horror-atmosphere.js?v=180';
 import {createSharonDread} from './sharon-dread.js?v=180';
-import {createSharedTownWorld,SHARED_TOWN_WORLD_ID} from './shared-town-world.js?v=182';
+import {createSharedTownWorld,SHARED_TOWN_WORLD_ID} from './shared-town-world.js?v=200';
 import {createAdvancedNPCBehavior} from './advanced-npc-behavior.js?v=157';
 // Annual 17, pp. 7–18. Both Sharon's chapters and the hero world use these anchors.
 // All dimensions are in world metres, X is east/west, negative Z heads toward the outskirts.
@@ -28,6 +29,7 @@ export const FF17_PART3_MESSAGE='ff17Part3Complete';
 
 // No comic art embedded. Town streets and interiors use the same camera/rig as Stranded.
 export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=false, mode='story', baseWorld=null,deferStart=false, onUpdate=()=>{}, onFinish=()=>{}, onResponse, onChallenge, onPart3, onMood, onTransition, onAtmosphere}={}) {
+  const inkArt=createInkArchitecture(T);
   const heroes=mode==='heroes';
   const town = new T.Group(); scene.add(town);
   const baseRoot=new T.Group();
@@ -87,7 +89,7 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
       for(let y=1;y<height-.6;y+=2.4){B(.035,1.12,1.7,glass,entrance-f*.17,y+.6,z+s*w*.32);B(.07,1.2,.09,trim,entrance-f*.19,y+.6,z+s*w*.32);B(.06,.08,1.8,trim,entrance-f*.19,y+.6,z+s*w*.32);}
     }
     for(let k=0;k<6;k++)for(const side of [-1,1])B(.05,.035,half-.1,wood,entrance-f*.17,.45+k*.48,z+side*(1.05+half/2));
-    const sign=textSign(label,w*.77,.81,signColor,'#f7dfae',entrance-f*.2,3.43,z,-f*Math.PI/2);group.add(sign);
+    // The new illustrated front panel supplies the lettering.
     // Period storefront double doors. The hero and story scenes share this
     // same geometry; the visible closed panels turn aside on approach.
     for(const side of [-1,1]){
@@ -102,13 +104,13 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
     // Interior view avoids camera clipping by hiding upper floor and facade accents.
     const roofGroup=group;
     interiors.push({x,z,d,w,roofGroup,frontWalls,entrance,f,doors});
-    return {x,z,d,w,height,entrance,front:f,insideX:x+f*1.7,group,facade};
+    return {x,z,d,w,height,label,entrance,front:f,insideX:x+f*1.7,group,facade};
   }
   // Annual 17 p7's ochre brick street, pp8 police sash windows, pp9 hotel's
   // dark green-masonry exterior, pp10 café yellow sign and glazed front,
   // p11 weathered garage. Original procedural materials, no copied art.
   const L=KINGSCROSSING_LAYOUT;
-  const policeMasonry=pat('#c0a45d','stone'),hotelMasonry=pat('#a57c71','brick'),cafeMasonry=pat('#b49773','brick'),garageSiding=pat('#948776','siding');
+  const policeMasonry=pat('#c8a35d','stone'),hotelMasonry=pat('#a96e69','brick'),cafeMasonry=pat('#d0a461','brick'),garageSiding=pat('#899d99','siding');
   const brass=m(0xb29559,.48),windowTrim=m(0xceb991),roofCap=m(0x655b48);
   const cafeYellow=m(0xe3bd56),cafePurple=m(0x774652);
   const police=building({...L.police,label:'CHIEF OF POLICE',facade:policeMasonry,interior:green,frontSide:-1});
@@ -120,7 +122,7 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
     const z=site.z;
     // Optional walk-in stores, with perimeter furniture rather than a wall
     // across their entry. They do not alter story objective progression.
-    detailFacade(b,'retail');
+    detailFacade(b,'retail');inkArt.civic(b,'retail',label);
     const shelfX=site.x+side*(site.d/2-.60);
     for(const end of [-1,1]){box(town,.42,1.74,2.56,wood,shelfX,.94,z+end*2.6);for(let r=0;r<4;r++){box(town,.48,.07,2.58,trim,shelfX,.19+r*.53,z+end*2.6);for(let k=0;k<5;k++)box(town,.26,.24,.29,m([0xab8d59,0x8e9981,0xb0aa91,0x916e60][(k+r)%4]),shelfX,.35+r*.53,z+end*2.6+(k-2)*.40);}}
     furniture(b,1.10,.90,2.25,wood,side*2.3,-2.1);
@@ -174,7 +176,7 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
       // Annual p10 yellow projecting sign and canvas shop canopy.
       const canopy=put(1.13,.15,w*.91,cafeYellow,e-f*.63,2.97,z);canopy.rotation.z=f*.09;
       for(let j=0;j<8;j++)put(.10,.22,w*.91/8,cafePurple,e-f*1.17,2.78,z-w*.91/2+(j+.5)*w*.91/8);
-      const badge=textSign('CAFÉ',2.25,.70,'#eed05c','#74416f',e-f*1.13,3.65,z,-f*Math.PI/2);g.add(badge);
+      // Lettering comes from the new café-specific front panel.
     }
     if(kind==='garage'){
       // Corrugated workshop sign frame, fuel islands and prominent sliding bay door silhouette without blocking walk-in.
@@ -183,7 +185,7 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
       for(let i=0;i<8;i++)put(.035,.03,w*.36,roofCap,e-f*.29,1.15+i*.25,z+w*.25);
     }
   }
-  for(const [b,kind] of [[police,'police'],[hotel,'hotel'],[cafe,'cafe'],[garage,'garage']])detailFacade(b,kind);
+  for(const [b,kind] of [[police,'police'],[hotel,'hotel'],[cafe,'cafe'],[garage,'garage']]){detailFacade(b,kind);inkArt.civic(b,kind,b.label);}
   // Police interview room, hotel desk and staircase, café seating, lift/workbench.
   function furniture(b,w,h,d,mat,dx,dz,solid=true){const x=b.x+dx,z=b.z+dz,o=box(town,w,h,d,mat,x,h/2+.1,z);if(solid)solids.push({x,z,w,d,h:h+.1,mesh:o,fixed:true});return o;}
   const deskClaret=pat('#844537','wood');
