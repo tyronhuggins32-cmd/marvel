@@ -34,9 +34,9 @@ export function stepFlameArtState(state,dt,input={}){
 function inkMaterial(T,head=false){
  // Use a RedFormat ramp: sampler2D samples red channel for cartoon bands.
  // A fresh texture avoids mutating anyone else's uniform material.
- const gradient=new T.DataTexture(new Uint8Array([52,119,255]),3,1,T.RedFormat);
+ const gradient=new T.DataTexture(new Uint8Array([82,173,255]),3,1,T.RedFormat);
  gradient.minFilter=gradient.magFilter=T.NearestFilter;gradient.generateMipmaps=false;gradient.needsUpdate=true;
- const mat=new T.MeshToonMaterial({color:0xffffff,emissive:0x9c1708,emissiveIntensity:.43,gradientMap:gradient});
+ const mat=new T.MeshToonMaterial({color:0xffffff,emissive:0xff7b18,emissiveIntensity:.72,gradientMap:gradient});
  mat.name=head?'Scarlet ink face':'Scarlet ink skinned costume';
  // Compatible with existing clock updates. The shader is a patch to Three's
  // supported toon shader, retaining the built-in skinning and morph chunks.
@@ -63,7 +63,7 @@ function inkMaterial(T,head=false){
   float crossDist=abs(fract(crossCoord)-.5);
   float darkPanel=smoothstep(.015,.25,abs(inkRest.x)+abs(inkRest.z)*.27);
   float hatch2=(1.-smoothstep(.06,.06+max(fwidth(crossCoord),.03),crossDist))*darkPanel*.52;
-  float ink=clamp(max(stroke*(.69+darkPanel*.26),hatch2),0.,.93);
+  float ink=clamp(max(stroke*(.48+darkPanel*.20),hatch2*.55),0.,.78);
   // Animated reveal sweeps over the sculpt's material only.
   float revealAxis=normY;
   if(uFlameArtWave>0.5 && uFlameArtWave<1.5)revealAxis=.65*normY+.35*smoothstep(.04,.24,sx);
@@ -71,8 +71,11 @@ function inkMaterial(T,head=false){
   if(uFlameArtWave>=2.5 && uFlameArtWave<3.5)revealAxis=.50*normY+.50*(.5+.5*cos(inkRest.x*13.+normY*8.));
   if(uFlameArtWave>=3.5)revealAxis=.25*normY+.75*smoothstep(-.1,.13,inkRest.z);
   float reveal=smoothstep(revealAxis-.13,revealAxis+.13,uFlameArtRise*1.31-.08);
-  vec3 scarlet=mix(vec3(.50,.018,.009),vec3(.95,.055,.013),.48+.38*sin(normY*4.+inkRest.z*7.));
-  scarlet=mix(scarlet,vec3(.045,.006,.005),ink*.89);
+  float firePulse=.5+.5*sin(uFlameArtClock*5.7+normY*11.+inkRest.x*8.);
+  float fireBand=smoothstep(.18,.82,.48+.32*sin(normY*7.+inkRest.z*9.-uFlameArtClock*2.8));
+  vec3 scarlet=mix(vec3(.96,.19,.025),vec3(1.,.77,.12),fireBand*.79+.11*firePulse);
+  scarlet=mix(scarlet,vec3(.32,.028,.009),ink*.58);
+  scarlet=mix(scarlet,vec3(1.,.89,.31),(.12+.15*firePulse)*(1.-ink));
   ${head?`vec3 previous=vec3(.73,.37,.21);`:`vec3 previous=vec3(.016,.056,.15);
   float collar=smoothstep(1.41,1.45,fy)*(1.-smoothstep(.22,.26,sx));
   float belt=smoothstep(.87,.88,fy)*(1.-smoothstep(.942,.95,fy));
@@ -80,16 +83,16 @@ function inkMaterial(T,head=false){
   previous=mix(previous,vec3(.80,.83,.78),max(collar,max(belt,boots)));`}
   diffuseColor.rgb=mix(previous,scarlet,reveal);
  `).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-  totalEmissiveRadiance*=reveal*mix(.30,1.,1.-ink);
+  totalEmissiveRadiance*=reveal*mix(.58,1.28,1.-ink);
  `).replace('#include <opaque_fragment>',`
   float rim=1.-clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.);
   float edge=smoothstep(.84,.975,rim)*reveal;
   // A fine, sun-yellow comic edge opens the contour without replacing the face.
-  outgoingLight=mix(outgoingLight,vec3(.95,.51,.022),edge*.69);
+  outgoingLight=mix(outgoingLight,vec3(1.,.73,.075),edge*.84);
   outgoingLight=mix(outgoingLight,vec3(1.,.63,.045),uFlameArtPulse*edge*.25);
   #include <opaque_fragment>`);
  };
- mat.customProgramCacheKey=()=>head?'johnny-scarlet-ink-face-v182':'johnny-scarlet-ink-body-v182';
+ mat.customProgramCacheKey=()=>head?'johnny-golden-ink-face-v183':'johnny-golden-ink-body-v183';
  mat.userData.flameArt=true;
  return mat;
 }
