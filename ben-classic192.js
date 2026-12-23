@@ -1,6 +1,6 @@
 import {createBenFace206} from './ben-face206.js?v=206';
-import {createBenHand206} from './ben-hands206.js?v=206';
-import {createBenSkeleton206} from './ben-skeleton206.js?v=206';
+import {createBenHand206} from './ben-hands206.js?v=208';
+import {createBenSkeleton208} from './ben-skeleton208.js?v=208';
 // Restore the reference-led silhouette the player preferred in 1.90.
 // Geometry and appearance intentionally use that original art direction;
 // the pose rig remains independently editable for each character instance.
@@ -84,8 +84,8 @@ stoneCap(loft(foot,[[-.105,.181,.251,0,.10],[-.095,.188,.267,0,.10],[-.075,.196,
 feet.push(foot);legs.push({leg,knee});
 }
 
- const benSkeleton=createBenSkeleton206(T,{body,arms,elbows,legs,feet,head,stone});
+ const benSkeleton=createBenSkeleton208(T,{body,arms,elbows,legs,feet,head,stone,hands});
  let bodyVertices=0;body.traverse(o=>{if(o.isMesh)bodyVertices+=o.geometry?.attributes?.position?.count||0;});
- body.userData.modelVersion='2.06 · 1.93 refined classic Thing silhouette · continuous skeletal body and restored portrait';body.userData.comicReference='Fantastic Four Annual 17: pages 21, 22, 25, 32–33; Annual 18 period styling; preferred classic geometry retained';
+ body.userData.modelVersion='2.08 · 1.93 refined classic Thing silhouette · articulated spine and planted motion';body.userData.comicReference='Fantastic Four Annual 17: pages 21, 22, 25, 32–33; Annual 18 period styling; preferred classic geometry retained';
  return {head,arms,elbows,legs,feet,model:{root:body,face,skull,trunks,outfit,hands,benSkeleton,bodyVertices,eyeState:faceActor.eyeState,updateExpression:faceActor.update,faceActor}};
 }

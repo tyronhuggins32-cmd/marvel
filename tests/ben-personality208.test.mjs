@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import {BEN_IDLE_208,createBenPersonality208,stepBenPersonality208,sampleBenIdle208,applyBenPersonalityFace208} from '../ben-personality208.js';
+const near=(x,y,tol=.001)=>Math.abs(x-y)<tol;
+const allFinite=x=>Object.values(x).every(v=>typeof v==='number'?Number.isFinite(v):!v||typeof v!=='object'||allFinite(v));
+assert.equal(BEN_IDLE_208.length,10);
+const fingerprints=new Set();
+for(const {id} of BEN_IDLE_208){
+ const samples=Array.from({length:101},(_,k)=>sampleBenIdle208(id,k/100));
+ const fields=Object.keys(samples[0]).filter(key=>key!=='clip');
+ assert.ok(fields.every(k=>samples.every(p=>Number.isFinite(p[k])&&Math.abs(p[k])<=1)));
+ assert.ok(fields.every(k=>samples[0][k]===0&&samples[100][k]===0),id+' neutral endpoints');
+ assert.ok(fields.some(k=>Math.max(...samples.map(p=>Math.abs(p[k])))>.12),id+' meaningful pose');
+ let maxDelta=0;for(let i=1;i<samples.length;i++)for(const k of fields)maxDelta=Math.max(maxDelta,Math.abs(samples[i][k]-samples[i-1][k]));
+ assert.ok(maxDelta<.15,id+' smooth adjacent frames');
+ fingerprints.add(JSON.stringify(samples.filter((_,i)=>i%10===0).map(p=>fields.map(k=>p[k]))));
+}
+assert.equal(fingerprints.size,10);
+const s=createBenPersonality208(),seen=new Set();
+let f;
+for(let i=0;i<60*55;i++){
+ f=stepBenPersonality208(s,1/60,{active:true,grounded:true,eligible:true,speed:0});
+ assert.ok(allFinite(f)); assert.ok(f.weight>=0&&f.weight<=1);
+ if(f.weight>.8)seen.add(f.clip);
+}
+assert.equal(seen.size,10,'all 10 clips appear and are visible during idle');
+const a=createBenPersonality208();
+let last;
+for(let i=0;i<60;i++)last=stepBenPersonality208(a,1/60,{speed:0,cue:'surprise'});
+assert.equal(last.clip,'pleasant-surprise','context queued before standing blend completes');
+assert.ok(last.weight>.9&&last.face.browLift>.1);
+for(let i=0;i<20;i++)last=stepBenPersonality208(a,1/60,{speed:3,cue:'surprise'});
+assert.ok(last.weight<.01,'immediate movement interruption');
+assert.ok(Math.abs(last.headYaw)<.01);
+const b=createBenPersonality208();
+for(let i=0;i<60;i++)last=stepBenPersonality208(b,1/60,{speed:0,teammateNearby:true,teammateYaw:.31});
+assert.equal(last.clip,'friendly-ack');
+assert.ok(last.lookYaw>.15);
+for(let i=0;i<20;i++)last=stepBenPersonality208(b,1/60,{speed:0,grounded:false});
+assert.ok(last.weight<.01,'airborne interruption');
+let face={morphTargetInfluences:[.1,.2,.1,.2,.1,0,.53],children:[{morphTargetInfluences:Array(7).fill(0)}]};
+const initial=face.morphTargetInfluences.slice();
+assert.ok(applyBenPersonalityFace208({face},{weight:0,face:{}}));
+assert.deepEqual(face.morphTargetInfluences,initial);
+assert.ok(applyBenPersonalityFace208({face},{weight:1,face:{smile:.53,breath:.15},speaking:0}));
+assert.ok(face.morphTargetInfluences[0]>.4);
+assert.equal(face.morphTargetInfluences[6],initial[6]);
+assert.deepEqual(face.children[0].morphTargetInfluences,face.morphTargetInfluences);
+const c=createBenPersonality208();
+for(let i=0;i<60;i++)last=stepBenPersonality208(c,1/60,{speed:2,voiceLevel:1});
+assert.ok(near(last.speaking,.53));
+for(let i=0;i<60;i++)last=stepBenPersonality208(c,1/60,{speed:2});
+assert.ok(last.speaking<.001,'recorded audio envelope releases when absent');
+assert.equal(c.weight,0);
+console.log('10 independently authored personality idles; smooth finite curves, context/gaze, motion release, facial blend and voice-envelope tests passed.');
