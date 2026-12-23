@@ -27,3 +27,48 @@ for(let z=76;z>=5;z-=.25)assert.equal(story.fits(0,z,.27,0),true,'Approach route
 for(const home of heroBase.townHomes){assert.equal(home.walls.length,5);assert.equal(story.fits(home.x+home.side*3.2,home.z,.27,0),true);assert.equal(story.fits(home.x-home.side*3.2,home.z,.27,0),false);}
 for(const b of [KINGSCROSSING_LAYOUT.hotel,KINGSCROSSING_LAYOUT.police,KINGSCROSSING_LAYOUT.cafe,KINGSCROSSING_LAYOUT.garage])assert.equal(story.fits(b.x-Math.sign(b.x)*b.d/2,b.z,.27,0),true);
 console.log('Shared town: actual geometry/collider signatures match across hero and Sharon mode; 24 homes, landmark doors, approach and hotel wake-up verified.');
+// Real placement checks, not hardcoded old road rectangles.
+const roads=heroBase.roadSurfaces;
+const collidesRect=(a,b)=>Math.abs(a.x-b.x)<(a.w+b.w)/2-.03&&Math.abs(a.z-b.z)<(a.d+b.d)/2-.03;
+for(const h of heroBase.townHomes){
+ const bounds=h.bounds,parcel={x:h.x,z:h.z,w:bounds.maxX-bounds.minX,d:bounds.maxZ-bounds.minZ};
+ assert.ok(!roads.some(r=>collidesRect(parcel,r)),'Home overlaps public street: '+h.id);
+ assert.equal(h.visualRoots.filter(o=>o.userData.residenceId===h.id).length,h.visualRoots.length);
+ assert.ok(h.visualRoots.includes(h.roof)&&h.visualRoots.includes(h.door)&&h.visualRoots.includes(h.decor)&&h.visualRoots.includes(h.indoor));
+ assert.ok(h.colliderRecords.includes(h.partition)&&h.walls.every(o=>h.colliderRecords.includes(o)));
+ assert.ok(h.colliderRecords.every(o=>heroBase.obstacles.includes(o)&&h.visualRoots.includes(o.mesh)&&o.residenceId===h.id));
+ assert.ok(h.walls.every(o=>o.mesh.geometry.attributes.position.count>36),'Window aperture geometry must be real');
+ for(const n of h.visualRoots)assert.equal(n.parent,heroScene,'Owned roots must be independently removable');
+}
+const everyRoot=heroBase.townHomes.flatMap(h=>h.visualRoots);assert.equal(new Set(everyRoot).size,everyRoot.length,'No shared visual ownership among residences');
+for(const s of heroBase.shopSites){const parcel={x:s.x,z:s.z,w:s.w,d:s.d};assert.ok(!roads.some(r=>collidesRect(parcel,r)));assert.equal(story.fits(s.entrance.x,s.entrance.z,.27,0),true);}
+const visited=new Set([0]),roadq=[0];while(roadq.length){const i=roadq.shift(),a=roads[i];roads.forEach((b,j)=>{if(!visited.has(j)&&Math.abs(a.x-b.x)<=(a.w+b.w)/2+.05&&Math.abs(a.z-b.z)<=(a.d+b.d)/2+.05){visited.add(j);roadq.push(j);}})}assert.equal(visited.size,roads.length,'All public roads form one connected graph');
+for(const z of [32.9,36,39.1])for(let x=34;x<=40;x+=.25)assert.ok(hero.fits(x,z,.70,0),'Training pad clear');
+const exactSites=[[0,5],[-3,-12],[3,-16],[-6,-20],[-6.7,-7],[-4.5,-21.4],[0,-27],[0,-30],[0,-35],[3,-35],[3,-30],[0,10],[-4,-25],[4,-25]];
+for(const [x,z] of exactSites)assert.ok(hero.fits(x,z,.51,0),`Hero objective physically obstructed: ${x},${z}`);
+// Test connected access in the exact virtual map via a quarter-metre
+// navigation sample. This is verification-only; runtime movement still uses
+// direct player input and physical collision, not navigation.
+const step=.42,min=-68,max=76,span=Math.floor((max-min)/step)+1,pass=new Uint8Array(span*span);
+function idx(x,z){return Math.round((z-min)/step)*span+Math.round((x-min)/step);}
+function coords(n){return {x:min+(n%span)*step,z:min+Math.floor(n/span)*step}}
+const queue=[idx(0,75.5)];pass[queue[0]]=1;
+for(let n=0;n<queue.length;n++){const k=queue[n],ix=k%span,iz=Math.floor(k/span);for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const xx=ix+dx,zz=iz+dz;if(xx<0||xx>=span||zz<0||zz>=span)continue;const i=zz*span+xx;if(pass[i])continue;const p=coords(i);pass[i]=2;if(story.fits(p.x,p.z,.27,0)){pass[i]=1;queue.push(i);}}}
+for(const site of story.encounterSites){let reachable=false;for(let x=site.x-site.radius;x<=site.x+site.radius;x+=step)for(let z=site.z-site.radius;z<=site.z+site.radius;z+=step){const i=idx(x,z),p=coords(i);if(pass[i]===1&&Math.hypot(p.x-site.x,p.z-site.z)<site.radius)reachable=true;}assert.ok(reachable,`Encounter has no reachable interaction point: ${site.name} at ${site.x},${site.z}`);}
+console.log(`Validated ${roads.length} interconnected actual road surfaces, no road/lot overlaps, all ${story.encounterSites.length} town story encounters reachable, all 14 hero anchors clear, complete non-overlapping ownership of ${everyRoot.length} residence roots.`);
+
+// Whole virtual residence removal invariants on all 24 actual authored assemblies.
+// No real structure simulation; this exercises the game's ownership references.
+const {clearVirtualResidence,residenceRecords,residenceRoots}=await import('../residence-breakaway.js');
+const owned=new Set(heroBase.townHomes.flatMap(residenceRecords)),unowned=heroBase.obstacles.filter(o=>!owned.has(o));
+const handles=new Map(heroBase.obstacles.map((o,i)=>[o,i+1])),rockHandles=new Map([...handles].filter(([o])=>o.h>=1).map(([o,h])=>[h,o]));
+const deleted=new Set();
+for(const home of heroBase.townHomes){
+ const records=residenceRecords(home),roots=residenceRoots(home);
+ assert.equal(clearVirtualResidence(home,{obstacles:heroBase.obstacles,rocks:rockHandles,colliderHandles:handles,removeCollider:h=>{assert.ok(!deleted.has(h));deleted.add(h)}}),true);
+ assert.ok(records.every(o=>!heroBase.obstacles.includes(o)&&!handles.has(o)));
+ assert.ok(roots.every(o=>!o.visible&&!o.parent));
+}
+assert.deepEqual(heroBase.obstacles,unowned);
+assert.equal(deleted.size,owned.size);
+console.log('All 24 actual residence assemblies remove their complete owned meshes and collider records while leaving unrelated geometry intact.');

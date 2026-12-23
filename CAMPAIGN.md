@@ -53,3 +53,32 @@ short recovery grace. Early failures preserve all discovered notes and continue
 at the start of Part 2 rather than marking unplayed panels as completed; later
 failures retain the current story encounter. No new town loads during these
 transitions.
+
+### Map placement and optional hero activities
+The shared King’s Crossing geometry is the source of truth in both story and
+hero play. Public roads and actual house/landmark footprints are independently
+audited, including the dairy service yard, mission approach, and recreation
+pad. The gate mission marker now points to the accessible side until opening;
+strength interactions consume their input so a nearby parked car is not
+accidentally picked up.
+
+Ben's fictional breakaway residence is one owned virtual prop: sprint or
+existing super-strength interactions remove all of its tracked visuals,
+fixtures and collision records together, with a brief comic dust effect.
+No permanent wall fragments or invisible blockers remain.
+
+The hero pause menu offers two repeatable optional activities in the Annual
+17 town: Johnny’s eight-gate skyline flight circuit and Ben’s three equipment
+deliveries on the training pad. The controls use the existing flight/lift
+systems, completion is independent of mandatory story objectives, and local
+best times are saved. Activities during a mandatory cargo/rescue mission are
+disabled to avoid conflicting controls.
+
+The campaign playthrough found a treatment-station progression bottleneck:
+the original objective waited for every nearby transformed resident to be
+defeated. After Reed's existing synthesis puzzle, standing near the console
+now activates a visible fictional inhibitor field and stabilizes the
+sequence; LIFT can assist at the console. The dispersal trial then restores
+the transformed residents as civilians and opens the existing cargo objective.
+A failed treatment encounter can retry from the courtyard without restarting
+Sharon's story. This preserves the cooperative cure emphasis of Annual 17.

@@ -3,7 +3,7 @@ import {createPerformance,stepPerformance,sampleFoot,solveLeg,poseSecondary} fro
 import {buildTrafficVehicle,buildSharonRoadster,PERIOD_TRAFFIC} from './vehicle-models.js?v=156';
 import {steerBody,clearMotion} from './movement-physics.js?v=156';
 import {createHorrorAtmosphere} from './horror-atmosphere.js?v=157';
-import {createSharedTownWorld,SHARED_TOWN_WORLD_ID} from './shared-town-world.js?v=167';
+import {createSharedTownWorld,SHARED_TOWN_WORLD_ID} from './shared-town-world.js?v=176';
 import {createAdvancedNPCBehavior} from './advanced-npc-behavior.js?v=157';
 // Annual 17, pp. 7–18. Both Sharon's chapters and the hero world use these anchors.
 // All dimensions are in world metres, X is east/west, negative Z heads toward the outskirts.
@@ -11,9 +11,9 @@ export const KINGSCROSSING_LAYOUT=Object.freeze({
   police:{x:-14,z:7,w:10,d:9,height:6},
   hotel:{x:14.8,z:7,w:10.2,d:12,height:6},
   cafe:{x:14,z:-7,w:10,d:9,height:6},
-  garage:{x:-18.3,z:-28,w:12,d:9,height:4.3},
+  garage:{x:-20.8,z:-28,w:12,d:9,height:4.3},
   general:{x:-14,z:-7,w:10,d:9,height:6},
-  hardware:{x:18,z:-29,w:12,d:9,height:6},
+  hardware:{x:20.6,z:-29,w:12,d:9,height:6},
   post:{x:-14,z:26,w:10,d:9,height:6},
   dry:{x:14,z:26,w:10,d:9,height:6},
   phone:{x:7.7,z:-61.5},arrival:{x:0,z:5},room:{x:17.8,z:7},culvert:{x:4.7,z:-51.5}
@@ -62,22 +62,22 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
   // jambs and a clear doorway; roofs and the street-facing wall lift inside.
   const interiors=[];
   function building({x,z,w=12,d=9,height=6,label,facade,interior,signColor='#55402d',frontSide=1,backOpening=null}){
-    const frontWalls=[];const f=frontSide, entrance=x-f*d/2, group=new T.Group();town.add(group);
+    const frontWalls=[],doors=[];const f=frontSide, entrance=x-f*d/2, group=new T.Group();town.add(group);
     const B=(a,b,c,ma,X,Y,Z)=>box(group,a,b,c,ma,X,Y,Z);
-    const A=(a,b,c,ma,X,Y,Z)=>wall(a,b,c,ma,X,Y,Z);
+    const A=(a,b,c,ma,X,Y,Z,axis=null,side=1)=>{const o=wall(a,b,c,ma,X,Y,Z);if(axis){const faces=Array(6).fill(ma);faces[axis==='x'?(side>0?0:1):(side>0?4:5)]=facade;o.material=faces;}return o;};
     const wallH=3.1,half=(w-2.1)/2;
     box(town,d,.13,w,floor,x,.04,z);
     if(backOpening!==null){
       // Full back wall except the actual hotel window/exit opening. Its waist-high
       // sill does not obstruct the scripted story transition through the window.
       const low=z-w/2,high=z+w/2,l=backOpening-1.05-low,r=high-(backOpening+1.05);
-      A(.24,wallH,l,interior,x+f*d/2,wallH/2,low+l/2);
-      A(.24,wallH,r,interior,x+f*d/2,wallH/2,high-r/2);
-      A(.24,.8,2.1,interior,x+f*d/2,.4,backOpening);
+      A(.24,wallH,l,interior,x+f*d/2,wallH/2,low+l/2,'x',f);
+      A(.24,wallH,r,interior,x+f*d/2,wallH/2,high-r/2,'x',f);
+      A(.24,.8,2.1,interior,x+f*d/2,.4,backOpening,'x',f);
       B(.28,.13,2.1,trim,x+f*d/2,.88,backOpening);
       B(.26,.14,2.1,trim,x+f*d/2,2.43,backOpening);
-    }else A(.24,wallH,w,interior,x+f*d/2,wallH/2,z);
-    for(const s of [-1,1]){A(d,wallH,.24,interior,x,wallH/2,z+s*w/2);frontWalls.push(A(.28,wallH,half,facade,entrance,wallH/2,z+s*(1.05+half/2)));}
+    }else A(.24,wallH,w,interior,x+f*d/2,wallH/2,z,'x',f);
+    for(const s of [-1,1]){A(d,wallH,.24,interior,x,wallH/2,z+s*w/2,'z',s);frontWalls.push(A(.28,wallH,half,interior,entrance,wallH/2,z+s*(1.05+half/2),'x',-f));}
     B(.31,1.0,w,facade,entrance,3.55,z);
     B(d,height-wallH,w,facade,x,(height+wallH)/2,z);
     B(d+.45,.24,w+.45,trim,x,height+.12,z);
@@ -87,16 +87,27 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
     }
     for(let k=0;k<6;k++)for(const side of [-1,1])B(.05,.035,half-.1,wood,entrance-f*.17,.45+k*.48,z+side*(1.05+half/2));
     const sign=textSign(label,w*.77,.81,signColor,'#f7dfae',entrance-f*.2,3.43,z,-f*Math.PI/2);group.add(sign);
+    // Period storefront double doors. The hero and story scenes share this
+    // same geometry; the visible closed panels turn aside on approach.
+    for(const side of [-1,1]){
+      const hinge=new T.Group();hinge.position.set(entrance-f*.04,0,z+side*1.03);group.add(hinge);
+      const doorColor=label.includes('HOTEL')?m(0x587b94):label==='CAFÉ'?m(0x8e6954):trim;
+      box(hinge,.13,2.18,1.0,doorColor,0,1.09,-side*.50);
+      box(hinge,.145,1.16,.78,glass,0,1.50,-side*.50);
+      box(hinge,.15,.055,.80,doorColor,0,1.5,-side*.5);box(hinge,.15,1.17,.055,doorColor,0,1.5,-side*.5);
+      box(hinge,.15,.42,.73,doorColor,0,.38,-side*.5);
+      ell(hinge,-f*.10,1.06,-side*.83,.035,.06,.038,m(0xc3a568,.43));doors.push({hinge,side});
+    }
     // Interior view avoids camera clipping by hiding upper floor and facade accents.
     const roofGroup=group;
-    interiors.push({x,z,d,w,roofGroup,frontWalls,entrance,f});
+    interiors.push({x,z,d,w,roofGroup,frontWalls,entrance,f,doors});
     return {x,z,d,w,height,entrance,front:f,insideX:x+f*1.7,group,facade};
   }
   // Annual 17 p7's ochre brick street, pp8 police sash windows, pp9 hotel's
   // dark green-masonry exterior, pp10 café yellow sign and glazed front,
   // p11 weathered garage. Original procedural materials, no copied art.
   const L=KINGSCROSSING_LAYOUT;
-  const policeMasonry=pat('#c0a45d','stone'),hotelMasonry=pat('#77786a','brick'),cafeMasonry=pat('#b49773','brick'),garageSiding=pat('#948776','siding');
+  const policeMasonry=pat('#c0a45d','stone'),hotelMasonry=pat('#a57c71','brick'),cafeMasonry=pat('#b49773','brick'),garageSiding=pat('#948776','siding');
   const brass=m(0xb29559,.48),windowTrim=m(0xceb991),roofCap=m(0x655b48);
   const cafeYellow=m(0xe3bd56),cafePurple=m(0x774652);
   const police=building({...L.police,label:'CHIEF OF POLICE',facade:policeMasonry,interior:green,frontSide:-1});
@@ -106,8 +117,13 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
   for(const [site,label] of [[L.general,'GENERAL STORE'],[L.hardware,'HARDWARE'],[L.post,'POST OFFICE'],[L.dry,'DRY GOODS']]){
     const side=Math.sign(site.x),b=building({...site,label,facade:brick,interior:cream,frontSide:side});
     const z=site.z;
-    // Closed, decorative stores don't block the main campaign.
-    wall(.30,2.5,2.06,wood,b.entrance,1.25,z);detailFacade(b,'retail');
+    // Optional walk-in stores, with perimeter furniture rather than a wall
+    // across their entry. They do not alter story objective progression.
+    detailFacade(b,'retail');
+    const shelfX=site.x+side*(site.d/2-.60);
+    for(const end of [-1,1]){box(town,.42,1.74,2.56,wood,shelfX,.94,z+end*2.6);for(let r=0;r<4;r++){box(town,.48,.07,2.58,trim,shelfX,.19+r*.53,z+end*2.6);for(let k=0;k<5;k++)box(town,.26,.24,.29,m([0xab8d59,0x8e9981,0xb0aa91,0x916e60][(k+r)%4]),shelfX,.35+r*.53,z+end*2.6+(k-2)*.40);}}
+    furniture(b,1.10,.90,2.25,wood,side*2.3,-2.1);
+
   }
   // Period storefront depth and actual framed glazing preserve entrance geometry.
   function detailFacade(b,kind){
@@ -375,6 +391,8 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     for(const it of interiors){
       const inside=Math.abs(pos.x-it.x)<it.d/2+.2&&Math.abs(pos.z-it.z)<it.w/2&&Math.abs(pos.y||0)<3.1;
       it.roofGroup.visible=true;it.frontWalls.forEach(w=>w.visible=true);
+      const near=Math.hypot(pos.x-it.entrance,pos.z-it.z)<2.6&&Math.abs(pos.y||0)<2.6;
+      for(const q of it.doors)q.hinge.rotation.y=T.MathUtils.damp(q.hinge.rotation.y,near?-q.side*it.f*Math.PI/2:0,8,.016);
     }
   }
   if(heroes){
@@ -517,5 +535,5 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     return {...safe};
   }
   if(!deferStart){started=false;beginStory();}
-  return {fits,update,npcBehavior,updateScenery,landmarks:L,solids,sharedSolids:baseSolids,sharedWorldId:baseWorld.id,sharedHomes:baseWorld.townHomes.length,beginStory,recoverAtHotel,get started(){return started},get threatPressure(){return threatPressure},setPaused:sound.setPaused,setMuted:sound.setMuted,get muted(){return sound.muted},get talking(){return responseOpen||!!transition},get dialogueOpen(){return responseOpen},get dialogueActor(){return responseOpen?events[beat]?.actor?.root||null:null},get beat(){return beat},get finished(){return finish},get part(){return beat>=5?3:2},get mood(){return mood},get chase(){return chase},get target(){return events[beat]},town};
+  return {fits,update,npcBehavior,updateScenery,landmarks:L,solids,sharedSolids:baseSolids,sharedWorldId:baseWorld.id,sharedHomes:baseWorld.townHomes.length,encounterSites:events.map(e=>({name:e.name,x:e.x,z:e.z,radius:e.name==='Public telephone'?1.05:1.60})),beginStory,recoverAtHotel,get started(){return started},get threatPressure(){return threatPressure},setPaused:sound.setPaused,setMuted:sound.setMuted,get muted(){return sound.muted},get talking(){return responseOpen||!!transition},get dialogueOpen(){return responseOpen},get dialogueActor(){return responseOpen?events[beat]?.actor?.root||null:null},get beat(){return beat},get finished(){return finish},get part(){return beat>=5?3:2},get mood(){return mood},get chase(){return chase},get target(){return events[beat]},town};
 }
