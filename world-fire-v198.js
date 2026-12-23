@@ -1,3 +1,4 @@
+import {comicFireProfile,comicFireColorBand,comicFireFlicker,COMIC_FIRE_PALETTE} from './comic-fire-style214.js?v=214';
 import {createThermalPlumes} from './world-fire-physics213.js?v=213';
 // Comic-world combustion presentation. The environment owns ignition rules;
 // this module owns only bounded visual effects and exact contact geometry.
@@ -34,21 +35,9 @@ export function createWorldFire(T,scene,{mobile=false}={}){
     const vertexCount=count*2*(STEPS+1)*4,position=new Float32Array(vertexCount*3),color=new Float32Array(vertexCount*3),index=[];
     for(let i=0;i<count*2;i++)for(let j=0;j<=STEPS;j++){
       const base=(i*(STEPS+1)+j)*4,t=j/STEPS;
-      // Each folded cross section contains its own bright interior and
-      // shadowed boundary; upper tips progressively turn crimson.
       for(let k=0;k<4;k++){
-        let tint;
-        if(smoke){
-          tint=smokeColors[Math.min(3,Math.floor(t*3.7))].clone();
-          tint.multiplyScalar(k===0||k===3?.65:1);
-        }else{
-          const edge=k===0||k===3;
-          tint=edge?ink.clone().lerp(red,.20+.60*t)
-            :(k===1?orange.clone().lerp(red,.18+.58*t)
-              :core.clone().lerp(gold,.25+.45*t));
-          if(!edge&&t<.35)tint.lerp(core,(.35-t)*.82);
-        }
-        color.set([tint.r,tint.g,tint.b],(base+k)*3);
+        const inkColor=new T.Color(comicFireColorBand(t,k,smoke));
+        color.set([inkColor.r,inkColor.g,inkColor.b],(base+k)*3);
       }
       if(j===STEPS)continue;
       for(let k=0;k<3;k++){const a=base+k,b=a+4;index.push(a,b,a+1,a+1,b,b+1);}
@@ -57,10 +46,10 @@ export function createWorldFire(T,scene,{mobile=false}={}){
     geo.setAttribute('position',new T.BufferAttribute(position,3).setUsage(T.DynamicDrawUsage));
     geo.setAttribute('color',new T.BufferAttribute(color,3));geo.setIndex(index);
     const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({
-      vertexColors:true,side:T.DoubleSide,transparent:smoke,opacity:smoke?.43:1,
+      vertexColors:true,side:T.DoubleSide,transparent:smoke,opacity:smoke?.66:1,
       depthWrite:false,polygonOffset:true,polygonOffsetFactor:smoke?1:0
     }));
-    mesh.name=smoke?'Curling charcoal smoke':'Layered curling comic flames';
+    mesh.name=smoke?'Cel ink smoky coils':'Hand-inked broad cartoon fire';
     mesh.frustumCulled=false;mesh.renderOrder=smoke?5:6;return mesh;
   }
   function groundGlow(){
@@ -136,17 +125,16 @@ export function createWorldFire(T,scene,{mobile=false}={}){
           // not a repeating sine-wave animation. Roots stay on the object.
           const parcel=flow.sample(i,j,parcelPoint);
           const fold=Math.sin(time*2.5+seed+u*14)*width*.038*u;
-          const centerX=birthX+parcel.x*pulse+fold;
+          const centerX=birthX+parcel.x*pulse+fold+width*comicFireProfile(u,time,i+phase,smoke).curl*.26;
           const centerZ=birthZ+parcel.z*pulse+Math.cos(time*2.1+seed+u*12)*width*.038*u;
-          const flare=(.77+.20*Math.sin(time*3.3+seed+u*9))*
-            (1+.18*Math.sin(time*5.1+seed+u*14.0));
-          const taper=Math.pow(Math.max(.0001,1-u),smoke?.54:.88);
-          const span=width*(smoke?.33:.31)*taper*flare*
-            (smoke?1.08:(.72+.26*Math.sin(u*7+seed-time*1.6)))+
-            (j===STEPS?.0003:0);
-          const rise=birthY+parcel.y*pulse;
+          // Large shaped lobes replace the prior sine-wavy spaghetti ribbons.
+          // The buoyant centerline still supplies the physical motion.
+          const profile=comicFireProfile(u,time,i+phase,smoke);
+          const span=width*(smoke?.42:.46)*profile.thickness*
+            comicFireFlicker(time*.68,i+phase)+(j===STEPS?.0003:0);
+          const rise=birthY+parcel.y*pulse+profile.lift;
           const base=((i*2+plane)*(STEPS+1)+j)*4*3;
-          const widths=[-span,-span*.38,span*.38,span];
+          const widths=[-span,-span*.33,span*.33,span];
           for(let k=0;k<4;k++){
             const ix=base+k*3,offset=widths[k];
             const bend=u*(1-u)*Math.sin(time*2.6+seed)*.11;
