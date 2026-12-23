@@ -122,6 +122,7 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
  const joint=(name,parent,x,y,z)=>{const b=new T.Bone();b.name=name;b.position.set(x,y,z);parent.add(b);bones.push(b);return b;};
  const pelvis=joint('pelvis articulation',root,0,.885,0);
  const lumbar=joint('lumbar spine',pelvis,0,.10,0);
+ lumbar.updateWorldMatrix(true,true);lumbar.attach(spine);
  const thorax=joint('upper thoracic spine',spine,0,.27,0);
  const upperChest=joint('upper chest',thorax,0,.13,0);
  const neckBase=joint('neck base',upperChest,0,.16,0);
@@ -131,6 +132,7 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
  for(let i=0;i<2;i++){
   const sign=i?1:-1,label=i?'right':'left',{a,elbow}=jArms[i],{f}=jLegs[i];
   const clavicle=joint(label+' clavicle',upperChest,sign*.075,.029,0);
+  upperChest.updateWorldMatrix(true,true);clavicle.attach(a);
   clavicles.push(clavicle);
   const wrist=joint(label+' wrist',elbow,sign*.025,-.245,0);
   const palm=joint(label+' palm',wrist,sign*.006,-.045,0);
@@ -179,6 +181,7 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
   transfer(i,idx(neckBase),idx(neckTop),S(y,1.56,1.64));
   transfer(i,side?4:2,idx(hand.wrist), (1-S(y,.84,.96))*S(a,.24,.29));
   transfer(i,idx(hand.wrist),idx(hand.palm),1-S(y,.77,.85));
+  if(a>.26&&y<.79&&y>.60){const digit=Math.max(0,Math.min(4,Math.round(z/.012+2)));const chain=hand.fingers[digit];transfer(i,idx(hand.palm),idx(chain[0]),1-S(y,.72,.79));transfer(i,idx(chain[0]),idx(chain[1]),1-S(y,.69,.74));transfer(i,idx(chain[1]),idx(chain[2]),1-S(y,.65,.70));}
   transfer(i,side?11:10,idx(feet[side]),S(z,.035,.115)*(1-S(y,.08,.15)));
  }
  const body=new T.SkinnedMesh(bodyGeo,jSuit);body.name='Johnny continuous skinned costume mesh';body.userData.annualCharacter=true;body.userData.sculptedSurface=true;body.userData.skinnedAsset=true;body.castShadow=body.receiveShadow=true;body.frustumCulled=false;johnny.add(body);
@@ -231,6 +234,7 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
   const accel=Math.max(-25,Math.min(25,(speed-previousSpeed)/dt));previousSpeed=speed;
   const tx=on?0:T.MathUtils.clamp(-delta*.0028,-.013,.013),tz=on?0:T.MathUtils.clamp(-pitchSpeed*.0024-accel*.00016-(flight?.006:0),-.014,.012);
   vx+=(tx-lagX)*dt*90;vz+=(tz-lagZ)*dt*85;vx*=Math.exp(-dt*10);vz*=Math.exp(-dt*10);lagX+=vx*dt;lagZ+=vz*dt;
+  hairBones.forEach((b,i)=>{b.rotation.x=lagZ*(5+i);b.rotation.z=-lagX*(5+i);});
   const attr=hairGeo.attributes.position;for(let i=0;i<attr.count;i++){const x=hairRest[i*3],y=hairRest[i*3+1],z=hairRest[i*3+2],pin=T.MathUtils.smoothstep(y,.035,.18)**1.45;attr.setXYZ(i,x+pin*lagX,y+pin*Math.abs(lagZ)*.08,z+pin*lagZ);}attr.needsUpdate=true;
  }
  function updateBurningHead(time,flight=false){for(const q of tongues){const t=time*8+q.phase;q.g.rotation.x=(flight?-.4:-.12)+.13*Math.sin(t);q.g.rotation.z=.09*Math.cos(t*.83);q.g.scale.y=1+.12*Math.sin(t);}}
