@@ -66,7 +66,7 @@ export function createJohnnySkeletonAnimator(rig){
     rotate(arm.wrist,'x',flightBlend*(-.10-.085*flightPower)+landWeight*.13,dt,14);
     rotate(arm.wrist,'z',side*(aiming?.028:casting?.045:flightBlend*.032),dt,14);
     rotate(arm.palm,'x',flightBlend*(-.07-.04*flightPower)+stride*.02*baseLocomotion,dt,14);
-    const fist=casting?.80:aiming?.49:clamp(.07+flightBlend*(.28+.19*flightPower)+run*.10+(jump?.20:0),.07,.87);
+    const fist=casting?.80:aiming?.49:clamp(.07+flightBlend*(.28+.19*flightPower)+run*(grounded?.34:.10)+(jump?.20:0),.07,.87);
     for(let d=0;d<arm.fingers.length;d++){
      const chain=arm.fingers[d],thumb=d===0;
      const curl=clamp(fist*(thumb?.69:1)+(d%2)*.045,0,1);

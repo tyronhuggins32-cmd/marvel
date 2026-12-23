@@ -111,10 +111,10 @@ import {createContextPresentation,startContext,stepContext} from './cinematic-mo
 import {createTownTree,createRoadsideMeadow} from './environment-polish.js?v=178';
 import {readQuality,QUALITY_PRESETS,applyVisualQuality,adjustQuality} from './visual-quality.js?v=160';
 import {createInkArchitecture} from './ink-architecture200.js?v=200';
-import {createKingsCrossing,FF17_PART3_SAVE_KEY,FF17_PART3_MESSAGE} from './kings-crossing.js?v=214';
+import {createKingsCrossing,FF17_PART3_SAVE_KEY,FF17_PART3_MESSAGE} from './kings-crossing.js?v=215';
 import {buildSharonRoadster,buildFarmTruck} from './vehicle-models.js?v=156';
-import {buildSharonHead,createStoryCharacterShell} from './annual-models.js?v=186';
-import {createPerformance,stepPerformance,sampleFoot,poseSecondary,solveLeg,plantedFoot} from './motion-quality.js?v=186';
+import {buildSharonHead,createStoryCharacterShell} from './annual-models.js?v=215';
+import {createPerformance,stepPerformance,sampleFoot,poseSecondary,solveLeg,plantedFoot} from './motion-quality.js?v=215';
 const mobileGPU=matchMedia('(pointer:coarse)').matches||/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);let firstFrameRendered=false,graphicsMode=readQuality();
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab2bd);scene.fog=new THREE.FogExp2(0x9ab2bd,.0075);
 const camera=new THREE.PerspectiveCamera(mobileGPU?64:60,innerWidth/innerHeight,.1,200);let renderer;
@@ -706,7 +706,7 @@ for(const h of hairLocks){const flutter=Math.sin(t*.006+h.phase)*Math.min(.025,a
 if(sharonOutfit==='roadside'&&stage>=2)setSharonOutfit('town');
 // One distance-driven phase controls limbs and full-body counter-rotation.
 const perf=stepPerformance(sharonPerformance,dt,actualSpeed,grounded&&!climb,{running:run}),secondary=poseSecondary(perf),context=stepContext(sharonContext,dt,grounded&&!climb&&actualSpeed<.60);document.body.dataset.sharonContext=context.name||'none';
-const moving=actualSpeed>.15,gesture=!climb&&grounded?1:0;document.body.dataset.sharonGait=perf.walkName;document.body.dataset.sharonRun=perf.runName;document.body.dataset.sharonIdle=perf.idleName;
+const moving=actualSpeed>.15,gesture=!climb&&grounded?1:0;document.body.dataset.sharonGait=perf.walkName;document.body.dataset.sharonRun=perf.runName;document.body.dataset.sharonSprintReference=String(perf.g.refWeight??0);document.body.dataset.sharonIdle=perf.idleName;
 stepCadence=perf.phase*Math.PI*2;walkPhase=stepCadence;
 const jumpRise=grounded?0:THREE.MathUtils.clamp(verticalSpeed/6,0,1),jumpFall=grounded?0:THREE.MathUtils.clamp(-verticalSpeed/8,0,1),jumpTuck=grounded?0:1-Math.max(jumpRise,jumpFall),
 climbU=climb?Math.min(1,climb.time/1.65):0,climbWave=climb?Math.sin(climbU*Math.PI*4):0,climbCrest=climb?Math.sin(climbU*Math.PI):0;

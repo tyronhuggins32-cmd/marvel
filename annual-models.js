@@ -1,6 +1,6 @@
 import {createSueUniform198} from './sue-uniform198.js?v=198';
 import {createReed188} from './reed-model.js?v=198';
-import {createPerformance,stepPerformance,sampleFoot,solveLeg,poseSecondary,plantedFoot} from './motion-quality.js?v=186';
+import {createPerformance,stepPerformance,sampleFoot,solveLeg,poseSecondary,plantedFoot} from './motion-quality.js?v=215';
 // Sculpted character art from Fantastic Four Annual #17 pp.21,24,38,
 // #18 pp.17,29 and #19 pp.22,39.  Chapter One uses the #17 silhouettes.
 // Smooth profiles + surface-fit features and material regions keep costume
@@ -285,8 +285,8 @@ export function buildSueV155(T,scene){return buildHero(T,scene,false);}
 export function updateAnnualGait(T,actor,dt,speed,grounded=true,running=null){
  const rig=actor.walkRig;if(!rig||!Number.isFinite(dt)||dt<=0)return;
  rig.performance??=createPerformance(actor.name==='REED'?'Reed':'Sue',actor.name==='REED'?0:2);
- const p=stepPerformance(rig.performance,dt,speed,grounded,{running}),b=poseSecondary(p),d=(o,k,v)=>{if(o)o.rotation[k]=T.MathUtils.damp(o.rotation[k],v,16,dt)};
- actor.g.userData.walkAnimation=p.walkName;actor.g.userData.runAnimation=p.runName;actor.g.userData.idleAnimation=p.idleName;actor.g.userData.locomotion={phase:p.phase,motion:p.motion,run:p.run,walk:p.walkName,runName:p.runName};
+ const p=stepPerformance(rig.performance,dt,speed,grounded,{running}),b=poseSecondary(p),d=(o,k,v)=>{if(o)o.rotation[k]=T.MathUtils.damp(o.rotation[k],v,16+(grounded?p.run*24:0),dt)};
+ actor.g.userData.walkAnimation=p.walkName;actor.g.userData.runAnimation=p.runName;actor.g.userData.idleAnimation=p.idleName;actor.g.userData.locomotion={phase:p.phase,motion:p.motion,run:p.run,sprint:p.sprint,reference:p.g.refWeight,walk:p.walkName,runName:p.runName};
  // Pelvis leads movement; chest rotates about the pelvis rather than the floor.
  const pivotY=rig.baseY??(rig.baseY=rig.legs[0].position.y),origin=new T.Vector3(0,pivotY,0);
  d(rig.body,'x',grounded?b.lean:-.12);d(rig.body,'y',b.twist);d(rig.body,'z',b.roll);

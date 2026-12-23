@@ -1,3 +1,4 @@
+import {applySprintProfile215,retargetFoot215,retargetBody215} from './sprint-retarget215.js?v=215';
 // Ben 208: a presentation-only locomotion director. The controller and
 // physics own displacement; this module samples skeletal poses from measured
 // displacement, never writing the actor position or simulation state.
@@ -126,7 +127,7 @@ function sampleFoot(g,phase,motion,run,dx,dz,index){
  const roll=(contact?(-g.heel*(1-smooth(t/stance/.13))+g.toe*smooth((t/stance-.79)/.21)):mix(g.toe,-g.heel,smooth(q)))*motion;
  const a=t*TAU+g.armLag,arm=((Math.cos(a)+g.harmonic*Math.sin(a*2))*g.arm+g.armBias)*motion-.045;
  const elbow=-mix(.22,g.elbow*(.78+.22*Math.max(0,-Math.sin(a-.22))),motion);
- return {z,x,lift:arc*g.lift*motion,roll,arm,elbow,contact:contact?1:0,cycle:t,stance,reach};
+ const ref=retargetFoot215(g,t,motion,{z:zLine*motion,lift:arc*g.lift*motion,roll,arm,elbow,contact:contact?1:0,cycle:t,stance,reach});ref.x=x+(ref.z-zLine*motion)*dx;ref.z*=dz;return ref;
 }
 function chooseTransition(s,dt,kind,intensity){if(kind==='none'){return;}const list=kind==='acceleration'?BEN_ACCELS208:BEN_DECELS208,ix=Math.min(3,Math.floor(clamp(intensity)*4));if(!s.transition||s.transition.kind!==kind){s.transition={kind,clip:list[ix],age:0,power:intensity};}else if(s.transition.age>s.transition.clip.duration*.4&&ix!==list.indexOf(s.transition.clip)){s.transition.clip=list[ix];}s.transition.power=damp(s.transition.power,intensity,dt,6);}
 function activeTransition(s,dt){
@@ -158,7 +159,8 @@ export function stepBenGait208(s,dt,{speed=0,localX=0,localZ=speed,turn=0,ground
  const walk=selectGait(BEN_WALKS208,(speed-.14)/2.56),run=selectGait(BEN_RUNS208,(speed-2.65)/3.85),sprint=selectGait(BEN_SPRINTS208,(speed-6.0)/3.4);
  const base=blendGait(blendGait(walk,run,s.run),sprint,s.sprint),rev=selectGait(BEN_BACKS208,(speed-.16)/4.5),lat=selectGait(BEN_SIDES208,(speed-.16)/4.5);
  const target=blendGait(blendGait(base,rev,s.back),lat,s.side);
- const blend=1-Math.exp(-dt*11);s.g=blendGait(s.g,target,blend);s.g.name=target.name;
+ applySprintProfile215(target,'Ben',speed,s.run,s.sprint,grounded&&active?(1-s.side)*(1-s.back):0);
+ const blend=1-Math.exp(-dt*11),weight=mix(s.g.refWeight??0,target.refWeight??0,blend);s.g=blendGait(s.g,target,blend);s.g.name=target.name;s.g.refWeight=weight;s.g.refRole='Ben';s.g.refPhase=target.refPhase;s.g.refSprint=s.sprint;
  // Stride reach remains feasible for the actual rig. During faster runs
  // stance is shorter (genuine suspension), not an arbitrary cap on speed.
  const maxReach=mix(.32,.38,s.run);s.g.step=Math.min(s.g.step,maxReach/Math.max(.25,s.g.stance));
@@ -178,12 +180,12 @@ export function stepBenGait208(s,dt,{speed=0,localX=0,localZ=speed,turn=0,ground
  if(grounded&&active&&speed<.13){s.idleTime+=dt;if(s.idleTime>idle.duration){s.idleTime-=idle.duration;s.idleIndex=(s.idleIndex+1)%BEN_IDLES208.length;}idleWeight=1-s.motion;}else s.idleTime=0;
  const ic=BEN_IDLES208[s.idleIndex],eu=smooth(Math.min(s.idleTime/.7,(ic.duration-s.idleTime)/.65,1))*idleWeight;
  const secondary={look:ic.look*eu,nod:ic.nod*eu,shift:ic.shift*eu,lean:ic.lean*eu,left:ic.left*eu,right:ic.right*eu,elbow:ic.elbow*eu,breath:Math.sin(s.idleTime*2.05)*ic.breath*(1-s.motion)};
- const gaitPhase=s.phase*TAU,w=s.motion,bob=s.g.bob*(1-Math.cos(gaitPhase*2))*.5*w;
+ const gaitPhase=s.phase*TAU,w=s.motion,body=retargetBody215(s.g,s.phase,w,{bob:s.g.bob*(1-Math.cos(gaitPhase*2))*.5*w,lean:s.g.lean*w,twist:Math.sin(gaitPhase-.24)*s.g.twist*w,roll:Math.sin(gaitPhase-.19)*s.g.roll*w},1),bob=body.bob;
  const feet=[0,1].map(i=>sampleFoot(s.g,s.phase+i*.5,w,s.run,s.dirX,s.dirZ,i));
  for(let i=0;i<2;i++){const f=feet[i],sign=i?1:-1,arc=f.contact?0:f.lift/Math.max(.001,s.g.lift);f.x+=sign*turnClip.lateral*turnAmount*arc*.25;f.arm+=transient.arms*(i?-.7:1)*w;}
  if(grounded&&speed<.13&&s.motion<.18)for(const f of feet){f.contact=1;f.lift=0;f.roll*=s.motion;}
  s.mode=!grounded?'airborne':s.recovery?'recovering':s.speed<.15?'idle':s.brake>.34?'decelerating':s.push>.34?'accelerating':Math.abs(s.turn)>.48?'turning':s.side>.55?'side-step':s.back>.55?'backward':s.sprint>.58?'sprinting':s.run>.56?'running':'walking';
- const kinetics={mode:s.mode,lean:s.g.lean*w+transient.lean+turnClip.lean*turnAmount*.6,bob:bob-transient.dip,twist:Math.sin(gaitPhase-.24)*s.g.twist*w-turnClip.twist*turnSignal+transient.twist*.45,roll:Math.sin(gaitPhase-.19)*s.g.roll*w+turnClip.roll*turnSignal+transient.roll,headYaw:turnClip.look*turnSignal-Math.sin(gaitPhase-.22)*s.g.twist*.28*w,headPitch:-s.g.lean*.22*w+transient.head,push:s.push,brake:s.brake,turn:s.turn};
+ const kinetics={mode:s.mode,lean:body.lean+transient.lean+turnClip.lean*turnAmount*.6,bob:bob-transient.dip,twist:body.twist-turnClip.twist*turnSignal+transient.twist*.45,roll:body.roll+turnClip.roll*turnSignal+transient.roll,headYaw:turnClip.look*turnSignal-body.twist*.28,headPitch:-body.lean*.22+transient.head,push:s.push,brake:s.brake,turn:s.turn};
  const clipName=(s.recovery||s.transition)?.clip.name??(s.mode==='idle'?ic.name:s.mode==='turning'?turnClip.name:s.g.name);
  return {g:s.g,secondary,walkName:walk.name,runName:s.sprint>.5?sprint.name:run.name,idleName:ic.name,phase:s.phase,motion:s.motion,run:s.run,accel:s.accel,landing:s.landing,feet,kinetics,clipName,mode:s.mode,transition:transient.name};
 }

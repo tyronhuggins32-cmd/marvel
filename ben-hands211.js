@@ -43,10 +43,11 @@ export function createBenHand211(T,elbow,side,{stone}){
  const bounds=(v,a,b)=>Math.max(a,Math.min(b,v));
  let time=0,curl=.17,gripName="relaxed",fingerSpread=.012,petMix=0;
  const pose=Array.from({length:4},()=>[0,0,0]);
- function update(dt,{active=true,moving=0,holding=false,relax=0,grip=null,gesture="relaxed"}={}){
+ function update(dt,{active=true,moving=0,runningRest=0,holding=false,relax=0,grip=null,gesture="relaxed"}={}){
   dt=bounds(Number.isFinite(dt)?dt:0,0,.067);if(active)time+=dt;
   const pet=gesture==="pet"&&!holding,comicFist=gesture==="comic-fist"&&!holding,comicSweep=gesture==="comic-sweep"&&!holding;
-  const target=holding?bounds(Number.isFinite(grip?.curl)?grip.curl:.78,.45,.88):comicFist?.98:comicSweep?.085:pet?.035:bounds(.17+.035*moving+.025*Math.sin(time*1.15+side*.65)+(Number.isFinite(relax)?relax*.25:0),.025,.26);
+  const travelCurl=gesture==="relaxed"&&!holding?bounds(runningRest,0,1):0;
+  const target=holding?bounds(Number.isFinite(grip?.curl)?grip.curl:.78,.45,.88):comicFist?.98:comicSweep?.085:pet?.035:bounds(.17+.035*moving+.025*Math.sin(time*1.15+side*.65)+(Number.isFinite(relax)?relax*.25:0)+travelCurl*.32,.025,.26+.31*travelCurl);
   gripName=holding?(grip?.name||'carry'):pet?'pet':comicFist?'comic-fist':comicSweep?'comic-sweep':'relaxed';
   curl=T.MathUtils.damp(curl,active?target:.17,comicFist?18:9,dt);
   petMix=T.MathUtils.damp(petMix,active&&pet?1:0,7,dt);

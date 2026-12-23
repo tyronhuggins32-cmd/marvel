@@ -1,7 +1,7 @@
 // Annual 17 pp. 29–30 (Skrulls), 31–36 (transformed residents).
 // Original comic-inspired, articulated visual assets; no comic scans are bundled.
 // Effects are presentation only. No physics, movement, target or health mutations.
-import {sampleFoot, solveLeg} from './motion-quality.js?v=160';
+import {sampleFoot, solveLeg} from './motion-quality.js?v=215';
 
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const mix=(a,b,t)=>a+(b-a)*t;
