@@ -26,7 +26,12 @@ export function stepFlameArtState(state,dt,input={}){
  if(state.level>.999)state.level=1;if(state.level<.001)state.level=0;
  state.active=state.level>.012;
  const t=clamp(state.age/(state.cue.tempo+.30));
- state.swelling=on?Math.sin(Math.PI*t)*(input.ignition?1:.82):0;
+ // Distinct ignition profiles from the five annual-inspired opening cues.
+ const burst=state.cue.wave==='flash'?Math.pow(Math.max(0,Math.sin(Math.PI*Math.min(1,t)*1.38)),3):
+   state.cue.wave==='spiral'?Math.sin(Math.PI*t)*(.8+.2*Math.sin(state.clock*12)):
+   state.cue.wave==='outline'?Math.sin(Math.PI*t)*.68:
+   Math.sin(Math.PI*t);
+ state.swelling=on?Math.max(0,burst)*(input.ignition?1.32:1.0):0;
  state.speedBlend=mix(state.speedBlend,input.flight?clamp((Number(input.speed)||0)/45):0,1-Math.exp(-dt*4.8));
  state.flight=!!input.flight;
  return state;
@@ -192,8 +197,9 @@ function installAura(T,rig,burningFace){
   const intensity=smooth(state.level),launch=clamp(input.takeoff||0);
   for(const {m,width,opacity,uniforms} of mats){
    uniforms.auraClock.value=state.clock;
-   uniforms.auraWidth.value=width*intensity*(1+.20*state.swelling+.30*launch+.10*state.speedBlend);
-   m.opacity=opacity*intensity;
+   const contourMotion=1+.10*Math.sin(state.clock*6.2)+.06*Math.sin(state.clock*9.8+1.1);
+   uniforms.auraWidth.value=width*intensity*contourMotion*(1+.36*state.swelling+.40*launch+.16*state.speedBlend);
+   m.opacity=opacity*intensity*(.89+.11*Math.sin(state.clock*5.5));
   }
   for(const shell of shells)shell.visible=state.active;
  },dispose(){shells.forEach(x=>x.removeFromParent());mats.forEach(x=>x.m.dispose());}};
@@ -203,16 +209,30 @@ function installSoftAura(T,johnny,rig){
  // Original hand-painted style silhouette texture, inspired by Annual 17
  // pp.19–20, 34; Annual 18 pp.24–25 and Annual 19 p.11. The printed panels
  // surround the red figure with irregular flat yellow ink, not a neon blur.
- const pixels=new Uint8Array(64*64*4);
- for(let y=0;y<64;y++)for(let x=0;x<64;x++){
-  const dx=(x-31.5)/31.5,dy=(y-31.5)/31.5,angle=Math.atan2(dy,dx),r=Math.hypot(dx,dy);
-  // Short, unequal ink lobes, with a finer tip rhythm. This is an original
-  // procedural contour, not a scanned comic asset.
-  const boundary=.81+.082*Math.sin(4*angle+.40)+.052*Math.sin(7*angle-1.6)+.031*Math.sin(13*angle);
-  const u=r/boundary,alpha=1-smooth(clamp((u-.88)/.14)),edge=smooth(clamp((u-.70)/.30)),i=(y*64+x)*4;
-  pixels[i]=255;pixels[i+1]=Math.round(241-82*edge);pixels[i+2]=Math.round(45-25*edge);pixels[i+3]=Math.round(alpha*255);
- }
- const map=new T.DataTexture(pixels,64,64,T.RGBAFormat);map.colorSpace=T.SRGBColorSpace;map.minFilter=map.magFilter=T.LinearFilter;map.needsUpdate=true;
+ // Three independently drawn, asymmetric flame silhouettes alternate in
+ // staggered phases. Their outline resembles irregular printed fire, not a
+ // fixed yellow disc or a blurred glowing bubble.
+ const maps=Array.from({length:3},(_,variant)=>{
+  const pixels=new Uint8Array(64*64*4);
+  for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+   const dx=(x-31.5)/31.5,dy=(y-31.5)/31.5;
+   const a=Math.atan2(dy,dx),r=Math.hypot(dx,dy);
+   const spire=Math.pow(Math.max(0,Math.sin(a*7-variant*1.7)),4);
+   const split=Math.pow(Math.max(0,Math.sin(a*12+variant*1.31)),7);
+   const boundary=.68+.086*Math.sin(a*4+.5+variant*.9)+.148*spire+.047*split;
+   const fade=1-smooth(clamp((r-boundary+.085)/.11));
+   const rim=smooth(clamp((r/boundary-.48)/.52));
+   const seam=.5+.5*Math.sin(a*9+variant*2.4+r*13);
+   const i=(y*64+x)*4;
+   pixels[i]=255;pixels[i+1]=Math.round(233-97*rim+13*seam);
+   pixels[i+2]=Math.round(65-51*rim);
+   pixels[i+3]=Math.round(fade*255);
+  }
+  const map=new T.DataTexture(pixels,64,64,T.RGBAFormat);
+  map.name='Johnny animated ink-fire silhouette '+variant;
+  map.colorSpace=T.SRGBColorSpace;map.minFilter=map.magFilter=T.LinearFilter;map.needsUpdate=true;
+  return map;
+ });
  const root=new T.Group();root.name='Printed golden fire contour';root.visible=false;johnny.add(root);
  const points=[
   [rig.jHead,[0,.012,0],.48,.52,.22],
@@ -222,7 +242,7 @@ function installSoftAura(T,johnny,rig){
   ...rig.jLegs.flatMap(({l,k,f})=>[[l,[0,-.17,0],.46,.55,.23],[k,[0,-.13,0],.37,.50,.19],[f,[0,-.02,.06],.36,.37,.19]])
  ];
  const sprites=points.map(([node,p,w,h,depth],i)=>{
-  const m=new T.SpriteMaterial({map,color:0xffffff,transparent:true,depthWrite:false,depthTest:true,opacity:0,toneMapped:false});
+  const m=new T.SpriteMaterial({map:maps[i%maps.length],color:0xffffff,transparent:true,depthWrite:false,depthTest:true,opacity:0,toneMapped:false});
   const sprite=new T.Sprite(m);sprite.frustumCulled=false;sprite.renderOrder=3;root.add(sprite);
   sprite.name='Printed solar ink '+i;return {sprite,node,p:new T.Vector3(...p),w,h,depth,i};
  });
@@ -230,17 +250,26 @@ function installSoftAura(T,johnny,rig){
  return {root,sprites,update(state,input){
   root.visible=state.active;if(!root.visible)return;
   johnny.updateWorldMatrix(true,true);camera.copy(input.cameraPosition||new T.Vector3(0,2,5));
-  const level=smooth(state.level),surge=clamp(input.takeoff||0),pulse=1+.11*Math.sin(state.clock*5)+.22*surge+.10*state.swelling;
+  const level=smooth(state.level),surge=clamp(input.takeoff||0);
   for(const q of sprites){
    world.copy(q.p);q.node.localToWorld(world);
    behind.copy(world).sub(camera).normalize();
    local.copy(world).addScaledVector(behind,q.depth);johnny.worldToLocal(local);
+   // Each lobe has an independent tempo and lateral motion. The head,
+   // shoulders, forearms and feet do not pulse together in lockstep.
+   const beat=state.clock*(3.1+.11*(q.i%5))+q.i*2.17;
+   const flutter=Math.sin(beat)+.44*Math.sin(beat*1.91+.7);
+   local.x+=Math.sin(beat*.67)*.014;
+   local.y+=Math.cos(beat*.86)*.009;
    q.sprite.position.copy(local);
-   const flicker=1.08+.075*Math.sin(state.clock*5+q.i*1.8);
-   q.sprite.scale.set(q.w*pulse*flicker,q.h*pulse*flicker,1);
-   q.sprite.material.opacity=level*(.73+.16*surge)*(.91+.09*Math.sin(state.clock*4.5+q.i));q.sprite.material.rotation=q.i*2.3999+.10*Math.sin(state.clock*3+q.i);
+   const flutterScale=1+.09*flutter+.14*surge+.08*state.swelling;
+   q.sprite.scale.set(q.w*flutterScale*(.98+.03*Math.sin(beat*2)),q.h*flutterScale*(1+.045*Math.sin(beat*.8)),1);
+   const frame=Math.floor(state.clock*(1.7+.19*(q.i%3))+q.i*.67)%maps.length;
+   if(q.sprite.material.map!==maps[frame])q.sprite.material.map=maps[frame];
+   q.sprite.material.opacity=clamp(level*(.60+.20*surge)*( .86+.14*Math.sin(beat*1.10)),0,1);
+   q.sprite.material.rotation=q.i*2.3999+.15*Math.sin(beat*.60)+.09*Math.sin(beat*1.45);
   }
- },dispose(){sprites.forEach(q=>q.sprite.material.dispose());map.dispose();root.removeFromParent();}};
+ },dispose(){sprites.forEach(q=>q.sprite.material.dispose());maps.forEach(m=>m.dispose());root.removeFromParent();}};
 }
 
 export function createJohnnyFlameArt(T,johnny,rig,{mobile=false}={}){
