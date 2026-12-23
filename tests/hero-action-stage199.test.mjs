@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {createActionStage,stepActionStage,createMontageBridge,stepMontageBridge} from '../hero-action-stage199.js';
+const stage=createActionStage(),read=(s,dt=.03)=>stepActionStage(stage,dt,{role:'ben',hp:100,guardValue:100,...s});
+let s=read({moving:true});assert.equal(s.state,'travel');assert(s.events.some(x=>x.type==='enter'));
+s=read({guard:true});assert.equal(s.state,'guard');assert.equal(s.phase,'Holding');assert.equal(s.events.length,2);
+s=read({guard:true});assert.equal(s.events.length,0);
+s=read({action:'Comic flourish',actionPhase:'Animating',queued:2});assert.equal(s.state,'action');assert.equal(s.queue,2);assert(s.visibility>.05);
+s=read({hp:74,guardValue:48});assert(s.healthTrail>74&&s.healthTrail<100&&s.guardTrail>48);
+for(let i=0;i<180;i++)s=read({hp:74,guardValue:48});assert(Math.abs(s.healthTrail-74)<.001);
+s=read({role:'torch',cast:'Solar ribbon',castPhase:'beam',queued:0,hp:70});assert.equal(s.state,'cast');assert.equal(s.healthTrail,70);
+s=read({suspended:true});assert.equal(s.visibility,0);
+const bridge=createMontageBridge(),start=[.1,-.4,3.1],end=[.5,.2,-3.12];
+assert.deepEqual(stepMontageBridge(bridge,.016,start,'idle'),start);
+let first=stepMontageBridge(bridge,.016,end,'gesture');assert(first[0]>.1&&first[0]<.5&&first[2]>3.1);
+for(let i=0;i<10;i++)first=stepMontageBridge(bridge,.016,end,'gesture');assert.deepEqual(first,end);
+const release=stepMontageBridge(bridge,.016,start,'idle',{release:true});assert(release[0]>.1&&release[0]<.5);
+assert.deepEqual(stepMontageBridge(bridge,.016,start,'idle',{enabled:false}),start);
+console.log('PASS read-only action state emits one transition, observes existing queue, smooths meter presentation, and bridges finite pose angles.');

@@ -1,0 +1,20 @@
+/* Compact, controller-safe action feedback. Hidden between actions. */
+#actionStage199{margin-top:5px;border-left:3px solid var(--action-color,#fac16f);padding:4px 5px;background:#101b29bc;color:#f6f4eb;font:600 10px/1.25 system-ui;pointer-events:none;border-radius:0 4px 4px 0;max-width:100%}
+#actionStage199[hidden],#actionStage199 .actionInput199[hidden]{display:none!important}
+.actionTag{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;min-width:0}
+.actionTag .actionMark{color:var(--action-color,#fac16f);font-size:9px}
+#actionLabel199{font-weight:800;max-width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#actionPhase199{color:#c7d1da;font-size:9px;text-transform:capitalize}
+.actionInput199{display:flex;justify-content:space-between;gap:4px;margin-top:3px;color:#bed0df;font-size:8px;letter-spacing:.06em}
+#actionPips199{color:var(--action-color,#fac16f);letter-spacing:2px}
+#actionRim199{position:fixed;inset:0;border:3px solid var(--action-color,#fac16f);box-shadow:inset 0 0 24px color-mix(in srgb,var(--action-color,#fac16f) 40%,transparent);opacity:0;z-index:3;pointer-events:none}
+body.menuOpen #actionRim199,body.menuOpen #actionStage199,body.royalAdventure #actionStage199,body.part4Manhattan #actionStage199{display:none!important}
+#statusPanel .meter{position:relative}
+#statusPanel .meter i{position:relative;z-index:1}
+.actionMeterTrail199{position:absolute;left:0;top:0;height:100%;background:#f4d59b88;border-radius:inherit;display:block;pointer-events:none}
+@media(max-width:490px) and (orientation:portrait){#actionStage199{font-size:9px;padding:3px 4px}#actionPhase199{font-size:8px}.actionInput199{font-size:7px}}
+@media(prefers-reduced-motion:reduce){#actionRim199{display:none!important}}
+@media(max-width:600px) and (orientation:portrait){
+ body[data-action-ribbon="true"]:not(.menuOpen) #mission{top:max(135px,var(--action-mission-top,150px))!important}
+}
+body[data-action-ribbon="true"][data-hero-action-stage="action"] #benReadout,body[data-action-ribbon="true"][data-hero-action-stage="guard"] #benReadout{display:none!important}
