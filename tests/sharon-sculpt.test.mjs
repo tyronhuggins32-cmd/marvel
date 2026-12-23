@@ -23,7 +23,7 @@ for(const s of [-1,1]){
  place(thigh,[s*.117,1.015,0],[s*.124,.530,0]);place(calf,[s*.124,.530,0],[s*.128,.045,0]);foot.position.set(s*.128,.045,0);
  legRig.push({side:s,thigh,calf,foot,jeansTop,jeansBottom});
  const shoulder=g(),upper=dummy(),lower=dummy(),hand=g(),jacketUpper=dummy(),jacketLower=dummy();body.add(shoulder);shoulder.position.set(s*.206,.330,0);shoulder.add(upper,lower,hand,jacketUpper,jacketLower);
- place(upper,[0,0,0],[s*.033,-.303,0]);place(lower,[s*.033,-.303,0],[s*.045,-.583,0]);
+ place(upper,[0,0,0],[s*.118,-.303,0]);place(lower,[s*.118,-.303,0],[s*.130,-.583,0]);
  armRig.push({side:s,upper,lower,hand,jacketUpper,jacketLower});
 }
 const sculpt=createSharonSculpt(THREE,bean,{body,hips,head,torso,wornJacket,tiedTop,legRig,armRig});
@@ -37,7 +37,7 @@ let before=[];for(let i=0;i<p.count;i+=31)before.push(sample(i));
 for(let frame=0;frame<150;frame++){
  const phase=frame/150*Math.PI*2;
  for(const l of legRig){const s=l.side;place(l.thigh,[s*.117,1.015,0],[s*.124,.59,-s*Math.sin(phase)*.21]);place(l.calf,[s*.124,.59,-s*Math.sin(phase)*.21],[s*.128,.16,s*.2*Math.cos(phase)]);l.foot.position.set(s*.128,.16,s*.2*Math.cos(phase));}
- for(const a of armRig){const s=a.side;place(a.upper,[0,0,0],[s*.033,-.25,s*Math.sin(phase)*.19]);place(a.lower,[s*.033,-.25,s*Math.sin(phase)*.19],[s*.045,-.44,-.10+s*Math.sin(phase)*.19]);}
+ for(const a of armRig){const s=a.side;place(a.upper,[0,0,0],[s*.118,-.25,s*Math.sin(phase)*.19]);place(a.lower,[s*.118,-.25,s*Math.sin(phase)*.19],[s*.130,-.44,-.10+s*Math.sin(phase)*.19]);}
  sculpt.sync(['roadside','town','part3-day','part3-night'][frame%4],1/60,{hairVelX:.05,exertion:.7});
  scene.updateMatrixWorld(true);sculpt.mesh.skeleton.update();
  for(let i=0;i<p.count;i+=31)assert(sample(i).toArray().every(Number.isFinite));

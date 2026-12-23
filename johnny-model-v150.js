@@ -6,7 +6,7 @@ import {makeJohnnyGroomInk} from './johnny-groom202.js?v=202';
 // A fresh original Blender sculpt, remeshed into one continuous body surface,
 // with weighted shoulders, elbows, hips and knees. The existing controls and
 // animation poses animate real bones; no disconnected limb primitives.
-import { JOHNNY_BODY } from './johnny-sculpt-data.js?v=203';
+import { JOHNNY_BODY } from './johnny-sculpt-data.js?v=216';
 import { JOHNNY_HEAD } from './johnny-head-data.js?v=205';
 import {shapeJohnnyWardrobe,createJohnnyTailoring} from './johnny-wardrobe198.js?v=207';
 function bytes(s){const b=atob(s);const out=new Uint8Array(b.length);for(let i=0;i<b.length;i++)out[i]=b.charCodeAt(i);return out;}
@@ -106,7 +106,7 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
  const jArms=[],jLegs=[],bones=[root];
  for(const s of [-1,1]){
   const a=new T.Bone();a.name=s<0?'left shoulder':'right shoulder';a.position.set(s*.222,1.414,0);root.add(a);bones.push(a);
-  const elbow=new T.Bone();elbow.name=s<0?'left elbow':'right elbow';elbow.position.set(s*.031,-.304,0);a.add(elbow);bones.push(elbow);jArms.push({a,elbow});
+  const elbow=new T.Bone();elbow.name=s<0?'left elbow':'right elbow';elbow.position.set(s*.109,-.304,0);a.add(elbow);bones.push(elbow);jArms.push({a,elbow});
  }
  for(const s of [-1,1]){
   const l=new T.Bone();l.name=s<0?'left hip':'right hip';l.position.set(s*.103,.885,0);root.add(l);bones.push(l);

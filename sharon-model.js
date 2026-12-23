@@ -1,7 +1,7 @@
 // Sharon Selleck: original skinned anatomical asset, Annual 17 pp.2–4,8,12–13.
 // The story's existing physical movement and contact pose solve remain authoritative.
 import {createSharonSecondaryPhysics} from './character-secondary.js?v=187';
-import {SHARON_SCULPT} from './sharon-sculpt-data.js?v=167';
+import {SHARON_SCULPT} from './sharon-sculpt-data.js?v=216';
 function bytes(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0));}
 function geometry(T,data){
  const geo=new T.BufferGeometry(),raw=new Int16Array(bytes(data.p).buffer);
@@ -215,8 +215,8 @@ export function createSharonSculpt(T,bean,handles){
  // and arm endpoint solve, avoiding a second animation system.
  const rest=[
   [0,0,0],[0,1.47,0],
-  [-.206,1.80,0],[-.239,1.497,0],[-.251,1.217,0],
-  [.206,1.80,0],[.239,1.497,0],[.251,1.217,0],
+  [-.206,1.80,0],[-.324,1.497,0],[-.336,1.217,0],
+  [.206,1.80,0],[.324,1.497,0],[.336,1.217,0],
   [-.117,1.015,0],[-.124,.530,0],[-.128,.045,0],
   [.117,1.015,0],[.124,.530,0],[.128,.045,0]
  ].map(p=>new T.Vector3(...p));

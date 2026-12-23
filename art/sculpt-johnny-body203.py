@@ -81,6 +81,13 @@ for side in (-1,1):
   lambda x,y,c:max(0,c)*.009*g(abs(x),.105,.057)*g(y,.69,.115)))
  body.append(shell('calf and shin',[(.085,.048,.056,side*.106,-.004),(.13,.046,.052,side*.104,-.005),(.22,.057,.064,side*.104,-.008),(.32,.073,.079,side*.102,-.018),(.409,.065,.071,side*.101,-.003),(.478,.057,.067,side*.101,.005)],44))
  body.append(shell('boot with long instep',[(.018,.060,.104,side*.107,.048),(.035,.068,.120,side*.107,.045),(.06,.065,.113,side*.106,.036),(.091,.052,.083,side*.106,.024),(.13,.047,.053,side*.105,.001)],44))
+# Preserve the deltoid union but sculpt actual underarm space before remeshing.
+# An A-pose offset tapers from the shoulder to the elbow and follows the forearm
+# and fingers. This prevents voxels welding the arms onto the ribcage.
+for o in body:
+ if not any(k in o.name for k in ('shoulder and upper arm','forearm contour','glove palm','glove finger','glove thumb')):continue
+ for v in o.data.vertices:
+  x,y,z=v.co; v.co.x += math.copysign(.078*(1-smooth(1.21,1.46,y)),x)
 # Real volumetric surface union, smooth topology and decimation; one continuous
 # skin from soles to neck, with no separate limbs that slide off the torso.
 bpy.ops.object.select_all(action='DESELECT')
@@ -105,8 +112,8 @@ def bone(name,h,t,parent=None):
  return b
 bone('root',(0,.84,0),(0,1.54,0))
 for s,tag in [(-1,'left'),(1,'right')]:
- bone(tag+'Upper',(s*.222,1.414,0),(s*.253,1.110,0),'root')
- bone(tag+'Lower',(s*.253,1.110,0),(s*.301,.760,.013),tag+'Upper')
+ bone(tag+'Upper',(s*.222,1.414,0),(s*.331,1.110,0),'root')
+ bone(tag+'Lower',(s*.331,1.110,0),(s*.379,.760,.013),tag+'Upper')
  bone(tag+'Thigh',(s*.103,.885,0),(s*.103,.445,0),'root')
  bone(tag+'Calf',(s*.103,.445,0),(s*.107,.065,.025),tag+'Thigh')
 bpy.ops.object.mode_set(mode='OBJECT');body.select_set(True);bpy.context.view_layer.objects.active=rig
