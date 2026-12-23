@@ -1,0 +1,31 @@
+#teamVitals213{margin-top:7px;padding-top:5px;border-top:1px solid #a9c6d34a;display:grid;gap:4px;font:600 9px/1.2 system-ui;color:#c9dbe6;letter-spacing:.3px}
+#teamVitals213 .vitals-heading{font-weight:900;letter-spacing:1.3px;color:#e9c174}
+.vitals-roster{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.vitals-entry{padding:3px 2px 2px;display:grid;grid-template-columns:1fr auto;gap:2px;border-bottom:2px solid transparent;min-width:0}
+.vitals-entry[data-active="true"]{border-color:#f5c667;color:#fff}
+.vitals-entry b{font-size:9px;overflow:hidden;text-overflow:ellipsis}
+.vitals-entry i{height:3px;background:#303d45;grid-column:1/-1;grid-row:2;overflow:hidden}.vitals-entry em{display:block;height:100%;background:#82c9a5;transition:width .2s}
+.vitals-entry small{font:600 8px/1.1 system-ui;font-variant-numeric:tabular-nums}
+.vitals-quiet,.vitals-community{font-size:9px;white-space:normal}
+.vitals-community{color:#f2d8a0}
+@media(max-width:620px){#teamVitals213{gap:2px;margin-top:3px;padding-top:3px}.vitals-entry{padding:1px}.vitals-entry b,.vitals-entry small{font-size:8px}.vitals-quiet,.vitals-community{font-size:8px}.vitals-heading{display:none}}
+@media(max-height:440px){#teamVitals213 .vitals-heading,#teamVitals213 .vitals-quiet,#teamVitals213 .vitals-community{display:none}}
+#teamVitals213[data-district]:not([data-district=""])::after{content:attr(data-district);font-size:9px;letter-spacing:1px;color:#f1d29a}
+#hpFill{position:relative}
+#statusPanel .meter:has(#hpFill)::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--hp-trail,100%);background:#c69f72;opacity:.62;pointer-events:none}
+.county-progress{font-size:8px;color:#9cc6b5;font-variant-numeric:tabular-nums;line-height:1.2}
+@media(max-height:440px){.county-progress{display:none}}
+#teamVitals213{background:#152334ba;border:1px solid #d9ca9655;border-left:3px solid #dfbb76;padding:5px 6px;text-shadow:0 1px 2px #0b1318;border-radius:2px}
+#countyJournalPanel{width:min(350px,85vw);max-height:26vh;overflow:auto;padding:10px 12px;background:#172b2bf3;border:1px solid #87b0a2;border-left:4px solid #d7bc75;color:#f4e8ce;text-align:left;font:12px/1.4 system-ui}
+#countyJournalPanel[hidden]{display:none}
+#countyJournalPanel b{letter-spacing:1px;color:#f4d78d}
+#countyJournalPanel article{padding:7px 0;border-bottom:1px solid #ffffff2a}
+#countyJournalPanel strong{text-transform:capitalize;color:#d3e8d9}
+#countyJournalPanel p{margin:3px 0;font-size:11px;color:#e2e1d6}
+@media(max-width:600px) and (orientation:portrait){
+ #teamVitals213{position:fixed;right:max(10px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:calc(100vw - min(245px,55vw) - 36px);max-width:148px;box-sizing:border-box;margin:0;padding:6px 5px}
+ #teamVitals213 .vitals-heading{display:block;font-size:8px;letter-spacing:.7px}
+ #teamVitals213 .vitals-roster{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+ #teamVitals213 .vitals-community,#teamVitals213 .vitals-quiet{font-size:8px;overflow-wrap:break-word}
+ #teamVitals213 .county-progress{font-size:8px;line-height:1.25}
+}

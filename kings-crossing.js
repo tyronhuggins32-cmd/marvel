@@ -1,3 +1,4 @@
+import {createCommunityVitals} from './character-vitals213.js?v=213';
 import {createCountyPerson207} from './county-people207.js?v=207';
 import {createCountyPet207} from './county-pets207.js?v=207';
 import {createCountyAmbient207,stepCountyAmbient207,countyStreetHeight207} from './county-ambient207.js?v=207';
@@ -8,7 +9,7 @@ import {buildTrafficVehicle,buildSharonRoadster,PERIOD_TRAFFIC} from './vehicle-
 import {steerBody,clearMotion} from './movement-physics.js?v=156';
 import {createHorrorAtmosphere} from './horror-atmosphere.js?v=180';
 import {createSharonDread} from './sharon-dread.js?v=180';
-import {createSharedTownWorld,SHARED_TOWN_WORLD_ID} from './shared-town-world.js?v=209';
+import {createSharedTownWorld,SHARED_TOWN_WORLD_ID} from './shared-town-world.js?v=213';
 import {createAdvancedNPCBehavior} from './advanced-npc-behavior.js?v=157';
 // Annual 17, pp. 7–18. Both Sharon's chapters and the hero world use these anchors.
 // All dimensions are in world metres, X is east/west, negative Z heads toward the outskirts.
@@ -39,6 +40,7 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
   if(!baseWorld){town.add(baseRoot);baseWorld=createSharedTownWorld(T,baseRoot,{mobileRender:mobile,heroFeatures:false});}
   town.userData.sharedWorldId=baseWorld.id||SHARED_TOWN_WORLD_ID;
   const mats = new Map(), solids = [], actors = [], landmarks = [];
+  const storyCommunity=createCommunityVitals(globalThis.localStorage);let wellnessClock=0,saveClock=0;
   // The hero engine owns this same registry already. The story scene shares
   // the exact physical obstacles, but never creates duplicate colliders.
   const baseSolids=baseWorld.obstacles;
@@ -479,6 +481,7 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     if(!started){updateScenery();return '';}
     hotelGrace=Math.max(0,hotelGrace-dt);
     dt=Math.max(0,Math.min(.05,dt));updateScenery();if(!night&&!transition&&!responseOpen)npcBehavior.update(dt,t);
+    wellnessClock+=dt;saveClock+=dt;if(wellnessClock>=.5){actors.forEach((a,i)=>{if(!a.root.visible)return;const pos=a.root.position,old=a.wellnessPos, moving=old?Math.hypot(pos.x-old.x,pos.z-old.z)>.12:false;a.wellnessPos={x:pos.x,z:pos.z};storyCommunity.update("story:resident:"+i,wellnessClock,{moving,unsettled:night});});wellnessClock=0;}if(saveClock>12){storyCommunity.save();saveClock=0;}
     // Bounded two nearest streetlights, ambient lamps for the same room and booth,
     // and a gentle faltering glow. No fast flashes.
     const p=player.position;
@@ -564,5 +567,5 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     return {...safe};
   }
   if(!deferStart){started=false;beginStory();}
-  return {fits,update,npcBehavior,updateScenery,countyArtState:()=>({actors:actors.filter(a=>Number.isInteger(a.root.userData.countyDesign)).map(a=>({name:a.name,design:a.root.userData.countyDesign,position:a.root.position.toArray(),visible:a.root.visible})),pets:ambientAnimals.map(q=>({species:q.species,visible:q.g.visible,position:q.g.position.toArray(),metrics:q.actor.metrics()}))}),landmarks:L,solids,sharedSolids:baseSolids,sharedWorldId:baseWorld.id,sharedHomes:baseWorld.townHomes.length,encounterSites:events.map(e=>({name:e.name,x:e.x,z:e.z,radius:e.name==='Public telephone'?1.05:1.60})),beginStory,beginPartThree,recoverAtHotel,get started(){return started},get threatPressure(){return threatPressure},get dreadState(){return {visibleFigures:dread.visibleFigures,age:dread.age,...dread.state}},setPaused:sound.setPaused,setMuted:sound.setMuted,get muted(){return sound.muted},get talking(){return responseOpen||!!transition},get dialogueOpen(){return responseOpen},get dialogueActor(){return responseOpen?events[beat]?.actor?.root||null:null},get beat(){return beat},get finished(){return finish},get part(){return beat>=5?3:2},get mood(){return mood},get chase(){return chase},get target(){return events[beat]},town};
+  return {fits,update,npcBehavior,updateScenery,communityState:()=>storyCommunity.summary("story:"),countyArtState:()=>({actors:actors.filter(a=>Number.isInteger(a.root.userData.countyDesign)).map(a=>({name:a.name,design:a.root.userData.countyDesign,position:a.root.position.toArray(),visible:a.root.visible})),pets:ambientAnimals.map(q=>({species:q.species,visible:q.g.visible,position:q.g.position.toArray(),metrics:q.actor.metrics()}))}),landmarks:L,solids,sharedSolids:baseSolids,sharedWorldId:baseWorld.id,sharedHomes:baseWorld.townHomes.length,encounterSites:events.map(e=>({name:e.name,x:e.x,z:e.z,radius:e.name==='Public telephone'?1.05:1.60})),beginStory,beginPartThree,recoverAtHotel,get started(){return started},get threatPressure(){return threatPressure},get dreadState(){return {visibleFigures:dread.visibleFigures,age:dread.age,...dread.state}},setPaused:sound.setPaused,setMuted:sound.setMuted,get muted(){return sound.muted},get talking(){return responseOpen||!!transition},get dialogueOpen(){return responseOpen},get dialogueActor(){return responseOpen?events[beat]?.actor?.root||null:null},get beat(){return beat},get finished(){return finish},get part(){return beat>=5?3:2},get mood(){return mood},get chase(){return chase},get target(){return events[beat]},town};
 }

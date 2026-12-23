@@ -111,7 +111,7 @@ import {createContextPresentation,startContext,stepContext} from './cinematic-mo
 import {createTownTree,createRoadsideMeadow} from './environment-polish.js?v=178';
 import {readQuality,QUALITY_PRESETS,applyVisualQuality,adjustQuality} from './visual-quality.js?v=160';
 import {createInkArchitecture} from './ink-architecture200.js?v=200';
-import {createKingsCrossing,FF17_PART3_SAVE_KEY,FF17_PART3_MESSAGE} from './kings-crossing.js?v=209';
+import {createKingsCrossing,FF17_PART3_SAVE_KEY,FF17_PART3_MESSAGE} from './kings-crossing.js?v=213';
 import {buildSharonRoadster,buildFarmTruck} from './vehicle-models.js?v=156';
 import {buildSharonHead,createStoryCharacterShell} from './annual-models.js?v=186';
 import {createPerformance,stepPerformance,sampleFoot,poseSecondary,solveLeg,plantedFoot} from './motion-quality.js?v=186';
@@ -550,7 +550,7 @@ function finishChapter(delay=0){if(chapterFinished)return;chapterFinished=true;s
 sharedTown=initializeSharedTown();
 document.body.dataset.worldId=sharedTown.sharedWorldId||'shared';
 function updateSurvivalHUD(){
- const hp=Math.max(0,Math.ceil(survival.health));healthBar.style.width=hp+'%';healthNum.textContent=hp;healthPanel.setAttribute('aria-valuenow',String(hp));healthPanel.dataset.danger=String(survival.pressure>.15||hp<35);document.body.dataset.survivalPhase=survival.phase;document.body.dataset.health=String(hp);
+ const hp=Math.max(0,Math.ceil(survival.health));healthPanel.title=survival.phase!=='alive'?'Checkpoint recovery':survival.grace>0?'Resting at the hotel':hp<35?'Low health':survival.pressure>.15?'Unsettled':'Ready';healthBar.style.width=hp+'%';healthNum.textContent=hp;healthPanel.setAttribute('aria-valuenow',String(hp));healthPanel.dataset.danger=String(survival.pressure>.15||hp<35);document.body.dataset.survivalPhase=survival.phase;document.body.dataset.health=String(hp);
  damageVeil.style.opacity=String(survival.hit*.60);
 }
 const ruralDaySun=new THREE.Color(0xffe4b5),ruralDreadSun=new THREE.Color(0xb9bad2),ruralDaySky=new THREE.Color(0xe8f3ff),ruralDreadSky=new THREE.Color(0xc3c8eb),ruralDayGround=new THREE.Color(0x65784b),ruralDreadGround=new THREE.Color(0x474453),ruralSky=new THREE.Color(0xa7bec9),ruralFog=new THREE.Color(0x666d7f);

@@ -9,7 +9,7 @@ export const SHARED_TOWN_WORLD_ID='kings-crossing-free-roam-167';
 export const APPROACH_ROAD={x:0,z:70,w:8,d:12};
 export function createSharedTownWorld(T,scene,{mobileRender=false,heroFeatures=true}={}){
 const inkArt=createInkArchitecture(T);
-const mat=(color)=>new T.MeshStandardMaterial({color,roughness:.76});const ground=new T.Mesh(new T.PlaneGeometry(144,144),mat(0x9aa8a1));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);const grid=new T.GridHelper(144,144,0x667d78,0x889c96);grid.position.y=.012;scene.add(grid);grid.material.transparent=true;grid.material.opacity=.24;
+const mat=(color)=>new T.MeshStandardMaterial({color,roughness:.76});const ground=new T.Mesh(new T.PlaneGeometry(heroFeatures?308:144,heroFeatures?308:144),mat(0x9aa8a1));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);const grid=new T.GridHelper(144,144,0x667d78,0x889c96);grid.position.y=.012;scene.add(grid);grid.material.transparent=true;grid.material.opacity=.24;
 const obstacles=[];function box(x,z,w,d,h,color){let m=new T.Mesh(new T.BoxGeometry(w,h,d),mat(color));m.position.set(x,h/2,z);m.castShadow=m.receiveShadow=true;scene.add(m);obstacles.push({x,z,w,d,h,mesh:m,damage:0});return m}
 
 ground.material.color.set(0x78885d);grid.visible=false;
@@ -147,8 +147,8 @@ function house(x,z,i){
  wall(x-s*3.2,z,.25,6,[-1.55,1.55]);
  wall(x,z-2.9,6.6,.25,[-1.55,1.55]);
  wall(x,z+2.9,6.6,.25,[-1.55,1.55]);
- wall(x+s*3.2,z-1.83,.25,2.34,[0]);
- wall(x+s*3.2,z+1.83,.25,2.34,[0]);
+ wall(x+s*3.2,z-1.95,.25,2.10,[0]);
+ wall(x+s*3.2,z+1.95,.25,2.10,[0]);
  // Every house uses the same walkable roof profile as the hero physics.
  const roof=new T.Group();roof.name='Residence roof';roof.position.set(x,3.4,z);scene.add(roof);home.roof=roof;
  for(const k of [-1,1]){
@@ -180,7 +180,7 @@ function house(x,z,i){
  if(i%3!==0){put(roof,.74,1.21,.62,architectureMat(0xa76e57,'brick'),1.85,1.38,-.86);put(roof,.91,.13,.79,masonry,1.85,2.05,-.86);}
  if(i%5===2||i%5===0){const dormer=new T.Group();dormer.position.set(i%5===2?-.95:1.1,1.12,-1.58);roof.add(dormer);put(dormer,1.23,.77,.48,architectureMat(style.wall,style.kind),0,.13,0);put(dormer,.96,.66,.10,trim,0,.18,-.26);put(dormer,.79,.50,.11,architectureMat(0x688799),0,.18,-.276);put(dormer,.042,.50,.12,dark,0,.18,-.32);put(dormer,.79,.04,.12,dark,0,.18,-.32);for(const flank of [-1,1]){const panel=put(dormer,.82,.12,.83,roofMat,flank*.34,.59,0);panel.rotation.z=-flank*.35;}put(dormer,1.55,.09,.12,trim,0,.49,-.40);}
  // A real hinged door, jambs and transom connect the actual opening.
- const door=new T.Group();door.name='Residence entry door';door.position.set(x+s*3.2,0,z-.64);scene.add(door);home.door=door;
+ const door=new T.Group();door.name='Residence entry door';door.position.set(x+s*3.2,0,z-.88);door.scale.z=1.38;scene.add(door);home.door=door;
  put(door,.10,2.13,1.25,architectureMat(style.door,'wood'),0,1.07,.63);
  for(const y of [.43,1.12]){put(door,.14,.48,.88,wood,0,y,.63);put(door,.15,.40,.76,architectureMat(style.door),0,y,.63);}
  if(i%3===1)put(door,.14,.44,.72,architectureMat(0x66888e),0,1.77,.63);else put(door,.14,.42,.86,wood,0,1.75,.63);
@@ -197,9 +197,9 @@ function house(x,z,i){
   const pipe=detailMesh(deco,new T.CylinderGeometry(.045,.045,2.85,8),dark,side*3.29,1.48,side*2.72);pipe.castShadow=true;
  }
  for(const end of [-1,1]){put(deco,6.58,.18,.15,trim,0,.26,end*2.93);}
- put(deco,.29,1.18,1.37,architectureMat(style.wall,style.kind),s*3.20,2.79,0);
- for(const k of [-1,1])put(deco,.23,2.20,.13,trim,s*3.31,1.09,k*.72);
- put(deco,.32,.13,1.60,trim,s*3.31,2.22,0);
+ put(deco,.29,1.18,1.92,architectureMat(style.wall,style.kind),s*3.20,2.79,0);
+ for(const k of [-1,1])put(deco,.23,2.20,.13,trim,s*3.31,1.09,k*.97);
+ put(deco,.32,.13,2.10,trim,s*3.31,2.22,0);
  put(deco,1.61,.14,2.65,masonry,s*4.03,.07,0);
  for(let j=0;j<3;j++)put(deco,.55,.07,1.74+j*.29,masonry,s*(4.05+j*.41),.125-j*.025,0);
  if(i%5!==2){
@@ -282,6 +282,38 @@ function house(x,z,i){
  for(let n=0;n<3;n++)put(picture,.037,.08+n*.055,.25,architectureMat(0xe8d6ac),s*.065,-.15,-.26+n*.27);
  const pendant=detailMesh(indoor,new T.CylinderGeometry(.25,.39,.22,16),architectureMat(0xe0d4a4),.1,2.75,.15);put(indoor,.045,.44,.045,dark,.1,3.08,.15);
  put(indoor,.20,.035,.20,architectureMat(0xe4d6b1),.1,2.62,.15);
+ // Room-specific decorative furnishings anchored to existing furniture and perimeter.
+ const accentPaint=architectureMat([0x7c6251,0x65847e,0x826c8e,0xa37c52][i%4],'plaster');
+ const bright=architectureMat([0xe5cdb1,0xcddec4,0xe9d4dc,0xe4d2ac][i%4]);
+ // Panelled skirting, books, drapes, and a styled floor define an actual room.
+ for(let n=0;n<5;n++){put(indoor,.035,.38,.95,accentPaint,-s*3.065,.52,-2.05+n*1.01);}
+ for(const part of [-1,1]){
+   const curtain=put(indoor,.10,1.22,.30,architectureMat([0xa16c5b,0x849b98,0xb6a779,0x8f7591][i%4],'fabric'),s*3.025,1.72,part*1.83);
+   for(let k=0;k<3;k++)put(curtain,.035,1.20,.035,bright,-s*.058,0,(k-1)*.09);
+ }
+ const shelf=put(indoor,.26,.09,1.15,wood,-s*2.92,2.32,.19);
+ for(let k=0;k<6;k++){const book=put(shelf,.22,.24+k%3*.055,.13,architectureMat([0x778f98,0xa9684f,0xada06f,0x688676][(i+k)%4],'fabric'),0,.19+(k%3)*.027,-.46+k*.18);book.rotation.x=(k===5?.13:0);}
+ const cabinetTop=put(dresser,.60,.08,1.13,wood,0,.40,0);
+ if(i%4===0){
+   // Reading room: period radio, book stacks and ceramic ornament.
+   put(cabinetTop,.34,.30,.72,architectureMat(0x5a5043,'wood'),0,.20,0);
+   put(cabinetTop,.035,.18,.42,architectureMat(0xb4a082),s*.18,.20,-.09);
+   for(let k=0;k<4;k++)put(cabinetTop,.045,.027,.36,dark,s*.20,.14+k*.046,-.09);
+ }else if(i%4===1){
+   // Kitchen: storage tins and a crock on the original countertop.
+   for(let k=0;k<3;k++){detailMesh(cabinetTop,new T.CylinderGeometry(.065,.074,.20+k*.045,12),architectureMat([0xb76553,0x899d80,0xe1d2b5][k]),0,.13+k*.022,-.31+k*.25);}
+ }else if(i%4===2){
+   // Study: notebooks, clock and small framed drawing.
+   for(let k=0;k<3;k++)put(cabinetTop,.30,.035,.27,architectureMat([0x967853,0x6f8d91,0xbb6f61][k]),0,.065+k*.041,-.27);
+   put(cabinetTop,.10,.41,.48,wood,-s*.18,.26,.25);put(cabinetTop,.025,.28,.35,bright,-s*.12,.26,.25);
+ }else{
+   // Family bedroom: a folded blanket, box and bedside lamp.
+   put(cabinetTop,.35,.13,.54,architectureMat(style.accent,'fabric'),0,.10,-.16);
+   detailMesh(cabinetTop,new T.CylinderGeometry(.035,.055,.23,10),dark,0,.15,.35);
+   detailMesh(cabinetTop,new T.ConeGeometry(.16,.23,12),bright,0,.33,.35);
+ }
+ for(let j=0;j<4;j++){const r=detailMesh(indoor,new T.PlaneGeometry(.23,.23),architectureMat(j%2?style.accent:style.trim,'fabric'),.12+(j-1.5)*.38,.096,.25);r.rotation.x=-Math.PI/2;}
+ home.interiorEdition=213;
  inkArt.house(home,i);
  claimResidence(home,oldChildren,obstacleStart);townHomes.push(home);makeResidenceRubble(home,style);
 }
@@ -560,7 +592,7 @@ slab(0,36,6,5,.14,0xb6a6a0);slab(0,36,4.5,3.5,.20,0xd0bd8a);for(let s of [-1,1])
 prop(new T.BoxGeometry(7,.5,.7),0xc3a76b,0,4.2,38);
 const attilanMeshes=scene.children.filter(m=>!attilanBefore.has(m));const attilanObstacles=obstacles.splice(attilanObsStart);attilanMeshes.forEach(m=>m.visible=false);let attilanShown=false;function showAttilan(){if(attilanShown)return;attilanShown=true;attilanMeshes.forEach(m=>m.visible=true);obstacles.push(...attilanObstacles)}// Textured terrain, streetscape and Attilan skyline.
 function surfaceTexture(base,kind){let c=document.createElement('canvas');c.width=c.height=256;let q=c.getContext('2d');q.fillStyle=base;q.fillRect(0,0,256,256);let seed=91;const r=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};for(let i=0;i<(kind==='road'?17000:7000);i++){let x=Math.floor(r()*256),y=Math.floor(r()*256);q.fillStyle=r()>.5?'#ffffff0b':'#0000000c';let size=kind==='road'?(r()>.9?2:1):1+Math.floor(r()*3);q.fillRect(x,y,size,size)}if(kind==='road'){for(let i=0;i<45;i++){let x=r()*256,y=r()*256,rad=8+r()*23,g=q.createRadialGradient(x,y,0,x,y,rad);g.addColorStop(0,'rgba(73,70,66,.045)');g.addColorStop(1,'rgba(73,70,66,0)');q.fillStyle=g;q.fillRect(x-rad,y-rad,rad*2,rad*2)}}if(kind==='brick'){q.strokeStyle='#33291f55';for(let y=0;y<256;y+=16){q.beginPath();q.moveTo(0,y);q.lineTo(256,y);q.stroke();for(let x=(y%32?16:0);x<256;x+=32){q.beginPath();q.moveTo(x,y);q.lineTo(x,y+16);q.stroke()}}}let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;return t}
-ground.material.map=surfaceTexture('#85936b','grass');ground.material.map.repeat.set(50,50);ground.material.color.set(0xffffff);ground.material.needsUpdate=true;
+ground.material.map=surfaceTexture('#85936b','grass');ground.material.map.repeat.set(heroFeatures?107:50,heroFeatures?107:50);ground.material.color.set(0xffffff);ground.material.needsUpdate=true;
 let asphalt=envMat(0x41464b);asphalt.color.setHex(0x747672);asphalt.map=surfaceTexture('#b4b4b4','road');asphalt.map.repeat.set(1,1);asphalt.needsUpdate=true;
 for(let s of [-1,1])for(let z of [-12,0,12]){let x=s*7.1;prop(new T.BoxGeometry(.75,.65,1.5),0x52604d,x,.325,z);for(let k=0;k<3;k++)prop(new T.IcosahedronGeometry(.45,1),0x42653a,x,.8,z+(k-1)*.45)}
 const extraAttilanStart=new Set(scene.children),extraAttilanObs=obstacles.length;for(let s of [-1,1])for(let j=0;j<5;j++){let x=s*(16+j%2*5),z=23+j*4;let height=7+(j%3)*3;let tower=box(x,z,3.8,3.8,height,0x6e7998);for(let k=1;k<height;k+=1.4)prop(new T.BoxGeometry(3.9,.14,3.9),0xc5aa77,0,k-height/2,0,tower);prop(new T.CylinderGeometry(.35,1.9,2.8,8),0x9a7b50,0,height/2+1.4,0,tower)}
@@ -571,7 +603,7 @@ for(const m of scene.children)if(!extraAttilanStart.has(m)){attilanMeshes.push(m
 const cityGround=new T.Mesh(new T.PlaneGeometry(420,420),mat(0x82906c));cityGround.rotation.x=-Math.PI/2;cityGround.position.y=-.12;scene.add(cityGround);
 let citySeed=912;function cityRand(){citySeed=(citySeed*1664525+1013904223)>>>0;return citySeed/4294967296}
 const cityStyles=[['#827e77','#384b59'],['#a69a86','#405364'],['#596c7c','#283c50'],['#936e5b','#394651']];
-for(let style=0;style<4;style++){
+if(!heroFeatures)for(let style=0;style<4;style++){
 let c=document.createElement('canvas');c.width=256;c.height=512;let q=c.getContext('2d');q.fillStyle=cityStyles[style][0];q.fillRect(0,0,256,512);
 for(let y=0;y<512;y+=32){q.fillStyle='#ffffff24';q.fillRect(0,y,256,3);for(let x=8;x<248;x+=32){q.fillStyle='#292e35';q.fillRect(x-2,y+5,22,23);q.fillStyle=cityRand()<.12?'#c9b78c':cityStyles[style][1];q.fillRect(x,y+7,18,19);q.fillStyle='#ffffff22';q.fillRect(x,y+7,18,3);q.fillRect(x+8,y+7,2,19)}}
 let tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;let material=new T.MeshStandardMaterial({map:tex,roughness:.86});let specs=[];
@@ -581,7 +613,7 @@ specs.forEach((b,i)=>{dummy.position.set(b.x,b.height/2,b.z);dummy.scale.set(b.w
 }
 
 // Soft distant hills frame the rural skyline without adding game obstacles.
-const hillMaterial=envMat(0x788760);for(const side of [-1,1])for(let i=0;i<3;i++){
+const hillMaterial=envMat(0x788760);if(!heroFeatures)for(const side of [-1,1])for(let i=0;i<3;i++){
  const hill=new T.Mesh(new T.SphereGeometry(1,16,10),hillMaterial);hill.position.set(side*(99+i*26),-3.3,47+i*34);hill.scale.set(40+i*5,10+i*2,35+i*6);scene.add(hill);
 }
 // Batching is purely presentational. Keep every structural collider, car,
@@ -615,7 +647,7 @@ function updateCivilianHomes(pos,dt=.016){
  for(const home of townHomes){
   const entranceX=home.x+home.side*3.2,dist=Math.hypot(pos.x-entranceX,pos.z-home.z),inside=Math.abs(pos.x-home.x)<3.3&&Math.abs(pos.z-home.z)<2.9;
   home.door.rotation.y=T.MathUtils.damp(home.door.rotation.y,dist<2.1||inside?-home.side*Math.PI/2:0,8,dt);
-  home.roof.visible=true;
+  home.roof.visible=!inside;
  }
 }
 return {id:SHARED_TOWN_WORLD_ID,mat,ground,grid,obstacles,box,envMat,prop,slab,road,roadPaint,houseFinish,architectureMat,detailMesh,architecturalBox,townHomes,townResidents,houseLots,shopSites,streetSurfaces,roadSurfaces:streetSurfaces,recreationPad,trainingYard:{x:37,z:36},plantSite,tree,ROAD_CAR_TYPES,buildRoadCar,streetCars,shop,roadLinks,explorationItems,rooftopChecks,explorationStats,attilanMeshes,attilanObstacles,showAttilan,surfaceTexture,cityGround,updateCivilianHomes,updatePlantVisibility};
