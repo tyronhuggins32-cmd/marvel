@@ -1,0 +1,91 @@
+// Original live 3D illustration pass inspired by the Annual 17 printed pages.
+// No stored comic art, no change to movement, physics, collision, or story.
+export const COMIC_STYLE_KEY='ff17.art.style';
+export const COMIC_STYLES=['illustrated','clean'];
+export function readComicStyle(store){try{const v=(store??globalThis.localStorage)?.getItem(COMIC_STYLE_KEY);return COMIC_STYLES.includes(v)?v:'illustrated';}catch{return 'illustrated';}}
+export function saveComicStyle(style,store){const v=COMIC_STYLES.includes(style)?style:'illustrated';try{(store??globalThis.localStorage)?.setItem(COMIC_STYLE_KEY,v);}catch{}return v;}
+export function comicTargetSize(w,h,maxPixels=2450000){w=Math.max(1,Math.round(w));h=Math.max(1,Math.round(h));const f=Math.min(1,Math.sqrt(maxPixels/(w*h)));return {width:Math.max(1,Math.floor(w*f)),height:Math.max(1,Math.floor(h*f))};}
+const vertex=`
+ varying vec2 vUv;
+ void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}
+`;
+const fragment=`
+ uniform sampler2D tScene;
+ uniform sampler2D tDepth;
+ uniform vec2 uTexel;
+ uniform vec2 uOutput;
+ uniform float uNear;
+ uniform float uFar;
+ uniform float uDepthEnabled;
+ uniform float uStrength;
+ varying vec2 vUv;
+ float luma(vec3 c){return dot(max(c,vec3(0.0)),vec3(.2126,.7152,.0722));}
+ float softLum(vec3 c){float l=luma(c);return l/(1.0+l);}
+ float distanceAt(vec2 uv){float d=texture2D(tDepth,uv).r;return (uNear*uFar)/max(.0001,uFar-d*(uFar-uNear));}
+ void main(){
+  vec3 c=texture2D(tScene,vUv).rgb;
+  vec2 dx=vec2(uTexel.x,0.0),dy=vec2(0.0,uTexel.y);
+  float shade=softLum(c);
+  vec3 left=texture2D(tScene,vUv-dx).rgb,right=texture2D(tScene,vUv+dx).rgb;
+  vec3 down=texture2D(tScene,vUv-dy).rgb,up=texture2D(tScene,vUv+dy).rgb;
+  float edge=max(abs(softLum(left)-softLum(right)),abs(softLum(down)-softLum(up)));
+  float cEdge=max(length(left-right),length(down-up))/(1.0+luma(c));
+  float ink=smoothstep(.055,.24,edge)*.76+smoothstep(.15,.58,cEdge)*.17;
+  if(uDepthEnabled>.5){
+    float z=distanceAt(vUv);
+    float dz=max(abs(distanceAt(vUv-dx)-distanceAt(vUv+dx)),abs(distanceAt(vUv-dy)-distanceAt(vUv+dy)));
+    float contour=smoothstep(.032,.16,dz/max(1.0,z));
+    ink=max(ink,contour*.73);
+  }
+  // Preserve saturation and printed hues while gently simplifying light into
+  // discrete bands and applying a rotated Ben-Day dot field in the midtones.
+  float l=max(.001,luma(c)),band=floor(shade*7.0+.5)/7.0;
+  float quant=clamp((min(.965,band)/(1.01-min(.965,band)))/l,.74,1.23);
+  float bright=1.0-smoothstep(.50,.78,shade);
+  c=mix(c,c*quant,.32*bright*uStrength);
+  c=max(vec3(0.0),mix(vec3(luma(c)),c,1.0+.13*bright*uStrength));
+  vec2 paper=vUv*uOutput;
+  vec2 screen=mat2(.7071,-.7071,.7071,.7071)*paper/4.5;
+  vec2 cell=fract(screen)-.5;
+  float radius=mix(.10,.31,(1.0-shade));
+  float dotInk=(1.0-smoothstep(radius-.04,radius+.04,length(cell)))*smoothstep(.10,.22,shade)*(1.0-smoothstep(.52,.80,shade));
+  c*=1.0-dotInk*.13*uStrength;
+  // Color-based edges have deliberately lighter ink; depth edges are bolder
+  // to draw actual silhouettes of the rendered building/character geometry.
+  vec3 inkColor=vec3(.012,.011,.018)*(1.0+shade*.7);
+  c=mix(c,inkColor,clamp(ink*.66*uStrength,0.0,.75));
+  gl_FragColor=vec4(max(c,vec3(0.0)),1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+ }
+`;
+export function createAnnualComicRenderer(T,renderer,{style=readComicStyle(),detail=true}={}){
+ let current=style,renderTarget=null,broken=false,lastWidth=0,lastHeight=0;
+ const output=new T.Vector2(),postScene=new T.Scene(),postCamera=new T.Camera();
+ const u={tScene:{value:null},tDepth:{value:null},uTexel:{value:new T.Vector2(1,1)},uOutput:{value:new T.Vector2(1,1)},uNear:{value:.1},uFar:{value:200},uDepthEnabled:{value:1},uStrength:{value:1}};
+ const material=new T.ShaderMaterial({name:'Annual 17 illustrated ink and halftone',uniforms:u,vertexShader:vertex,fragmentShader:fragment,depthTest:false,depthWrite:false,toneMapped:true});
+ const quad=new T.Mesh(new T.PlaneGeometry(2,2),material);quad.frustumCulled=false;postScene.add(quad);
+ function allocate(w,h){
+  if(renderTarget&&w===lastWidth&&h===lastHeight)return;
+  renderTarget?.dispose();lastWidth=w;lastHeight=h;
+  const hdr=renderer.extensions?.has?.('EXT_color_buffer_float');
+  renderTarget=new T.WebGLRenderTarget(w,h,{type:hdr?T.HalfFloatType:T.UnsignedByteType,format:T.RGBAFormat,depthBuffer:true,stencilBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter});
+  renderTarget.texture.colorSpace=T.LinearSRGBColorSpace;renderTarget.texture.generateMipmaps=false;
+  renderTarget.depthTexture=new T.DepthTexture(w,h,T.UnsignedIntType);renderTarget.depthTexture.minFilter=renderTarget.depthTexture.magFilter=T.NearestFilter;
+  u.tScene.value=renderTarget.texture;u.tDepth.value=renderTarget.depthTexture;u.uTexel.value.set(1/w,1/h);
+ }
+ function render(scene,camera){
+  if(!renderer.capabilities?.isWebGL2&&!renderer.extensions?.has?.('WEBGL_depth_texture'))broken=true;
+  if(broken||current!=='illustrated'||renderer.getRenderTarget()!==null){renderer.render(scene,camera);return;}
+  try{
+   renderer.getDrawingBufferSize(output);
+   const dims=comicTargetSize(output.x,output.y);allocate(dims.width,dims.height);
+   u.uOutput.value.copy(output);u.uNear.value=camera.near||.1;u.uFar.value=camera.far||200;u.uDepthEnabled.value=detail?1:0;u.uStrength.value=1;
+   renderer.setRenderTarget(renderTarget);renderer.render(scene,camera);
+   renderer.setRenderTarget(null);renderer.render(postScene,postCamera);
+  }catch(err){
+   renderer.setRenderTarget(null);broken=true;console.warn('Illustrated mode unavailable; continuing with clean rendering.',err);renderer.render(scene,camera);
+  }
+ }
+ return {render,setStyle(v){current=COMIC_STYLES.includes(v)?v:'illustrated';if(current==='clean'&&renderTarget){renderTarget.dispose();renderTarget=null;u.tScene.value=u.tDepth.value=null;lastWidth=lastHeight=0;}return current;},setDetail(v){detail=!!v;},get style(){return current;},get enabled(){return current==='illustrated'&&!broken;},dispose(){renderTarget?.dispose();material.dispose();quad.geometry.dispose();}};
+}

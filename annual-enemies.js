@@ -30,6 +30,11 @@ const creatures=[
   clip('Coiling illusion','coil',.48,.55,1.8,1.0),
   clip('Emerald shimmer','shimmer',.45,.58,1.65,1.1),
   clip('Frill flare','frill',.52,.62,1.9,1.2)
+ ],[
+  clip('Scarlet shimmer','scarlet',.34,.43,1.5,.9),
+  clip('Crimson silhouette','crimson',.48,.60,1.75,1.1),
+  clip('Ruby fan','ruby',.52,.64,1.85,1.2),
+  clip('Winged ink bloom','wingInk',.60,.73,1.9,1.25)
  ]
 ];
 const skrulls=[
@@ -50,7 +55,8 @@ const skrulls=[
   clip('Holographic fan','fan',.43,.54,1.65,1.0)
  ]
 ];
-export function enemyComicClips(mutant,kind){return (mutant?creatures:skrulls)[clamp(kind|0,0,2)].slice()}
+export function annualEnemyKindCount(mutant){return (mutant?creatures:skrulls).length}
+export function enemyComicClips(mutant,kind){return (mutant?creatures:skrulls)[clamp(kind|0,0,annualEnemyKindCount(mutant)-1)].slice()}
 export function chooseAnnualEnemyClip(e,d){
  const all=enemyComicClips(e.mutant,e.kind),pool=all.filter(c=>c.range>=d);
  if(!pool.length)return null;
@@ -63,6 +69,18 @@ export function chooseAnnualEnemyClip(e,d){
 }
 
 function material(T,c,roughness=.79){return new T.MeshStandardMaterial({color:c,roughness,vertexColors:true})}
+function comicSkin(T,c){
+ const m=material(T,c,.87);
+ m.onBeforeCompile=shader=>{
+  shader.vertexShader='varying vec3 vComicLocal;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvComicLocal=position;');
+  shader.fragmentShader='varying vec3 vComicLocal;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  float inkShadow=1.0-smoothstep(.36,.70,vColor.r);
+  float lineA=1.0-smoothstep(.18,.42,abs(sin(vComicLocal.y*167.0+vComicLocal.x*32.0+vComicLocal.z*19.0)));
+  float lineB=1.0-smoothstep(.17,.37,abs(sin(vComicLocal.y*117.0-vComicLocal.x*67.0+vComicLocal.z*29.0)));
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.012,.026),clamp(inkShadow*(.42*lineA+.20*lineB),0.,.7));`);
+ };
+ m.customProgramCacheKey=()=> 'annual17-character-ink-v173';return m;
+}
 function solid(T,c,roughness=.75){return new T.MeshStandardMaterial({color:c,roughness})}
 function loft(T,root,profile,mat,{detail=32,fold=0,grain=0,scales=false}={}){
  const pos=[],idx=[],colors=[],uv=[],n=detail,m=(profile.length-1)*4+1;
@@ -76,7 +94,10 @@ function loft(T,root,profile,mat,{detail=32,fold=0,grain=0,scales=false}={}){
    const diamond=Math.cos(a*9+y*22)*Math.cos(a*9-y*22);
    const taper=Math.min(1,t*8,(1-t)*8),texture=fold*Math.sin(y*27+Math.sin(a*5)*2)*taper+grain*diamond;
    pos.push(cx+s*rx*(1+texture),y,cz+c*rz*(1+texture));uv.push(j/n,t);
-   const shade=clamp(.87+.12*c+.09*ribs*fold*10-(scales?.32*Math.pow(Math.abs(diamond),3):0)-grain*.3*Math.cos(y*89+a*23),.48,1.13);
+   // Graphic black undersides and crosshatched creases, following rounded comic volumes.
+   const sideInk=fold>0?Math.pow(Math.max(0,-Math.cos(a+.76)),1.25)*.65:0;
+   const foldInk=fold>0?.23*Math.pow(Math.max(0,-ribs),3)*taper:0;
+   const shade=clamp(.96+.08*c-sideInk-foldInk-(scales?.31*Math.pow(Math.abs(diamond),3):0)-grain*.3*Math.cos(y*89+a*23),.09,1.13);
    colors.push(shade,shade,shade);
    if(i<m-1&&j<n){const a=i*(n+1)+j,b=a+n+1;idx.push(a,a+1,b,a+1,b+1,b)}
   }
@@ -92,7 +113,15 @@ function loft(T,root,profile,mat,{detail=32,fold=0,grain=0,scales=false}={}){
  const normals=geometry.attributes.normal;
  for(let i=0;i<m;i++){const a=i*(n+1),b=a+n,x=(normals.getX(a)+normals.getX(b))*.5,y=(normals.getY(a)+normals.getY(b))*.5,z=(normals.getZ(a)+normals.getZ(b))*.5,mag=Math.hypot(x,y,z)||1;normals.setXYZ(a,x/mag,y/mag,z/mag);normals.setXYZ(b,x/mag,y/mag,z/mag)}
  normals.needsUpdate=true;
- const o=new T.Mesh(geometry,mat);o.castShadow=true;o.receiveShadow=true;o.userData.sculptedSurface=true;root.add(o);return o;
+ const o=new T.Mesh(geometry,mat);o.castShadow=true;o.receiveShadow=true;o.userData.sculptedSurface=true;root.add(o);
+ // A thin black back-face contour follows the authored silhouette, not the
+ // underlying animation or collision shape. It stays attached to its joint.
+ if(fold>0&&detail>=30){
+   const g=geometry.clone(),p=g.attributes.position,norm=g.attributes.normal;
+   for(let j=0;j<p.count;j++)p.setXYZ(j,p.getX(j)+norm.getX(j)*.0035,p.getY(j)+norm.getY(j)*.0035,p.getZ(j)+norm.getZ(j)*.0035);
+   const outline=new T.Mesh(g,new T.MeshBasicMaterial({color:0x16101e,side:T.BackSide}));outline.userData.sculptedSurface=true;outline.raycast=()=>{};outline.castShadow=false;outline.name='annual17 drawn outline';o.add(outline)
+ }
+ return o;
 }
 function mesh(T,root,geo,mat,x=0,y=0,z=0,sx=1,sy=1,sz=1){const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;root.add(o);return o}
 function ell(T,root,mat,x,y,z,sx,sy,sz){const g=new T.SphereGeometry(1,24,16);if(mat.vertexColors){const colors=new Float32Array(g.attributes.position.count*3).fill(1);g.setAttribute('color',new T.BufferAttribute(colors,3))}return mesh(T,root,g,mat,x,y,z,sx,sy,sz)}
@@ -101,11 +130,11 @@ function joint(T,root,x,y,z){let g=new T.Group();g.position.set(x,y,z);root.add(
 function profile(T,root,mat,rings,kind,detail=32){return loft(T,root,rings,mat,{detail,fold:kind===0?.028:kind===1?.023:.013,grain:kind===2?.017:.008,scales:kind===2})}
 
 function makeMutant(T,body,kind){
- const palette=[0x167bb9,0x731b78,0x97a858],dark=[0x16435e,0x371740,0x425b32],highlight=[0x369fd9,0x95469b,0xb9c77d];
- const skin=material(T,palette[kind]),ink=solid(T,dark[kind]),lit=solid(T,highlight[kind]),ivory=solid(T,0xe0dab1),mouth=solid(T,0x231a26),eye=solid(T,0xe8dabb);
+ const palette=[0x087db4,0x78117b,0xa9b96b],dark=[0x122436,0x30112f,0x3b4f2f],highlight=[0x229bd6,0x952c9f,0xc4d28b];
+ const skin=comicSkin(T,palette[kind]),ink=solid(T,dark[kind]),lit=solid(T,highlight[kind]),ivory=solid(T,0xe0dab1),mouth=solid(T,0x231a26),eye=solid(T,0xe8dabb);
  const h=kind===0?1.57:kind===1?1.49:1.45;
  const s=kind===0?.43:kind===1?.46:.32;
- const scale=kind===0?[1.10,1.16,1.07]:kind===1?[1.16,1.10,1.13]:[1.0,1.0,1.0];
+ const scale=kind===0?[1.17,1.18,1.14]:kind===1?[1.21,1.10,1.19]:[1.02,1.04,1.02];
  const torso=[
   [[.69,.19,.16],[.80,.31,.23],[.96,.30,.22],[1.12,.40,.27],[1.34,.50,.30],[1.47,.48,.28],[1.54,.42,.25],[1.62,.29,.22],[1.67,.17,.16],[1.70,.015,.015]],
   [[.64,.18,.16],[.77,.30,.23],[.93,.34,.27],[1.08,.46,.34],[1.27,.58,.41],[1.44,.55,.37,0,-.04],[1.54,.44,.31,0,-.08],[1.61,.31,.23,0,-.08],[1.65,.17,.13,0,-.07],[1.67,.015,.015,0,-.05]],
@@ -114,27 +143,52 @@ function makeMutant(T,body,kind){
  profile(T,body,skin,torso,kind,44);
  const head=joint(T,body,0,kind===1?1.33:kind===0?1.65:1.52,kind===1?.19:0),features=[];
  if(kind===0){
-   profile(T,head,skin,[[-.12,.12,.12],[0,.22,.20],[.14,.25,.22],[.31,.24,.18],[.40,.14,.11],[.44,.01,.01]],kind,40);
+   const headRings=[[-.16,.11,.12],[-.07,.19,.19],[.08,.237,.24],[.24,.245,.2],[.34,.19,.15],[.41,.10,.085],[.44,.01,.01]];
+   profile(T,head,skin,headRings,kind,40);
    // Expression is an exaggerated inky comic mouth under a low, furrowed brow.
-   ell(T,head,mouth,0,.055,.194,.135,.123,.049);ell(T,head,ink,0,-.044,.205,.115,.026,.035);
+   // Page 36 has a broad ink-black mouth opening, not a sphere attached
+   // to the head. Follow the curved facial loft exactly with an inset-color patch.
+   const sample=(i,k,f)=>{const a=headRings[Math.max(0,i-1)][k],b=headRings[i][k],c=headRings[i+1][k],d=headRings[Math.min(headRings.length-1,i+2)][k];return .5*(2*b+(-a+c)*f+(2*a-5*b+4*c-d)*f*f+(-a+3*b-3*c+d)*f*f*f)};
+   const surface=(x,y)=>{
+    let lo=0,hi=headRings.length-1;
+    for(let q=0;q<12;q++){const u=(lo+hi)/2,i=Math.min(headRings.length-2,Math.floor(u));if(sample(i,0,u-i)>y)hi=u;else lo=u}
+    const u=(lo+hi)/2,i=Math.min(headRings.length-2,Math.floor(u)),f=u-i,rx=sample(i,1,f),rz=sample(i,2,f),angle=Math.asin(clamp(x/rx,-.97,.97)),t=u/(headRings.length-1);
+    const taper=Math.min(1,t*8,(1-t)*8),diamond=Math.cos(angle*9+y*22)*Math.cos(angle*9-y*22),d=.028*Math.sin(y*27+Math.sin(angle*5)*2)*taper+.008*diamond;
+    return Math.cos(angle)*rz*(1+d)+.010;
+   };
+   const verts=[],cols=[],faces=[],segments=52,rows=8;
+   for(let row=0;row<=rows;row++)for(let j=0;j<=segments;j++){
+     const theta=j/segments*pi*2,r=Math.max(.0002,row/rows),sx=Math.cos(theta),sy=Math.sin(theta);
+     const x=.157*sx*r*(1+.035*Math.cos(theta*3)),y=.022+.158*sy*r;
+     verts.push(x,y,surface(x,y));
+     // Deep black center and slightly blue rim like the comic hatching.
+     let v=smooth((r-.78)/.22);cols.push(.018+.011*v,.009+.060*v,.015+.095*v);
+     if(row<rows&&j<segments){const a=row*(segments+1)+j,b=a+segments+1;faces.push(a,b,a+1,a+1,b,b+1)}
+   }
+   const patchGeometry=new T.BufferGeometry();patchGeometry.setAttribute('position',new T.Float32BufferAttribute(verts,3));patchGeometry.setAttribute('color',new T.Float32BufferAttribute(cols,3));patchGeometry.setIndex(faces);patchGeometry.computeVertexNormals();
+   const patch=mesh(T,head,patchGeometry,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));patch.userData.sculptedSurface=true;
+   for(const side of [-1,1]){
+    line(T,head,ink,[[side*.145,.16,surface(side*.145,.16)],[side*.182,.04,surface(side*.182,.04)],[side*.128,-.12,surface(side*.128,-.12)]],.008);
+    line(T,head,ink,[[side*.162,.137,surface(side*.162,.137)],[side*.202,.082,surface(side*.202,.082)],[side*.181,-.035,surface(side*.181,-.035)]],.005);
+   }
    for(const sign of [-1,1]){
-     const brow=ell(T,head,skin,sign*.101,.242,.177,.115,.048,.043);brow.rotation.z=sign*.20;
-     const socket=ell(T,head,ink,sign*.103,.179,.213,.065,.029,.027);socket.rotation.z=sign*.14;
-     const pupil=ell(T,head,eye,sign*.103,.18,.234,.036,.016,.009);features.push(pupil);
+     const brow=ell(T,head,skin,sign*.101,.254,.183,.095,.037,.040);brow.rotation.z=sign*.20;
+     const socket=ell(T,head,ink,sign*.103,.202,.209,.056,.026,.023);socket.rotation.z=sign*.14;
+     const pupil=ell(T,head,eye,sign*.103,.205,.228,.019,.011,.008);features.push(pupil);
      line(T,head,ink,[[sign*.04,.29,.2],[sign*.105,.315,.191],[sign*.17,.29,.161]],.009);
      line(T,head,ink,[[sign*.18,.21,.147],[sign*.205,.10,.172],[sign*.19,-.025,.145]],.011);
    }
-   ell(T,head,skin,0,.145,.213,.042,.039,.046);
+   ell(T,head,skin,0,.192,.209,.039,.027,.033);
  }else if(kind===1){
    // Purple hulking resident: the pale rosette on its low sloping head is
    // the characteristic near-eyeless motif in the Annual 17 page 34 panel.
    profile(T,head,skin,[[-.15,.17,.13],[0,.26,.21],[.16,.29,.22],[.28,.22,.18],[.34,.09,.08],[.36,.01,.01]],kind,40);
-   const rosette=joint(T,head,0,.09,.235);
+   const rosette=joint(T,head,0,.045,.258);rosette.rotation.x=.13;
    ell(T,rosette,ink,0,0,.01,.13,.128,.045);
    ell(T,rosette,ivory,0,0,.043,.109,.104,.018);
-   ell(T,rosette,mouth,0,0,.057,.055,.053,.013);
-   for(let i=0;i<16;i++){
-    const a=i*pi/8,p=ell(T,rosette,ink,Math.cos(a)*.084,Math.sin(a)*.084,.065,.007,.026,.009);p.rotation.z=a-pi/2;
+   ell(T,rosette,mouth,0,0,.056,.072,.070,.012);
+   for(let i=0;i<26;i++){
+    const a=i*pi/13,jitter=.005*Math.sin(i*4.81),p=ell(T,rosette,ivory,Math.cos(a)*(.078+jitter),Math.sin(a)*(.079+jitter),.068,.008,.020,.006);p.rotation.z=a-pi/2;
    }
    features.push(rosette);
    for(const side of [-1,1]){
@@ -177,18 +231,20 @@ function makeMutant(T,body,kind){
   profile(T,fa,skin,[[-.34*len,.095*w,.08*w],[-.25*len,.14*w,.125*w],[-.09*len,.135*w,.125*w],[.06,.10*w,.10*w]],kind);
   // Connected hand volume and short rounded fantasy digits.
   profile(T,fa,skin,[[-.48*len,.095*w,.06*w,0,.022],[-.40*len,.125*w,.095*w],[-.31*len,.092*w,.09*w]],kind,24);
-  for(let d=0;d<3;d++){
-    const finger=joint(T,fa,(d-1)*.074*w,-.43*len,.025),fl=(kind===1?.13:.14)*(1-.08*Math.abs(d-1));
-    finger.rotation.z=(d-1)*.16;
-    profile(T,finger,skin,[[-fl,.017*w,.019*w,0,.038],[-fl*.68,.039*w,.033*w,0,.02],[-.032,.043*w,.045*w],[.025,.042*w,.044*w]],kind,18);
+  for(let d=0;d<4;d++){
+    const finger=joint(T,fa,(d-1.5)*.058*w,-.43*len,.025),fl=(kind===1?.20:kind===0?.17:.14)*(1-.10*Math.abs(d-1));
+    finger.rotation.z=(d-1.5)*.22;
+    profile(T,finger,skin,[[-fl,.010*w,.013*w,0,.045],[-fl*.76,.023*w,.025*w,0,.029],[-fl*.41,.037*w,.032*w,0,.012],[-.032,.039*w,.042*w],[.025,.042*w,.044*w]],kind,18);
   }
   profile(T,l,skin,[[-.46,.10*w,.09*w],[-.33,.13*w,.12*w],[-.13,.16*w,.14*w],[.02,.14*w,.13*w],[.075,.095*w,.1*w]],kind);
   profile(T,k,skin,[[-.41,.085*w,.09*w],[-.28,.11*w,.12*w],[-.11,.125*w,.115*w],[.05,.09*w,.09*w]],kind);
   profile(T,k,skin,[[-.43,.10*w,.16*w,0,.08],[-.40,.12*w,.17*w,0,.07],[-.31,.09*w,.10*w]],kind,24);
   // Sculpted furrow curves anchored to upper and lower limb.
-  for(let n=0;n<3;n++){
-   let y=-.07-n*.075;
-   line(T,a,ink,[[side*.09*w,y+.035,.07*w],[side*.05*w,y,.135*w],[0,y-.025,.145*w]],.007);
+  for(let n=0;n<5;n++){
+   let y=-.04-n*.052,rr=(.135-.006*n)*w;
+   line(T,a,ink,[[side*.10*w,y+.035,.065*w],[side*.07*w,y+.012,rr],[side*.017*w,y-.02,rr]],.006);
+   const z=(.116-.009*n)*w;
+   line(T,fa,ink,[[side*.075*w,y+.02,z*.62],[side*.052*w,y,z],[.014*side*w,y-.018,z*.95]],.006)
   }
   a.rotation.z=side*(kind===1?.14:.08);arms.push(a);forearms.push(fa);legs.push(l);knees.push(k);
  }
@@ -209,6 +265,61 @@ function makeMutant(T,body,kind){
    }
  }
  return {arms,forearms,legs,knees,head,features,tail,frills,scale,color:palette[kind],ink:dark[kind],light:highlight[kind]};
+}
+
+// The crimson creature repeats in p32 top-right and p33 top-left.
+// Its swept dorsal membranes/pointed head and narrow red-black silhouette
+// visually distinguish it from the three heavy transformed residents.
+// This is only an articulated costume shape: no aerial movement or collision changes.
+function makeCrimson(T,body){
+ const skin=comicSkin(T,0xc9212a),ink=solid(T,0x35121c),red=solid(T,0xd92531),dark=solid(T,0x481522),eye=solid(T,0xdac8aa);
+ const kind=3;
+ profile(T,body,skin,[[.72,.10,.12],[.84,.20,.17],[.98,.15,.145],[1.13,.22,.18],[1.27,.30,.20],[1.40,.28,.20],[1.49,.19,.16],[1.57,.10,.08],[1.61,.012,.012]],kind,42);
+ const head=joint(T,body,0,1.52,.05);
+ profile(T,head,skin,[[-.10,.07,.09,0,.04],[.015,.13,.145,0,.08],[.14,.15,.17,0,.04],[.23,.12,.13,0,-.015],[.29,.08,.18,0,-.09],[.32,.005,.015,0,-.21]],kind,40);
+ for(const side of [-1,1]){
+   const fin=joint(T,head,side*.115,.18,-.005);fin.rotation.z=-side*.87;fin.rotation.x=-.45;
+   profile(T,fin,skin,[[0,.046,.055],[.13,.044,.052,side*.015,-.04],[.22,.030,.04,side*.02,-.085],[.33,.005,.008,side*.025,-.15]],kind,24);
+   ell(T,head,ink,side*.078,.117,.169,.049,.024,.02).rotation.z=side*.3;
+   ell(T,head,eye,side*.078,.119,.185,.023,.009,.007).rotation.z=side*.3;
+   line(T,head,ink,[[side*.035,.045,.18],[side*.093,.04,.163],[side*.124,.083,.119]],.007);
+   for(let j=0;j<4;j++){const y=.99+j*.09;line(T,body,ink,[[side*.023,y,.176],[side*.102,y+.025,.171],[side*.18,y+.062,.125]],.007);}
+ }
+ // Swept red and dark membrane silhouette. A custom double-sided shape
+ // avoids a generic feathered animal wing. Ribs remain attached to fin joints.
+ const wings=[],frills=[];
+ for(const side of [-1,1]){
+   const pivot=joint(T,body,side*.19,1.38,-.08);pivot.rotation.y=side*.68;pivot.rotation.z=-side*.31;
+   const coords=[[0,0,0],[.18,.22,-.03],[.44,.34,-.10],[.76,.30,-.19],[.90,.12,-.26],[.70,.03,-.23],[.67,-.12,-.25],[.48,-.08,-.19],[.45,-.24,-.20],[.24,-.24,-.10],[.23,-.40,-.08],[.08,-.18,0]];
+   // A center-fan surface follows the crescent outline; color bands darken
+   // lower panels to match the black ink undersides of the drawings.
+   const pos=[side*.29,-.005,-.10],color=[.62,.31,.38],idx=[];
+   for(let i=0;i<coords.length;i++){const [x,y,z]=coords[i];pos.push(side*x,y,z);let v=i<=4?.88:i%2?.24:.48;color.push(v,v*.45,v*.50);idx.push(0,i+1,(i+1)%coords.length+1)}
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(color,3));g.setIndex(idx);g.computeVertexNormals();
+   const wm=new T.MeshStandardMaterial({color:0xb9212b,roughness:.9,vertexColors:true,side:T.DoubleSide});const wing=mesh(T,pivot,g,wm);wing.userData.sculptedSurface=true;
+   line(T,pivot,red,coords.slice(0,5).map(([x,y,z])=>[side*x,y,z]),.012);
+   for(const j of [4,6,8,10]){const [x,y,z]=coords[j];line(T,pivot,dark,[[0,0,0],[side*x*.57,y*.40+.075,z*.55],[side*x,y,z]],.009)}
+   wings.push(pivot);
+ }
+ const arms=[],forearms=[],legs=[],knees=[];
+ for(const side of [-1,1]){
+   const a=joint(T,body,side*.265,1.38,0),f=joint(T,a,0,-.40,0),l=joint(T,body,side*.115,.82,0),k=joint(T,l,0,-.39,0);
+   profile(T,a,skin,[[-.43,.045,.045],[-.31,.069,.060],[-.17,.097,.082],[.015,.108,.098],[.075,.063,.067],[.11,.012,.013]],kind,34);
+   profile(T,f,skin,[[-.38,.027,.029],[-.26,.046,.048],[-.12,.076,.064],[.045,.052,.049]],kind,32);
+   profile(T,f,skin,[[-.48,.045,.033,0,.02],[-.41,.07,.049],[-.36,.043,.042]],kind,24);
+   for(let j=0;j<3;j++){
+     const digit=joint(T,f,(j-1)*.045,-.46,.02);digit.rotation.z=(j-1)*.2;
+     profile(T,digit,skin,[[-.17,.005,.008,0,.056],[-.13,.013,.015,0,.03],[-.055,.025,.02],[.015,.025,.025]],kind,20)
+   }
+   profile(T,l,skin,[[-.43,.047,.048],[-.27,.078,.071],[-.10,.11,.094],[.075,.08,.074]],kind,32);
+   profile(T,k,skin,[[-.40,.040,.043],[-.31,.055,.058],[-.13,.080,.070],[.06,.055,.054]],kind,32);
+   profile(T,k,skin,[[-.45,.07,.125,0,.052],[-.40,.080,.136,0,.055],[-.34,.053,.079,0,.015]],kind,24);
+   line(T,a,ink,[[side*.052,-.05,.09],[side*.073,-.19,.065],[side*.035,-.35,.053]],.008);
+   line(T,f,ink,[[side*.055,-.03,.056],[side*.04,-.17,.065],[side*.024,-.30,.043]],.006);
+   line(T,l,ink,[[side*.07,-.05,.08],[side*.062,-.19,.079],[side*.022,-.34,.063]],.008);
+   a.rotation.z=side*.10;arms.push(a);forearms.push(f);legs.push(l);knees.push(k)
+ }
+ return {arms,forearms,legs,knees,head,features:[],tail:null,frills,wings,scale:[.93,1.08,.98],color:0xc9212a,ink:0x35121c,light:0xf25a55};
 }
 
 function makeSkrull(T,body,kind){
@@ -269,10 +380,10 @@ function createFX(T,root,color){
  return {fx,rings,stars,bursts};
 }
 export function createAnnualEnemy(T,{mutant=true,kind=0}={}){
- kind=clamp(kind|0,0,2);
- const g=new T.Group();g.name=mutant?['Azure transformed resident','Violet transformed resident','Olive transformed resident'][kind]:['Violet Skrull','Amber Skrull','Azure Skrull'][kind];
+ kind=clamp(kind|0,0,annualEnemyKindCount(mutant)-1);
+ const g=new T.Group();g.name=mutant?['Azure transformed resident','Violet transformed resident','Olive transformed resident','Crimson winged transformed resident'][kind]:['Violet Skrull','Amber Skrull','Azure Skrull'][kind];
  const body=new T.Group();g.add(body);
- const rig=mutant?makeMutant(T,body,kind):makeSkrull(T,body,kind);
+ const rig=mutant?(kind===3?makeCrimson(T,body):makeMutant(T,body,kind)):makeSkrull(T,body,kind);
  g.scale.set(...rig.scale);
  const fx=createFX(T,g,rig.light);
  const {arms,forearms,legs,knees}=rig;
@@ -297,6 +408,10 @@ const stylePoses={
  coil:[.20,.40,.19,-.73,-1.23,.55,-.54,.35,.18,9],
  shimmer:[-.18,-.10,-.15,-1.45,-1.65,.45,-.35,.22,-.18,10],
  frill:[-.30,0,-.12,-1.7,-1.7,1.15,-.18,.10,-.25,11],
+ scarlet:[.18,.10,.05,-.50,-1.15,.48,-.32,.22,.14,12],
+ crimson:[.30,-.32,.13,-1.45,-.35,.76,-.62,.41,-.20,13],
+ ruby:[-.20,.03,-.12,-1.65,-1.75,1.08,-.21,.12,.23,14],
+ wingInk:[.13,.28,-.05,-2.05,-.98,.91,-.46,.27,-.14,15],
  pulse:[.13,.10,.08,-.45,-.90,.29,-.52,.13,.06,0],
  prism:[-.18,.22,-.08,-1.75,-.75,.91,-.33,.17,-.12,2],
  star:[-.20,0,-.14,-1.95,-1.95,.94,-.23,.10,.16,6],
@@ -330,12 +445,18 @@ export function applyComicEnemyPose(T,e,c,t,dt,base={}){
    e.knees[i].rotation.x=poseDamp(T,e.knees[i].rotation.x,mix(base.knees?.[i]||0,p[7],w),dt);
  });
  q.head.rotation.x=poseDamp(T,q.head.rotation.x,p[8]*w,dt);q.head.rotation.z=poseDamp(T,q.head.rotation.z,p[1]*.3*w,dt);
+ if(q.wings){
+  // Slight animated hover of the drawn rig only; g.position and all gameplay
+  // collision/ground checks stay on the original ground-level origin.
+  a.position.y+=.075+.042*Math.sin(clock*4.5)+.032*w;
+ }
+ if(q.wings)for(let i=0;i<q.wings.length;i++){const side=i?1:-1,v=q.wings[i],flutter=Math.sin(clock*5+i*.6)*.055;v.rotation.y=side*(.68-.42*w*(p[9]===14?1:.55))+flutter;v.rotation.z=-side*(.31+w*(p[9]===13?.4:.13));v.rotation.x=.12*w*Math.sin(phase*pi*2);}
  if(q.tail){q.tail.rotation.y=Math.sin(clock*2.6)*.15+w*Math.sin(phase*pi*2)*.47;q.tail.rotation.z=w*.12}
  for(let i=0;i<q.frills.length;i++)q.frills[i].scale.setScalar(1+w*(p[9]===11?.22:.045));
  const style=p[9];q.fx.visible=Boolean(c&&w>.05&&e.hp!==0&&!(e.stun>0));q.fx.position.set(0,style===3?.2:style===7?.95:1.21,0);
  q.fx.rotation.y=phase*(style===5?3:style===9?2.1:.7);
  q.rings.forEach((r,i)=>{
-  r.visible=q.fx.visible&&(style===1||style===3||style===5||style===7||style===10||style===11||i===0);
+  r.visible=q.fx.visible&&(style===1||style===3||style===5||style===7||style===10||style===11||style===14||i===0);
   const radius=(style===3?1.05:style===7?.82:style===5?.69:.56)+(.15+i*.13)*w+phase*.32;
   r.scale.setScalar(Math.max(.02,radius));
   r.rotation.set(style===3?pi/2:style===1?i*pi/3:style===7?i*pi/3:style===5?i*.59:style===11?i*pi*.25:0,style===7?i*.8:i*.36,phase*(style===5?3:1)+i*.36);
@@ -343,8 +464,8 @@ export function applyComicEnemyPose(T,e,c,t,dt,base={}){
   r.material.opacity=(.18+.27*w)*(1-phase*.32);
  });
  q.bursts.forEach((b,i)=>{
-  b.visible=q.fx.visible&&([3,6,9,11].includes(style))&&(i===0||style===6||style===11);
-  b.rotation.set(style===3?pi/2:0,style===9?i*.42:i*.18,phase*.6+i*.35);
+  b.visible=q.fx.visible&&([3,6,9,11,13,14,15].includes(style))&&(i===0||style===6||style===11);
+  b.rotation.set(style===3?pi/2:style===14?-.25:0,style===9||style===13?i*.42:i*.18,phase*.6+i*.35);
   b.scale.setScalar(.4+w*.68+phase*.50+i*.12); b.position.z=.18+i*.02;
   b.material.opacity=w*(i===0?.42:.70)*(1-phase*.28);
  });

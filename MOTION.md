@@ -37,3 +37,18 @@ controls, movement and collision remain authoritative; the artwork and
 animation module never calculates real-world harm, changes targeting, or
 moves the actor around obstacles. Interrupted or defeated performances
 cancel their visual effects.
+
+### Illustrated Annual 17 art direction
+The default Illustrated art mode renders the live 3D scene through an
+original ink-contour, softened cel-lighting and printed halftone pass.
+It works in Sharon's campaign and hero free roam; the control menu offers
+Clean mode as an alternative, and both engines share the saved preference.
+The comic-inspired caption and issue headings are original UI rather than
+reproduced comic panels. No scans are distributed in the game.
+
+The recurring crimson winged resident on Annual 17 pages 32–33 is now a
+fourth transformed form, with articulated membrane wings and four original
+stylized fantasy performances. Blue, violet and olive transformed
+silhouettes retain their own reference-led updates. The seven current
+forms (four transformed residents and three Skrull variants) have 28 distinct
+animation performances in total; physical and story rules remain unchanged.

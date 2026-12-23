@@ -10,12 +10,12 @@ const {chromium}=require('playwright');
   await p.goto('http://127.0.0.1:8765/index.html?qa=1',{waitUntil:'domcontentloaded',timeout:90000});await p.waitForFunction(()=>window.__chapterOneQA,null,{timeout:90000});
   assert.equal(await p.evaluate(()=>__chapterOneQA.audit.passed),true);
   const seen=new Set();
-  for(const mutant of [true,false])for(let kind=0;kind<3;kind++){
+  for(const mutant of [true,false])for(let kind=0;kind<(mutant?4:3);kind++){
    const q=await p.evaluate(([m,k])=>__chapterOneQA.previewEnemy(m,k),[mutant,kind]);assert.equal(q.mutant,mutant);assert.equal(q.kind,kind);
    await p.waitForFunction(()=>__chapterOneQA.enemyStates().some(e=>e.clip&&e.visualRig&&e.attack>0),null,{timeout:60000});
    const state=(await p.evaluate(()=>__chapterOneQA.enemyStates()))[0];seen.add(state.clip);assert.equal(state.kind,kind);assert.equal(state.mutant,mutant);assert.ok(state.visualRig);console.log(q,state.clip);
   }
-  assert.equal(seen.size,6,'Each variant selects its own named performance');
-  assert.deepEqual(errors,[]);console.log('PASS: all six actual game models and live clip selection');
+  assert.equal(seen.size,7,'Each variant selects its own named performance');
+  assert.deepEqual(errors,[]);console.log('PASS: all seven actual game models and live clip selection');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

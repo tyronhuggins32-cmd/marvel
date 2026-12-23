@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import {createAnnualEnemy,enemyComicClips,chooseAnnualEnemyClip,poseAnnualEnemy,applyComicEnemyPose,clearAnnualEnemyEffects} from '../annual-enemies.js';
+import {createAnnualEnemy,annualEnemyKindCount,enemyComicClips,chooseAnnualEnemyClip,poseAnnualEnemy,applyComicEnemyPose,clearAnnualEnemyEffects} from '../annual-enemies.js';
 import {createPerformance,stepPerformance,poseSecondary} from '../motion-quality.js';
 const T=await import(process.env.THREE_MODULE_PATH||'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
 const names=new Set(),styles=new Set();
-for(const mutant of [true,false])for(let kind=0;kind<3;kind++){
+assert.equal(annualEnemyKindCount(true),4);assert.equal(annualEnemyKindCount(false),3);
+for(const mutant of [true,false])for(let kind=0;kind<annualEnemyKindCount(mutant);kind++){
  const e=createAnnualEnemy(T,{mutant,kind});e.hp=100;e.stun=0;e.attack=0;
  const clips=enemyComicClips(mutant,kind);assert.equal(clips.length,4);
  for(const c of clips){
@@ -11,6 +12,7 @@ for(const mutant of [true,false])for(let kind=0;kind<3;kind++){
   assert(c.range>=1.5&&c.range<=2&&c.power>=.7&&c.power<=1.6);
   assert(!('lunge' in c)&&!('kick' in c));
  }
+ if(mutant&&kind===3)assert.equal(e.visualRig.wings.length,2);
  assert.equal(e.arms.length,2);assert.equal(e.forearms.length,2);assert.equal(e.legs.length,2);assert.equal(e.knees.length,2);
  const parts=[];e.g.traverse(o=>{if(o.isMesh&&!e.visualRig.fx.getObjectById(o.id)){parts.push(o);const attr=o.geometry.attributes.position;assert(attr.count>0);assert(attr.array.every(Number.isFinite));}});
  assert(parts.length>20);
@@ -33,5 +35,5 @@ for(const mutant of [true,false])for(let kind=0;kind<3;kind++){
  e.stun=1;poseAnnualEnemy(T,e,.016,p,s);assert(!e.visualRig.fx.visible);
  assert.equal(chooseAnnualEnemyClip(e,12),null);
 }
-assert.equal(names.size,24);assert.equal(styles.size,24);
-console.log('6 reference-based forms; 24 independent fantasy presentation clips; finite rig poses, effect cleanup, stable legacy envelopes: passed.');
+assert.equal(names.size,28);assert.equal(styles.size,28);
+console.log('7 reference-based forms; 28 independent fantasy presentation clips; finite rig poses, effect cleanup, stable legacy envelopes: passed.');
