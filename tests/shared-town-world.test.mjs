@@ -40,6 +40,7 @@ for(const h of heroBase.townHomes){
  assert.ok(h.walls.every(o=>o.mesh.geometry.attributes.position.count>36),'Window aperture geometry must be real');
  for(const n of h.visualRoots)assert.equal(n.parent,heroScene,'Owned roots must be independently removable');
 }
+const lotAccessories=heroBase.townHomes.flatMap(h=>h.visualRoots.filter(o=>o.userData.residenceAccessory));assert.equal(lotAccessories.length,8);
 const everyRoot=heroBase.townHomes.flatMap(h=>h.visualRoots);assert.equal(new Set(everyRoot).size,everyRoot.length,'No shared visual ownership among residences');
 for(const s of heroBase.shopSites){const parcel={x:s.x,z:s.z,w:s.w,d:s.d};assert.ok(!roads.some(r=>collidesRect(parcel,r)));assert.equal(story.fits(s.entrance.x,s.entrance.z,.27,0),true);}
 const visited=new Set([0]),roadq=[0];while(roadq.length){const i=roadq.shift(),a=roads[i];roads.forEach((b,j)=>{if(!visited.has(j)&&Math.abs(a.x-b.x)<=(a.w+b.w)/2+.05&&Math.abs(a.z-b.z)<=(a.d+b.d)/2+.05){visited.add(j);roadq.push(j);}})}assert.equal(visited.size,roads.length,'All public roads form one connected graph');
@@ -68,6 +69,8 @@ for(const home of heroBase.townHomes){
  assert.equal(clearVirtualResidence(home,{obstacles:heroBase.obstacles,rocks:rockHandles,colliderHandles:handles,removeCollider:h=>{assert.ok(!deleted.has(h));deleted.add(h)}}),true);
  assert.ok(records.every(o=>!heroBase.obstacles.includes(o)&&!handles.has(o)));
  assert.ok(roots.every(o=>!o.visible&&!o.parent));
+ assert.ok(home.rubbleRoot.visible&&home.rubbleRoot.parent===heroScene);
+ assert.ok(!roots.includes(home.rubbleRoot));
 }
 assert.deepEqual(heroBase.obstacles,unowned);
 assert.equal(deleted.size,owned.size);

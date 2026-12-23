@@ -49,6 +49,26 @@ function claimResidence(home,oldChildren,obstacleStart){
   o.residenceId=home.id;home.colliderRecords.push(o);
  }
 }
+function makeResidenceRubble(home,style){
+ const group=new T.Group();group.name='Broken cosmetic fragments • '+home.id;group.userData.residenceRubble=home.id;group.visible=false;
+ const vertices=[],colors=[];let seed=8179+home.id.split('-').at(-1)*3907,random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ const palette=[style.wall,style.trim,style.roof,0x98806c,0xb9a692].map(c=>new T.Color(c));
+ function tri(a,b,c,color){for(const v of [a,b,c]){vertices.push(...v);colors.push(color.r,color.g,color.b);}}
+ for(let i=0;i<30;i++){
+  const angle=random()*Math.PI*2,r=.36+random()*2.5,x=Math.cos(angle)*r,z=Math.sin(angle)*r*.82;
+  const sides=4+Math.floor(random()*3),rx=.12+random()*.36,rz=.11+random()*.32,top=.055+random()*.20,rot=random()*Math.PI*2;
+  const low=[],high=[],c=palette[Math.floor(random()*palette.length)].clone().multiplyScalar(.82+random()*.13);
+  for(let j=0;j<sides;j++){const a=j/sides*Math.PI*2+rot,scale=.73+random()*.35,px=x+Math.cos(a)*rx*scale,pz=z+Math.sin(a)*rz*scale;low.push([px,.013,pz]);high.push([px*.985+x*.015,top*(.69+random()*.31),pz*.985+z*.015]);}
+  const mid=[x,top,z];for(let j=0;j<sides;j++){const k=(j+1)%sides;tri(mid,high[k],high[j],c);tri(low[j],high[j],high[k],c);tri(low[j],high[k],low[k],c);}
+ }
+ const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geom.setAttribute('color',new T.Float32BufferAttribute(colors,3));geom.computeVertexNormals();geom.computeBoundingSphere();
+ const rubble=new T.Mesh(geom,new T.MeshStandardMaterial({vertexColors:true,color:0xffffff,roughness:.97,side:T.DoubleSide}));rubble.receiveShadow=true;rubble.castShadow=false;group.add(rubble);group.position.set(home.x,0,home.z);scene.add(group);home.rubbleRoot=group;
+}
+function claimLotAccessory(o,x,z,kind){
+ const candidates=townHomes.filter(h=>!h.collapsed&&x>=h.lotBounds.minX&&x<=h.lotBounds.maxX&&z>=h.lotBounds.minZ&&z<=h.lotBounds.maxZ);
+ candidates.sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z));const h=candidates[0];if(!h)return false;
+ o.userData.residenceId=h.id;o.userData.residenceAccessory=kind;if(!h.visualRoots.includes(o))h.visualRoots.push(o);return true;
+}
 // One contiguous collision wall record, with actual model holes for the
 // glazed window assembly. Glass remains a closed surface; doorway gaps do not.
 function glazedWall(parent,span,thick,height,alongZ,windowCenters,style){
@@ -78,7 +98,8 @@ function house(x,z,i){
  if(houseLots.some(q=>Math.abs(q.x-x)<10&&Math.abs(q.z-z)<9))return;
  const oldChildren=new Set(scene.children),obstacleStart=obstacles.length;
  houseLots.push({x,z});const s=x>0?-1:1,style=HOME_STYLES[i%HOME_STYLES.length];
- const home={id:'residence-'+String(townHomes.length+1).padStart(2,'0'),x,z,side:s,walls:[],roof:null,layout:i%4,style:style.name,inspected:false,clue:i%4,
+ const rear=Math.abs(x)>54?7.75:Math.abs(x)>30?3.44:6.25,frontage=6.10;
+ const home={id:'residence-'+String(townHomes.length+1).padStart(2,'0'),lotBounds:{minX:x-(s<0?frontage:rear),maxX:x+(s>0?frontage:rear),minZ:z-4.34,maxZ:z+4.34},x,z,side:s,walls:[],roof:null,layout:i%4,style:style.name,inspected:false,clue:i%4,
  bounds:{minX:x-3.32,maxX:x+3.32,minZ:z-3.03,maxZ:z+3.03},visualRoots:[],colliderRecords:[]};
  const trim=architectureMat(style.trim),wood=architectureMat(0x8e6e51,'wood'),dark=architectureMat(0x51443c),masonry=architectureMat(0xa29480,'stone'),roofMat=architectureMat(style.roof,'shingle');
  const put=(parent,w,h,d,material,X,Y,Z)=>detailMesh(parent,architecturalBox(w,h,d),material,X,Y,Z);
@@ -165,10 +186,10 @@ function house(x,z,i){
  put(indoor,.07,.67,.95,wood,s*3.04,1.78,-.51);put(indoor,.075,.50,.77,architectureMat(0xb0baa6),s*2.99,1.78,-.51);
  detailMesh(indoor,new T.CylinderGeometry(.038,.055,1.2,8),dark,-s*.66,.72,2.51);
  detailMesh(indoor,new T.ConeGeometry(.30,.31,12),architectureMat(0xe4c893),-s*.66,1.44,2.51);
- claimResidence(home,oldChildren,obstacleStart);townHomes.push(home);
+ claimResidence(home,oldChildren,obstacleStart);townHomes.push(home);makeResidenceRubble(home,style);
 }
-for(let s of [-1,1])for(let i=0;i<3;i++)house(s*32,9-i*10,i+(s>0?1:0));for(let s of [-1,1])for(let i=0;i<2;i++)house(s*27,29+i*12,i+2);for(let s of [-1,1])for(let z of [-10,0,10]){slab(s*27,z,1.5,8,.09,0xb9b5a7);slab(s*19,z,1.5,8,.09,0xb9b5a7)}
-function tree(x,z,k){const g=createTownTree(T,Math.abs(Math.round(k*8101+x*41+z*17))+1,mobileRender);g.position.set(x,0,z);scene.add(g);return g;}
+for(let s of [-1,1])for(let i=0;i<3;i++)house(s*32,9-i*10,i+(s>0?1:0));for(let s of [-1,1])for(let i=0;i<2;i++)house(s*27,29+i*12,i+2);for(const s of [-1,1])for(const x of [19,27]){const walk=slab(s*x,0,1.5,27.5,.09,0xb9b5a7);walk.userData.publicInfrastructure=true;}
+function tree(x,z,k){const g=createTownTree(T,Math.abs(Math.round(k*8101+x*41+z*17))+1,mobileRender);g.position.set(x,0,z);scene.add(g);if(!claimLotAccessory(g,x,z,'yard tree'))g.userData.publicInfrastructure=true;return g;}
 for(let s of [-1,1])for(let i=0;i<8;i++)tree(s*43,-14+i*4,i);
 for(let s of [-1,1])for(let z=-10;z<=10;z+=10){prop(new T.CylinderGeometry(.07,.1,4,8),0x555b59,s*5.7,2,z);prop(new T.BoxGeometry(.65,.12,.25),0xe2d9b7,s*5.45,4,z)}
 // Residential streetscape: parked cars, front lawns and utility poles.
@@ -369,7 +390,7 @@ const hillMaterial=envMat(0x788760);for(const side of [-1,1])for(let i=0;i<3;i++
 function batchStatic(parent,excluded=new Set(),cell=18){
  const bins=new Map();let count=0;
  for(const o of [...parent.children]){
-  if(!o.isMesh||o.isInstancedMesh||!o.visible||excluded.has(o)||o.children.length||Array.isArray(o.material)||o.material.transparent||o.geometry.attributes.color||!o.geometry.attributes.position)continue;
+  if(!o.isMesh||o.isInstancedMesh||!o.visible||excluded.has(o)||o.userData.publicInfrastructure||o.children.length||Array.isArray(o.material)||o.material.transparent||o.geometry.attributes.color||!o.geometry.attributes.position)continue;
   count++;const key=o.material.uuid+':'+o.castShadow+':'+o.receiveShadow+':'+Math.floor(o.position.x/cell)+':'+Math.floor(o.position.z/cell);
   if(!bins.has(key))bins.set(key,[]);bins.get(key).push(o);
  }

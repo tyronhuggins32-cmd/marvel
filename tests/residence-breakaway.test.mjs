@@ -13,4 +13,18 @@ assert.deepEqual(obstacles,[other]);assert.deepEqual([...rocks.keys()],[21]);ass
 for(const obj of roots){assert.equal(obj.visible,false);assert.equal(obj.removed,1)}
 assert.equal(clearVirtualResidence(home,{obstacles,rocks,colliderHandles:handles,removeCollider:h=>removed.push(h)}),false);
 assert.equal(touchedResidence([home],obstacles,{x:1.2,z:0,dx:.3,dz:0}),null);
+// Legacy anonymous residences must never claim every untagged record.
+const anonymous={walls:[]};
+assert.equal(ownerOfResidence([anonymous],other),null);
+assert.equal(touchedResidence([anonymous],[other],{x:20,z:20}),null);
+// Interior props and late fixture registrations should recognize the same virtual owner.
+const late={x:5,z:0,w:1,d:1,h:1,mesh:mesh(),residenceId:'fixture-owner'};
+const generic={x:7,z:0,w:1,d:1,h:1,mesh:mesh()};
+const rubbleRoot=mesh();rubbleRoot.visible=false;
+const second={id:'fixture-owner',visualRoots:[],colliderRecords:[],rubbleRoot};
+const more=[late,generic],lateHandles=new Map([[late,31],[generic,32]]);
+assert.equal(touchedResidence([second],more,{x:5,z:0}),second);
+assert.ok(!residenceRoots(second).includes(rubbleRoot));
+assert.equal(clearVirtualResidence(second,{obstacles:more,rocks:new Map(),colliderHandles:lateHandles,removeCollider:h=>removed.push(h)}),true);
+assert.deepEqual(more,[generic]);assert.equal(late.mesh.removed,1);assert.equal(rubbleRoot.visible,true);assert.equal(rubbleRoot.removed,0);
 console.log('PASS virtual residence ownership, complete cleanup, unrelated geometry remains, no repeat removal.');
