@@ -3,7 +3,7 @@ import {createWorldFire,flameContact,FIRE_KINDS} from '../world-fire-v198.js';
 const T=await import(process.env.THREE_MODULE_PATH||'three');
 
 const scene=new T.Scene(),camera=new T.PerspectiveCamera();
-camera.position.set(3,4,7);scene.userData.fireCamera=camera;
+camera.position.set(3,4,7);scene.userData.fireCamera=camera;scene.userData.fireWind={x:3,z:-1};
 const fire=createWorldFire(T,scene,{mobile:true});
 const tree=new T.Group();
 tree.position.set(2,0,-3);tree.add(new T.Mesh(new T.CylinderGeometry(.3,.5,3),new T.MeshStandardMaterial()));
@@ -33,10 +33,18 @@ const geometryPositions=target.fireArt.flames.geometry.attributes.position.array
 fire.update(.04,[target]);
 assert(geometryPositions.some((v,i)=>Math.abs(v-target.fireArt.flames.geometry.attributes.position.array[i])>.001),'flame surfaces move instead of repeating a static texture');
 assert(target.fireArt.smoke.visible&&target.fireArt.embers.visible);
+assert.equal(fire.metrics().physics,'buoyancy-wind-turbulence-v213');
+assert.equal(fire.metrics().simulatedPlumes,9,'mobile keeps bounded plume budget');
+const upper=target.fireArt.flameFlow.sample(0,14),root=target.fireArt.flameFlow.sample(0,0);
+assert.equal(root.x,0,'flame source stays on the burning object');
+assert(upper.y>root.y,'thermal buoyancy lifts flame tongues');
+assert(upper.x>.05,'ambient wind pushes flame tips');
+assert(target.fireArt.smokeFlow.metrics().finite,'smoke physics stays numerically stable');
 assert.equal(target.fireArt.embers.geometry.attributes.position.count,12,'mobile ember budget');
 const after=fx.position.clone();assert(Math.abs(after.x-tree.position.x)<.1);
 target.lit=false;fire.update(.016,[target]);
 assert.equal(fire.metrics().burning,0);
+assert.equal(fire.metrics().simulatedPlumes,0,'extinguished objects release plume simulation');
 assert.equal(target.fx,null);
 assert.equal(fx.parent,null);
 fire.clear();
