@@ -1,0 +1,26 @@
+/* WebGL: real scene cue, visible existing guard, and read-only presentation fixture. */
+const {chromium}=require('playwright');const assert=require('node:assert/strict');const path=require('node:path');
+(async()=>{const b=await chromium.launch({headless:true,...(process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{}),args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+try{const p=await b.newPage({viewport:{width:720,height:410},deviceScaleFactor:1});const errors=[];p.on('pageerror',e=>{errors.push(String(e.stack||e));console.log('PAGE ERROR',e.message)});p.on('console',m=>{if(m.type()==='error'&&m.text().includes('Shader'))errors.push(m.text())});
+await p.addInitScript(()=>{localStorage.setItem('ff17.graphics.quality','performance');localStorage.setItem('ff17.art.style','clean')});
+const deps={'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js':'three170.mjs','https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.17.3/+esm':'rapier.mjs'};
+if(process.env.CDN_VENDOR)for(const [u,f] of Object.entries(deps))await p.route(u,r=>r.fulfill({path:path.join(process.env.CDN_VENDOR,f),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
+await p.goto((process.env.BASE||'http://127.0.0.1:8765')+'/index.html?qa=1',{waitUntil:'domcontentloaded',timeout:90000});
+await p.waitForFunction(()=>window.__chapterOneQA?.flowState,{}, {timeout:120000});
+await p.evaluate(()=>__chapterOneQA.previewEnemy(true,1));
+await p.waitForFunction(()=>__chapterOneQA.flowState().hud,{}, {timeout:45000});
+await p.keyboard.down('q');
+await p.waitForFunction(()=>__chapterOneQA.flowState().guardShell,{}, {timeout:30000});
+console.log('ACTUAL GUARD VISIBLE',await p.evaluate(()=>__chapterOneQA.flowState()));
+await p.waitForFunction(()=>__chapterOneQA.flowState().visibleCues>0,{}, {timeout:60000});
+console.log('ACTUAL ENEMY CUE',await p.evaluate(()=>__chapterOneQA.flowState()));
+if(process.env.SCREENSHOT_DIR)await p.screenshot({path:path.join(process.env.SCREENSHOT_DIR,'flow181-cue.png')});
+await p.keyboard.up('q');await p.evaluate(()=>__chapterOneQA.previewTeamShield());await p.keyboard.down('q');await p.waitForFunction(()=>__chapterOneQA.teamShieldState().last==='TEAM SHIELD'&&__chapterOneQA.teamShieldState().energy<=.26,{}, {timeout:30000});const shield=await p.evaluate(()=>__chapterOneQA.teamShieldState());assert.ok(shield.guard>65);console.log('ACTUAL FICTIONAL TEAM SHIELD RESOURCE',shield);await p.keyboard.up('q');const before=await p.evaluate(()=>__chapterOneQA.campaignState().hostiles);
+const fixture=await p.evaluate(()=>__chapterOneQA.previewFlowPresentation());assert.ok(fixture.score>=250&&fixture.chain===3);assert.equal(await p.evaluate(()=>__chapterOneQA.campaignState().hostiles),before);
+await p.waitForFunction(()=>__chapterOneQA.flowState().hud&&__chapterOneQA.flowState().effects>0,{}, {timeout:45000});
+console.log('READ-ONLY FLOW FIXTURE',await p.evaluate(()=>__chapterOneQA.flowState()));
+if(process.env.SCREENSHOT_DIR)await p.screenshot({path:path.join(process.env.SCREENSHOT_DIR,'flow181-score.png')});
+await p.keyboard.press('Escape');await p.waitForFunction(()=>document.body.classList.contains('menuOpen'),{}, {timeout:30000});
+await p.locator('#menuFlowFx').click();assert.equal((await p.evaluate(()=>__chapterOneQA.flowState())).mode,'low');await p.locator('#menuFlowFx').click();let off=await p.evaluate(()=>__chapterOneQA.flowState());assert.equal(off.mode,'off');assert.equal(off.visibleCues,0);assert.equal(off.hud,false);
+assert.deepEqual(errors,[]);console.log('PASS actual existing guard/alien cue, score fixture, accessibility controls, no JS/shader errors.');
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

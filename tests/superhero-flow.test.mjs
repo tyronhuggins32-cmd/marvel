@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {createFlowState,flowEvent,stepFlow,resetFlow,classifyFlowMessage,flowTier,createGuardBuffer,stepGuardBuffer,redeemTeamShield,createPoseMixer,smoothPoseSample} from '../superhero-flow.js';
+const q=createFlowState();assert.equal(q.score,0);
+flowEvent(q,'connection','ben');const first=q.score;flowEvent(q,'shield','ben');flowEvent(q,'team','reed');assert.ok(q.score>first);assert.equal(q.chain,3);assert.ok(q.variety.size>=3);assert.equal(q.lastHero,'reed');assert.equal(q.best,q.score);
+assert.equal(flowTier(0),'READY');assert.equal(flowTier(1500),'LEGENDARY');assert.equal(classifyFlowMessage('PERFECT GUARD'),'shield');assert.equal(classifyFlowMessage('HIT +25'),null);
+q.energy=1;assert.equal(redeemTeamShield(q,false,20),false);assert.equal(redeemTeamShield(q,true,100),false);assert.equal(redeemTeamShield(q,true,30),true);assert.equal(q.energy,.25);assert.equal(redeemTeamShield(q,true,30),false);
+const oldScore=q.score;stepFlow(q,.016,{healthLost:true});assert.equal(q.chain,0);assert.equal(q.score,oldScore);assert.equal(q.last,'REGROUP');resetFlow(q);assert.equal(q.score,0);assert.equal(q.best,oldScore);
+const b=createGuardBuffer();assert.equal(stepGuardBuffer(b,.016,true,false),false);assert.equal(stepGuardBuffer(b,.016,false,true),true);for(let i=0;i<30;i++)stepGuardBuffer(b,.016,false,true);assert.equal(stepGuardBuffer(b,.016,false,true),false);assert.equal(stepGuardBuffer(b,.016,true,true),true);
+const mix=createPoseMixer();assert.deepEqual(smoothPoseSample(mix,[0,1],'a',.016),[0,1]);const smooth=smoothPoseSample(mix,[1,0],'b',.016);assert.ok(smooth[0]>0&&smooth[0]<1&&smooth[1]>0&&smooth[1]<1);assert.equal(smoothPoseSample(mix,null,'b',.016),null);
+console.log('PASS arcade flow score, ranks, variety, reset, guard input delivery.');
