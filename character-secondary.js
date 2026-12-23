@@ -92,7 +92,10 @@ export function createHeroSecondaryPhysics(T,{ben,benCompanion,johnny,reed,sue,b
  function attach(name,mesh,opts){const surface=bindSecondarySurface(T,mesh,opts);if(surface)sets[name].push(surface);}
  for(const [name,root] of [['Ben',ben],['BenCompanion',benCompanion]])for(const o of descendants(root,o=>o.material===benMaterial))attach(name,o,{kind:'cloth',max:.018,stiffness:125,mask:({t})=>Math.sin(Math.PI*t)**2});
  const johnnyBody=descendants(johnny,o=>o.name==='Johnny continuous skinned costume mesh')[0];
- for(const o of descendants(johnny,o=>o.userData.garment))attach('Johnny',o,{kind:'cloth',max:.013,collisionGeometry:johnnyBody?.geometry,mask:({x,y,z})=>smooth(.15,.28,y)*(1-smooth(1.47,1.59,y))*(1-smooth(.055,.115,z)*(1-smooth(.083,.15,Math.abs(x)))*Math.exp(-Math.pow((y-1.32)/.12,2)))});
+ for(const o of descendants(johnny,o=>o.userData.garment))attach('Johnny',o,{kind:'cloth',max:.016,stiffness:118,damping:18,collisionGeometry:johnnyBody?.geometry,mask:({x,y,z})=>{
+  const sx=Math.abs(x),arm=smooth(.20,.24,sx),belt=Math.exp(-Math.pow((y-.907)/.041,2))*(1-arm),yoke=smooth(1.33,1.57,y)*(1-arm),cuff=Math.exp(-Math.pow((y-1.022)/.018,2))*arm,boot=smooth(.035,.33,y),glove=arm*(1-smooth(.76,1.02,y));
+  return smooth(.085,.26,y)*(1-smooth(1.47,1.57,y))*(1-.72*belt)*(1-.90*yoke)*(1-.80*cuff)*(1-.78*glove)*(.30+.70*boot);
+ }});
  for(const o of descendants(johnny,o=>/swept golden scalp sculpt/i.test(o.name)))attach('Johnny',o,{kind:'hair',max:.021,stiffness:110,mask:({y})=>smooth(.035,.17,y)**1.45});
  for(const [name,root] of [['Reed',reed],['Sue',sue]]){
    for(const o of descendants(root,m=>name==='Reed'?/Reed brushed-back|Reed individual crown waves|Reed white swept|Reed temple strand/.test(m.name):/Sue broad blonde|Sue highlighted curl|Sue separated underlayers/.test(m.name)))attach(name,o,{kind:'hair',max:name==='Sue'?.036:.016,stiffness:name==='Sue'?88:145,damping:name==='Sue'?12:18,neckGuard:name==='Sue'?-.09:undefined,mask:({y})=>name==='Sue'?(1-smooth(-.09,.15,y))*.80+smooth(.12,.19,y)*.12:smooth(.06,.20,y)**1.2});

@@ -150,7 +150,7 @@ function designRig(rig){
 // actual silhouette, without coating the face or hiding the sculpt.
 // Body and face shells use their existing render geometry only.
 function installAura(T,rig,burningFace){
- const layers=[{width:.018,opacity:.40,color:0xffcb4a}];
+ const layers=[{width:.023,opacity:.58,color:0xffd82e}];
  const sources=[...rig.jParts.map(p=>p.mesh),burningFace].filter(Boolean),shells=[],mats=[];
  for(let layer=0;layer<layers.length;layer++){
   const spec=layers[layer],m=new T.MeshBasicMaterial({color:spec.color,side:T.BackSide,transparent:true,depthWrite:false,toneMapped:false,opacity:0});
@@ -160,7 +160,7 @@ function installAura(T,rig,burningFace){
    Object.assign(shader.uniforms,uniforms);
    shader.vertexShader=`uniform float auraClock;uniform float auraWidth;varying float auraBand;varying vec3 auraNormal;varying vec3 auraView;
 `+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-     float ripple=sin(position.y*18.-auraClock*6.+position.x*10.)*.14+sin(position.y*33.-auraClock*9.+position.z*16.)*.055;
+     float ripple=sin(position.y*18.-auraClock*6.+position.x*10.)*.21+sin(position.y*33.-auraClock*9.+position.z*16.)*.095;
      auraBand=.5+.5*sin(position.y*14.-auraClock*4.+position.z*9.);
      transformed+=normal*auraWidth*(1.+ripple);`).replace('#include <project_vertex>',`#include <project_vertex>
      #ifdef USE_SKINNING
@@ -171,7 +171,7 @@ function installAura(T,rig,burningFace){
      auraView=-mvPosition.xyz;`);
    shader.fragmentShader=`uniform float auraLayer;varying float auraBand;varying vec3 auraNormal;varying vec3 auraView;
 `+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-     vec3 ember=vec3(1.,.20,.018),gold=vec3(1.,.74,.17);
+     vec3 ember=vec3(1.,.34,.015),gold=vec3(1.,.88,.055);
      diffuseColor.rgb=mix(ember,gold,auraLayer<.5?.68+.32*auraBand:.24+.57*auraBand);
      float facing=abs(dot(normalize(auraNormal),normalize(auraView)));
      // Fade right at the expanded contour as well as inside its back face,
@@ -179,7 +179,7 @@ function installAura(T,rig,burningFace){
      float edge=smoothstep(.005,.28,facing)*(1.-smoothstep(.48,.95,facing));
      diffuseColor.a*=edge*(.62+.38*auraBand);`);
   };
-  m.customProgramCacheKey=()=>('johnny-196-aura-'+layer);mats.push({m,...spec,uniforms});
+  m.customProgramCacheKey=()=>('johnny-197-ink-aura-'+layer);mats.push({m,...spec,uniforms});
   for(const source of sources){
    const mesh=source.isSkinnedMesh?new T.SkinnedMesh(source.geometry,m):new T.Mesh(source.geometry,m);
    mesh.position.copy(source.position);mesh.quaternion.copy(source.quaternion);mesh.scale.copy(source.scale);
@@ -199,13 +199,20 @@ function installAura(T,rig,burningFace){
 }
 
 function installSoftAura(T,johnny,rig){
+ // Original hand-painted style silhouette texture, inspired by Annual 17
+ // pp.19–20, 34; Annual 18 pp.24–25 and Annual 19 p.11. The printed panels
+ // surround the red figure with irregular flat yellow ink, not a neon blur.
  const pixels=new Uint8Array(64*64*4);
  for(let y=0;y<64;y++)for(let x=0;x<64;x++){
-  const r=Math.hypot((x-31.5)/31.5,(y-31.5)/31.5),w=1-smooth(clamp((r-.15)/.85)),i=(y*64+x)*4;
-  pixels[i]=255;pixels[i+1]=Math.round(80+160*w);pixels[i+2]=Math.round(12+62*w);pixels[i+3]=Math.round(w*w*255);
+  const dx=(x-31.5)/31.5,dy=(y-31.5)/31.5,angle=Math.atan2(dy,dx),r=Math.hypot(dx,dy);
+  // Short, unequal ink lobes, with a finer tip rhythm. This is an original
+  // procedural contour, not a scanned comic asset.
+  const boundary=.81+.082*Math.sin(4*angle+.40)+.052*Math.sin(7*angle-1.6)+.031*Math.sin(13*angle);
+  const u=r/boundary,alpha=1-smooth(clamp((u-.88)/.14)),edge=smooth(clamp((u-.70)/.30)),i=(y*64+x)*4;
+  pixels[i]=255;pixels[i+1]=Math.round(241-82*edge);pixels[i+2]=Math.round(45-25*edge);pixels[i+3]=Math.round(alpha*255);
  }
  const map=new T.DataTexture(pixels,64,64,T.RGBAFormat);map.colorSpace=T.SRGBColorSpace;map.minFilter=map.magFilter=T.LinearFilter;map.needsUpdate=true;
- const root=new T.Group();root.name='Feathered solar glow';root.visible=false;johnny.add(root);
+ const root=new T.Group();root.name='Printed golden fire contour';root.visible=false;johnny.add(root);
  const points=[
   [rig.jHead,[0,.012,0],.48,.52,.22],
   [rig.jSpine,[0,.20,0],.86,.80,.34],
@@ -216,7 +223,7 @@ function installSoftAura(T,johnny,rig){
  const sprites=points.map(([node,p,w,h,depth],i)=>{
   const m=new T.SpriteMaterial({map,color:0xffffff,transparent:true,depthWrite:false,depthTest:true,opacity:0,toneMapped:false});
   const sprite=new T.Sprite(m);sprite.frustumCulled=false;sprite.renderOrder=3;root.add(sprite);
-  sprite.name='Solar light feather '+i;return {sprite,node,p:new T.Vector3(...p),w,h,depth,i};
+  sprite.name='Printed solar ink '+i;return {sprite,node,p:new T.Vector3(...p),w,h,depth,i};
  });
  const world=new T.Vector3(),behind=new T.Vector3(),camera=new T.Vector3(),local=new T.Vector3();
  return {root,sprites,update(state,input){
@@ -228,9 +235,9 @@ function installSoftAura(T,johnny,rig){
    behind.copy(world).sub(camera).normalize();
    local.copy(world).addScaledVector(behind,q.depth);johnny.worldToLocal(local);
    q.sprite.position.copy(local);
-   const flicker=1+.055*Math.sin(state.clock*5+q.i*1.8);
+   const flicker=1.08+.075*Math.sin(state.clock*5+q.i*1.8);
    q.sprite.scale.set(q.w*pulse*flicker,q.h*pulse*flicker,1);
-   q.sprite.material.opacity=level*(.55+.12*surge)*(.88+.12*Math.sin(state.clock*4.5+q.i));
+   q.sprite.material.opacity=level*(.73+.16*surge)*(.91+.09*Math.sin(state.clock*4.5+q.i));q.sprite.material.rotation=q.i*2.3999+.10*Math.sin(state.clock*3+q.i);
   }
  },dispose(){sprites.forEach(q=>q.sprite.material.dispose());map.dispose();root.removeFromParent();}};
 }
@@ -254,7 +261,7 @@ export function createJohnnyFlameArt(T,johnny,rig,{mobile=false}={}){
   const mesh=new T.Mesh(geometry,colors);
   mesh.name=`Paired flame contour ${kind} ${i+1}`;
   mesh.userData.flameVisual=true;mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;group.add(mesh);
-  return {node,offset:new T.Vector3(...offset),natural:new T.Vector3(...dir).normalize(),length:length*.36,width:width*.50,kind,mesh,geometry,phase:i*2.39996323};
+  return {node,offset:new T.Vector3(...offset),natural:new T.Vector3(...dir).normalize(),length:length*.28,width:width*.44,kind,mesh,geometry,phase:i*2.39996323};
  });
  const fleckCount=mobile?9:15, fleckGeo=new T.BufferGeometry();
  const fleckPos=new T.BufferAttribute(new Float32Array(fleckCount*3),3).setUsage(T.DynamicDrawUsage);
