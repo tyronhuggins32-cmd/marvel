@@ -1,11 +1,12 @@
-import {makeJohnnyFaceMorphs,createJohnnyFacePerformance,inkJohnnyLight} from './johnny-performance203.js?v=203';
+import {applyJohnnyPortrait205} from './johnny-portrait205.js?v=205';
+import {makeJohnnyFaceMorphs,createJohnnyFacePerformance,inkJohnnyLight} from './johnny-performance203.js?v=205';
 import {makeJohnnyGroomInk} from './johnny-groom202.js?v=202';
 // Johnny Storm, Annual 17 (pp.19–21) / Annual 18 & 19.
 // A fresh original Blender sculpt, remeshed into one continuous body surface,
 // with weighted shoulders, elbows, hips and knees. The existing controls and
 // animation poses animate real bones; no disconnected limb primitives.
 import { JOHNNY_BODY } from './johnny-sculpt-data.js?v=203';
-import { JOHNNY_HEAD } from './johnny-head-data.js?v=202';
+import { JOHNNY_HEAD } from './johnny-head-data.js?v=205';
 import {shapeJohnnyWardrobe,createJohnnyTailoring} from './johnny-wardrobe198.js?v=203';
 function bytes(s){const b=atob(s);const out=new Uint8Array(b.length);for(let i=0;i<b.length;i++)out[i]=b.charCodeAt(i);return out;}
 function geometry(T,data){
@@ -86,30 +87,7 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
  jSuit.customProgramCacheKey=()=>'johnny-tailored-comic-uniform-203';
  const jWhite=new T.MeshStandardMaterial({color:0xf6f1e5,roughness:.71});
  const jSkin=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.78});
- jSkin.onBeforeCompile=s=>{
-  s.vertexShader='varying vec3 johnnyFaceRest;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\njohnnyFaceRest=position;');
-  s.fragmentShader='varying vec3 johnnyFaceRest;\nfloat jfBell(float x,float mu,float w){float t=(x-mu)/w;return exp(-t*t);}\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-   vec3 q=johnnyFaceRest;float x=abs(q.x),f=smoothstep(.031,.079,q.z);
-   // Original panel-style ink: shaped eyebrows, clean eyelids, restrained
-   // nostril and lip lines follow the new sculpt rather than floating shapes.
-   float u=clamp((x-.018)/.057,0.,1.);
-   float browY=.041+.017*sin(u*2.38)-.002*u+.002*sign(q.x);
-   float browWidth=mix(.0055,.0014,u);
-   float brow=(1.-smoothstep(browWidth*.55,browWidth*1.10,abs(q.y-browY)))*smoothstep(.014,.020,x)*(1.-smoothstep(.068,.078,x))*f;
-   float mouthY=-.078+.003*pow(clamp(x/.039,0.,1.),1.5)+.0013*clamp(q.x/.039,-1.,1.);
-   float lip=jfBell(q.y,mouthY,.007)*jfBell(q.x,0.,.036)*f;
-   float seam=jfBell(q.y,mouthY,.00165)*(1.-smoothstep(.031,.039,x))*f;
-   float corner=jfBell(x,.036,.0037)*jfBell(q.y,mouthY,.0045)*f;
-   float nostril=jfBell(x,.0165,.004)*jfBell(q.y,-.044,.0026)*f;
-   float lowerLip=jfBell(q.y,-.090,.0019)*jfBell(q.x,0.,.026)*f;
-   float underEye=jfBell(q.y,.006+.002*sign(q.x),.002)*jfBell(x,.048,.014)*f;
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.43,.16,.095),lip*.11);
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.11,.054,.017),brow*.95);
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.25,.10,.061),max(lowerLip*.23,underEye*.16));
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.065,.022,.016),max(seam*.79,max(nostril*.53,corner*.57)));
-   `);
-  inkJohnnyLight(s,.71,'skin');
- };jSkin.customProgramCacheKey=()=>'johnny-panel-portrait-203';
+ jSkin.onBeforeCompile=applyJohnnyPortrait205;jSkin.customProgramCacheKey=()=>'johnny-inked-portrait-205';
  const jHair=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.91,side:T.DoubleSide,map:makeJohnnyGroomInk(T)});
  jHair.onBeforeCompile=s=>{
   s.vertexShader='varying vec3 johnnyGroomRest;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\njohnnyGroomRest=position;');
@@ -151,7 +129,7 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
  const garment=new T.SkinnedMesh(garmentGeo,jSuit);garment.name='Johnny independently tailored uniform shell';garment.userData.annualCharacter=true;garment.userData.sculptedSurface=true;garment.userData.skinnedAsset=true;garment.userData.garment=true;garment.frustumCulled=false;garment.castShadow=garment.receiveShadow=true;johnny.add(garment);johnny.updateMatrixWorld(true);garment.bind(body.skeleton,body.bindMatrix);garment.normalizeSkinWeights();
  // Only the actual anatomical neck is exposed in the human form. The
  // hidden body underneath remains authoritative for garment collision.
- const neck=new T.MeshStandardMaterial({color:0xeebf9d,roughness:.79});
+ const neck=new T.MeshStandardMaterial({color:0xf4c69f,roughness:.79});
  neck.onBeforeCompile=s=>{
   s.vertexShader='varying float johnnyNeckY;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\njohnnyNeckY=position.y;');
   s.fragmentShader='varying float johnnyNeckY;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nif(johnnyNeckY<1.569)discard;');

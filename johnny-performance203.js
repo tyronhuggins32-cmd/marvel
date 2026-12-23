@@ -22,54 +22,53 @@ export function makeJohnnyFaceMorphs(T,geo){
   set(6,i,0,-lower*.007+upper*.0018,lower*.0013+upper*.0018);
  }
  geo.morphAttributes.position=arrays.map((data,k)=>{const a=new T.BufferAttribute(data,3);a.name=JOHNNY_EXPRESSIONS[k];return a});
+ if(!geo.attributes.normal)geo.computeVertexNormals();
+ const baseN=geo.attributes.normal.array;
+ geo.morphAttributes.normal=arrays.map((delta,i)=>{
+  const tmp=new T.BufferGeometry(),shifted=new Float32Array(p.array.length);
+  for(let k=0;k<shifted.length;k++)shifted[k]=p.array[k]+delta[k];
+  tmp.setAttribute('position',new T.BufferAttribute(shifted,3));if(geo.index)tmp.setIndex(geo.index);tmp.computeVertexNormals();
+  const norm=tmp.attributes.normal.array,out=new Float32Array(norm.length);
+  for(let k=0;k<norm.length;k++)out[k]=norm[k]-baseN[k];
+  const attr=new T.BufferAttribute(out,3);attr.name=JOHNNY_EXPRESSIONS[i];tmp.dispose();return attr;
+ });
  geo.morphTargetsRelative=true;
 }
 export function createJohnnyFacePerformance(T,face,eyeMaterial,skinMaterial){
- const u={blink:{value:0},look:{value:new T.Vector2()},focus:{value:0},mouth:{value:0}};
+ const u={blink:{value:0},look:{value:new T.Vector2()},focus:{value:0},mouth:{value:0},smile:{value:0},brow:{value:0}};
  const clock={elapsed:0,blinkAt:2.4,serial:0,scan:0,expression:'relaxed',weights:Array(7).fill(0)};
  eyeMaterial.onBeforeCompile=s=>{
   s.uniforms.jBlink=u.blink;s.uniforms.jLook=u.look;s.uniforms.jFocus=u.focus;
   s.vertexShader='varying vec3 jEyeRest;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\njEyeRest=position;');
   s.fragmentShader='varying vec3 jEyeRest; uniform float jBlink; uniform vec2 jLook; uniform float jFocus;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    float side=sign(jEyeRest.x);
-   float ex=jEyeRest.x-side*.042,tx=clamp(ex/.0237,-1.,1.);
-   float center=.019+.0035*side*tx;
+   float ex=jEyeRest.x-side*.042,tx=clamp(ex/.0216,-1.,1.);
+   float center=.019+.0024*side*tx;
    float h=.0074*pow(max(0.,1.-tx*tx),.84);
    float gap=max(.00065,h*(1.-jBlink*.94-jFocus*.11));
    if(abs(jEyeRest.y-center)>gap+.00030)discard;
    vec2 ip=vec2(ex-jLook.x*.0050,jEyeRest.y-.019-jLook.y*.0025);
-   float r=length(ip/vec2(.0088,.0100));
-   vec3 white=vec3(.90,.83,.72),iris=vec3(.052,.17,.29),rim=vec3(.014,.035,.064),pupil=vec3(.004,.007,.012);
+   float r=length(ip/vec2(.0078,.0094));
+   vec3 white=vec3(.91,.87,.77),iris=vec3(.034,.112,.23),rim=vec3(.010,.017,.031),pupil=vec3(.004,.007,.012);
    vec3 color=mix(white,rim,1.-smoothstep(.98,1.08,r));
    color=mix(color,iris,1.-smoothstep(.78,.88,r));
    color=mix(color,pupil,1.-smoothstep(.43,.49,r));
-   float gleam=1.-smoothstep(.14,.22,length(ip/vec2(.0088,.0100)-vec2(-.26,.30)));
+   float gleam=1.-smoothstep(.14,.22,length(ip/vec2(.0078,.0094)-vec2(-.26,.30)));
    color=mix(color,vec3(1.),gleam*.94);
-   float lash=smoothstep(gap*.75,gap+.0002,jEyeRest.y-center);
-   color=mix(color,vec3(.035,.012,.008),lash*.86);
+   float lash=smoothstep(gap*.68,gap+.0002,jEyeRest.y-center);
+   color=mix(color,vec3(.035,.012,.008),lash*.99);
    color=mix(color,vec3(.055,.018,.012),smoothstep(.72,.97,jBlink));
    diffuseColor.rgb=color;
   `);
   s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','outgoingLight=mix(outgoingLight,diffuseColor.rgb*.91,.46);\n#include <opaque_fragment>');
  };
- eyeMaterial.customProgramCacheKey=()=>'johnny-eye-acting-203';
- // Skin ink is rendered on the sculpt itself. Existing onBeforeCompile
- // is composed, preserving the portrait's original painted features.
+ eyeMaterial.customProgramCacheKey=()=>'johnny-eye-acting-205';
+ // Feed the portrait material's coordinated ink, eyelid and mouth shapes.
  const prior=skinMaterial.onBeforeCompile;
  skinMaterial.onBeforeCompile=s=>{
-  prior(s);s.uniforms.jBlink=u.blink;s.uniforms.jMouth=u.mouth;
-  s.fragmentShader='uniform float jBlink; uniform float jMouth;\n'+s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>');
-  s.fragmentShader=s.fragmentShader.replace('float mouthY=-.078','float mouthY=-.078');
-  s.fragmentShader=s.fragmentShader.replace('float seam=jfBell(q.y,mouthY,.00165)','float seam=jfBell(q.y,mouthY,.00165+jMouth*.0040)');
-  s.fragmentShader=s.fragmentShader.replace('float underEye=jfBell(q.y,.006+.002*sign(q.x),.002)*jfBell(x,.048,.014)*f;',`float underEye=jfBell(q.y,.006+.002*sign(q.x),.002)*jfBell(x,.048,.014)*f;
-   float lid=jfBell(q.y,.019+.0035*sign(q.x)*clamp((q.x-sign(q.x)*.042)/.0237,-1.,1.),.00155)*smoothstep(.018,.022,x)*(1.-smoothstep(.062,.068,x))*smoothstep(.66,.93,jBlink)*f;
-   float cheekInk=jfBell(q.y,-.042+(x-.058)*.45,.0019)*jfBell(x,.071,.011)*f;
-   float noseInk=jfBell(x,.016+.13*(q.y+.041),.0019)*jfBell(q.y,-.027,.018)*f;
-   float chinInk=jfBell(q.y,-.109,.00155)*jfBell(q.x,0.,.027)*f;
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.18,.055,.035),max(cheekInk*.30,max(noseInk*.43,chinInk*.24)));
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.014,.008),lid*.85);`);
+  prior(s);s.uniforms.jBlink=u.blink;s.uniforms.jMouth=u.mouth;s.uniforms.jSmile=u.smile;s.uniforms.jBrow=u.brow;s.uniforms.jFocus=u.focus;
  };
- skinMaterial.customProgramCacheKey=()=>'johnny-illustrated-performer-203';
+ skinMaterial.customProgramCacheKey=()=>'johnny-illustrated-performer-205';
  function update(dt,active=true,state={}){
   dt=clamp(Number.isFinite(dt)?dt:0,0,.08);clock.elapsed+=dt;
   if(clock.elapsed>clock.blinkAt+.15){clock.serial++;clock.blinkAt=clock.elapsed+2.35+1.95*(.5+.5*Math.sin(clock.serial*4.71));}
@@ -86,7 +85,7 @@ export function createJohnnyFacePerformance(T,face,eyeMaterial,skinMaterial){
   for(let k=0;k<next.length;k++){clock.weights[k]=k===4?blink:T.MathUtils.damp(clock.weights[k],next[k],k===6?9:5,dt);if(face.morphTargetInfluences)face.morphTargetInfluences[k]=clock.weights[k]}
   const glance=active?clamp((state.headYaw||0)*1.8+Math.sin(t*.72)*.22+Math.sin(t*.25)*.14,-1,1):0;
   const elevation=active?clamp((state.headPitch||0)*-1.8+.20*Math.sin(t*.43),-1,1):0;
-  u.look.value.x=T.MathUtils.damp(u.look.value.x,glance,10,dt);u.look.value.y=T.MathUtils.damp(u.look.value.y,elevation,10,dt);u.blink.value=blink;u.focus.value=clock.weights[1];u.mouth.value=clock.weights[6];
+  u.look.value.x=T.MathUtils.damp(u.look.value.x,glance,10,dt);u.look.value.y=T.MathUtils.damp(u.look.value.y,elevation,10,dt);u.blink.value=blink;u.focus.value=clock.weights[1];u.mouth.value=clock.weights[6];u.smile.value=clock.weights[0];u.brow.value=clock.weights[3];
   clock.expression=!active?'hidden':blink>.55?'blink':focus>.45?'focused':curiosity>.36?'curious':brow>.32?'alert':smile>.34?'smiling':'relaxed';
  }
  return {update,metrics:()=>({expression:clock.expression,weights:Object.fromEntries(JOHNNY_EXPRESSIONS.map((n,i)=>[n,+clock.weights[i].toFixed(4)])),blink:+u.blink.value.toFixed(4),look:[+u.look.value.x.toFixed(4),+u.look.value.y.toFixed(4)]})};
