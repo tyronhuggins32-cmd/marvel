@@ -91,6 +91,53 @@ function garmentMorphs(T,geo){
  }
  geo.morphAttributes.position=[day,coat,night].map(a=>new T.BufferAttribute(a,3));geo.morphTargetsRelative=true;
 }
+
+function createHairSkeleton(T,hair){
+ // Eight articulated groom sections, each with pinned root and two flexible links.
+ const geo=hair.geometry,p=geo.attributes.position,rest=p.array.slice(),segments=8;
+ const chains=Array.from({length:segments},(_,i)=>({
+  name:'Sharon hair chain '+(i+1),root:new T.Bone(),mid:new T.Bone(),tip:new T.Bone(),
+  angle:i*Math.PI*2/segments,velocity:new T.Vector2(),offset:new T.Vector2()
+ }));
+ for(const chain of chains){chain.root.name=chain.name+' root';chain.mid.name=chain.name+' middle';chain.tip.name=chain.name+' tip';chain.root.add(chain.mid);chain.mid.add(chain.tip);hair.parent.add(chain.root);}
+ const weights=new Float32Array(p.count),sector=new Uint8Array(p.count),next=new Uint8Array(p.count),blend=new Float32Array(p.count);
+ for(let i=0;i<p.count;i++){const j=i*3,x=rest[j],y=rest[j+1],z=rest[j+2],angle=(Math.atan2(x,z)+Math.PI*2)%(Math.PI*2),v=angle/(Math.PI*2)*segments;
+  sector[i]=Math.floor(v)%segments;next[i]=(sector[i]+1)%segments;blend[i]=v-Math.floor(v);
+  // Skull and part remain anchored; only the lower feathered lengths bend.
+  weights[i]=Math.pow(T.MathUtils.smoothstep(-y,-.045,.245),1.7);
+ }
+ const previous=new T.Vector3(),current=new T.Vector3(),velocity=new T.Vector3(),oldVelocity=new T.Vector3(),acceleration=new T.Vector3(),worldQ=new T.Quaternion(),oldQ=new T.Quaternion();
+ let ready=false,clock=0;
+ return {bones:chains.flatMap(c=>[c.root,c.mid,c.tip]),step(dt,state={}){
+  const h=Math.min(Math.max(dt||0,0),.04);if(!h)return;clock+=h;
+  hair.parent.updateWorldMatrix(true,false);hair.parent.getWorldPosition(current);hair.parent.getWorldQuaternion(worldQ);
+  if(!ready||current.distanceTo(previous)>2){ready=true;previous.copy(current);oldQ.copy(worldQ);velocity.set(0,0,0);oldVelocity.set(0,0,0);}
+  velocity.copy(current).sub(previous).divideScalar(h);acceleration.copy(velocity).sub(oldVelocity).divideScalar(h);
+  const turn=new T.Quaternion().copy(oldQ).invert().multiply(worldQ),yaw=2*Math.atan2(turn.y,Math.max(.0001,turn.w))/h;
+  previous.copy(current);oldVelocity.copy(velocity);oldQ.copy(worldQ);
+  const inverse=worldQ.clone().invert();acceleration.applyQuaternion(inverse);
+  const running=Math.min(1,Math.max(0,state.exertion||0));
+  for(const c of chains){
+   const side=Math.sin(c.angle),back=Math.cos(c.angle);
+   const tx=T.MathUtils.clamp(-acceleration.x*.00055-yaw*.0025*back+Math.sin(clock*4+c.angle)*.0015*running,-.048,.048);
+   const tz=T.MathUtils.clamp(-acceleration.z*.00055+yaw*.0025*side+Math.cos(clock*3.4+c.angle)*.0012*running,-.048,.048);
+   const steps=Math.max(1,Math.ceil(h/(1/120))),step=h/steps;
+   for(let k=0;k<steps;k++){c.velocity.x+=(tx-c.offset.x)*95*step;c.velocity.y+=(tz-c.offset.y)*95*step;c.velocity.multiplyScalar(Math.exp(-15*step));c.offset.addScaledVector(c.velocity,step);}
+   c.mid.rotation.set(c.offset.y*1.6,0,-c.offset.x*1.6);c.tip.rotation.set(c.offset.y*2.3,0,-c.offset.x*2.3);
+  }
+  // Deform original contiguous groom, rather than rendering disconnected strands.
+  const a=p.array;
+  for(let i=0;i<p.count;i++){const j=i*3,w=weights[i],c=chains[sector[i]],d=chains[next[i]],mix=blend[i];
+   const dx=T.MathUtils.lerp(c.offset.x,d.offset.x,mix)*w,dz=T.MathUtils.lerp(c.offset.y,d.offset.y,mix)*w;
+   const x=rest[j],z=rest[j+2],rad=Math.hypot(x,z+.025)||1;
+   // Reject inward penetration and keep collar clearance at the nape.
+   const outward=Math.max(0,(dx*x+dz*(z+.025))/rad);
+   a[j]=x+dx+outward*x/rad*.35;a[j+1]=rest[j+1]+Math.min(.004,Math.hypot(dx,dz)*.12);a[j+2]=z+dz+outward*(z+.025)/rad*.35;
+  }
+  p.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere();
+ },metrics(){return {chains:chains.length,bones:chains.length*3,vertices:p.count}}};
+}
+
 function createFace(T,parent){
  const root=new T.Group();root.rotation.y=Math.PI;root.position.y=-.040;root.scale.setScalar(1.055);parent.add(root);
  const facial=mesh(T,root,geometry(T,SHARON_SCULPT.face),new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.78}),'Sharon original sculpted face');
@@ -130,6 +177,7 @@ function createFace(T,parent){
  };
  groomMat.customProgramCacheKey=()=>'sharon-groom-striations-v2';
  const hair=mesh(T,root,hairGeo,groomMat,'Sharon unified feathered blond groom');
+ const hairSkeleton=createHairSkeleton(T,hair);
  const eyes=mesh(T,root,geometry(T,SHARON_SCULPT.eyes),new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.49,side:T.DoubleSide}),'Anatomically surface-fitted eyes');eyes.castShadow=false;
  const metal=new T.MeshStandardMaterial({color:0xb9b9ad,metalness:.62,roughness:.27});
  const lens=new T.MeshPhysicalMaterial({color:0xb1c0c1,roughness:.19,metalness:0,transparent:true,opacity:.25,depthWrite:false,side:T.DoubleSide});
@@ -145,7 +193,8 @@ function createFace(T,parent){
  facial.geometry.morphAttributes.position=[new T.BufferAttribute(breath,3),new T.BufferAttribute(concern,3)];facial.geometry.morphTargetsRelative=true;facial.updateMorphTargets();
  const centerY=eyes.geometry.boundingBox.getCenter(new T.Vector3()).y;
  let clock=0;
- return {root,facial,hair,eyes,update(dt,state){
+ return {root,facial,hair,hairSkeleton,eyes,update(dt,state){
+  hairSkeleton.step(dt,state);
   clock+=dt;const cycle=clock%4.3,blink=Math.max(0,1-Math.abs(cycle-3.91)/.11);eyes.scale.y=Math.max(.09,1-blink*.90);eyes.position.y=(1-eyes.scale.y)*centerY;
   const exertion=clamp(state.exertion||0,0,1);facial.morphTargetInfluences[0]=(.3+exertion*.7)*(.55+.45*Math.sin(clock*(2+exertion*2.8)));
   facial.morphTargetInfluences[1]=clamp(exertion*.22+(state.concern||0),0,1);
@@ -204,6 +253,6 @@ export function createSharonSculpt(T,bean,handles){
   for(const l of legRig){const i=l.side<0?8:11;drive(i,l.thigh,i+1);drive(i+1,l.calf,i+2);rootPose(i+2,l.foot);}
   facial.update(clamp(dt,0,.04),state);physics.step(clamp(dt,0,.04),value);model.updateMatrixWorld(true);
  }
- bean.userData.sharonSculpt='annual17-continuous-v2';
- return {mesh:model,bones,facial,sync,setOutfit:outfit,hidden,physics};
+ bean.userData.sharonSculpt='annual17-continuous-v3-hair-skeleton';
+ return {mesh:model,bones,facial,hairBones:facial.hairSkeleton.bones,sync,setOutfit:outfit,hidden,physics};
 }
