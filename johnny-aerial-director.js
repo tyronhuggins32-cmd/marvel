@@ -49,12 +49,34 @@ export const AERIAL_CLIPS=Object.freeze([
 export function createAerialDirector(random=Math.random){return {random,selected:-1,family:'',pending:'',pendingAge:0,age:0,clock:0,nextAt:0,elapsed:0,pose:null,active:false,changes:0,override:null,transition:0};}
 function familyFor(mode){if(mode==='hover')return 'hover';if(mode==='cruise')return 'travel';if(mode==='swift')return 'swift';return mode;}
 function sampleClip(c,clock,bank=0){
- const t=clock*Math.PI*2/c.period,beat=Math.sin(t),cross=Math.cos(t*.77),a=c.amplitude;
- const p={};for(const k of arrayKeys)p[k]=c[k].map((x,i)=>x+(i===0?1:-1)*a*Math.sin(t+(i?1.4:.2)+arrayKeys.indexOf(k)*.74));
- p.bodyPitch=c.bodyPitch+a*.5*Math.sin(t*.6);p.bodyRoll=clamp(bank,-1.12,1.12)+a*.48*beat;
- p.chestPitch=c.chestPitch+a*.30*cross;p.chestTwist=clamp(bank*.14,-.18,.18)+a*.52*beat;p.chestRoll=-bank*.12+a*.35*cross;
- p.headPitch=c.headPitch+a*.46*beat;p.headYaw=a*1.7*Math.sin(t*.45)+bank*.13;p.headRoll=-bank*.13+a*.48*cross;
- p.hoverBob=c.family==='hover'?.065*beat+.018*Math.sin(t*2):.018*beat;return p;
+ const t=clock*Math.PI*2/c.period,beat=Math.sin(t),cross=Math.cos(t*.77);
+ const id=AERIAL_CLIPS.indexOf(c),hover=c.family==='hover',fast=['nova','swift','dive'].includes(c.family);
+ const a=c.amplitude*(hover?2.35:fast?1.85:2.6),phase=id*.73;
+ const p={};
+ for(const k of arrayKeys){
+  const j=arrayKeys.indexOf(k);
+  p[k]=c[k].map((x,i)=>{
+   const side=i?1:-1,lag=t+phase+i*(1.15+(id%3)*.38)+j*.68;
+   const wave=.72*Math.sin(lag)+.28*Math.sin(lag*2+.8);
+   const accent=Math.pow(.5+.5*Math.sin(t+phase),3);
+   const gain=k==='knee'?1.3:k==='shoulder'?1.5:k==='elbow'?1.2:k==='ankle'?.7:1;
+   let v=x+a*gain*(wave+side*.28*accent);
+   if(k==='knee')v=clamp(v,0,1.35);
+   if(k==='spread')v=clamp(v,.025,1.35);
+   if(k==='elbow')v=clamp(v,-1.8,.05);
+   return v;
+  });
+ }
+ p.bodyPitch=c.bodyPitch+a*.65*Math.sin(t+phase);
+ p.bodyRoll=clamp(bank,-1.12,1.12)+a*.75*Math.sin(t+phase);
+ p.chestPitch=c.chestPitch+a*.55*cross;
+ p.chestTwist=clamp(bank*.18,-.23,.23)+a*.8*Math.sin(t+phase+.5);
+ p.chestRoll=-bank*.16+a*.55*Math.cos(t+phase);
+ p.headPitch=c.headPitch+a*.65*Math.sin(t+.8);
+ p.headYaw=a*1.25*Math.sin(t*.5+phase)+bank*.20;
+ p.headRoll=-bank*.18+a*.6*cross;
+ p.hoverBob=hover?.095*beat+.028*Math.sin(t*2+phase):.025*beat;
+ return p;
 }
 function pick(state,family){
  let ids=AERIAL_CLIPS.flatMap((c,i)=>c.family===family?[i]:[]);
@@ -95,7 +117,7 @@ export function advanceAerialDirector(s,dt,wallDt,base,{flying=false,bank=0,vert
  // Actual launch/landing remain responsive, distinct from the timed showcase.
  if(base.mode==='launch'){const w=.6;for(const k of arrayKeys)target[k]=target[k].map((v,i)=>lerp(v,base[k][i],w));target.bodyPitch=lerp(target.bodyPitch,base.bodyPitch,w);}
  if(!s.pose){s.pose={};for(const k of arrayKeys)s.pose[k]=base[k].slice();for(const k of scalarKeys)s.pose[k]=base[k]??0;}
- s.transition=Math.max(0,s.transition-dt);const p=s.pose,b=1-Math.exp(-dt*(s.transition>0?6.0:3.0)),fast=1-Math.exp(-dt*8.0);
+ s.transition=Math.max(0,s.transition-dt);const p=s.pose,b=1-Math.exp(-dt*(s.transition>0?7.0:6.0)),fast=1-Math.exp(-dt*8.0);
  for(const k of arrayKeys)for(let i=0;i<2;i++)p[k][i]=lerp(p[k][i],target[k][i],b);
  for(const k of scalarKeys)p[k]=lerp(p[k],target[k],k==='bodyRoll'?fast:b);
  return {...base,...Object.fromEntries(arrayKeys.map(k=>[k,p[k].slice()])),...Object.fromEntries(scalarKeys.map(k=>[k,p[k]])),label:c.name,clipIndex:s.selected,scheduledSeconds:Math.max(0,s.nextAt-s.elapsed)};
