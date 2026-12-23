@@ -1,3 +1,4 @@
+import {createReed188} from './reed-model.js?v=188';
 import {createPerformance,stepPerformance,sampleFoot,solveLeg,poseSecondary,plantedFoot} from './motion-quality.js?v=186';
 // Sculpted character art from Fantastic Four Annual #17 pp.21,24,38,
 // #18 pp.17,29 and #19 pp.22,39.  Chapter One uses the #17 silhouettes.
@@ -272,7 +273,7 @@ function buildHero(T,scene,male){
  }
  return {g,name:'SUE',b:torso.o,walkRig:{arms,legs,body,head,phase:0,last:null}};
 }
-export function buildReedV156(T,scene){return buildHero(T,scene,true);}
+export function buildReedV156(T,scene){return createReed188(T,scene);}
 export function buildSueV155(T,scene){return buildHero(T,scene,false);}
 export function updateAnnualGait(T,actor,dt,speed,grounded=true,running=null){
  const rig=actor.walkRig;if(!rig||!Number.isFinite(dt)||dt<=0)return;
@@ -300,6 +301,7 @@ export function updateAnnualGait(T,actor,dt,speed,grounded=true,running=null){
   d(arm,'z',(i?1:-1)*(.052+(p.g.spread??.035)+Math.abs(p.secondary.shift)*.45));d(arm.userData.elbow,'x',grounded?f.elbow-p.secondary.elbow:-.45);
  }
  d(rig.head,'y',b.headYaw);d(rig.head,'x',b.headPitch);d(rig.head,'z',b.headRoll);
+ actor.updateModel?.(dt);
 }
 
 // Chapter One's ordinary civilian uses a different face, shag haircut and

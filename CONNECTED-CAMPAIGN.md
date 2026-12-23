@@ -1,0 +1,11 @@
+# Connected Campaign — Build 1.88
+The primary menu is now **Play / Continue Campaign · Annuals 17–18**. It starts at Sharon's stranded roadster, plays the existing interactive King's Crossing investigation and horror sequence, and continues to Johnny's Manhattan story and the team's Annual 17 mission. Direct chapter selection remains available for replay or for jumping into the Annual 18 royal crisis without falsely crediting Annual 17.
+
+## One continuous session
+The last Annual 17 delivery scene triggers an in-world farewell and royal invitation interlude. With no page reload or second main menu, the same party moves to the Baxter Building, Reed receives the invitation, and the player boards the Fantasticar. The existing playable travel sequence uses its normal controls. Players may also choose the optional **Skip Travel** button (or hold G / Circle after the start of the journey). Either route lands at the same Attilan apron; the player explores the city and reaches the wedding plaza before the existing open-ended royal crisis starts. All three activity families must actually be completed to credit Annual 18. Celebration allows continued exploration and preserves the optional next-story departure.
+
+## Checkpoints
+A versioned local campaign record stores only safe, authored boundaries: Stranded, Manhattan, King's Crossing, Baxter Building, Attilan, and both annuals completed. Existing earned completion flags can migrate to the nearest appropriate boundary. No direct Annual 18 shortcut fabricates an Annual 17 completion. Replaying previous parts does not regress the most advanced saved boundary. A deliberate campaign replay/restart saves a fresh beginning.
+
+## Testing
+The browser scenario uses a fixture only to position the player at the final Annual 17 beat, completes that action with a real input, confirms the same page remains loaded through the Baxter transition and Fantasticar boarding, measures actual flight displacement, verifies landing and the exploration-triggered royal event, and checks saved resumption. The complete route can also be tested with the royal rescue, circuit and sky-signal activities using FULL_CRISIS=1. These are browser tests, not a physical iPhone or DualSense certification.

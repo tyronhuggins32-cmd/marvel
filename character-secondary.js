@@ -96,6 +96,11 @@ export function createHeroSecondaryPhysics(T,{ben,benCompanion,johnny,reed,sue,b
  for(const o of descendants(johnny,o=>/swept golden scalp sculpt/i.test(o.name)))attach('Johnny',o,{kind:'hair',max:.021,stiffness:110,mask:({y})=>smooth(.035,.17,y)**1.45});
  for(const [name,root] of [['Reed',reed],['Sue',sue]]){
    for(const o of descendants(root,m=>name==='Reed'?/Reed brushed-back|Reed individual crown waves|Reed white swept|Reed temple strand/.test(m.name):/Sue broad blonde|Sue highlighted curl|Sue separated underlayers/.test(m.name)))attach(name,o,{kind:'hair',max:name==='Sue'?.036:.016,stiffness:name==='Sue'?88:145,damping:name==='Sue'?12:18,neckGuard:name==='Sue'?-.09:undefined,mask:({y})=>name==='Sue'?(1-smooth(-.09,.15,y))*.80+smooth(.12,.19,y)*.12:smooth(.06,.20,y)**1.2});
+   if(name==='Reed'){
+    const collision=descendants(root,m=>m.name==='Reed connected anatomical collision envelope')[0];
+    for(const o of descendants(root,m=>m.name==='Reed continuous fitted suit and collar'))attach(name,o,{kind:'cloth',max:.010,collisionGeometry:collision?.geometry,mask:({x,y,z})=>smooth(.13,.31,y)*(1-smooth(1.57,1.63,y))*(1-smooth(.07,.13,z)*(1-smooth(.07,.115,Math.abs(x)))*Math.exp(-Math.pow((y-1.344)/.12,2)))});
+    continue;
+   }
    for(const o of descendants(root,m=>/continuous fitted suit and collar|sculpted shoulder and upper arm|forearm and seamless gloves|sculpted upper thigh and knee|shaped calf with white boot/.test(m.name)))attach(name,o,{kind:'cloth',max:name==='Sue'?.010:.009,mask:({x,y,z,t})=>{
      const badge=/continuous fitted suit/.test(o.name)?smooth(.06,.12,z)*(1-smooth(.08,.14,Math.abs(x)))*Math.exp(-Math.pow((y-(name==='Reed'?1.352:1.303))/.12,2)):0;return Math.sin(Math.PI*t)**2*(1-badge);
    }});

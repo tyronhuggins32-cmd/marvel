@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {createCampaignProgress,readCampaignProgress,recordCheckpoint,restartCampaignProgress,createAnnualBridge,stepAnnualBridge,CAMPAIGN_KEY} from '../consecutive-campaign.js';
+const values=new Map();const storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)};
+let p=createCampaignProgress();assert.equal(p.checkpoint,'opening');assert.equal(p.annual17,false);
+recordCheckpoint(p,'manhattan',storage);recordCheckpoint(p,'investigation',storage);assert.equal(readCampaignProgress(storage).checkpoint,'investigation');assert.equal(p.annual17,false);
+recordCheckpoint(p,'baxter',storage);assert.equal(p.annual17,true);assert.equal(recordCheckpoint(p,'manhattan',storage),false);recordCheckpoint(p,'royal',storage);assert.equal(p.annual18,false);recordCheckpoint(p,'complete',storage);assert.deepEqual(readCampaignProgress(storage),p);
+restartCampaignProgress(storage);assert.equal(readCampaignProgress(storage).checkpoint,'opening');
+values.delete(CAMPAIGN_KEY);values.set('ff17.annual17.complete','true');assert.equal(readCampaignProgress(storage).checkpoint,'baxter');
+const b=createAnnualBridge(),events=[];for(let i=0;i<70;i++){const e=stepAnnualBridge(b,.1);if(e)events.push(e);}assert.deepEqual(events,['invitation','baxter']);assert.equal(b.done,true);
+console.log('Connected campaign: monotonic safe checkpoints, old-save migration, earned completion flags, and one-shot cinematic bridge PASS');
