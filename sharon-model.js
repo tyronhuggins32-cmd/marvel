@@ -1,5 +1,6 @@
 // Sharon Selleck: original skinned anatomical asset, Annual 17 pp.2–4,8,12–13.
 // The story's existing physical movement and contact pose solve remain authoritative.
+import {createSharonSecondaryPhysics} from './character-secondary.js?v=187';
 import {SHARON_SCULPT} from './sharon-sculpt-data.js?v=167';
 function bytes(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0));}
 function geometry(T,data){
@@ -19,8 +20,8 @@ function sculptMaterial(T,uniforms){
  const color=x=>{let c=new T.Color(x);return 'vec3('+[c.r,c.g,c.b].map(v=>v.toFixed(5)).join(',')+')';};
  m.onBeforeCompile=s=>{
   s.uniforms.outfit=uniforms.mode;
-  s.vertexShader='varying vec3 restSharon; varying float restArmWeight;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-restSharon=position;
+  s.vertexShader='attribute vec3 secondaryRestPosition; varying vec3 restSharon; varying float restArmWeight;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+restSharon=secondaryRestPosition;
 vec4 armBones=step(vec4(1.5),skinIndex)*(vec4(1.)-step(vec4(7.5),skinIndex));restArmWeight=dot(armBones,skinWeight);`);
   s.fragmentShader='varying vec3 restSharon; varying float restArmWeight; uniform float outfit;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec3 p=restSharon;float x=abs(p.x),y=p.y,z=p.z;
@@ -113,7 +114,7 @@ function createFace(T,parent){
  // so a turn or head animation does not slide the painted strands.
  const groomMat=new T.MeshStandardMaterial({color:0xfff6dd,vertexColors:true,roughness:.79});
  groomMat.onBeforeCompile=shader=>{
-  shader.vertexShader='varying vec3 groomRest;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ngroomRest=position;');
+  shader.vertexShader='attribute vec3 secondaryRestPosition; varying vec3 groomRest;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ngroomRest=secondaryRestPosition;');
   shader.fragmentShader='varying vec3 groomRest;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
     float theta=atan(groomRest.x,groomRest.z+.025);
     float crownFlow=smoothstep(.04,.19,groomRest.y);
@@ -142,15 +143,13 @@ function createFace(T,parent){
  const fp=facial.geometry.attributes.position,breath=new Float32Array(fp.count*3),concern=new Float32Array(fp.count*3);
  for(let i=0;i<fp.count;i++){const x=fp.getX(i),y=fp.getY(i),z=fp.getZ(i),front=T.MathUtils.smoothstep(z,.025,.10),mouth=bell(y,-.084,.022)*bell(x,0,.04)*front;breath[i*3+1]=-.0028*mouth;concern[i*3+1]=.004*bell(y,.043,.019)*bell(Math.abs(x),.036,.026)*front;}
  facial.geometry.morphAttributes.position=[new T.BufferAttribute(breath,3),new T.BufferAttribute(concern,3)];facial.geometry.morphTargetsRelative=true;facial.updateMorphTargets();
- const hp=hair.geometry.attributes.position,hairRest=hp.array.slice();const centerY=eyes.geometry.boundingBox.getCenter(new T.Vector3()).y;
+ const centerY=eyes.geometry.boundingBox.getCenter(new T.Vector3()).y;
  let clock=0;
  return {root,facial,hair,eyes,update(dt,state){
   clock+=dt;const cycle=clock%4.3,blink=Math.max(0,1-Math.abs(cycle-3.91)/.11);eyes.scale.y=Math.max(.09,1-blink*.90);eyes.position.y=(1-eyes.scale.y)*centerY;
   const exertion=clamp(state.exertion||0,0,1);facial.morphTargetInfluences[0]=(.3+exertion*.7)*(.55+.45*Math.sin(clock*(2+exertion*2.8)));
   facial.morphTargetInfluences[1]=clamp(exertion*.22+(state.concern||0),0,1);
-  const hx=clamp((state.hairVelX||0)*.19,-.025,.025),hz=clamp((state.hairVelZ||0)*.24,-.035,.035),turn=clamp((state.hairTurn||0)*.12,-.018,.018);
-  for(let i=0;i<hp.count;i++){const x=hairRest[i*3],y=hairRest[i*3+1],z=hairRest[i*3+2],fall=1-T.MathUtils.smoothstep(y,-.26,.07),weight=fall*fall;hp.setXYZ(i,x+weight*(hz+turn*Math.sign(x)),y+.0025*weight*Math.sin(clock*4+x*40),z+weight*hx);}
-  hp.needsUpdate=true;
+
  }};
 }
 export function createSharonSculpt(T,bean,handles){
@@ -196,14 +195,15 @@ export function createSharonSculpt(T,bean,handles){
   const i=value==='town'?1:value==='part3-day'?2:value==='part3-night'?3:0;
   mode.value=i;model.morphTargetInfluences[0]=i===2?1:0;model.morphTargetInfluences[1]=i===1?1:0;model.morphTargetInfluences[2]=i===3?1:0;
  }
+ const physics=createSharonSecondaryPhysics(T,{model,facial,bagGroup:handles.bagGroup,carriedJacket:handles.carriedJacket});
  function sync(value,dt=1/60,state={}){
   outfit(value);for(const o of hidden)if(o)o.visible=false;
   bean.updateMatrixWorld(true);inverse.copy(bean.matrixWorld).invert();
   rootPose(0,hips);rootPose(1,body);
   for(const a of armRig){const i=a.side<0?2:5;drive(i,a.upper,i+1);drive(i+1,a.lower,i+2);bones[i+2].position.copy(end);bones[i+2].quaternion.copy(bones[i+1].quaternion);}
   for(const l of legRig){const i=l.side<0?8:11;drive(i,l.thigh,i+1);drive(i+1,l.calf,i+2);rootPose(i+2,l.foot);}
-  facial.update(clamp(dt,0,.04),state);model.updateMatrixWorld(true);
+  facial.update(clamp(dt,0,.04),state);physics.step(clamp(dt,0,.04),value);model.updateMatrixWorld(true);
  }
  bean.userData.sharonSculpt='annual17-continuous-v2';
- return {mesh:model,bones,facial,sync,setOutfit:outfit,hidden};
+ return {mesh:model,bones,facial,sync,setOutfit:outfit,hidden,physics};
 }

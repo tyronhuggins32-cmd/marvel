@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';import {permitsFriendlyStep,separateFriendlyBodies} from '../friendly-body-contacts.js';
+const actors=[{id:'ben',x:0,y:0,z:0,controlled:true},{id:'sue',x:1.1,y:0,z:0}];
+assert.equal(permitsFriendlyStep('sue',actors[1],{x:.9,y:0,z:0},actors),false);
+assert.equal(permitsFriendlyStep('sue',{x:.4,y:0,z:0},{x:.6,y:0,z:0},actors),true);
+assert.equal(permitsFriendlyStep('torch',{x:1.2,y:3,z:0},{x:0,y:3,z:0},actors),true);
+const overlap=[{id:'ben',x:0,y:0,z:0,controlled:true},{id:'reed',x:0,y:0,z:0}];
+let s=overlap;for(let i=0;i<30;i++)s=separateFriendlyBodies(s,1/60,()=>true).bodies;
+assert.equal(s[0].x,0);assert.equal(s[0].z,0);assert.ok(Math.hypot(s[1].x,s[1].z)>1);
+const fixed=separateFriendlyBodies(overlap,1/60,()=>false);assert.equal(fixed.bodies[1].x,0);assert.equal(fixed.bodies[1].z,0);
+console.log('Exploration contact: no deeper overlap, player anchored, aerial clearance, wall constraints and bounded separation passed');
