@@ -11,8 +11,8 @@ const {chromium}=require('playwright');
   assert.equal(await p.evaluate(()=>__chapterOneQA.audit.passed),true);
   for(const i of [0,8,16]){
    const pre=await p.evaluate(i=>__chapterOneQA.previewBenResidence(i),i);assert.ok(!pre.collapsed&&pre.remaining>=6&&pre.visibleRoots>3);
-   await p.waitForTimeout(600);await p.keyboard.down('ShiftLeft');await p.keyboard.down('KeyW');
-   try{await p.waitForFunction(i=>__chapterOneQA.residenceState(i).collapsed,i,{timeout:60000});}finally{await p.keyboard.up('KeyW');await p.keyboard.up('ShiftLeft');}
+   await p.waitForFunction(()=>__chapterOneQA.benArcadeState().cooldown===0,null,{timeout:85000});await p.keyboard.down('KeyW');await p.keyboard.down('KeyB');
+   try{await p.waitForFunction(i=>__chapterOneQA.residenceState(i).collapsed,i,{timeout:60000});}finally{await p.keyboard.up('KeyW');await p.keyboard.up('KeyB');}
    const post=await p.evaluate(i=>__chapterOneQA.residenceState(i),i);assert.equal(post.remaining,0);assert.equal(post.colliders,0);assert.equal(post.visibleRoots,0);assert.equal(post.nearbySolid,false);
   }
   assert.equal(await p.evaluate(()=>__chapterOneQA.startChallengeForQA('thing')),true);
@@ -22,6 +22,6 @@ const {chromium}=require('playwright');
   assert.equal(await p.evaluate(()=>__chapterOneQA.startChallengeForQA('torch')),true);await p.evaluate(()=>__chapterOneQA.startFlight(1));const gates=await p.evaluate(()=>__chapterOneQA.challengeState().nodes);
   for(const q of gates){await p.evaluate(q=>__chapterOneQA.goToObjective(q.x,q.z,q.y),q);await p.waitForFunction(i=>__chapterOneQA.challengeState()?.index===i+1,q.index,{timeout:30000});}
   assert.equal(await p.evaluate(()=>__chapterOneQA.challengeState().complete),true);assert.deepEqual(errors,[]);
-  console.log('PASS game input sprint and removal, deliveries, flight gate triggers; QA positioning used between objectives.');
+  console.log('PASS dedicated virtual breakaway input and removal, deliveries, flight gate triggers; QA positioning used between objectives.');
  }finally{await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
