@@ -117,6 +117,36 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
  const spine=new T.Bone();spine.name='Johnny chest';spine.position.set(0,.985,0);root.add(spine);bones.push(spine);
  for(const {a} of jArms){root.remove(a);spine.add(a);a.position.y-=spine.position.y;}
  for(let i=0;i<2;i++){const {k}=jLegs[i],f=new T.Bone();f.name=i?'right ankle':'left ankle';f.position.set(0,-.380,0);k.add(f);bones.push(f);jLegs[i].f=f;}
+
+ // Append anatomical joints without changing legacy skin indices or pose handles.
+ const joint=(name,parent,x,y,z)=>{const b=new T.Bone();b.name=name;b.position.set(x,y,z);parent.add(b);bones.push(b);return b;};
+ const pelvis=joint('pelvis articulation',root,0,.885,0);
+ const lumbar=joint('lumbar spine',pelvis,0,.10,0);
+ const thorax=joint('upper thoracic spine',spine,0,.27,0);
+ const upperChest=joint('upper chest',thorax,0,.13,0);
+ const neckBase=joint('neck base',upperChest,0,.16,0);
+ const neckTop=joint('neck upper',neckBase,0,.105,0);
+ const headBone=joint('head',neckTop,0,.077,.004);
+ const hands=[],feet=[],clavicles=[];
+ for(let i=0;i<2;i++){
+  const sign=i?1:-1,label=i?'right':'left',{a,elbow}=jArms[i],{f}=jLegs[i];
+  const clavicle=joint(label+' clavicle',upperChest,sign*.075,.029,0);
+  clavicles.push(clavicle);
+  const wrist=joint(label+' wrist',elbow,sign*.025,-.245,0);
+  const palm=joint(label+' palm',wrist,sign*.006,-.045,0);
+  const fingers=[];
+  for(let d=0;d<5;d++){
+   const digit=['thumb','index','middle','ring','little'][d];
+   const base=joint(label+' '+digit+' proximal',palm,sign*(d===0?-.025:(d-2)*.010),d===0?-.005:-.035,(d-2)*.006);
+   const middle=joint(label+' '+digit+' middle',base,0,-(d===0?.018:.024),0);
+   const tip=joint(label+' '+digit+' distal',middle,0,-.017,0);
+   fingers.push([base,middle,tip]);
+  }
+  hands.push({wrist,palm,fingers});
+  feet.push(joint(label+' toe',f,0,-.035,.075));
+ }
+ const hairBones=[joint('hair front',headBone,0,.10,.065),joint('hair crown',headBone,0,.13,0),joint('hair nape',headBone,0,.035,-.075)];
+ if(bones.length!==60)throw new Error('Johnny skeleton count '+bones.length);
  const bodyGeo=geometry(T,JOHNNY_BODY);
  // Continuous anatomical correction; preserve joint centers and skin weights.
  const bp=bodyGeo.attributes.position,B=(v,c,w)=>Math.exp(-(((v-c)/w)**2)),S=T.MathUtils.smoothstep;
@@ -137,6 +167,20 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
  function transfer(i,from,to,amount){const ids=[],weights=[];for(let j=0;j<4;j++){ids.push(ji.array[i*4+j]);weights.push(ww.array[i*4+j]);}let source=ids.indexOf(from);if(source<0||amount<=0)return;let moved=weights[source]*amount;if(moved<.001)return;weights[source]-=moved;ids.push(to);weights.push(moved);const pairs=ids.map((id,k)=>[id,weights[k]]).sort((a,b)=>b[1]-a[1]).slice(0,4),sum=pairs.reduce((a,b)=>a+b[1],0);for(let j=0;j<4;j++){ji.array[i*4+j]=pairs[j][0];ww.array[i*4+j]=pairs[j][1]/sum;}}
  for(let i=0;i<pos.count;i++){const y=pos.getY(i),x=pos.getX(i);transfer(i,0,9,T.MathUtils.smoothstep(y,1.00,1.36));if(y<.19)transfer(i,x<0?6:8,x<0?10:11,1-T.MathUtils.smoothstep(y,.055,.18));}
 
+
+ // Blend new joints into the continuous skin before the garment is cloned.
+ for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),side=x<0?0:1,hand=hands[side],a=Math.abs(x);
+  const idx=b=>bones.indexOf(b);
+  transfer(i,0,idx(pelvis),B(y,.89,.16));
+  transfer(i,9,idx(thorax),S(y,1.13,1.32)* (1-S(a,.16,.23)));
+  transfer(i,idx(thorax),idx(upperChest),S(y,1.30,1.43));
+  transfer(i,idx(upperChest),idx(neckBase),S(y,1.43,1.57)*(1-S(a,.065,.13)));
+  transfer(i,idx(neckBase),idx(neckTop),S(y,1.56,1.64));
+  transfer(i,side?4:2,idx(hand.wrist), (1-S(y,.84,.96))*S(a,.24,.29));
+  transfer(i,idx(hand.wrist),idx(hand.palm),1-S(y,.77,.85));
+  transfer(i,side?11:10,idx(feet[side]),S(z,.035,.115)*(1-S(y,.08,.15)));
+ }
  const body=new T.SkinnedMesh(bodyGeo,jSuit);body.name='Johnny continuous skinned costume mesh';body.userData.annualCharacter=true;body.userData.sculptedSurface=true;body.userData.skinnedAsset=true;body.castShadow=body.receiveShadow=true;body.frustumCulled=false;johnny.add(body);
  johnny.updateMatrixWorld(true);body.bind(new T.Skeleton(bones));body.normalizeSkinWeights();
  // Separate fitted garment shell shares the anatomical skeleton, not its vertices.
@@ -154,7 +198,7 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
  body.material=neck;body.visible=true;body.castShadow=false;
  const tailoring=createJohnnyTailoring(T,garment);
  const jParts=[{mesh:garment,m:jSuit}],jHuman=[],jHairRig=[];
- const jHead=new T.Group();jHead.name='Johnny head joint';jHead.position.set(0,1.727-spine.position.y,.004);spine.add(jHead);
+ const jHead=headBone;
  const faceGeo=geometry(T,JOHNNY_HEAD.face),hairGeo=geometry(T,JOHNNY_HEAD.hair),eyesGeo=geometry(T,JOHNNY_HEAD.eyes);
  // Anatomical corrections take effect before expression targets, eye materials and hair springs are built.
  const portrait206=refineJohnnyHead206(T,faceGeo,eyesGeo,hairGeo);
@@ -190,8 +234,8 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
   const attr=hairGeo.attributes.position;for(let i=0;i<attr.count;i++){const x=hairRest[i*3],y=hairRest[i*3+1],z=hairRest[i*3+2],pin=T.MathUtils.smoothstep(y,.035,.18)**1.45;attr.setXYZ(i,x+pin*lagX,y+pin*Math.abs(lagZ)*.08,z+pin*lagZ);}attr.needsUpdate=true;
  }
  function updateBurningHead(time,flight=false){for(const q of tongues){const t=time*8+q.phase;q.g.rotation.x=(flight?-.4:-.12)+.13*Math.sin(t);q.g.rotation.z=.09*Math.cos(t*.83);q.g.scale.y=1+.12*Math.sin(t);}}
- johnny.userData.modelVersion='2.07 Annual 17 athletic anatomy, tailored shoulder yoke and portrait';johnny.userData.headPortraitMetrics=portrait206;johnny.userData.comicReference='Annual 17 pages 19, 21, 22, 27, 37; Annual 19 page 11 rear hairstyle; Annual 18 classic uniform';
- return {jSuit,jWhite,jSkin,jHair,jFlame,jParts,jHuman,jArms,jLegs,jHairRig,jHead,jBurningHead,updateBurningHead,updateHairMotion,updateExpression,facePerformance,root,spine,body,tailoring};
+ johnny.userData.modelVersion='2.08 expanded 60-bone anatomical rig';johnny.userData.headPortraitMetrics=portrait206;johnny.userData.comicReference='Annual 17 pages 19, 21, 22, 27, 37; Annual 19 page 11 rear hairstyle; Annual 18 classic uniform';
+ return {bones,hands,feet,clavicles,hairBones,jSuit,jWhite,jSkin,jHair,jFlame,jParts,jHuman,jArms,jLegs,jHairRig,jHead,jBurningHead,updateBurningHead,updateHairMotion,updateExpression,facePerformance,root,spine,body,tailoring};
 }
 export function setJohnnyFlameForm(model,on,flameMaterial){
  for(const o of model.jParts)o.mesh.material=on?flameMaterial:o.m;
