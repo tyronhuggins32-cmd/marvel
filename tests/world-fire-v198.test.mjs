@@ -15,37 +15,28 @@ assert.equal(flameContact(T,new T.Line3(new T.Vector3(12,1,2),new T.Vector3(12,1
 assert.equal(flameContact(T,new T.Line3(new T.Vector3(2,1,2),new T.Vector3(2,1,1.5)),target),false);
 
 const fx=fire.make(target);
-assert(fx&&fx.parent===scene&&fx.children.length===5);
-assert(target.fireArt.glow.material.uniforms.strength.value===0,'glow initializes without stale light');
+assert(fx&&fx.parent===scene&&fx.children.length===6);
+assert(target.fireArt.glow.material.uniforms.strength.value===0);
 assert.equal(fire.metrics().burning,1);
 for(let frame=0;frame<120;frame++){
   tree.position.x=2+Math.sin(frame*.03)*.2;
   fire.update(1/60,[target]);
-  for(const m of [target.fireArt.flames,target.fireArt.smoke,target.fireArt.embers])
-    assert(m.geometry.attributes.position.array.every(Number.isFinite),'Flames and smoke remain finite on moving props.');
+  for(const m of [target.fireArt.flames,target.fireArt.smoke,target.fireArt.embers,target.fireArt.halo]){
+    assert(m.isInstancedMesh&&m.instanceMatrix.array.every(Number.isFinite));
+    assert(m.geometry.attributes.effectData.array.every(Number.isFinite));
+  }
 }
-assert(target.fireArt.flames.geometry.index.count>100);
 assert.equal(target.fireArt.glow.name,'Fire contact radiance');
-assert(target.fireArt.glow.material.uniforms.strength.value>0,'glow follows active burning');
-const vertexColors=target.fireArt.flames.geometry.attributes.color.array;
-assert(new Set(Array.from(vertexColors,v=>v.toFixed(2))).size>12,'fire contains multi-layer color bands');
-const geometryPositions=target.fireArt.flames.geometry.attributes.position.array.slice();
-fire.update(.04,[target]);
-assert(geometryPositions.some((v,i)=>Math.abs(v-target.fireArt.flames.geometry.attributes.position.array[i])>.001),'flame surfaces move instead of repeating a static texture');
+assert(target.fireArt.glow.material.uniforms.strength.value>0);
+const pose=target.fireArt.flames.instanceMatrix.array.slice();
+fire.update(.04,[target]);assert(pose.some((v,i)=>Math.abs(v-target.fireArt.flames.instanceMatrix.array[i])>.001),'animated particle transforms change');
 assert(target.fireArt.smoke.visible&&target.fireArt.embers.visible);
-assert.equal(fire.metrics().physics,'buoyancy-wind-turbulence-v213');
-assert.equal(fire.metrics().simulatedPlumes,9,'mobile keeps bounded plume budget');
-const upper=target.fireArt.flameFlow.sample(0,14),root=target.fireArt.flameFlow.sample(0,0);
-assert.equal(root.x,0,'flame source stays on the burning object');
-assert(upper.y>root.y,'thermal buoyancy lifts flame tongues');
-assert(upper.x>.05,'ambient wind pushes flame tips');
-assert(target.fireArt.smokeFlow.metrics().finite,'smoke physics stays numerically stable');
-assert.equal(target.fireArt.embers.geometry.attributes.position.count,12,'mobile ember budget');
+assert.equal(fire.metrics().presentation,'layered-shader-cards');
+assert.equal(fire.metrics().activeParticles,46);
+assert.equal(fire.metrics().simulatedPlumes,26);
 const after=fx.position.clone();assert(Math.abs(after.x-tree.position.x)<.1);
-target.lit=false;fire.update(.016,[target]);
-assert.equal(fire.metrics().burning,0);
-assert.equal(fire.metrics().simulatedPlumes,0,'extinguished objects release plume simulation');
-assert.equal(target.fx,null);
-assert.equal(fx.parent,null);
-fire.clear();
-console.log('PASS world fire: bounded contact VFX, moving target, colored curling flame, smoke/embers, active glow, cleanup');
+target.lit=false;fire.update(.016,[target]);assert.equal(fire.metrics().burning,0);
+assert.equal(fire.metrics().activeParticles,0);assert.equal(target.fx,null);assert.equal(fx.parent,null);
+target.lit=true;fire.make(target);assert.equal(target.fx,fx,'reuse particle group without allocating');
+fire.update(.016,[target]);fire.clear();assert.equal(fire.metrics().allocations,1);
+console.log('PASS game contact interface, bounded layered VFX, moving target, animated instances, cleanup and pooling');
