@@ -6,6 +6,7 @@ import { BEN_SKELETON209 } from './ben-skeleton-data209.js?v=209';
 import { BEN_SKELETON210 } from './ben-skeleton-data210.js?v=210';
 import { BEN_SKELETON211 } from './ben-skeleton-data211.js?v=211';
 import {benHandStone210} from './ben-hand-stone210.js?v=211';
+import {refitBenWaist242} from './ben-waist242.js?v=242';
 
 function bytes(encoded){return Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))}
 function geometry(T,data){
@@ -19,7 +20,7 @@ function geometry(T,data){
  g.setIndex(new T.Uint16BufferAttribute(new Uint16Array(bytes(data.i).buffer),1));
  g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();return g
 }
-function bodyStone(T,stone,handArt210=false){
+function bodyStone(T,stone,handArt210=false,concealWaist242=false){
  const m=stone.clone();m.name='Ben209 | seamless mapped rock slabs';m.roughness=.91;m.bumpMap=null;
  // Project the inked slabs in the body's rest space so that the mapping
  // moves with deformation and does not restart or stretch at a knee.
@@ -29,6 +30,7 @@ function bodyStone(T,stone,handArt210=false){
    shader.vertexShader='varying vec3 benRest; varying vec3 benRestN;\n'+shader.vertexShader;
    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n benRest=position; benRestN=normal;');
    shader.fragmentShader=(handArt210?'uniform sampler2D benHandAtlas;\n':'')+'varying vec3 benRest; varying vec3 benRestN;\n'+shader.fragmentShader;
+   if(concealWaist242)shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n'+benUnderShorts242('benRest'));
    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#ifdef USE_MAP
     vec3 w=pow(abs(normalize(benRestN)),vec3(9.0)); w/=max(.00001,w.x+w.y+w.z);
     // Dense facets along wrists, calves and feet; broad slabs over the chest.
@@ -53,10 +55,17 @@ function bodyStone(T,stone,handArt210=false){
     diffuseColor*=rock;
     #endif`);
   };
-  m.customProgramCacheKey=()=> handArt210?'ben210-rest-space-hand-art':'ben209-rest-space-mapped-body'
+  m.customProgramCacheKey=()=> concealWaist242?'ben242-covered-surface':handArt210?'ben210-rest-space-hand-art':'ben209-rest-space-mapped-body'
  }
  return m
 }
+// Standard avatar clothing technique: suppress only the safely covered
+// interior of the stone render surface and its ink outline. Preserve a
+// narrow overlap at the hem and belt, avoiding transparent seams on bends.
+function benUnderShorts242(p){return `
+ float hem242=.585+.018*smoothstep(.02,.20,abs(${p}.x))-.013*smoothstep(-.10,.16,${p}.z);
+ if(abs(${p}.x)<.50 && ${p}.y>hem242+.016 && ${p}.y<1.017) discard;
+ `;}
 function markMesh(m,name){
  m.name=name;m.userData.annualCharacter=true;m.userData.sculptedSurface=true;
  m.userData.skinnedAsset=true;m.frustumCulled=false;return m
@@ -115,7 +124,7 @@ export function createBenSkeleton208(T,{body,arms,elbows,legs,feet,head,stone,ha
   feet[i].rotation.set(0,0,0);
  }
  head.rotation.set(0,0,0);body.updateWorldMatrix(true,true);
- const g=geometry(T,data);
+ const g=geometry(T,data);if(handArt211)refitBenWaist242(g);
  // Remap the original weights at bind-pose, rather than regenerating the
  // approved stone silhouette. Full weight is conserved; a maximum of four
  // normalized influences are retained per vertex, as in the original rig.
@@ -155,15 +164,20 @@ export function createBenSkeleton208(T,{body,arms,elbows,legs,feet,head,stone,ha
   if(ws[1]>.05)blendWeighted++;
  }
  si.needsUpdate=sw.needsUpdate=true;
- const material=bodyStone(T,stone,handArt210),skeleton=new T.Skeleton(bones);
+ const material=bodyStone(T,stone,handArt210,handArt211),skeleton=new T.Skeleton(bones);
  const mesh=markMesh(new T.SkinnedMesh(g,material),'Ben209 continuous articulated stone anatomy');
  mesh.castShadow=true;mesh.receiveShadow=true;body.add(mesh);body.updateWorldMatrix(true,true);mesh.bind(skeleton);mesh.normalizeSkinWeights();
  // The outline is also skinned, never cloned as a static shell. Every
  // ink contour follows the same shoulder, elbow and knee deformation.
  const ink=new T.MeshBasicMaterial({color:0x17121c,side:T.BackSide});
- ink.onBeforeCompile=shader=>shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',
-  '#include <begin_vertex>\n transformed += normalize(normal) * 0.0038;');
- ink.customProgramCacheKey=()=> 'ben208-skinned-ink';
+ ink.onBeforeCompile=shader=>{
+  shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed += normalize(normal) * 0.0038;');
+  if(handArt211){
+   shader.vertexShader='varying vec3 benClothRest;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n benClothRest=position;');
+   shader.fragmentShader='varying vec3 benClothRest;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+benUnderShorts242('benClothRest'));
+  }
+ };
+ ink.customProgramCacheKey=()=> handArt211?'ben242-covered-contour':'ben208-skinned-ink';
  const outline=markMesh(new T.SkinnedMesh(g,ink),'Ben209 articulated silhouette ink');
  body.add(outline);body.updateWorldMatrix(true,true);outline.bind(skeleton,mesh.bindMatrix);outline.castShadow=false;outline.receiveShadow=false;
  for(const {b,position,quaternion,scale} of pose){b.position.copy(position);b.quaternion.copy(quaternion);b.scale.copy(scale)}
