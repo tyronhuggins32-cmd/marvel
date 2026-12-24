@@ -28,11 +28,11 @@ export function createSharonDread(T,root,{mobile=false}={}){
  const vineMat=new T.MeshStandardMaterial({color:0x142f27,emissive:0x084a35,emissiveIntensity:.2,roughness:.78});
  for(let i=0;i<12;i++){const a=i/12*Math.PI*2;const points=[0,1,2,3,4].map(k=>new T.Vector3(Math.sin(a+k*.67)*(.8-k*.08),k*.65,Math.cos(a+k*.8)*(.8-k*.08)));const m=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),18,.045,6,false),vineMat);plant.add(m);}
  let atmosphere={veil:0,pressure:0},age=0,lastMood='day';
- function update(dt,t,{mood,beat,p,grace=0,talking=false}){
+ function update(dt,t,{mood,beat,p,grace=0,talking=false,roomApparitions=true}){
   if(mood!==lastMood){age=0;lastMood=mood;}age+=dt;rim.intensity=mood==='dream'?4.8:mood==='night'&&beat>=9?1.4:0;
   let nearest=Infinity;
   for(let i=0;i<figures.length;i++){const q=figures[i],dist=Math.hypot(p.x-q.x,p.z-q.z),dream=mood==='dream'&&i<3,road=mood==='pursuit'&&i>=3,echo=mood==='night'&&beat>=9&&i<3;
-   const visible=dream||road&&dist<32||echo&&dist<8&&Math.sin(t*.00065+i*2)>-.12;
+   const visible=dream&&roomApparitions||road&&dist<32||echo&&roomApparitions&&dist<8&&Math.sin(t*.00065+i*2)>-.12;
    q.f.visible=visible;if(!visible)continue;
    q.f.rotation.y=Math.atan2(p.x-q.x,p.z-q.z);q.f.scale.y=q.scale*(1+.07*Math.sin(t*.002+i*2.3));
    q.head.rotation.z=.10*Math.sin(t*.0016+i);q.core.rotation.z=.035*Math.sin(t*.003+i);

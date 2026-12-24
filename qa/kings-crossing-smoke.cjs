@@ -26,7 +26,7 @@ const assert = require('node:assert/strict');
    await page.keyboard.press('e',{delay:100});
    await page.waitForFunction(()=>window.__storyQA.snapshot().talking);
    if(i===0)await page.screenshot({path:'/tmp/kings-crossing-police.png'});
-   await page.locator('#townDialogue button').first().click();if(i<4)await solveCrossingSites225(page);else if([5,6,8,9,10,12,13].includes(i))await solveSharonInvestigation(page);
+   await page.locator('#townDialogue button').first().click();if(i<4||[5,6,7,8,9,10,12,13].includes(i))await solveCrossingSites225(page);
    await page.waitForFunction(i=>window.__storyQA.snapshot().beat===i+1,i);
   }
   assert.equal((await page.evaluate(()=>window.__storyQA.snapshot())).finished,true);

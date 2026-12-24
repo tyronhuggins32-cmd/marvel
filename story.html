@@ -115,7 +115,7 @@ import {createContextPresentation,startContext,stepContext} from './cinematic-mo
 import {createTownTree,createRoadsideMeadow} from './environment-polish.js?v=178';
 import {readQuality,QUALITY_PRESETS,applyVisualQuality,adjustQuality} from './visual-quality.js?v=160';
 import {createInkArchitecture} from './ink-architecture200.js?v=200';
-import {createKingsCrossing,FF17_PART3_SAVE_KEY,FF17_PART3_MESSAGE} from './kings-crossing.js?v=225';
+import {createKingsCrossing,FF17_PART3_SAVE_KEY,FF17_PART3_MESSAGE} from './kings-crossing.js?v=226';
 import {buildSharonRoadster,buildFarmTruck} from './vehicle-models.js?v=223';
 import {buildSharonHead,createStoryCharacterShell} from './annual-models.js?v=215';
 import {createPerformance,stepPerformance,sampleFoot,poseSecondary,solveLeg,plantedFoot} from './motion-quality.js?v=217';
@@ -543,8 +543,8 @@ function initializeSharedTown(){
   scene.background.setHex(night?(dream?0x070b1b:0x060e20):0xb2b9bd);
   scene.fog.color.setHex(night?(dream?0x121b32:0x112440):0xb2b9bd);
   scene.fog.density=night?(chase?.039:call?.038:dream?.055:.028):.0075;
-  sun.color.setHex(night?0x81a8ec:0xffe4b5);sun.intensity=night?(dream?.28:chase?.27:.40):2.7;
-  scene.traverse(o=>{if(o.isHemisphereLight){o.intensity=night?(dream?.40:chase?.42:.50):1.55;o.color.setHex(night?0x90b5ed:0xe8f3ff);o.groundColor.setHex(night?0x293443:0x65784b);}});
+  sun.color.setHex(night?0x81a8ec:0xffe4b5);sun.intensity=night?(dream?.42:chase?.27:.40):2.7;
+  scene.traverse(o=>{if(o.isHemisphereLight){o.intensity=night?(dream?.72:chase?.42:.50):1.55;o.color.setHex(night?0x90b5ed:0xe8f3ff);o.groundColor.setHex(night?0x293443:0x65784b);}});
   if(townChapter?.part===3)setSharonPart3Outfit(night);
   document.body.dataset.mood=mood;velocity.set(0,0,0);
  },onTransition({x,z,angle}){
@@ -552,11 +552,11 @@ function initializeSharedTown(){
   camera.position.set(x+Math.sin(yaw)*4.2,3.5,z+Math.cos(yaw)*4.2);
  },onAtmosphere({mood,chase,creep,transition}){
   const veil=document.getElementById('horrorVeil');veil.classList.toggle('dream',mood==='dream');
-  veil.style.opacity=String(Math.max(0,Math.min(.88,creep??(mood==='day'?0:.25))));
+  veil.style.opacity=String(Math.max(0,Math.min(mood==='dream'?.67:.88,creep??(mood==='day'?0:.25))));
   document.getElementById('chapterTransition').classList.toggle('show',!!transition&&mood!=='dream'&&mood!=='call');
   document.body.dataset.pursuit=String(!!chase);
  },onObservation(message){
-  if(!investigationNotes.includes(message))investigationNotes.push(message);startContext(sharonContext,'discover');
+  if(!investigationNotes.includes(message))investigationNotes.push(message);startContext(sharonContext,/Julie’s voice|operator answers/i.test(message)?'telephone':'discover');
   caption.textContent=message;caption.classList.add('show');setTimeout(()=>caption.classList.remove('show'),3200);
  },onChallenge(event,done){return beginTownInvestigation(event,done);},onResponse(message){
   if(!opening.clues.includes(message))opening.clues.push(message);
@@ -839,6 +839,21 @@ if(townChapter){
    for(const sign of [-1,1]){const offset=side.clone().multiplyScalar(sign*Math.max(2.4,Math.min(3.9,length*.82+1.6))).addScaledVector(line,-.12).add(new THREE.Vector3(0,.42,0));let clear=1;for(let k=1;k<=16;k++){const t=k/16,q=midpoint.clone().addScaledVector(offset,t);if(!townChapter.fits(q.x,q.z,.12,q.y)){clear=Math.max(.18,(k-1)/16-.025);break}}const candidate=midpoint.clone().addScaledVector(offset,clear),candidateScore=clear-.025*candidate.distanceTo(camera.position);if(candidateScore>score){best=candidate;score=candidateScore;}}
    if(best&&score>.35){cameraFocus.copy(midpoint);target.copy(best);}
   }
+ }
+ // Frame a stationary indoor Part Three clue from an open side, rather than
+ // pushing the camera into Sharon's head when the bed or partition is behind her.
+ const clue226=townChapter.part===3&&cameraRoom225&&actualSpeed<.3?townChapter.target:null;
+ if(clue226?.object&&Math.hypot(clue226.x-bean.position.x,clue226.z-bean.position.z)<1.05){
+  const look=new THREE.Vector3(clue226.object[0],1.1,clue226.object[2]),center=bean.position.clone().lerp(look,.24);center.y=1.24;
+  let best=null,bestScore=-Infinity;
+  for(let i=0;i<12;i++){
+   const a=i*Math.PI/6,eye=new THREE.Vector3(center.x+Math.sin(a)*2.6,Math.min(2.40,center.y+.72),center.z+Math.cos(a)*2.6);
+   eye.x=THREE.MathUtils.clamp(eye.x,cameraRoom225.minX,cameraRoom225.maxX);eye.z=THREE.MathUtils.clamp(eye.z,cameraRoom225.minZ,cameraRoom225.maxZ);
+   let clear=1;for(let k=1;k<=16;k++){const f=k/16,q=center.clone().lerp(eye,f);if(!townChapter.fits(q.x,q.z,.12,q.y)){clear=Math.max(.1,(k-1)/16-.025);break;}}
+   const visibleEye=center.clone().lerp(eye,clear),distance=visibleEye.distanceTo(center),score=distance-.06*visibleEye.distanceTo(camera.position);
+   if(score>bestScore){bestScore=score;best=visibleEye;}
+  }
+  if(best&&bestScore>1.1){target.copy(best);cameraFocus.copy(center);}
  }
  if(cameraRoom225){target.y=Math.min(target.y,2.68);target.x=THREE.MathUtils.clamp(target.x,cameraRoom225.minX,cameraRoom225.maxX);target.z=THREE.MathUtils.clamp(target.z,cameraRoom225.minZ,cameraRoom225.maxZ);}
  const offset=target.clone().sub(cameraFocus);let clearance=1;

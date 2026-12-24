@@ -1,3 +1,4 @@
+import {createHorrorPlans226,createHorrorArt226} from './horror-story226.js?v=226';
 import {createCrossingPlans225,createCrossingSite225,beginCrossingSite225,currentCrossingPoint225,stepCrossingSite225,crossingSiteState225,cancelCrossingSite225,uneasyIdle225,crossingMorph225,createCrossingMorphArt225,createCrossingSiteArt225} from './crossing-sites225.js?v=225';
 import {createHouseAmbient223} from './house-ambient223.js?v=223';
 import {makeCountyLandscape223,createCountyGrounding223} from './county-landscape223.js?v=223';
@@ -11,7 +12,7 @@ import {createPerformance,stepPerformance,sampleFoot,solveLeg,poseSecondary} fro
 import {buildTrafficVehicle,buildSharonRoadster,PERIOD_TRAFFIC} from './vehicle-models.js?v=223';
 import {steerBody,clearMotion} from './movement-physics.js?v=156';
 import {createHorrorAtmosphere} from './horror-atmosphere.js?v=180';
-import {createSharonDread} from './sharon-dread.js?v=180';
+import {createSharonDread} from './sharon-dread.js?v=226';
 import {createSharedTownWorld,SHARED_TOWN_WORLD_ID,KINGSCROSSING_GARAGE_SITE} from './shared-town-world.js?v=223';
 import {createAdvancedNPCBehavior} from './advanced-npc-behavior.js?v=157';
 // Annual 17, pp. 7–18. Both Sharon's chapters and the hero world use these anchors.
@@ -445,7 +446,8 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
   const npcBehavior=createAdvancedNPCBehavior({actors:actors.filter(a=>a.name==='Resident'),player,canOccupy:(x,z)=>fits(x,z,.24),onStateChange:(actor,from,to)=>{actor.root.userData.npcState=to;},onSignal:(type,x,z)=>{town.userData.lastNPCSignal={type,x,z,time:performance.now()};}});
 
   const crossingPlans225=createCrossingPlans225(L,fits),crossingSite225=createCrossingSite225(),crossingArt225=createCrossingSiteArt225(T,town,crossingPlans225,L),crossingMorphArt225=createCrossingMorphArt225(child.root,dog);
-  let crossingFinish225=null,morphNoted225=false;
+  const horrorPlans226=createHorrorPlans226(L,fits),horrorArt226=createHorrorArt226(T,town,L,{mobile});
+  let crossingFinish225=null,morphNoted225=false,callStage226=0;
   let investigationOpen=false;let beat=0,responseOpen=false,selected=0,lastNav=0,lastConfirm=false,morph=-1,finish=false,night=false,part3=false;
   let mood='day',transition=null,chase=false,creep=0,lastMoodStamp=0,previousPosition=player.position.clone(),vineTime=0;
   const reducedMotion=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -471,27 +473,31 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     {name:'The café',page:'10–11',actor:cook,x:cafe.x+.85,z:cafe.z+2.4,objective:'Visit the café. Someone is watching from the sidewalk.',speech:'We have eggs, toast and milk. The menu is out of date.',choices:[['Order eggs and water','The cook prepares eggs and toast, then offers milk again.'],['Ask about the old menu','The cook says it is outdated and only a few foods are available.'],['Ask for tea','The cook refuses. Sharon asks for water instead.']]},
     {name:'Garage',page:'11',actor:mechanic,x:garage.x-1.0,z:garage.z-1.9,objective:'Find your recovered roadster at the garage.',speech:'The fuel pump is broken. I can’t get the part today.',choices:[['Ask for a repair estimate','He tells you to come back tomorrow.'],['Ask about the oil','The mechanic insists the problem is something else.'],['Ask for another way to travel','The mechanic repeats that the car will not be ready until tomorrow.']]},
     {name:'Return to the hotel',page:'11',actor:clerk,...hotelTarget,objective:'Return to the hotel to get a room.',speech:'Your room is ready. It’s through the lobby.',choices:[['Check in for the night','The hotel seems completely deserted. Find the guest-room doorway around the end of the lobby.']],after(){part3=true;onPart3?.();setMood('night');}},
-    {name:'Nightmare',page:'12',actor:{name:'Sharon'},x:17.45,z:6.45,objective:'Enter your hotel room through the lobby and approach the bed.',speech:'There is no sound from the other rooms. The light over the bed falters.',choices:[['Try to rest','Something waits in the dark.']],after(){setMood('dream');cinematic(6.2,()=>{garageNotice.visible=true;mechanic.root.visible=false;setMood('day');},'dream');}},
+    {name:'Nightmare',page:'12',actor:{name:'Sharon'},x:17.45,z:6.45,objective:'Enter your hotel room through the lobby and approach the bed.',speech:'There is no sound from the other rooms. The light over the bed falters.',choices:[['Try to rest','Something waits in the dark.']],after(){garageNotice.visible=true;mechanic.root.visible=false;setMood('day');}},
     {name:'Closed garage',page:'12–13',actor:{name:'Garage notice'},x:garage.entrance+1.15,z:garage.z-.55,objective:'Walk back to the same garage and check the notice.',speech:'The sign says the garage is closed. The cars are still here, but nobody answers.',choices:[['Read the sign','No repairs today. Ask Chief Rollins about getting out of town.']]},
-    {name:'Police station',page:'13',actor:chief,x:police.x-.4,z:police.z,objective:'Ask Chief Rollins for a ride out of town.',speech:'The Chief claims his own vehicle is unavailable and tells you to wait.',choices:[['Ask him to arrange transport','He will not help. You need to find someone outside town.']]},
+    {name:'Police station',page:'13',actor:chief,x:police.x-.4,z:police.z,objective:'Ask Chief Rollins for a ride out of town.',speech:'The Chief claims his own vehicle is unavailable and tells you to wait.',choices:[['Ask about his vehicle','He insists you must wait.'],['Ask him to telephone someone','He says there is nothing he can do.']]},
     {name:'The café again',page:'13',actor:cook,x:cafe.x+.85,z:cafe.z+2.4,objective:'Return to the café while the day passes.',speech:'The same menu. The same people. The cook stares as if he has been waiting here all day.',choices:[['Leave for the hotel','As evening settles, a strange unease returns. Call Julie from your room.']],after(){setMood('night');}},
-    {name:'Hotel telephone',page:'14',actor:{name:'Julie Angel'},x:18.55,z:8.25,objective:'Return to your hotel room and call Julie Angel.',speech:'Julie answers. Sharon starts explaining the town. A second, distant breath sounds on the line.',choices:[['Ask Julie for help','The connection dies mid-sentence. No dial tone.']],after(){sound.cue('cut');sound.cue('knock');}},
+    {name:'Hotel telephone',page:'14',actor:{name:'Julie Angel'},x:18.55,z:8.25,objective:'Return to your hotel room and call Julie Angel.',speech:'The room is quiet again. Sharon needs to reach someone outside town.',choices:[['Try to call Julie','Sharon takes a moment to collect herself.']],after(){setMood('night');sound.cue('cut');sound.cue('knock');}},
     {name:'Hotel window',page:'15',actor:{name:'Sharon'},x:19.45,z:9.70,objective:'Find the window in your room; leave the hotel before anyone returns.',speech:'The night air feels cold. The street below is still.',choices:[['Climb out of the hotel window','Sharon steps into the back alley and heads toward Main Street.']],after(){windowGlass.visible=false;cinematic(1.05,()=>{moveTo(22.2,9.7,-Math.PI/2);beginPursuit();},'window');}},
     {name:'Empty main street',page:'15–16',actor:{name:'Sharon'},x:0,z:-42,objective:'Reach the outskirts. Silent figures seem to be following you.',speech:'Their faces are expressionless and their footsteps keep the same slow rhythm. The streets have become strangely still.',choices:[['Keep going','The road opens onto fields and a shallow culvert.']]},
     {name:'Culvert',page:'16–17',actor:{name:'Sharon'},x:L.culvert.x,z:L.culvert.z+1.8,objective:'Cross the roadside ditch and search for a working phone.',speech:'The splash of cold water proves it is no dream. A dim telephone sign glows in the distance.',choices:[['Head for the telephone','There may still be a working line out of town.']],after(){sound.cue('water');}},
-    {name:'Public telephone',page:'17–18',actor:{name:'Baxter Building operator'},x:phoneX,z:phoneZ+.32,objective:'Reach the public telephone booth and call the Fantastic Four.',speech:'The Baxter Building answers. Sharon explains that something is terribly wrong as strange foliage moves in the moonlight.',choices:[['Tell the operator about King’s Crossing','The operator hears the town name. Then the line cuts out.']],after(){chase=false;vines.visible=true;vines.scale.setScalar(.04);vineTime=.01;sound.cue('vines');setMood('call');cinematic(5.0,()=>{finish=true;sound.cue('cut');sound.setPaused(true);onFinish({chapter:1,part:3,layout:'kings-crossing-157',destination:'kings-crossing',arrival:{...L.arrival},phone:{...L.phone},checkpoint:FF17_PART3_SAVE_KEY});});}}
+    {name:'Public telephone',page:'17–18',actor:{name:'Baxter Building operator'},x:phoneX,z:phoneZ+.32,objective:'Reach the public telephone booth and call the Fantastic Four.',speech:'The telephone still has a dial tone. Sharon recognizes the number for the Baxter Building.',choices:[['Tell the operator about King’s Crossing','The operator hears the town name. Then the line cuts out.']],after(){chase=false;vines.visible=true;vines.scale.setScalar(.04);vineTime=.01;sound.cue('vines');setMood('call');callStage226=0;cinematic(6.8,()=>{finish=true;sound.cue('cut');sound.setPaused(true);onFinish({chapter:1,part:3,layout:'kings-crossing-157',destination:'kings-crossing',arrival:{...L.arrival},phone:{...L.phone},checkpoint:FF17_PART3_SAVE_KEY});});}}
   ];
   const marker=new T.Group();town.add(marker);marker.visible=false;
-  const ring=place(marker,new T.TorusGeometry(.65,.065,8,32),new T.MeshBasicMaterial({color:0xf4ca73}),0,.15,0);ring.rotation.x=-Math.PI/2;
+  const ring=place(marker,new T.TorusGeometry(.65,.042,8,32),new T.MeshBasicMaterial({color:0xf4ca73,transparent:true,opacity:1,depthWrite:false}),0,.15,0);ring.rotation.x=-Math.PI/2;
   const markerGem=place(marker,new T.OctahedronGeometry(.18),new T.MeshBasicMaterial({color:0xffdf9e}),0,1.8,0);
   const dialog=document.createElement('section');dialog.id='townDialogue';dialog.hidden=true;
   dialog.style.cssText='position:fixed;z-index:30;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,76vw);background:#172537f5;color:#eee;border:1px solid #e9c88c;border-radius:8px;padding:10px;box-shadow:0 10px 30px #0008';document.body.append(dialog);
   function objective(){if(!started)return;const e=events[beat],part=beat>=5?3:2,begin=part===3?5:0,total=part===3?events.length-5:5;if(transition&&mood==='dream'){marker.visible=false;onUpdate(0,total,'Something is in the room. Try to wake up.','12',3);return;}if(transition&&mood==='call'){marker.visible=false;onUpdate(total,total,'Stay on the line. Something is moving outside.','18',3);return;}const site=currentCrossingPoint225(crossingSite225);
-    if(site){marker.visible=true;marker.position.set(site.x,0,site.z);onUpdate(beat,5,site.name+(site.mode==='observe'?' · Approach and slow down to observe.':' · Approach and interact.'),e.page,2);return;}
+    if(site){marker.visible=true;marker.position.set(site.x,0,site.z);onUpdate(beat-begin,total,site.name+(site.mode==='observe'?' · Look closely.':' · Approach and interact.'),e.page,part);return;}
     marker.visible=!!e;if(e)marker.position.set(e.x,0,e.z);onUpdate(Math.min(total,beat-begin),total,e?.objective||'Chapter One · Part 3 complete. The Fantastic Four have received Sharon’s message.',e?.page||'18',part);}
   function choose(i){if(!responseOpen||investigationOpen)return;const e=events[beat];const c=e?.choices[i];if(!c)return;const finishChoice=(alreadyAnswered=false)=>{investigationOpen=false;dialog.hidden=true;responseOpen=false;crossingFinish225=null;beat++;sound.start();e.after?.();if(!alreadyAnswered)onResponse?.(c[1]);if(beat===1&&chief.context)startContext(chief.context,"telephone");if(beat===2)morph=0;objective();};
     if(beat<4&&beginCrossingSite225(crossingSite225,beat,crossingPlans225)){responseOpen=false;dialog.hidden=true;investigationOpen=false;crossingFinish225=()=>finishChoice(true);onResponse?.(c[1]);if(beat===2)crossingArt225.showMeal();objective();return;}
-    if(onChallenge){investigationOpen=true;dialog.hidden=true;if(onChallenge(e,finishChoice))return;investigationOpen=false;}finishChoice();}
+    if(beat>=5&&beginCrossingSite225(crossingSite225,beat,horrorPlans226)){responseOpen=false;dialog.hidden=true;investigationOpen=false;crossingFinish225=()=>finishChoice(true);
+      if(beat===5||beat===9)setMood('dream');
+      if(beat===8)crossingArt225.showMeal();
+      if(beat!==5&&beat!==9&&beat!==13)onResponse?.(c[1]);objective();return;}
+    if(beat<5&&onChallenge){investigationOpen=true;dialog.hidden=true;if(onChallenge(e,finishChoice))return;investigationOpen=false;}finishChoice();}
   function open(){if(responseOpen||finish||transition)return;const e=events[beat];if(!e)return;sound.start();if(e.name.includes('telephone'))sound.cue('phone');responseOpen=true;selected=0;if(e.actor?.context)startContext(e.actor.context,'converse');dialog.replaceChildren();const heading=document.createElement('strong'),p=document.createElement('p');heading.textContent=e.actor.name+' · PAGE '+e.page;p.textContent=e.speech;dialog.append(heading,p);e.choices.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c[0];b.style.cssText='display:block;width:100%;margin-top:8px;padding:10px';b.onclick=()=>choose(i);dialog.append(b)});dialog.hidden=false;drawChoice();}
   function drawChoice(){[...dialog.querySelectorAll('button')].forEach((b,i)=>{b.style.borderColor=i===selected?'#f6d287':'#ffffff60';b.style.background=i===selected?'#4b637b':'#253e58'});}
   function update(dt,t,interactEdge,pad,keys){
@@ -502,13 +508,16 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     // Bounded two nearest streetlights, ambient lamps for the same room and booth,
     // and a gentle faltering glow. No fast flashes.
     const p=player.position;
-    const uncanny=dread.update(dt,t,{mood,beat,p,grace:hotelGrace,talking:responseOpen||!!transition});
+    const uncanny=dread.update(dt,t,{mood,beat,p,grace:hotelGrace,talking:responseOpen||!!transition,roomApparitions:false});
+    horrorArt226.update(dt,mood,beat,vineTime);
+    if(mood==='call'&&transition){const next=vineTime>=4.5?3:vineTime>=2.5?2:vineTime>=.6?1:0;
+      if(next>callStage226){callStage226=next;onResponse?.(['','The Baxter operator is listening.','The telephone crackles. The line fades.','There is no answer from inside the booth.'][next]);}}
     for(const pet of ambientAnimals){stepCountyAmbient207(pet,dt,p,(x,z,r)=>fits(x,z,r)&&!actors.some(a=>a.root.visible&&Math.hypot(x-a.root.position.x,z-a.root.position.z)<r+.25),{quiet:night,heightAt:countyStreetHeight207});}
     const nearLamps=[...streetLamps].sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z));
     const flicker=reducedMotion?1:.92+.08*Math.sin(t*.0018)*Math.sin(t*.00064);
     lampM.emissiveIntensity=night?flicker*.8:0;
     for(let i=0;i<nightStreetLights.length;i++){const at=nearLamps[i],light=nightStreetLights[i];light.position.set(at.x,3.86,at.z);light.intensity=night?flicker*(mood==='pursuit'?7:12):0;}
-    roomLamp.intensity=night&&Math.hypot(p.x-room.x,p.z-room.z)<11?(mood==='dream'?1.5:8)*flicker:0;
+    roomLamp.intensity=night&&Math.hypot(p.x-room.x,p.z-room.z)<11?(mood==='dream'?4.2:8)*flicker:0;
     alleyLamp.intensity=night&&Math.hypot(p.x-22.1,p.z-windowZ)<13?9*flicker:0;
     boothLamp.intensity=night?(mood==='call'?3:10)*flicker:0;
     const pace=p.distanceTo(previousPosition)/Math.max(dt,.001);previousPosition.copy(p);
@@ -548,12 +557,18 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     if(t-lastMoodStamp>95){lastMoodStamp=t;onAtmosphere?.({mood,chase,creep,transition:!!transition});}
     if(vines.visible){vineTime+=dt;vines.scale.setScalar(Math.min(1.35,.07+vineTime*.64));vines.rotation.z=reducedMotion?0:Math.sin(t*.0016)*.028;}
     if(transition){transition.left-=dt;if(transition.left<=0){const q=transition;transition=null;q.action?.();onAtmosphere?.({mood,chase,creep,transition:false});objective();}return '';}
+    markerGem.visible=mood!=='dream'&&mood!=='pursuit'&&mood!=='call';
+    ring.material.color.setHex(mood==='day'?0xf4ca73:0xb8d3e1);ring.material.opacity=mood==='dream'?.45:mood==='pursuit'?.58:1;
+    ring.scale.setScalar(mood==='dream'?.78:1);
     markerGem.rotation.y+=dt;markerGem.position.y=1.65+Math.sin(t*.003)*.2;
     if(investigationOpen)return '';
     if(responseOpen){const nav=keys.has('ArrowDown')||pad?.buttons[13]?.pressed?1:keys.has('ArrowUp')||pad?.buttons[12]?.pressed?-1:0;if(nav&&!lastNav){selected=(selected+nav+events[beat].choices.length)%events[beat].choices.length;drawChoice();}lastNav=nav;if(interactEdge&&lastConfirm===false)choose(selected);lastConfirm=interactEdge;return '';}
     if(crossingSite225.active){
       const result=stepCrossingSite225(crossingSite225,dt,{x:p.x,z:p.z,speed:pace,interact:interactEdge});
-      if(result.recorded){crossingArt225.record(result.recorded);onObservation?.(result.recorded.note);objective();}
+      if(result.recorded){crossingArt225.record(result.recorded);
+        if(result.recorded.id==='second-mirror')setMood('night');
+        if(result.recorded.id==='repeated-meal')crossingArt225.record({id:'meal'});
+        onObservation?.(result.recorded.note);objective();}
       if(result.complete){const done=crossingFinish225;done?.();return '';}
       return result.near?(result.point.mode==='observe'?'Observing · ':'E / △ · ')+result.point.name:'';
     }
@@ -596,5 +611,5 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     return {...safe};
   }
   if(!deferStart){started=false;beginStory();}
-  return {fits,update,npcBehavior,updateScenery,houseAmbience223:houseAmbience223.metrics,communityState:()=>storyCommunity.summary("story:"),countyArtState:()=>({actors:actors.filter(a=>Number.isInteger(a.root.userData.countyDesign)).map(a=>({name:a.name,design:a.root.userData.countyDesign,position:a.root.position.toArray(),visible:a.root.visible})),pets:ambientAnimals.map(q=>({species:q.species,visible:q.g.visible,position:q.g.position.toArray(),metrics:q.actor.metrics()}))}),landmarks:L,solids,sharedSolids:baseSolids,sharedWorldId:baseWorld.id,sharedHomes:baseWorld.townHomes.length,encounterSites:events.map(e=>({name:e.name,x:e.x,z:e.z,radius:e.name==='Public telephone'?1.05:1.60})),beginStory,beginPartThree,recoverAtHotel,get started(){return started},get threatPressure(){return threatPressure},get dreadState(){return {visibleFigures:dread.visibleFigures,age:dread.age,...dread.state}},setPaused:sound.setPaused,setMuted:sound.setMuted,get muted(){return sound.muted},get talking(){return responseOpen||!!transition},get dialogueOpen(){return responseOpen},get dialogueActor(){return responseOpen?events[beat]?.actor?.root||null:null},get beat(){return beat},get finished(){return finish},get part(){return beat>=5?3:2},get mood(){return mood},get chase(){return chase},get target(){return currentCrossingPoint225(crossingSite225)||events[beat]},indoorAt225(x,z){return interiors.some(it=>Math.abs(x-it.x)<it.d/2-.13&&Math.abs(z-it.z)<it.w/2-.13);},indoorBounds225(x,z){const it=interiors.find(b=>Math.abs(x-b.x)<b.d/2-.13&&Math.abs(z-b.z)<b.w/2-.13);return it?{minX:it.x-it.d/2+.42,maxX:it.x+it.d/2-.42,minZ:it.z-it.w/2+.42,maxZ:it.z+it.w/2-.42}:null;},crossingState225:()=>({...crossingSiteState225(crossingSite225),art:crossingArt225.metrics(),morph}),town};
+  return {fits,update,npcBehavior,updateScenery,houseAmbience223:houseAmbience223.metrics,communityState:()=>storyCommunity.summary("story:"),countyArtState:()=>({actors:actors.filter(a=>Number.isInteger(a.root.userData.countyDesign)).map(a=>({name:a.name,design:a.root.userData.countyDesign,position:a.root.position.toArray(),visible:a.root.visible})),pets:ambientAnimals.map(q=>({species:q.species,visible:q.g.visible,position:q.g.position.toArray(),metrics:q.actor.metrics()}))}),landmarks:L,solids,sharedSolids:baseSolids,sharedWorldId:baseWorld.id,sharedHomes:baseWorld.townHomes.length,encounterSites:events.map(e=>({name:e.name,x:e.x,z:e.z,radius:e.name==='Public telephone'?1.05:1.60})),beginStory,beginPartThree,recoverAtHotel,get started(){return started},get threatPressure(){return threatPressure},get dreadState(){return {visibleFigures:dread.visibleFigures,age:dread.age,...dread.state}},setPaused:sound.setPaused,setMuted:sound.setMuted,get muted(){return sound.muted},get talking(){return responseOpen||!!transition},get dialogueOpen(){return responseOpen},get dialogueActor(){return responseOpen?events[beat]?.actor?.root||null:null},get beat(){return beat},get finished(){return finish},get part(){return beat>=5?3:2},get mood(){return mood},get chase(){return chase},get target(){return currentCrossingPoint225(crossingSite225)||events[beat]},indoorAt225(x,z){return interiors.some(it=>Math.abs(x-it.x)<it.d/2-.13&&Math.abs(z-it.z)<it.w/2-.13);},indoorBounds225(x,z){const it=interiors.find(b=>Math.abs(x-b.x)<b.d/2-.13&&Math.abs(z-b.z)<b.w/2-.13);return it?{minX:it.x-it.d/2+.42,maxX:it.x+it.d/2-.42,minZ:it.z-it.w/2+.42,maxZ:it.z+it.w/2-.42}:null;},crossingState225:()=>({...crossingSiteState225(crossingSite225),art:crossingArt225.metrics(),horror:horrorArt226.metrics(),morph}),town};
 }
