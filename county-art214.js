@@ -12,7 +12,7 @@ export function advanceCountyWind(state,dt){
 function rng(seed){let u=seed>>>0;return ()=>((u=(Math.imul(u,1664525)+1013904223)>>>0)/4294967296);}
 export function buildCountyTree(T,style=0,variant=0,mobile=false){
  const rnd=rng(17231+style*1327+variant*3929),positions=[],colors=[],normals=[],V=T.Vector3,C=T.Color;
- const wood=new C(style===2?0x67513c:0x82604a),green=new C([0x66834e,0x71924e,0x416c53][style]);
+ const wood=new C(style===2?0x67513c:0x76614a),green=new C([0x637e46,0x74894b,0x466b4d][style]);
  const color=(base,amount)=>base.clone().multiplyScalar(amount);
  const tri=(a,b,c,ca,cb=ca,cc=ca,na,nb,nc)=>{
   if(!na){na=new V().crossVectors(b.clone().sub(a),c.clone().sub(a)).normalize();nb=nc=na;}
@@ -31,7 +31,7 @@ export function buildCountyTree(T,style=0,variant=0,mobile=false){
   }
   const tip=p.at(-1);for(let j=0;j<sideCount;j++)tri(rings.at(-1)[j],rings.at(-1)[(j+1)%sideCount],tip,color(wood,.82));
  }
- const base= new T.IcosahedronGeometry(1,mobile?0:1);
+ const base= new T.IcosahedronGeometry(1,mobile&&style===2?0:1);
  const src=base.attributes.position;
  function cluster(x,y,z,rx,ry,rz,phase,tint=1){
   for(let i=0;i<src.count;i+=3){
@@ -41,7 +41,7 @@ export function buildCountyTree(T,style=0,variant=0,mobile=false){
     const wobble=1+.15*Math.sin(xx*8+yy*7+zz*11+phase)+.09*Math.sin(xx*14-zz*8+phase*2);
     ps.push(new V(x+xx*rx*wobble,y+yy*ry*wobble,z+zz*rz*wobble));
     ns.push(new V(xx/rx,yy/ry,zz/rz).normalize());
-    cs.push(color(green,tint*(.74+.22*(yy*.5+.5)+.12*Math.sin(xx*5+zz*4+phase))));
+    cs.push(color(green,tint*(.74+.27*(yy*.5+.5)+.095*Math.sin(xx*5+zz*4+phase)+.055*Math.cos(phase*.9+yy*4))));
    }
    tri(...ps,...cs,...ns);
   }

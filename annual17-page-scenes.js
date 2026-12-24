@@ -1,4 +1,4 @@
-import {buildTrafficVehicle,buildFarmTruck} from './vehicle-models.js?v=156';
+import {buildTrafficVehicle,buildFarmTruck} from './vehicle-models.js?v=223';
 // Page coverage uses original interactive environments, not redistributed scan art.
 // Brief descriptions are independently paraphrased from the user's Annual 17 reference.
 export const ANNUAL17_PAGE_MAP=Object.freeze([

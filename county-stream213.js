@@ -1,4 +1,5 @@
-import {makeCountyWind,advanceCountyWind,buildCountyTree,makeCountyTreeMaterial,buildRoundCountyBox,buildCountyRoof,makeCountyTextures,applyCountyTextureScale,buildCountySkyline} from './county-art214.js?v=221';
+import {streetMaterial223,countyStreetRects223,planStreetDetails223,CORE_ROADS223,OUTER_ROADS223} from './street-surface223.js?v=223';
+import {makeCountyWind,advanceCountyWind,buildCountyTree,makeCountyTreeMaterial,buildRoundCountyBox,buildCountyRoof,makeCountyTextures,applyCountyTextureScale,buildCountySkyline} from './county-art214.js?v=223';
 // Deterministic outer county. Simulation coordinates and scenery are separate.
 // Only nearby chunks own render objects. The original town stays at its original coordinates.
 export const COUNTY_CELL=44, COUNTY_LIMIT=153, COUNTY_HALF=154;
@@ -16,20 +17,8 @@ export function countyChunkPlan(){
   const kind=iz<=-2?'orchard':ix<0?'woodland':ix>0?'village':'farmland';
   // A continuous county road grid, with a main-street continuation at z=15.
   const lineZ=z===0?15:z;
-  const road=0x555c5b,edge=0xa7a391;
-  b(x,.031,lineZ,44,.055,7.4,road);b(x,.031,z,7.4,.055,44,road);
-  for(const side of [-1,1]){
-    for(const f of [-1,1])b(x+f*13.5,.065,lineZ+side*4.25,17,.08,1.1,edge);
-    const lower=lineZ-4.8-(z-22),upper=z+22-(lineZ+4.8);
-    if(lower>0)b(x+side*4.25,.065,z-22+lower/2,1.1,.08,lower,edge);
-    if(upper>0)b(x+side*4.25,.065,lineZ+4.8+upper/2,1.1,.08,upper,edge);
-  }
-  for(let k=-20;k<=20;k+=5){
-   if(Math.abs(k)>5){b(x+k,.068,lineZ,2.3,.018,.10,0xe0c077);}
-   if(Math.abs(z+k-lineZ)>5){b(x,.069,z+k,.10,.018,2.3,0xe0c077);}
-  }
-  // Clear visual intersections at every chunk seam.
-  b(x,.076,lineZ,7.5,.022,7.5,road);
+  const roadRects=countyStreetRects223(ix,iz);
+  for(const q of roadRects)objects.push({...q,type:'box',y:.035,h:.06,color:0xffffff,surface:'street-road',rotation:0});
   const tree=(px,pz,h,style)=>{
    const trunk=Math.max(.16,h*.075);
    if(h>2.5)solids.push({x:px,z:pz,w:trunk,d:trunk,h:h*.60,fixed:true,countyScenery:true,damage:0});
@@ -175,7 +164,7 @@ export function countyChunkPlan(){
     fixture(left,.25,1.04,.56,1.8,[0x657f85,0x9b695f,0x7b825b][style]);objects.at(-1).type='round';
     interior(left-.42,.94,.25,.23,.76,1.8,[0x657f85,0x9b695f,0x7b825b][style]);objects.at(-1).type='round';
     for(const f of [-1,1]){interior(left,.66,.25+f*.48,.86,.15,.8,0xcdb99a);objects.at(-1).type='round';interior(left,.82,.25+f*.78,1.04,.45,.25,0x857762);objects.at(-1).type='round';}
-    fixture(right,back+.85,1.0,.40,1.74,0x896a48);interior(right,.53,back+.85,.95,.26,1.65,0xe5dfcd);objects.at(-1).type='round';interior(right,.71,back+.95,.95,.12,1.2,[0x668b89,0xa87862,0x92916c][style]);objects.at(-1).type='round';interior(right,.86,back+.22,.91,.15,.35,0xf2e2c9);objects.at(-1).type='round';
+    fixture(right,back+.85,1.0,.40,1.74,0x896a48);interior(right,.53,back+.85,.95,.26,1.65,0xe5dfcd);objects.at(-1).type='round';interior(right,.71,back+.95,.95,.12,1.2,[0x668b89,0xa87862,0x92916c][style]);objects.at(-1).type='round';interior(right,.735,back+.37,.91,.15,.35,0xf2e2c9);objects.at(-1).type='round';
     fixture(left,back,.86,.90,1.0,0x8f755b);interior(left,.95,back,.93,.13,1.05,0xded1b9);
     for(let j=0;j<3;j++){interior(left+.24,.23+j*.24,back+.516,.3,.045,.05,0xe2c090);}
     fixture(right,.75,.84,.85,1.0,0x8e7860);interior(right,.9,.75,.91,.12,1.1,0xcab593);
@@ -243,6 +232,7 @@ export function countyChunkPlan(){
    add('leaf',hx,-3.8,hz,42,14,38,0x6b855c,rand()*Math.PI);
   }
   if(kind==='woodland')for(let j=0;j<8;j++){const a=x+(rand()-.5)*39,c=z+(rand()-.5)*39;if(plotOpen(a,c))add('leaf',a,.22,c,.65+rand()*.5,.45,.6,0x82965a);}
+  objects.push(...planStreetDetails223(roadRects,[...CORE_ROADS223,...OUTER_ROADS223],{obstacles:solids}));
   chunks.push({id:ix+':'+iz,ix,iz,x,z,kind,objects,solids,homes});
  }
  return chunks;
@@ -259,12 +249,11 @@ export function createCountyStream(T,scene,{mobile=false}={}){
  const textures=makeCountyTextures(T);
  const inferredSurface=o=>o.surface||([0x555c5b,0xa7a391,0x92764f,0x7c7750].includes(o.color)?'asphalt':'solid');
  const material=key=>{
+  if(key.startsWith('street-'))return streetMaterial223(T,key.slice(7));
   if(mats.has(key))return mats.get(key);
   const m=new T.MeshStandardMaterial({color:0xffffff,roughness:key==='glass'?.35:.89,metalness:key==='glass'?.10:0,map:textures[key]||null});
   if(textures[key])applyCountyTextureScale(m,key);mats.set(key,m);return m;
  };
- const links=new T.Group();links.name='County cross-street connectors';root.add(links);
- for(const side of [-1,1]){const m=new T.Mesh(new T.BoxGeometry(29,.055,7.4),new T.MeshStandardMaterial({color:0x555c5b,roughness:.9,map:textures.asphalt||null}));m.position.set(side*52.5,.033,15);m.receiveShadow=true;links.add(m);}
  const skyline=buildCountySkyline(T);root.add(skyline);
  const cache=new Map(),dummy=new T.Object3D();let signature='', loaded=0,unloaded=0;
  const discoveries=new Set();
@@ -290,7 +279,7 @@ export function createCountyStream(T,scene,{mobile=false}={}){
   const a=list[0],tree=a.type.startsWith('tree'),mesh=new T.InstancedMesh(geos[a.type],tree?treeMaterial:material(inferredSurface(a)),list.length);
   for(let i=0;i<list.length;i++){
    const o=list[i];dummy.position.set(o.x,o.y,o.z);dummy.scale.set(o.w,o.h,o.d);dummy.rotation.set(0,o.rotation,0);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
-   if(!tree)mesh.setColorAt(i,color.setHex(o.color));
+   if(!tree)mesh.setColorAt(i,color.setHex(inferredSurface(o).startsWith('street-')?0xffffff:o.color));
   }
   mesh.computeBoundingSphere();if(tree&&mesh.boundingSphere)mesh.boundingSphere.radius+=.45;
   mesh.receiveShadow=true;mesh.castShadow=!mobile&&!tree&&list.some(o=>o.h>1.2);mesh.userData.roofHome=a.roofHome;mesh.userData.insideHome=a.insideHome;mesh.userData.frontHome=a.frontHome;group.add(mesh);return mesh;

@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8"><title>Vehicle art 223 review</title>
+<style>html,body{margin:0;background:#d8dfe1}canvas{display:block}.labels{position:absolute;left:0;top:0;width:100%;height:100%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);pointer-events:none}.labels b{margin:12px;color:#19273b;font:18px system-ui;align-self:start;text-shadow:0 1px #fff}</style>
+<div class=labels></div>
+<script type=module>
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import {buildTrafficVehicle,PERIOD_TRAFFIC} from '../vehicle-models.js';
+const mode=new URLSearchParams(location.search).get('view')||'angle';
+const W=innerWidth,H=innerHeight,renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setSize(W,H);renderer.setPixelRatio(1);renderer.setScissorTest(true);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;document.body.prepend(renderer.domElement);
+const colors=[0x8b9dae,0x8c463e,0xf4bc53,0x647b58,0x51778d,0xd3a768];
+for(let i=0;i<6;i++){
+ const car=buildTrafficVehicle(T,i,colors[i]),spec=PERIOD_TRAFFIC[i],scene=new T.Scene();
+ scene.background=new T.Color(0xd3dbdf);scene.add(car);
+ const ground=new T.Mesh(new T.PlaneGeometry(24,24),new T.MeshStandardMaterial({color:0xaab2b6,roughness:.9}));
+ ground.rotation.x=-Math.PI/2;ground.position.y=-.012;ground.receiveShadow=true;scene.add(ground);
+ scene.add(new T.HemisphereLight(0xfff3e5,0x849eaf,2.1));const sun=new T.DirectionalLight(0xffedcc,3.0);sun.position.set(-5,9,4);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-5;sun.shadow.camera.right=5;sun.shadow.camera.top=5;sun.shadow.camera.bottom=-5;sun.shadow.normalBias=.03;scene.add(sun);
+ const c=new T.PerspectiveCamera(30,(W/3)/(H/2),.1,60);
+ const length=spec.length;const d=length*1.38;c.position.set(mode==='side'?d*1.38:d*.99,mode==='side'?1.65:length*.69,mode==='rear'?-d:mode==='side'?0:d*.99);
+ c.lookAt(0,spec.height*.46,0);const x=(i%3)*W/3,y=(1-Math.floor(i/3))*H/2;
+ renderer.setScissor(x,y,W/3,H/2);renderer.setViewport(x,y,W/3,H/2);renderer.render(scene,c);
+ const label=document.createElement('b');label.textContent=spec.name;document.querySelector('.labels').append(label);
+}
+window.reviewReady=true;
+</script>

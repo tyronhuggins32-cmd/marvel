@@ -1,8 +1,9 @@
+import {streetMaterial223,planStreetDetails223,appendStreetGeometry223,OUTER_ROADS223} from './street-surface223.js?v=223';
 import {refineResidence221} from './residence-craft221.js?v=221';
 import {createInkArchitecture} from './ink-architecture200.js?v=200';
 import {addPlantCourtyard209,buildFactoryRoof209,createPlantOverhead209} from './factory-art209.js?v=209';
 import {createTownTree,stepTownWind214} from './environment-polish.js?v=214';
-import {buildTrafficVehicle,PERIOD_TRAFFIC} from './vehicle-models.js?v=156';
+import {buildTrafficVehicle,PERIOD_TRAFFIC} from './vehicle-models.js?v=223';
 
 // Source of truth for the actual full free-roam King’s Crossing geometry.
 // Extracted from the original hero world; no second simplified map.
@@ -21,7 +22,7 @@ ground.material.color.set(0x78885d);grid.visible=false;
 const palette=new Map();function envMat(c){if(!palette.has(c))palette.set(c,mat(c));return palette.get(c)}
 function prop(geo,color,x,y,z,parent=scene){let m=new T.Mesh(geo,envMat(color));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m}
 function slab(x,z,w,d,y,c){return prop(new T.BoxGeometry(w,.06,d),c,x,y,z)}
-const streetSurfaces=[];function road(x,z,w,d){streetSurfaces.push({x,z,w,d});const m=slab(x,z,w,d,.035,0x41464b),g=m.geometry,p=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv;for(let i=0;i<p.count;i++){if(n.getY(i)>.8)uv.setXY(i,(p.getX(i)+x)/4,(p.getZ(i)+z)/4);}uv.needsUpdate=true;return m;}
+const streetSurfaces=[];function road(x,z,w,d){streetSurfaces.push({x,z,w,d});const m=new T.Mesh(new T.BoxGeometry(w,.06,d),streetMaterial223(T,'road'));m.position.set(x,.035,z);m.name='County asphalt';m.receiveShadow=true;m.userData.publicInfrastructure=true;scene.add(m);return m;}
 function roadPaint(x,z,w,d,c){let m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshStandardMaterial({color:c,roughness:.96,polygonOffset:true,polygonOffsetFactor:-1}));m.rotation.x=-Math.PI/2;m.position.set(x,.068,z);m.receiveShadow=true;m.castShadow=false;scene.add(m);return m;}
 // The public road ends at the old plant forecourt and continues around its
 // outside perimeter. The central approach is a private service driveway.
@@ -40,8 +41,7 @@ for(const z of [garageApron.z-4.9,garageApron.z+4.9]){
 }
 
 
-for(let s of [-1,1]){slab(s*6.3,22.25,2.4,83.5,.09,0xb9b5a7);slab(s*5.2,-57,2.0,18,.09,0xb9b5a7);for(let z=-19;z<63;z+=2){if(Math.abs(z+18)<4||Math.abs(z-15)<3||Math.abs(z-55)<3)continue;slab(s*5.08,z,.18,1.95,.12,0xc6c1b3)}}
-for(let z=-16;z<64;z+=5){if(Math.abs(z+18)<5||Math.abs(z-15)<4||Math.abs(z-55)<4)continue;roadPaint(0,z,.13,2.1,0xd9b65c)}
+// Continuous public sidewalks, intersection markings and gutters are built from the complete street plan below.
 // Authored period finishes, with distinct material relief and warm printed
 // colour. These are original sampling textures, not comic-page textures.
 const finishCache=new Map();
@@ -372,7 +372,7 @@ function shop(x,z,w,d,color,name){
  shopSites.push({x,z,w,d,name,entrance:{x:front,z},bounds:{minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2}});
 }
 // Central civic shops use the exact same landmark meshes as Sharon’s town.
-slab(0,10,12,6,.075,0xb5ad9c);for(let s of [-1,1]){slab(s*8,10,4,5,.07,0x718550);tree(s*8,10,s+2);prop(new T.BoxGeometry(1.8,.12,.55),0x795b40,s*5, .55,11);for(let k of [-1,1])prop(new T.BoxGeometry(.12,.55,.12),0x44484a,s*5+k*.65,.27,11)}for(let s of [-1,1]){slab(s*30,-34,10,13,.04,0x82916a);for(let j=0;j<3;j++)tree(s*(23+j*4),-42,j)}
+for(let s of [-1,1]){slab(s*8,10,4,5,.07,0x718550);tree(s*8,10,s+2);prop(new T.BoxGeometry(1.8,.12,.55),0x795b40,s*8.1,.55,12.2);for(let k of [-1,1])prop(new T.BoxGeometry(.12,.55,.12),0x44484a,s*8.1+k*.65,.27,12.2)}for(let s of [-1,1]){slab(s*30,-34,10,13,.04,0x82916a);for(let j=0;j<3;j++)tree(s*(23+j*4),-42,j)}
 
 // v1.45 town extension. 144x144 playable metres instead of 100x100.
 const explorationItems=[],rooftopChecks=[],explorationStats={homes:0,clues:0,air:0};
@@ -384,7 +384,7 @@ const roadLinks=[
 ];for(const q of roadLinks)road(q.x,q.z,q.w,q.d);
 for(const s of [-1,1]){
  for(const [n,z] of [-39,-30,-8,3,25,36,45].entries())house(s*58,z,20+n+(s>0?7:0));
- for(const z of [-48,55])for(let x=9;x<66;x+=11)slab(s*x,z,2.5,1.1,.073,0xb8ae9d);
+ // Legacy center-road concrete blocks replaced by the continuous painted street kit.
  for(let n=0;n<10;n++){let z=-62+n*13,x=s*(61+n%2*4);if(!houseLots.some(q=>Math.hypot(q.x-x,q.z-z)<6))tree(x,z,n+20)}
 }
 shop(-58,-60,5.5,6,0xb3a187,"BAKERY");shop(58,-60,5.5,6,0x889ca6,"MARKET");
@@ -400,7 +400,7 @@ const recreationPad={x:37,z:36,w:10.2,d:8.5};
 slab(recreationPad.x,recreationPad.z,recreationPad.w,recreationPad.d,.045,0xb6b19d);
 for(const x of [34.5,38,41.5]){const line=roadPaint(x,36,2.45,.09,0xd5cbb5);line.position.y=.09;}
 for(const z of [34,38]){prop(new T.BoxGeometry(.46,.13,1.6),0x795b43,42.5,.50,z);for(const k of [-1,1])prop(new T.BoxGeometry(.11,.47,.10),0x514c43,42.5,.23,z+k*.6);}
-for(let i=0;i<8;i++){let x=-66+i*18;slab(x,66,9,3,.055,0xa6a17d);for(let k=0;k<3;k++)prop(new T.BoxGeometry(.15,.75,.15),0x786e53,x+(k-1)*2,.375,66)}
+for(let i=0;i<8;i++){let x=-66+i*18;if(Math.abs(x)<9)x=Math.sign(x||1)*10.7;slab(x,66,9,3,.055,0xa6a17d);for(let k=0;k<3;k++)prop(new T.BoxGeometry(.15,.75,.15),0x786e53,x+(k-1)*2,.375,66)}
 function discovery(x,y,z,label,kind){let m=new T.Group();m.position.set(x,y,z);scene.add(m);
  let gem=new T.Mesh(new T.OctahedronGeometry(kind==='air'?.42:.19),new T.MeshStandardMaterial({color:kind==='air'?0xffc45b:0x78d9e5,emissive:kind==='air'?0x994411:0x07313a,emissiveIntensity:.28}));
  m.add(gem);m.userData.kind=kind;m.userData.label=label;
@@ -412,9 +412,8 @@ discovery(26,.75,64,"Old railway map","clue");
 for(const [x,z] of [[-58,-60],[58,-60],[-58,62],[58,62],[-26,64],[26,64]])discovery(x,7.5,z,"Aerial checkpoint","air");}
 
 // Comic-book streetscape density and ground details, without new colliders.
-const roadDetailMat=envMat(0xe1c980),concreteMat=envMat(0xc0bcb0),metalMat=envMat(0x4a565b);
-for(let s of [-1,1])for(let z=-53;z<=54;z+=9){let x=s*45.2;detailMesh(scene,new T.BoxGeometry(.08,.04,3.7),roadDetailMat,x,.11,z);detailMesh(scene,new T.BoxGeometry(.11,.08,6.1),concreteMat,s*50.0,.1,z)}
-for(let x=-55;x<=55;x+=11)for(let z of [-48,55])detailMesh(scene,new T.BoxGeometry(4.2,.035,.08),roadDetailMat,x,.11,z);
+const metalMat=envMat(0x4a565b);
+
 for(let s of [-1,1])for(let z of [-35,-17,2,20,38,56]){let x=s*49.9;let lamp=new T.Group();lamp.position.set(x,0,z);scene.add(lamp);detailMesh(lamp,new T.CylinderGeometry(.065,.11,4.4,9),metalMat,0,2.2,0);detailMesh(lamp,new T.BoxGeometry(1.1,.12,.12),metalMat,-s*.49,4.35,0);detailMesh(lamp,new T.BoxGeometry(.45,.09,.35),envMat(0xffddb0),-s*.94,4.28,0);let bin=detailMesh(lamp,new T.BoxGeometry(.55,.8,.6),envMat(0x4b6853),s*.55,.4,1.1);detailMesh(lamp,new T.BoxGeometry(.60,.08,.65),metalMat,s*.55,.84,1.1)}
 // Dairy complex: the comic's low brick processing wings, clerestory windows,
 // metal vats and covered service court. The public street is outside; its
@@ -600,7 +599,7 @@ prop(new T.BoxGeometry(7,.5,.7),0xc3a76b,0,4.2,38);
 const attilanMeshes=scene.children.filter(m=>!attilanBefore.has(m));const attilanObstacles=obstacles.splice(attilanObsStart);attilanMeshes.forEach(m=>m.visible=false);let attilanShown=false;function showAttilan(){if(attilanShown)return;attilanShown=true;attilanMeshes.forEach(m=>m.visible=true);obstacles.push(...attilanObstacles)}// Textured terrain, streetscape and Attilan skyline.
 function surfaceTexture(base,kind){let c=document.createElement('canvas');c.width=c.height=256;let q=c.getContext('2d');q.fillStyle=base;q.fillRect(0,0,256,256);let seed=91;const r=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};for(let i=0;i<(kind==='road'?17000:7000);i++){let x=Math.floor(r()*256),y=Math.floor(r()*256);q.fillStyle=r()>.5?'#ffffff0b':'#0000000c';let size=kind==='road'?(r()>.9?2:1):1+Math.floor(r()*3);q.fillRect(x,y,size,size)}if(kind==='road'){for(let i=0;i<45;i++){let x=r()*256,y=r()*256,rad=8+r()*23,g=q.createRadialGradient(x,y,0,x,y,rad);g.addColorStop(0,'rgba(73,70,66,.045)');g.addColorStop(1,'rgba(73,70,66,0)');q.fillStyle=g;q.fillRect(x-rad,y-rad,rad*2,rad*2)}}if(kind==='brick'){q.strokeStyle='#33291f55';for(let y=0;y<256;y+=16){q.beginPath();q.moveTo(0,y);q.lineTo(256,y);q.stroke();for(let x=(y%32?16:0);x<256;x+=32){q.beginPath();q.moveTo(x,y);q.lineTo(x,y+16);q.stroke()}}}let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;return t}
 ground.material.map=surfaceTexture('#85936b','grass');ground.material.map.repeat.set(heroFeatures?107:50,heroFeatures?107:50);ground.material.color.set(0xffffff);ground.material.needsUpdate=true;
-let asphalt=envMat(0x41464b);asphalt.color.setHex(0x747672);asphalt.map=surfaceTexture('#b4b4b4','road');asphalt.map.repeat.set(1,1);asphalt.needsUpdate=true;
+
 for(let s of [-1,1])for(let z of [-12,0,12]){let x=s*7.1;prop(new T.BoxGeometry(.75,.65,1.5),0x52604d,x,.325,z);for(let k=0;k<3;k++)prop(new T.IcosahedronGeometry(.45,1),0x42653a,x,.8,z+(k-1)*.45)}
 const extraAttilanStart=new Set(scene.children),extraAttilanObs=obstacles.length;for(let s of [-1,1])for(let j=0;j<5;j++){let x=s*(16+j%2*5),z=23+j*4;let height=7+(j%3)*3;let tower=box(x,z,3.8,3.8,height,0x6e7998);for(let k=1;k<height;k+=1.4)prop(new T.BoxGeometry(3.9,.14,3.9),0xc5aa77,0,k-height/2,0,tower);prop(new T.CylinderGeometry(.35,1.9,2.8,8),0x9a7b50,0,height/2+1.4,0,tower)}
 for(let s of [-1,1])for(let j=0;j<5;j++){let x=s*(3.8+j*.25),z=24+j*2.6;prop(new T.BoxGeometry(.65,.4,1.2),0xb69e79,x,.2,z);prop(new T.IcosahedronGeometry(.32,1),0x527e68,x,.65,z)}
@@ -643,6 +642,9 @@ function batchStatic(parent,excluded=new Set(),cell=18){
   const mesh=new T.Mesh(merged,list[0].material);mesh.castShadow=list[0].castShadow;mesh.receiveShadow=list[0].receiveShadow;mesh.userData.staticTownBatch=true;parent.add(mesh);
  }
 }
+const streetFinishRoot=new T.Group();streetFinishRoot.name='Original town · continuous curbs and paving';streetFinishRoot.userData.publicInfrastructure=true;scene.add(streetFinishRoot);
+const streetFinishPlan=planStreetDetails223(streetSurfaces,heroFeatures?[...streetSurfaces,...OUTER_ROADS223]:streetSurfaces,{core:true,obstacles:[...obstacles,{...garageApron,h:1}]});
+appendStreetGeometry223(T,streetFinishRoot,streetFinishPlan);
 const unbatchable=new Set([ground,grid,cityGround,...attilanMeshes,...obstacles.map(o=>o.mesh).filter(Boolean),...townHomes.flatMap(h=>h.visualRoots)]);
 batchStatic(scene,unbatchable);
 batchStatic(plantSite.overhead,new Set(),99);
@@ -657,5 +659,5 @@ function updateCivilianHomes(pos,dt=.016){
   home.roof.visible=!inside;
  }
 }
-return {stepTreeWind:stepTownWind214,id:SHARED_TOWN_WORLD_ID,mat,ground,grid,obstacles,box,envMat,prop,slab,road,roadPaint,houseFinish,architectureMat,detailMesh,architecturalBox,townHomes,townResidents,houseLots,shopSites,streetSurfaces,roadSurfaces:streetSurfaces,garageApron,recreationPad,trainingYard:{x:37,z:36},plantSite,tree,ROAD_CAR_TYPES,buildRoadCar,streetCars,shop,roadLinks,explorationItems,rooftopChecks,explorationStats,attilanMeshes,attilanObstacles,showAttilan,surfaceTexture,cityGround,updateCivilianHomes,updatePlantVisibility};
+return {stepTreeWind:stepTownWind214,id:SHARED_TOWN_WORLD_ID,mat,ground,grid,obstacles,box,envMat,prop,slab,road,roadPaint,houseFinish,architectureMat,detailMesh,architecturalBox,townHomes,townResidents,houseLots,shopSites,streetSurfaces,streetFinishPlan,roadSurfaces:streetSurfaces,garageApron,recreationPad,trainingYard:{x:37,z:36},plantSite,tree,ROAD_CAR_TYPES,buildRoadCar,streetCars,shop,roadLinks,explorationItems,rooftopChecks,explorationStats,attilanMeshes,attilanObstacles,showAttilan,surfaceTexture,cityGround,updateCivilianHomes,updatePlantVisibility};
 }

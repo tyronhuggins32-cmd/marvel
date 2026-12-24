@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {stepHousePendulum223,createHouseAmbient223} from '../house-ambient223.js';
+const T=await import(process.env.THREE_MODULE_PATH||'three');
+const state={x:.18,z:-.12,vx:0,vz:0};
+for(let i=0;i<600;i++)stepHousePendulum223(state,1/60);
+assert(Math.abs(state.x)<.0001&&Math.abs(state.z)<.0001,'gravity and damping return to rest');
+const make=()=>({x:0,z:0,vx:0,vz:0}),a=make(),b=make();
+for(let i=0;i<60;i++)stepHousePendulum223(a,1/60,{gustX:1.4,gustZ:-.3});
+for(let i=0;i<30;i++)stepHousePendulum223(b,1/30,{gustX:1.4,gustZ:-.3});
+assert(Math.abs(a.x-b.x)<.00005&&Math.abs(a.z-b.z)<.00005,'fixed substeps at different FPS');
+const scene=new T.Scene(),root=new T.Group();scene.add(root);
+const core={id:'core',x:2,z:3,side:1,style:'home',layout:0,decor:new T.Group(),indoor:new T.Group(),colliderRecords:[{}]};scene.add(core.decor,core.indoor);
+const staticCurtain=new T.Mesh(new T.BoxGeometry(.1,1.22,.30));staticCurtain.position.set(3.025,1.72,1.83);core.indoor.add(staticCurtain);
+const outer={id:'outer',x:100,z:100,w:7.2,d:6,h:3.25,style:0};
+const controller=createHouseAmbient223(T,{coreHomes:[core],outerHomes:[outer],outerRoot:root,mobile:true});
+controller.update({x:2,z:4,y:0},1/60);assert.equal(controller.metrics().active,1);assert.equal(controller.metrics().records[0].curtains,8);assert.equal(staticCurtain.visible,false);
+for(let i=0;i<60;i++)controller.update({x:2,z:4,y:0},1/60);
+assert(controller.metrics().records[0].cloth.some(c=>Math.abs(c.sway)>.001));
+assert(controller.metrics().records[0].porch.rotation.every(Number.isFinite));
+assert.equal(core.colliderRecords.length,1);assert.equal(core.decor.children.length,1);
+controller.update({x:56,z:56,y:0},1/60);assert.equal(controller.metrics().active,0);assert.equal(staticCurtain.visible,true);assert.equal(core.decor.children.length,0);
+controller.update({x:100,z:100,y:0},1/60);assert.equal(controller.metrics().active,1);assert.equal(root.children.length,2);assert(controller.metrics().records[0].interior);
+controller.update({x:120,z:100,y:0},1/60);assert.equal(root.children.length,0);
+controller.update({x:2,z:3,y:0},1/60);core.collapsed=true;controller.update({x:2,z:3,y:0},1/60);assert.equal(core.decor.children.length,0);
+returnLog();
+function returnLog(){console.log('PASS gravity/rest, 30/60Hz parity, core and outer visibility, old drape restoration, unchanged colliders, ownership cleanup and distance culling.');}

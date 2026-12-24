@@ -1,3 +1,5 @@
+import {createHouseAmbient223} from './house-ambient223.js?v=223';
+import {makeCountyLandscape223,createCountyGrounding223} from './county-landscape223.js?v=223';
 import {createCommunityVitals} from './character-vitals213.js?v=213';
 import {createCountyPerson207} from './county-people207.js?v=214';
 import {createCountyPet207} from './county-pets207.js?v=207';
@@ -5,11 +7,11 @@ import {createCountyAmbient207,stepCountyAmbient207,countyStreetHeight207} from 
 import {createInkArchitecture} from './ink-architecture200.js?v=200';
 import {createContextPresentation,startContext,stepContext} from './cinematic-motion.js?v=161';
 import {createPerformance,stepPerformance,sampleFoot,solveLeg,poseSecondary} from './motion-quality.js?v=215';
-import {buildTrafficVehicle,buildSharonRoadster,PERIOD_TRAFFIC} from './vehicle-models.js?v=156';
+import {buildTrafficVehicle,buildSharonRoadster,PERIOD_TRAFFIC} from './vehicle-models.js?v=223';
 import {steerBody,clearMotion} from './movement-physics.js?v=156';
 import {createHorrorAtmosphere} from './horror-atmosphere.js?v=180';
 import {createSharonDread} from './sharon-dread.js?v=180';
-import {createSharedTownWorld,SHARED_TOWN_WORLD_ID,KINGSCROSSING_GARAGE_SITE} from './shared-town-world.js?v=221';
+import {createSharedTownWorld,SHARED_TOWN_WORLD_ID,KINGSCROSSING_GARAGE_SITE} from './shared-town-world.js?v=223';
 import {createAdvancedNPCBehavior} from './advanced-npc-behavior.js?v=157';
 // Annual 17, pp. 7–18. Both Sharon's chapters and the hero world use these anchors.
 // All dimensions are in world metres, X is east/west, negative Z heads toward the outskirts.
@@ -37,7 +39,9 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
   const heroes=mode==='heroes';
   const town = new T.Group(); scene.add(town);
   const baseRoot=new T.Group();
-  if(!baseWorld){town.add(baseRoot);baseWorld=createSharedTownWorld(T,baseRoot,{mobileRender:mobile,heroFeatures:false});}
+  if(!baseWorld){town.add(baseRoot);baseWorld=createSharedTownWorld(T,baseRoot,{mobileRender:mobile,heroFeatures:false});makeCountyLandscape223(T,baseWorld.ground,baseWorld.cityGround);}
+  const houseAmbience223=createHouseAmbient223(T,{coreHomes:baseWorld.townHomes,mobile});
+  const grounding223=!heroes?createCountyGrounding223(T,baseRoot,{coreHomes:baseWorld.townHomes,mobile}):null;
   town.userData.sharedWorldId=baseWorld.id||SHARED_TOWN_WORLD_ID;
   const mats = new Map(), solids = [], actors = [], landmarks = [];
   const storyCommunity=createCommunityVitals(globalThis.localStorage);let wellnessClock=0,saveClock=0;
@@ -412,7 +416,7 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
   const crowd=[];for(let i=0;i<(heroes?0:mobile?8:12);i++){const person=npc('Silent resident',-5+(i%5)*2.3,43+Math.floor(i/5)*2.0,[0x786f63,0x546f70,0x6e6476,0x416577][i%4]);person.root.visible=false;crowd.push(person);}
   function updateScenery(p=player,dt=.016){
     baseWorld.stepTreeWind?.(dt);
-    const pos=p.position||p;
+    const pos=p.position||p;grounding223?.update(pos,dt);houseAmbience223.update(pos,dt);
     baseWorld.updatePlantVisibility?.(pos);
     if(!heroes)baseWorld.updateCivilianHomes(pos);
     for(const it of interiors){
@@ -426,7 +430,7 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     // The index engine owns actor rigs, controls, missions and traffic. No duplicate
     // actors, dialogs, player relocation or audio nodes are created in this mode.
     garageNotice.visible=true;batchArchitecture();
-    return {town,solids,landmarks:KINGSCROSSING_LAYOUT,updateScenery,fits,sharedWorldId:baseWorld.id,sharedHomes:baseWorld.townHomes.length};
+    return {town,solids,landmarks:KINGSCROSSING_LAYOUT,updateScenery,fits,houseAmbience223:houseAmbience223.metrics,sharedWorldId:baseWorld.id,sharedHomes:baseWorld.townHomes.length};
   }
   const sound=createHorrorAtmosphere(),dread=createSharonDread(T,town,{mobile});
   // Preserve the concurrent perception-based NPC implementation for ambient
@@ -568,5 +572,5 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     return {...safe};
   }
   if(!deferStart){started=false;beginStory();}
-  return {fits,update,npcBehavior,updateScenery,communityState:()=>storyCommunity.summary("story:"),countyArtState:()=>({actors:actors.filter(a=>Number.isInteger(a.root.userData.countyDesign)).map(a=>({name:a.name,design:a.root.userData.countyDesign,position:a.root.position.toArray(),visible:a.root.visible})),pets:ambientAnimals.map(q=>({species:q.species,visible:q.g.visible,position:q.g.position.toArray(),metrics:q.actor.metrics()}))}),landmarks:L,solids,sharedSolids:baseSolids,sharedWorldId:baseWorld.id,sharedHomes:baseWorld.townHomes.length,encounterSites:events.map(e=>({name:e.name,x:e.x,z:e.z,radius:e.name==='Public telephone'?1.05:1.60})),beginStory,beginPartThree,recoverAtHotel,get started(){return started},get threatPressure(){return threatPressure},get dreadState(){return {visibleFigures:dread.visibleFigures,age:dread.age,...dread.state}},setPaused:sound.setPaused,setMuted:sound.setMuted,get muted(){return sound.muted},get talking(){return responseOpen||!!transition},get dialogueOpen(){return responseOpen},get dialogueActor(){return responseOpen?events[beat]?.actor?.root||null:null},get beat(){return beat},get finished(){return finish},get part(){return beat>=5?3:2},get mood(){return mood},get chase(){return chase},get target(){return events[beat]},town};
+  return {fits,update,npcBehavior,updateScenery,houseAmbience223:houseAmbience223.metrics,communityState:()=>storyCommunity.summary("story:"),countyArtState:()=>({actors:actors.filter(a=>Number.isInteger(a.root.userData.countyDesign)).map(a=>({name:a.name,design:a.root.userData.countyDesign,position:a.root.position.toArray(),visible:a.root.visible})),pets:ambientAnimals.map(q=>({species:q.species,visible:q.g.visible,position:q.g.position.toArray(),metrics:q.actor.metrics()}))}),landmarks:L,solids,sharedSolids:baseSolids,sharedWorldId:baseWorld.id,sharedHomes:baseWorld.townHomes.length,encounterSites:events.map(e=>({name:e.name,x:e.x,z:e.z,radius:e.name==='Public telephone'?1.05:1.60})),beginStory,beginPartThree,recoverAtHotel,get started(){return started},get threatPressure(){return threatPressure},get dreadState(){return {visibleFigures:dread.visibleFigures,age:dread.age,...dread.state}},setPaused:sound.setPaused,setMuted:sound.setMuted,get muted(){return sound.muted},get talking(){return responseOpen||!!transition},get dialogueOpen(){return responseOpen},get dialogueActor(){return responseOpen?events[beat]?.actor?.root||null:null},get beat(){return beat},get finished(){return finish},get part(){return beat>=5?3:2},get mood(){return mood},get chase(){return chase},get target(){return events[beat]},town};
 }

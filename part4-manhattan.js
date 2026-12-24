@@ -2,7 +2,7 @@
 // Palette, masonry rooftops, water tanks and angular blue Baxter architecture
 // are informed by the comic; all geometry and textures here are newly authored.
 // This module constructs only virtual scenery, landmarks and static collision.
-import {buildTrafficVehicle,PERIOD_TRAFFIC} from './vehicle-models.js?v=156';
+import {buildTrafficVehicle,PERIOD_TRAFFIC} from './vehicle-models.js?v=223';
 import {createJulieAngel214} from './julie-angel214.js?v=214';
 import {createManhattanArchitecture221} from './manhattan-architecture221.js?v=221';
 import {createBaxterInterior214} from './baxter-interior214.js?v=214';
