@@ -6,7 +6,7 @@ import {makeJohnnyGroomInk} from './johnny-groom202.js?v=202';
 // A fresh original Blender sculpt, remeshed into one continuous body surface,
 // with weighted shoulders, elbows, hips and knees. The existing controls and
 // animation poses animate real bones; no disconnected limb primitives.
-import { JOHNNY_BODY } from './johnny-sculpt-data.js?v=216';
+import { JOHNNY_BODY } from './johnny-sculpt-data.js?v=219';
 import { JOHNNY_HEAD } from './johnny-head-data.js?v=205';
 import {shapeJohnnyWardrobe,createJohnnyTailoring} from './johnny-wardrobe198.js?v=207';
 function bytes(s){const b=atob(s);const out=new Uint8Array(b.length);for(let i=0;i<b.length;i++)out[i]=b.charCodeAt(i);return out;}
@@ -134,17 +134,29 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
   const clavicle=joint(label+' clavicle',upperChest,sign*.075,.029,0);
   upperChest.updateWorldMatrix(true,true);clavicle.attach(a);
   clavicles.push(clavicle);
-  const wrist=joint(label+' wrist',elbow,sign*.025,-.245,0);
-  const palm=joint(label+' palm',wrist,sign*.006,-.045,0);
+  // The 2.16 shoulder widening moved the sculpt's complete glove outward.
+  // Bind to its actual wrist, palm and individual finger curves (metres in
+  // the immutable rest-body frame), instead of grouping the digits by depth.
+  const wristAt=[.373,.850,.005],palmAt=[.382,.797,.014];
+  const bind=(name,parent,at,previous)=>joint(label+' '+name,parent,sign*(at[0]-previous[0]),at[1]-previous[1],at[2]-previous[2]);
+  const wrist=bind('wrist',elbow,wristAt,[.331,1.110,0]);
+  const palm=bind('palm',wrist,palmAt,wristAt);
+  const fingerPaths=[
+   [[.419,.829,.014],[.439,.796,.033],[.446,.771,.044]],
+   [[.415,.787,.012],[.417,.755,.025],[.418,.723,.033]],
+   [[.394,.787,.012],[.395,.751,.030],[.395,.714,.040]],
+   [[.372,.787,.012],[.369,.753,.027],[.368,.718,.034]],
+   [[.351,.787,.012],[.347,.759,.024],[.345,.732,.030]]
+  ];
   const fingers=[];
   for(let d=0;d<5;d++){
-   const digit=['thumb','index','middle','ring','little'][d];
-   const base=joint(label+' '+digit+' proximal',palm,sign*(d===0?-.025:(d-2)*.010),d===0?-.005:-.035,(d-2)*.006);
-   const middle=joint(label+' '+digit+' middle',base,0,-(d===0?.018:.024),0);
-   const tip=joint(label+' '+digit+' distal',middle,0,-.017,0);
+   const name=['thumb','index','middle','ring','little'][d],points=fingerPaths[d];
+   const base=bind(name+' proximal',palm,points[0],palmAt);
+   const middle=bind(name+' middle',base,points[1],points[0]);
+   const tip=bind(name+' distal',middle,points[2],points[1]);
    fingers.push([base,middle,tip]);
   }
-  hands.push({wrist,palm,fingers});
+  hands.push({wrist,palm,elbow,fingers,fingerPaths});
   feet.push(joint(label+' toe',f,0,-.035,.075));
  }
  const hairBones=[joint('hair front',headBone,0,.10,.065),joint('hair crown',headBone,0,.13,0),joint('hair nape',headBone,0,.035,-.075)];
@@ -179,9 +191,22 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
   transfer(i,idx(thorax),idx(upperChest),S(y,1.30,1.43));
   transfer(i,idx(upperChest),idx(neckBase),S(y,1.43,1.57)*(1-S(a,.065,.13)));
   transfer(i,idx(neckBase),idx(neckTop),S(y,1.56,1.64));
-  transfer(i,side?4:2,idx(hand.wrist), (1-S(y,.84,.96))*S(a,.24,.29));
-  transfer(i,idx(hand.wrist),idx(hand.palm),1-S(y,.77,.85));
-  if(a>.26&&y<.79&&y>.60){const digit=Math.max(0,Math.min(4,Math.round(z/.012+2)));const chain=hand.fingers[digit];transfer(i,idx(hand.palm),idx(chain[0]),1-S(y,.72,.79));transfer(i,idx(chain[0]),idx(chain[1]),1-S(y,.69,.74));transfer(i,idx(chain[1]),idx(chain[2]),1-S(y,.65,.70));}
+  const wristBlend=(1-S(y,.833,.906))*S(a,.27,.315);
+  transfer(i,side?4:2,idx(hand.wrist),wristBlend);
+  transfer(i,idx(hand.wrist),idx(hand.palm),1-S(y,.808,.853));
+  if(a>.30&&y<.837&&y>.64){
+   // Follow the closest anatomical digit curve. The thumb is radial and
+   // higher in the palm; all four fingertips now bind independently by
+   // width as well as depth. Leave the metacarpal web weighted to the palm.
+   const distance=(q,r)=>{const dx=r[0]-q[0],dy=r[1]-q[1],dz=r[2]-q[2],t=Math.max(0,Math.min(1,((a-q[0])*dx+(y-q[1])*dy+(z-q[2])*dz)/(dx*dx+dy*dy+dz*dz||1)));return Math.hypot(a-q[0]-dx*t,y-q[1]-dy*t,z-q[2]-dz*t)};
+   let digit=0,nearest=Infinity;
+   hand.fingerPaths.forEach((p,n)=>{const d=Math.min(distance(p[0],p[1]),distance(p[1],p[2]));if(d<nearest){nearest=d;digit=n;}});
+   const points=hand.fingerPaths[digit],chain=hand.fingers[digit],thumb=digit===0;
+   const strength=thumb?(1-S(y,.804,.836))*S(a,.407,.428):1-S(y,.758,.792);
+   transfer(i,idx(hand.palm),idx(chain[0]),strength);
+   transfer(i,idx(chain[0]),idx(chain[1]),1-S(y,points[1][1]-.012,points[1][1]+.012));
+   transfer(i,idx(chain[1]),idx(chain[2]),1-S(y,points[2][1]-.010,points[2][1]+.010));
+  }
   transfer(i,side?11:10,idx(feet[side]),S(z,.035,.115)*(1-S(y,.08,.15)));
  }
  const body=new T.SkinnedMesh(bodyGeo,jSuit);body.name='Johnny continuous skinned costume mesh';body.userData.annualCharacter=true;body.userData.sculptedSurface=true;body.userData.skinnedAsset=true;body.castShadow=body.receiveShadow=true;body.frustumCulled=false;johnny.add(body);

@@ -63,17 +63,25 @@ export function createJohnnySkeletonAnimator(rig){
     rotate(clavicle,'z',side*(.018+.034*flightBlend+.020*flightPower)+swing*.022,dt,11);
     rotate(clavicle,'x',flightBlend*(-.085-.055*flightPower)+swing*.014,dt,11);
     rotate(clavicle,'y',side*(-.026*flightBlend+turn*.012),dt,11);
-    rotate(arm.wrist,'x',flightBlend*(-.10-.085*flightPower)+landWeight*.13,dt,14);
-    rotate(arm.wrist,'z',side*(aiming?.028:casting?.045:flightBlend*.032),dt,14);
-    rotate(arm.palm,'x',flightBlend*(-.07-.04*flightPower)+stride*.02*baseLocomotion,dt,14);
+    // Ordinary travel uses a palm-in, thumb-forward position. Distribute
+    // pronation across forearm and wrist so the glove cuff stays smooth.
+    // Existing flight and powered action poses retain their own layer.
+    const ordinary=grounded&&!aiming&&!casting&&flightBlend<.16;
+    const roll=ordinary?(1.12-.21*run):0;
+    rotate(arm.elbow,'y',-side*roll*.22,dt,12);
+    rotate(arm.wrist,'y',-side*roll*.78+(ordinary?side*swing*.045:0),dt,14);
+    rotate(arm.wrist,'x',flightBlend*(-.10-.085*flightPower)+landWeight*.13+(ordinary?-.025-swing*.028:0),dt,14);
+    rotate(arm.wrist,'z',side*(aiming?.028:casting?.045:flightBlend*.032)+(ordinary?side*.027+swing*.016:0),dt,14);
+    rotate(arm.palm,'x',flightBlend*(-.07-.04*flightPower)+(ordinary?-.020+stride*.014*baseLocomotion:stride*.02*baseLocomotion),dt,14);
     const fist=casting?.80:aiming?.49:clamp(.07+flightBlend*(.28+.19*flightPower)+run*(grounded?.34:.10)+(jump?.20:0),.07,.87);
     for(let d=0;d<arm.fingers.length;d++){
      const chain=arm.fingers[d],thumb=d===0;
-     const curl=clamp(fist*(thumb?.69:1)+(d%2)*.045,0,1);
+     const rest=ordinary?(.075+.080*motion+.115*run)*[.72,.86,.98,1.06,1.15][d]+.013*swing*Math.sin(d*1.1):null;
+     const curl=ordinary?clamp(rest,.04,.31):clamp(fist*(thumb?.69:1)+(d%2)*.045,0,1);
      for(let j=0;j<chain.length;j++){
       const factor=j===0?.62:j===1?.88:.72;
-      rotate(chain[j],'x',curl*factor,dt,13);
-      rotate(chain[j],'z',thumb?side*.26*curl:(d-2)*.016*(1-curl),dt,12);
+      rotate(chain[j],'x',(ordinary?-1:1)*curl*factor,dt,13);
+      rotate(chain[j],'z',ordinary?(thumb?-side*(j===0?.23:j===1?.095:.04)*(1+.16*run):(d-2)*.006*(1-curl)):thumb?side*.26*curl:(d-2)*.016*(1-curl),dt,12);
      }
     }
     rotate(foot,'x',flightBlend*(-.15-.10*flightPower)+landWeight*.18+(grounded?stride*.05*motion:0),dt,15);

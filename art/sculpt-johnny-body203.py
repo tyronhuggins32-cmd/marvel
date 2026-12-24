@@ -76,6 +76,24 @@ for side in (-1,1):
     (.773,rx*1.08,rz*1.12,side*base,.014),
     (.794,rx*1.12,rz*1.12,side*base,.011)],34,spacing=.0022))
  body.append(shell('opposed anatomical glove thumb',[(.755,.0043,.0055,side*.246,.042),(.764,.0087,.0094,side*.241,.045),(.778,.0114,.0125,side*.239,.043),(.796,.0134,.0144,side*.247,.033),(.814,.0152,.016,side*.258,.022),(.838,.014,.0136,side*.270,.01)],40,spacing=.0028))
+ # Correct handedness in the forward-facing open-hand bind. The radial
+ # thumb is on the outside, so turning the palm inward gives a natural
+ # thumb-forward arm swing. Preserve the forearm and glove wrist.
+ for o in body:
+  if o.name.startswith(('individual tapered glove finger','opposed anatomical glove thumb','tapered cupped glove palm')) and not o.get('handedness219'):
+   if not o.data.vertices or math.copysign(1,o.data.vertices[0].co.x)!=side:continue
+   for v in o.data.vertices:
+    x,y,z=v.co
+    if o.name.startswith('tapered cupped glove palm'):
+     # Palm sections are symmetric, already fit the wrist.
+     continue
+    v.co.x=side*(.608-abs(x))
+   # The full digit shell is reflected and therefore needs reversed winding
+   # before voxel union (not a runtime mirror of the connected body).
+   if not o.name.startswith('tapered cupped glove palm'):
+    import bmesh
+    bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.reverse_faces(bm,faces=list(bm.faces));bm.to_mesh(o.data);bm.free()
+   o['handedness219']=True
  # Long leg silhouette, sculpted quadriceps/knee, then sculpted calf and foot.
  body.append(shell('thigh',[(.426,.058,.066,side*.102,.001),(.49,.069,.078,side*.105,.005),(.59,.083,.089,side*.104,-.004),(.69,.098,.101,side*.103,-.004),(.79,.104,.105,side*.099,-.004),(.86,.098,.100,side*.097,-.012),(.915,.076,.084,side*.091,-.005)],48,
   lambda x,y,c:max(0,c)*.009*g(abs(x),.105,.057)*g(y,.69,.115)))

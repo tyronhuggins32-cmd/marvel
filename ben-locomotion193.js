@@ -46,22 +46,24 @@ export function stepBenStrideDirector(s,dt,{speed=0,run=0,motion=0,phase=0,turn=
   headYaw:.09*s.turn-Math.sin(t-.24)*.045*m,headPitch:-.04*r*m-.028*s.push+.04*s.brake,
   push:s.push,brake:s.brake,turn:s.turn};
 }
-export function createBenBraceDirector(){return {weight:0,phase:'idle',age:0};}
+export function createBenBraceDirector(){return {weight:0,phase:'idle',age:0,held:false,variant:1};}
 export function stepBenBraceDirector(s,dt,{held=false,active=true,recoil=0,time=0}={}){
  dt=clamp(Number.isFinite(dt)?dt:0,0,.066);
- if(!active){s.weight=0;s.age=0;s.phase='idle';return {weight:0,phase:s.phase,drop:0,lean:0,head:0,width:0,entry:0,shoulders:[0,0],elbows:[0,0],spreads:[0,0],yaw:[0,0]};}
- s.age=held?s.age+dt:0;s.weight=lerp(s.weight,held?1:0,1-Math.exp(-dt*(held?23:15)));
- if(s.weight<.006&&!held)s.weight=0;
- const w=clamp(s.weight),entry=held?ease(s.age/.19):1,pulse=held?Math.sin(Math.PI*entry):0;
+ if(!active){s.weight=0;s.age=0;s.phase='idle';s.held=false;return {weight:0,phase:s.phase,drop:0,lean:0,head:0,width:0,entry:0,shoulders:[0,0],elbows:[0,0],spreads:[0,0],yaw:[0,0]};}
+ if(held&&!s.held&&s.weight<.05){s.variant=1-(s.variant??1);s.age=0;}
+ s.held=held;s.age=held?s.age+dt:s.age;s.weight=lerp(s.weight,held?1:0,1-Math.exp(-dt*(held?15:12)));
+ if(s.weight<.006&&!held){s.weight=0;s.age=0;}
+ const w=clamp(s.weight),entry=ease(s.age/.30),pulse=Math.sin(Math.PI*entry);
  s.phase=!w?'idle':!held?'release':entry<1?'gather':'stone brace';
- // Original superhuman comic brace: both oversized stone silhouettes stay
- // readable, with a short weight settle and a delicate breathing loop.
- return {weight:w,phase:s.phase,drop:(.080+.035*pulse)*w,
-  lean:(.105+.025*pulse-.045*clamp(recoil))*w,
-  shoulders:[-1.06+.09*pulse+.025*Math.sin(time*2.1),-1.20+.08*pulse-.020*Math.sin(time*2.1)],
-  elbows:[-.82-.10*pulse,-.74-.10*pulse],
-  spreads:[-.095,-.075],yaw:[.27,-.29],head:-.09*w,
-  width:.045*w,entry:pulse};
+ // Two stylized graphic-panel silhouettes, alternating on a new presentation.
+ // Retained during release so the quaternion blend never jumps to a new pose.
+ const variant=s.variant??0,breath=.015*Math.sin(time*2.3),high=variant?1:0;
+ const shoulders=[0,1].map(i=>(i===high?-1.05:-.88)+.14*(1-entry)+breath*(i?1:-1));
+ const elbows=[0,1].map(i=>(i===high?-1.64:-1.62)+.20*(1-entry)-breath);
+ return {weight:w,phase:s.phase,drop:(.070+.031*pulse)*w,
+  lean:(.095+.020*pulse-.035*clamp(recoil))*w,
+  shoulders,elbows,spreads:[-.13,-.13],yaw:[.19,-.19],head:-.07*w,
+  width:.035*w,entry:held?pulse:0};
 }
 export function createBenBraceArt(T,scene){
  const ring=new T.Mesh(new T.RingGeometry(.79,.83,48,1),new T.MeshBasicMaterial({color:0xffd69c,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false}));

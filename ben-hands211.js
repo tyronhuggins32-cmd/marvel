@@ -43,26 +43,31 @@ export function createBenHand211(T,elbow,side,{stone}){
  const bounds=(v,a,b)=>Math.max(a,Math.min(b,v));
  let time=0,curl=.17,gripName="relaxed",fingerSpread=.012,petMix=0;
  const pose=Array.from({length:4},()=>[0,0,0]);
- function update(dt,{active=true,moving=0,runningRest=0,holding=false,relax=0,grip=null,gesture="relaxed"}={}){
+ function update(dt,{active=true,moving=0,runningRest=0,guardRest=0,holding=false,relax=0,grip=null,gesture="relaxed"}={}){
   dt=bounds(Number.isFinite(dt)?dt:0,0,.067);if(active)time+=dt;
   const pet=gesture==="pet"&&!holding,comicFist=gesture==="comic-fist"&&!holding,comicSweep=gesture==="comic-sweep"&&!holding;
   const travelCurl=gesture==="relaxed"&&!holding?bounds(runningRest,0,1):0;
-  const target=holding?bounds(Number.isFinite(grip?.curl)?grip.curl:.78,.45,.88):comicFist?.98:comicSweep?.085:pet?.035:bounds(.17+.035*moving+.025*Math.sin(time*1.15+side*.65)+(Number.isFinite(relax)?relax*.25:0)+travelCurl*.32,.025,.26+.31*travelCurl);
+  // A relaxed stone hand does not flap open, nor clench into one fixed
+  // pose as pace increases. The thumb settles toward the palm and each
+  // digit takes a slightly different resting curl.
+  const ordinary=gesture==="relaxed"&&!holding;
+  let target=holding?bounds(Number.isFinite(grip?.curl)?grip.curl:.78,.45,.88):comicFist?.98:comicSweep?.085:pet?.035:bounds(.24+.030*moving+.020*Math.sin(time*1.15+side*.65)+(Number.isFinite(relax)?relax*.16:0)+travelCurl*.155,.12,.34+.10*travelCurl);
+  const guard=ordinary?bounds(guardRest,0,1):0;target=target+(0.99-target)*guard;
   gripName=holding?(grip?.name||'carry'):pet?'pet':comicFist?'comic-fist':comicSweep?'comic-sweep':'relaxed';
-  curl=T.MathUtils.damp(curl,active?target:.17,comicFist?18:9,dt);
+  curl=T.MathUtils.damp(curl,active?target:.17,comicFist?18:guard>0?9+17*guard:9,dt);
   petMix=T.MathUtils.damp(petMix,active&&pet?1:0,7,dt);
-  const spread=holding?bounds(Number.isFinite(grip?.spread)?grip.spread:.02,0,.10):comicFist?0:comicSweep?.025:pet?.035:.012;
+  const spread=holding?bounds(Number.isFinite(grip?.spread)?grip.spread:.02,0,.10):comicFist?0:comicSweep?.025:pet?.035:.006;
   fingerSpread=T.MathUtils.damp(fingerSpread,spread,8,dt);
   for(let i=0;i<4;i++){
    const prox=boneList[i*3+1],middle=boneList[i*3+2],dist=boneList[i*3+3];
    const thumb=i===3,ripple=Math.sin(time*2.15+i*.61+side*.52);
    // Flex around each digit's natural knuckle axes. A broad support pose is
    // closer to open than a narrow grip, and petting stays gently spread.
-   const bias=[.95,1.0,1.10,.72][i],bend=curl*bias,petMotion=petMix*.055*(.5+.5*ripple),ordinaryMotion=(!holding?1:0)*.016*ripple;
-   const x=[-(thumb?.60:comicFist?.84:.64)*bend-petMotion*.7+ordinaryMotion,-(thumb?.56:comicFist?1.16:1.04)*bend-petMotion,-(thumb?.34:comicFist?.84:.72)*bend-petMotion*.55];
+   const bias=[.91,1.0,1.13,.82][i],bend=curl*bias,petMotion=petMix*.055*(.5+.5*ripple),ordinaryMotion=(!holding?1:0)*.010*ripple;
+   const x=[-(thumb?.60+.13*guard:comicFist?.84:.64+.25*guard)*bend-petMotion*.7+ordinaryMotion,-(thumb?.56+.08*guard:comicFist?1.16:1.04+.12*guard)*bend-petMotion,-(thumb?.34+.08*guard:comicFist?.84:.72+.16*guard)*bend-petMotion*.55];
    for(let j=0;j<3;j++){pose[i][j]=T.MathUtils.damp(pose[i][j],x[j],13,dt);[prox,middle,dist][j].rotation.x=pose[i][j]}
-   prox.rotation.z=-side*(thumb?lerp(pet?.025:.11,.29,curl):((i-1)*fingerSpread-.025*bend));
-   middle.rotation.z=-side*(thumb?.15*bend:(i-1)*.022*bend);
+   prox.rotation.z=-side*(thumb?(ordinary?.30+.12*travelCurl+.04*guard:lerp(pet?.025:.11,.29,curl)):((i-1)*fingerSpread-.020*bend));
+   middle.rotation.z=-side*(thumb?(ordinary?.105+.13*bend:.15*bend):(i-1)*.014*bend);
    dist.rotation.z=-side*(thumb?.05*bend:0);
    prox.rotation.y=-side*(thumb?.18*bend:(i-1)*.025);
   }

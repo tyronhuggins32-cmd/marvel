@@ -176,10 +176,20 @@ export function createBenSkeleton208(T,{body,arms,elbows,legs,feet,head,stone,ha
  let visualAge=0,lastSpeed=0,filteredAccel=0;
  const finite=(x,d=0)=>Number.isFinite(x)?x:d;
  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
- function resetVisual(){for(const b of extras)b.rotation.set(0,0,0);filteredAccel=0;lastSpeed=0;}
- function applyVisual(dt,{enabled=true,grounded=true,speed=0,run=0,phase=0,turn=0,acceleration=null,locked=false}={}){
+ function resetVisual(){for(const b of extras)b.rotation.set(0,0,0);for(const e of elbows)e.rotation.y=0;filteredAccel=0;lastSpeed=0;}
+ function applyVisual(dt,{enabled=true,grounded=true,speed=0,run=0,phase=0,turn=0,acceleration=null,locked=false,guardPose=0}={}){
   dt=clamp(finite(dt),0,.067);speed=clamp(finite(speed),0,14);
-  if(locked){resetVisual();lastSpeed=speed;return}
+  if(locked){
+   const w=clamp(finite(guardPose),0,1);
+   if(w>.001){
+    // Entirely visual comic guard silhouette; no physics/contact or
+    // game-state influence. Keep the stone mitts facing inward as they gather.
+    for(const b of [abdomen,chest,...clavicles])b.rotation.set(0,0,0);
+    for(let i=0;i<2;i++){const side=i===0?-1:1;elbows[i].rotation.y=-side*.23*w;wrists[i].rotation.set(0,-side*.78*w,0);}
+    lastSpeed=speed;return;
+   }
+   resetVisual();lastSpeed=speed;return;
+  }
   if(!dt)return;
   visualAge+=dt;run=clamp(finite(run),0,1);phase=finite(phase);turn=clamp(finite(turn),-6,6);
   const deriv=acceleration===null?(speed-lastSpeed)/Math.max(dt,.016):finite(acceleration);
@@ -195,7 +205,12 @@ export function createBenSkeleton208(T,{body,arms,elbows,legs,feet,head,stone,ha
   for(let i=0;i<2;i++){
    const s=i===0?-1:1,p=phase*2*Math.PI+i*Math.PI;
    damp(clavicles[i],blend*.016*Math.sin(p+.4),blend*s*.017*Math.cos(p),blend*s*.009*Math.sin(p)+idle*s*.005*Math.sin(visualAge*1.3+i*.75));
-   damp(wrists[i],blend*.032*Math.sin(p-.5),blend*s*.018*Math.sin(p+.25)-(handArt210&&grounded?s*((handArt211?.84:.67)-.20*run)*(.84+.16*idle):0),blend*s*.011*Math.cos(p));
+   // Split the familiar palm-in orientation over a genuine forearm and
+   // wrist roll; this avoids a visible corkscrew at the wrist seam. The
+   // relaxed hand follows the swing with a tiny lag instead of jutting out.
+   const restRoll=enabled&&grounded&&handArt210?(handArt211?1.21-.15*run:.67-.20*run):0;
+   elbows[i].rotation.y=T.MathUtils.damp(elbows[i].rotation.y,-s*restRoll*.25,12,dt);
+   damp(wrists[i],blend*(.018+.025*run)*Math.sin(p-.55),-s*restRoll*.75+blend*s*.035*Math.sin(p+.25),blend*s*.018*Math.cos(p));
   }
  }
  function metrics(){

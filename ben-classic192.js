@@ -1,7 +1,7 @@
 import {buildBenCloth212} from './ben-cloth212.js?v=212';
 import {createBenFace206} from './ben-face206.js?v=206';
-import {createBenHand211} from './ben-hands211.js?v=215';
-import {createBenSkeleton208} from './ben-skeleton208.js?v=211';
+import {createBenHand211} from './ben-hands211.js?v=219';
+import {createBenSkeleton208} from './ben-skeleton208.js?v=219';
 // Restore the reference-led silhouette the player preferred in 1.90.
 // Geometry and appearance intentionally use that original art direction;
 // the pose rig remains independently editable for each character instance.
