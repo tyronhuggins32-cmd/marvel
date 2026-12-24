@@ -79,7 +79,7 @@ export function trafficLanePath(net,ids,lane=1.1){
   const radius=Math.min(2.7,dist(p[i-1],p[i])*.22,dist(p[i],p[i+1])*.22);
   const a=shift({x:p[i].x-incoming.x*radius,z:p[i].z-incoming.z*radius},incoming);
   const b=shift({x:p[i].x+outgoing.x*radius,z:p[i].z+outgoing.z*radius},outgoing);
-  const control={x:p[i].x+(a.x+b.x-2*p[i].x)*.5,z:p[i].z+(a.z+b.z-2*p[i].z)*.5};
+  const control={x:p[i].x-(incoming.z+outgoing.z)*lane*.5,z:p[i].z+(incoming.x+outgoing.x)*lane*.5};
   add(a);for(let k=1;k<=9;k++){const t=k/9,u=1-t;add({x:u*u*a.x+2*u*t*control.x+t*t*b.x,z:u*u*a.z+2*u*t*control.z+t*t*b.z})}
  }
  add(shift(p[p.length-1],unit(p[p.length-2],p[p.length-1])));
