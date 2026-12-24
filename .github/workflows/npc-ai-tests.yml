@@ -1,0 +1,21 @@
+name: NPC AI regression
+on:
+  push:
+    branches: [feature/npc-ai-foundation-244]
+  pull_request:
+    paths:
+      - 'advanced-npc-behavior.js'
+      - 'movement-physics.js'
+      - 'index.html'
+      - 'tests/advanced-npc-behavior.test.mjs'
+      - '.github/workflows/npc-ai-tests.yml'
+jobs:
+  npc-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: NPC AI and movement regression
+        run: node --test tests/advanced-npc-behavior.test.mjs tests/movement-physics.test.mjs
