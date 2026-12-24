@@ -1,3 +1,4 @@
+import {refineResidence221} from './residence-craft221.js?v=221';
 import {createInkArchitecture} from './ink-architecture200.js?v=200';
 import {addPlantCourtyard209,buildFactoryRoof209,createPlantOverhead209} from './factory-art209.js?v=209';
 import {createTownTree,stepTownWind214} from './environment-polish.js?v=214';
@@ -49,11 +50,11 @@ function houseFinish(kind){
  const c=document.createElement('canvas');c.width=c.height=512;const q=c.getContext('2d');
  let seed=23987;for(let i=0;i<kind.length;i++)seed=Math.imul(seed^kind.charCodeAt(i),1664525)>>>0;
  const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
- q.fillStyle=({siding:'#dcd7cb',brick:'#d8bda7',stone:'#d2cfc2',shingle:'#aaa39b',wood:'#d7b995',plaster:'#d9d7ce',concrete:'#b7b9b0',fabric:'#c3c6c0',tile:'#ddd9c8',metal:'#afbdb7'}[kind]||'#d5d0c7');q.fillRect(0,0,512,512);
+ q.fillStyle=({siding:'#dcd7cb',brick:'#d8bda7',stone:'#d2cfc2',shingle:'#aaa39b',wood:'#d7b995',plaster:'#d9d7ce',wallpaper:'#e6ddd0',concrete:'#b7b9b0',fabric:'#c3c6c0',tile:'#ddd9c8',metal:'#afbdb7'}[kind]||'#d5d0c7');q.fillRect(0,0,512,512);
  function light(x,y,w,h,a){q.fillStyle='rgba(255,255,238,'+a+')';q.fillRect(x,y,w,h);}
  function shade(x,y,w,h,a){q.fillStyle='rgba(42,36,32,'+a+')';q.fillRect(x,y,w,h);}
  if(kind==='siding'||kind==='wood'){
-  const stride=kind==='wood'?29:25;
+  const stride=kind==='wood'?53:38;
   for(let y=0;y<512;y+=stride){light(0,y+2,512,4,.16);shade(0,y+stride-4,512,4,.29);light(0,y+stride-1,512,1,.44);for(let x=0;x<512;x+=128){if(kind==='wood'){shade(x+(Math.floor(y/stride)%2)*64,y+4,2,stride-8,.23);}for(let j=0;j<10;j++){const z=x+rnd()*128;shade(z,y+6+rnd()*(stride-10),6+rnd()*32,.85,rnd()*.12);}}}
  }
  if(kind==='brick'||kind==='stone'){
@@ -62,7 +63,8 @@ function houseFinish(kind){
    for(let x=-w;x<512;x+=w){const xx=x+off;shade(xx,y+3,3,hh-7,.38);light(xx+3,y+4,w-6,hh-8,.025+.13*rnd());shade(xx+w-4,y+4,2,hh-8,.22);light(xx+4,y+5,w-7,2,.18);for(let j=0;j<14;j++){let u=xx+5+rnd()*(w-10),v=y+7+rnd()*(hh-13);shade(u,v,2+rnd()*5,1+rnd()*2,rnd()*.09);}}
   }
  }
- if(kind==='shingle'){for(let y=0;y<512;y+=28){for(let x=-64;x<512;x+=64){const xx=x+(Math.floor(y/28)%2)*32;shade(xx+1,y+24,62,4,.31);shade(xx,y+2,2,24,.33);light(xx+3,y+3,58,2,.24);light(xx+3,y+5,58,17,.05+rnd()*.08);for(let j=0;j<7;j++)shade(xx+4+rnd()*55,y+7+rnd()*14,1+rnd()*3,3+rnd()*4,.08);}}}
+ if(kind==='shingle'){for(let y=0;y<512;y+=64){for(let x=-128;x<512;x+=128){const xx=x+(Math.floor(y/64)%2)*64;shade(xx+1,y+56,126,8,.43);shade(xx,y+2,3,54,.38);light(xx+4,y+3,119,3,.29);light(xx+4,y+7,119,44,.06+rnd()*.13);for(let j=0;j<12;j++)shade(xx+6+rnd()*113,y+9+rnd()*43,1+rnd()*3,3+rnd()*6,.09);}}}
+ if(kind==='wallpaper'){for(let x=0;x<512;x+=64){shade(x,0,3,512,.09);light(x+4,0,1,512,.27);for(let y=20;y<512;y+=92){shade(x+26,y+15,7,2,.14);shade(x+29,y+12,2,8,.15);light(x+18,y+8,1,1,.22);}}}
  if(kind==='fabric'){for(let x=0;x<512;x+=9)shade(x,0,1,512,.12);for(let y=0;y<512;y+=9)light(0,y,512,1,.16);}
  if(kind==='tile'){for(let y=0;y<512;y+=64){shade(0,y,512,2,.29);light(0,y+2,512,1,.26);for(let x=0;x<512;x+=64){shade(x,y,2,64,.28);light(x+2,y+2,60,2,.25);}}}
  if(kind==='metal'){for(let x=0;x<512;x+=12){light(x,0,3,512,.06);shade(x+9,0,2,512,.075);}}
@@ -79,11 +81,11 @@ const architecturalBoxes=new Map();function architecturalBox(w,h,d){const k=w+":
 // trim and furniture are separate model elements rather than painted blocks.
 const townHomes=[],townResidents=[],houseLots=[],shopSites=[];
 const HOME_STYLES=[
- {name:'clapboard cottage',wall:0xd2c4a5,trim:0xefe1c6,roof:0x6a5147,kind:'siding',door:0x755644,accent:0x765d48},
- {name:'brick house',wall:0xb57862,trim:0xe1d0b2,roof:0x575c5c,kind:'brick',door:0x72513d,accent:0x697d79},
- {name:'ranch bungalow',wall:0xd8cfb7,trim:0xf2e6d0,roof:0x697481,kind:'plaster',door:0x5a6e63,accent:0x8d7656},
- {name:'timber bungalow',wall:0xb9a784,trim:0xe9dec8,roof:0x87685b,kind:'wood',door:0x655849,accent:0x796f62},
- {name:'stone cottage',wall:0xa4a59d,trim:0xddd4b8,roof:0x52565b,kind:'stone',door:0x786252,accent:0x64584e}
+ {name:'clapboard cottage',wall:0xe2d2ad,trim:0xffeed0,roof:0x78504b,kind:'siding',door:0x755644,accent:0x765d48},
+ {name:'brick house',wall:0xc1846b,trim:0xf0d8b5,roof:0x536477,kind:'brick',door:0x72513d,accent:0x697d79},
+ {name:'ranch bungalow',wall:0xe2cdab,trim:0xf9ebd0,roof:0x517b83,kind:'plaster',door:0x5a6e63,accent:0x8d7656},
+ {name:'timber bungalow',wall:0xd0b18d,trim:0xf6dfbd,roof:0x865e53,kind:'wood',door:0x655849,accent:0x796f62},
+ {name:'stone cottage',wall:0xa7b8b1,trim:0xe0e9d2,roof:0x526573,kind:'stone',door:0x786252,accent:0x64584e}
 ];
 function claimResidence(home,oldChildren,obstacleStart){
  for(const o of scene.children)if(!oldChildren.has(o)&&!home.visualRoots.includes(o)){
@@ -115,7 +117,7 @@ function claimLotAccessory(o,x,z,kind){
 }
 // One contiguous collision wall record, with actual model holes for the
 // glazed window assembly. Glass remains a closed surface; doorway gaps do not.
-function glazedWall(parent,span,thick,height,alongZ,windowCenters,style){
+function glazedWall(parent,span,thick,height,alongZ,windowCenters,style,insideFacing){
  const positions=[],normals=[],uvs=[];
  function panel(a,b,lo,hi){if(b-a<.015||hi-lo<.015)return;const width=b-a,h=hi-lo;
   const g=new T.BoxGeometry(alongZ?thick:width,h,alongZ?width:thick).toNonIndexed();
@@ -128,7 +130,16 @@ function glazedWall(parent,span,thick,height,alongZ,windowCenters,style){
  let a=-span/2;for(const c of centers){panel(a,c-ww/2,low,high);a=c+ww/2;}panel(a,span/2,low,high);
  if(!centers.length){panel(-span/2,span/2,low,high);}
  const merged=new T.BufferGeometry();merged.setAttribute('position',new T.Float32BufferAttribute(positions,3));merged.setAttribute('normal',new T.Float32BufferAttribute(normals,3));merged.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));merged.computeBoundingBox();merged.computeBoundingSphere();
+ // Inward-facing wall panels now have their own domestic paint/pattern:
+ // geometry, opening boundaries, and outer surface remain identical.
+ const insideColor=({siding:0xefe2cb,brick:0xd4ded3,plaster:0xf0dcbd,wood:0xe2d7b6,stone:0xd8dede}[style.kind]||0xddd4bd);
+ const innerP=[],innerN=[],innerUV=[];
+ for(let v=0;v<normals.length/3;v+=3){const axis=alongZ?0:2;if(normals[v*3+axis]*insideFacing<.8)continue;
+  for(let k=v;k<v+3;k++){for(let j=0;j<3;j++){innerP.push(positions[k*3+j]+normals[k*3+j]*.003);innerN.push(normals[k*3+j]);}innerUV.push(uvs[k*2],uvs[k*2+1]);}
+ }
  parent.geometry.dispose();parent.geometry=merged;parent.material=architectureMat(style.wall,style.kind);
+ const liner=new T.BufferGeometry();liner.setAttribute('position',new T.Float32BufferAttribute(innerP,3));liner.setAttribute('normal',new T.Float32BufferAttribute(innerN,3));liner.setAttribute('uv',new T.Float32BufferAttribute(innerUV,2));liner.computeBoundingSphere();
+ const linerMesh=detailMesh(parent,liner,architectureMat(insideColor,'wallpaper'),0,0,0);linerMesh.name='Residence wallpaper interior liner';
  const trim=architectureMat(style.trim),sash=architectureMat(style.accent??0x6d746f),reveal=architectureMat(0x625c51);
  const glazing=new T.MeshStandardMaterial({color:0x93bdcf,metalness:.10,roughness:.24,transparent:true,opacity:.34,side:T.DoubleSide,depthWrite:false});
  const sheen=new T.MeshBasicMaterial({color:0xe2eddb,transparent:true,opacity:.15,side:T.DoubleSide,depthWrite:false});
@@ -157,7 +168,7 @@ function house(x,z,i){
  bounds:{minX:x-3.32,maxX:x+3.32,minZ:z-3.03,maxZ:z+3.03},visualRoots:[],colliderRecords:[]};
  const trim=architectureMat(style.trim),wood=architectureMat(0x8e6e51,'wood'),dark=architectureMat(0x51443c),masonry=architectureMat(0xa29480,'stone'),roofMat=architectureMat(style.roof,'shingle');
  const put=(parent,w,h,d,material,X,Y,Z)=>detailMesh(parent,architecturalBox(w,h,d),material,X,Y,Z);
- function wall(a,b,w,d,centers){const m=box(a,b,w,d,3.4,style.wall);const o=obstacles.at(-1);home.walls.push(o);glazedWall(m,Math.max(w,d),Math.min(w,d),3.4,d>w,centers,style);return o;}
+ function wall(a,b,w,d,centers){const m=box(a,b,w,d,3.4,style.wall);const o=obstacles.at(-1);home.walls.push(o);glazedWall(m,Math.max(w,d),Math.min(w,d),3.4,d>w,centers,style,d>w?Math.sign(x-a):Math.sign(z-b));return o;}
  wall(x-s*3.2,z,.25,6,[-1.55,1.55]);
  wall(x,z-2.9,6.6,.25,[-1.55,1.55]);
  wall(x,z+2.9,6.6,.25,[-1.55,1.55]);
@@ -165,34 +176,7 @@ function house(x,z,i){
  wall(x+s*3.2,z+1.95,.25,2.10,[0]);
  // Every house uses the same walkable roof profile as the hero physics.
  const roof=new T.Group();roof.name='Residence roof';roof.position.set(x,3.4,z);scene.add(roof);home.roof=roof;
- for(const k of [-1,1]){
-  const panel=put(roof,7.14,.18,3.65,roofMat,0,.72,k*1.62);panel.rotation.x=k*.39;
-  put(roof,7.28,.19,.14,trim,0,.02,k*3.30);
-  put(roof,7.32,.10,.12,dark,0,-.035,k*3.36);
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([k*3.3,0,-3.15,k*3.3,0,3.15,k*3.3,1.40,0],3));g.computeVertexNormals();
-  const gable=new T.Mesh(g,new T.MeshStandardMaterial({color:style.wall,side:T.DoubleSide}));roof.add(gable);
-  for(let t=0;t<4;t++){const z0=k*(.70+t*.63),y0=1.40-Math.abs(z0)*.41;put(roof,.10,.11,.11,trim,k*3.33,y0,z0);}
- }
- put(roof,7.32,.16,.23,roofMat,0,1.46,0);
  const gableAccent=architectureMat(style.accent),gableTrim=architectureMat(style.trim,'wood');
- for(const side of [-1,1]){
-  // Deep fascia, eave shadow, and the exposed decorative roof gable.
-  for(const flank of [-1,1]){
-   const edge=put(roof,.115,.16,3.58,gableTrim,side*3.60,.71,flank*1.60);edge.rotation.x=flank*.39;
-   put(roof,7.19,.095,.14,architectureMat(0x6c7069,'metal'),0,-.08,flank*3.35);
-   for(let n=0;n<8;n++)put(roof,.14,.13,.24,gableTrim,-3.10+n*.88,-.10,flank*3.15);
-  }
-  put(roof,.105,.13,6.42,gableTrim,side*3.32,.03,0);
-  if(i%5===3){for(const off of [-1.75,-.90,0,.90,1.75])put(roof,.11,1.14-Math.abs(off)*.30,.10,gableAccent,side*3.35,(1.14-Math.abs(off)*.30)/2,off);for(const flank of [-1,1]){const tr=put(roof,.12,.11,2.02,gableAccent,side*3.34,.55,flank*.93);tr.rotation.x=flank*.31;}}
-  else if(i%5===0||i%5===4){
-   const vent=put(roof,.09,.49,.60,gableTrim,side*3.35,.72,0);
-   put(vent,.035,.34,.46,dark,side*.065,0,0);for(let n=0;n<4;n++)put(vent,.06,.045,.47,gableAccent,side*.075,-.12+n*.075,0);
-  }else if(i%5===1){for(let n=0;n<3;n++)put(roof,.11,.13,1.42-n*.46,gableTrim,side*3.35,.23+n*.18,0);}
-  else {put(roof,.11,.50,1.20,gableTrim,side*3.35,.63,0);put(roof,.13,.31,1.00,architectureMat(0x7e9ca3),side*3.40,.63,0);}
- }
-
- if(i%3!==0){put(roof,.74,1.21,.62,architectureMat(0xa76e57,'brick'),1.85,1.38,-.86);put(roof,.91,.13,.79,masonry,1.85,2.05,-.86);}
- if(i%5===2||i%5===0){const dormer=new T.Group();dormer.position.set(i%5===2?-.95:1.1,1.12,-1.58);roof.add(dormer);put(dormer,1.23,.77,.48,architectureMat(style.wall,style.kind),0,.13,0);put(dormer,.96,.66,.10,trim,0,.18,-.26);put(dormer,.79,.50,.11,architectureMat(0x688799),0,.18,-.276);put(dormer,.042,.50,.12,dark,0,.18,-.32);put(dormer,.79,.04,.12,dark,0,.18,-.32);for(const flank of [-1,1]){const panel=put(dormer,.82,.12,.83,roofMat,flank*.34,.59,0);panel.rotation.z=-flank*.35;}put(dormer,1.55,.09,.12,trim,0,.49,-.40);}
  // A real hinged door, jambs and transom connect the actual opening.
  const door=new T.Group();door.name='Residence entry door';door.position.set(x+s*3.2,0,z-.88);door.scale.z=1.38;scene.add(door);home.door=door;
  put(door,.10,2.13,1.25,architectureMat(style.door,'wood'),0,1.07,.63);
@@ -217,8 +201,18 @@ function house(x,z,i){
  put(deco,1.61,.14,2.65,masonry,s*4.03,.07,0);
  for(let j=0;j<3;j++)put(deco,.55,.07,1.74+j*.29,masonry,s*(4.05+j*.41),.125-j*.025,0);
  if(i%5!==2){
-  const porch=put(deco,1.67,.18,2.75,roofMat,s*4.10,2.65,0);porch.rotation.z=s*-.095;
-  for(const k of [-1,1]){put(deco,.12,2.48,.12,trim,s*4.71,1.35,k*1.22);put(deco,.24,.14,.24,masonry,s*4.71,.12,k*1.22);}
+  // A proper pitched porch canopy: the rafters and thinner roof skin produce
+  // a believable overhang, rather than a single thick rectangular block.
+  if(i%5===1){
+   const shed=put(deco,1.80,.105,2.87,roofMat,s*4.05,2.72,0);shed.rotation.z=-s*.16;
+   const drip=put(deco,.13,.16,2.88,trim,s*4.95,2.57,0);
+   for(const e of [-1,1]){const side=put(deco,1.83,.13,.095,trim,s*4.05,2.67,e*1.47);side.rotation.z=-s*.16;}
+  }else{
+   for(const f of [-1,1]){const wing=put(deco,1.80,.115,1.63,roofMat,s*4.05,2.95,f*.74);wing.rotation.x=f*.32;const rake=put(deco,.105,.14,1.63,trim,s*4.97,2.91,f*.74);rake.rotation.x=f*.32;}
+   put(deco,1.85,.105,.15,roofMat,s*4.05,3.18,0);
+   put(deco,.12,.105,2.90,trim,s*4.89,2.66,0);
+  }
+  for(const k of [-1,1]){put(deco,.12,2.48,.12,trim,s*4.71,1.35,k*1.22);put(deco,.24,.14,.24,masonry,s*4.71,.12,k*1.22);put(deco,.19,.14,.19,trim,s*4.71,2.53,k*1.22);put(deco,.19,.13,.19,trim,s*4.71,.24,k*1.22);}
   for(const k of [-1,1]){const sideRail=put(deco,1.17,.09,.10,trim,s*4.12,.68,k*1.19);for(let j=0;j<4;j++)put(deco,.055,.6,.055,trim,s*(3.51+j*.30),.37,k*1.19);}
  }else{
   put(deco,1.28,.17,2.65,roofMat,s*3.87,2.45,0);for(const k of [-1,1])put(deco,.18,.59,.18,trim,s*4.28,2.15,k*1.08);
@@ -227,9 +221,7 @@ function house(x,z,i){
  // walkable floor and doorway. All elements are under the owned exterior root.
  const archKind=i%5;
  if(archKind===0){
-  const pediment=new T.Group();pediment.position.set(s*4.84,2.72,0);deco.add(pediment);
-  for(const f of [-1,1]){const edge=put(pediment,.10,.14,1.52,trim,0,.40,f*.69);edge.rotation.x=f*.49;}
-  put(pediment,.105,.085,2.59,gableAccent,0,.03,0);put(pediment,.10,.55,.11,trim,0,.24,0);
+  put(deco,.095,.38,.10,trim,s*4.91,2.85,0);
   for(const f of [-1,1]){const post=put(deco,.16,.23,.16,trim,s*4.71,.20,f*1.22);put(post,.045,.30,.045,gableAccent,0,.04,0);}
  }else if(archKind===1){
   for(let j=0;j<9;j++){const a=Math.PI*j/8;const wedge=put(deco,.23,.20,.16,masonry,s*3.37,2.11+.46*Math.sin(a),.81*Math.cos(a));wedge.rotation.x=a-Math.PI/2;}
@@ -284,6 +276,7 @@ function house(x,z,i){
  // floorboards/rug hems and room lighting. No furniture in the walking lane.
  const upholstery=architectureMat([0x879695,0x967e68,0x80927a,0x9b7975][i%4],'fabric');
  sofa.material=upholstery;
+ const oldGeo=sofa.geometry,boxGeo=oldGeo.parameters;const cushion=new T.BoxGeometry(boxGeo.width,boxGeo.height,boxGeo.depth,6,6,6),pp=cushion.attributes.position,nn=cushion.attributes.normal;for(let j=0;j<pp.count;j++){const v=new T.Vector3().fromBufferAttribute(pp,j),c=v.clone(),r=.055;c.set(T.MathUtils.clamp(v.x,-boxGeo.width/2+r,boxGeo.width/2-r),T.MathUtils.clamp(v.y,-boxGeo.height/2+r,boxGeo.height/2-r),T.MathUtils.clamp(v.z,-boxGeo.depth/2+r,boxGeo.depth/2-r));const n=v.sub(c).normalize();c.addScaledVector(n,r);pp.setXYZ(j,c.x,c.y,c.z);nn.setXYZ(j,n.x,n.y,n.z);}sofa.geometry=cushion;oldGeo.dispose();
  for(let k of [-1,1]){
   const pillow=detailMesh(sofa,new T.BoxGeometry(.31,.22,.14),architectureMat(k>0?0xd5c6a4:style.accent,'fabric'),k*.54,.52,.15);pillow.rotation.z=k*.15;
   put(sofa,.14,.14,.14,wood,k*.79,-.30,-.21);put(sofa,.14,.14,.14,wood,k*.79,-.30,.21);
@@ -328,7 +321,7 @@ function house(x,z,i){
  }
  for(let j=0;j<4;j++){const r=detailMesh(indoor,new T.PlaneGeometry(.23,.23),architectureMat(j%2?style.accent:style.trim,'fabric'),.12+(j-1.5)*.38,.096,.25);r.rotation.x=-Math.PI/2;}
  home.interiorEdition=213;
- inkArt.house(home,i);
+ refineResidence221(T,home,style,i,{architectureMat,architecturalBox,detailMesh});
  claimResidence(home,oldChildren,obstacleStart);townHomes.push(home);makeResidenceRubble(home,style);
 }
 for(let s of [-1,1])for(let i=0;i<3;i++)house(s*32,9-i*10,i+(s>0?1:0));for(let s of [-1,1])for(let i=0;i<2;i++)house(s*27,29+i*12,i+2);for(const s of [-1,1])for(const x of [19,27]){const walk=slab(s*x,0,1.5,27.5,.09,0xb9b5a7);walk.userData.publicInfrastructure=true;}

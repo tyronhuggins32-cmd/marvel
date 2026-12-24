@@ -160,7 +160,20 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
   feet.push(joint(label+' toe',f,0,-.035,.075));
  }
  const hairBones=[joint('hair front',headBone,0,.10,.065),joint('hair crown',headBone,0,.13,0),joint('hair nape',headBone,0,.035,-.075)];
- if(bones.length!==60)throw new Error('Johnny skeleton count '+bones.length);
+ // Shoulder cap, upper-arm roll and forearm roll are weighted deformation
+ // joints. Keep all 60 existing indices stable; the legacy pose handles
+ // remain the source of gross shoulder/elbow motion.
+ const armArticulations=jArms.map(({a,elbow},i)=>{
+  const sign=i?1:-1,label=i?'right':'left';
+  const cap=joint(label+' deltoid cap',a,0,0,0);
+  const upperRoll=joint(label+' upper arm roll',a,sign*.055,-.151,0);
+  const foreRoll=joint(label+' forearm roll',elbow,sign*.021,-.135,.003);
+  // Local translations keep the original global bind centers exact.
+  a.remove(elbow);upperRoll.add(elbow);elbow.position.sub(upperRoll.position);
+  const wrist=hands[i].wrist;elbow.remove(wrist);foreRoll.add(wrist);wrist.position.sub(foreRoll.position);
+  return {cap,upperRoll,foreRoll};
+ });
+ if(bones.length!==66)throw new Error('Johnny skeleton count '+bones.length);
  const bodyGeo=geometry(T,JOHNNY_BODY);
  // Continuous anatomical correction; preserve joint centers and skin weights.
  const bp=bodyGeo.attributes.position,B=(v,c,w)=>Math.exp(-(((v-c)/w)**2)),S=T.MathUtils.smoothstep;
@@ -191,6 +204,14 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
   transfer(i,idx(thorax),idx(upperChest),S(y,1.30,1.43));
   transfer(i,idx(upperChest),idx(neckBase),S(y,1.43,1.57)*(1-S(a,.065,.13)));
   transfer(i,idx(neckBase),idx(neckTop),S(y,1.56,1.64));
+  const shoulder=jArms[side].a,arm=armArticulations[side],clavicle=clavicles[side];
+  const armRegion=S(a,.17,.255);
+  transfer(i,idx(upperChest),idx(clavicle),B(y,1.405,.083)*B(a,.179,.067)*.35);
+  transfer(i,idx(shoulder),idx(arm.cap),B(y,1.405,.082)*B(a,.249,.095)*.70);
+  transfer(i,idx(shoulder),idx(arm.upperRoll),B(y,1.255,.125)*armRegion*.72);
+  // Blend forearm roll into the radius/ulna surface, but keep cuff weights
+  // on the wrist and preserve the 2.20 digit binding/hand corrections.
+  transfer(i,idx(hand.elbow),idx(arm.foreRoll),B(y,.985,.095)*armRegion*.74*(S(y,.86,.915)));
   const wristBlend=(1-S(y,.833,.906))*S(a,.27,.315);
   transfer(i,side?4:2,idx(hand.wrist),wristBlend);
   transfer(i,idx(hand.wrist),idx(hand.palm),1-S(y,.808,.853));
@@ -263,8 +284,8 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
   const attr=hairGeo.attributes.position;for(let i=0;i<attr.count;i++){const x=hairRest[i*3],y=hairRest[i*3+1],z=hairRest[i*3+2],pin=T.MathUtils.smoothstep(y,.035,.18)**1.45;attr.setXYZ(i,x+pin*lagX,y+pin*Math.abs(lagZ)*.08,z+pin*lagZ);}attr.needsUpdate=true;
  }
  function updateBurningHead(time,flight=false){for(const q of tongues){const t=time*8+q.phase;q.g.rotation.x=(flight?-.4:-.12)+.13*Math.sin(t);q.g.rotation.z=.09*Math.cos(t*.83);q.g.scale.y=1+.12*Math.sin(t);}}
- johnny.userData.modelVersion='2.08 expanded 60-bone anatomical rig';johnny.userData.headPortraitMetrics=portrait206;johnny.userData.comicReference='Annual 17 pages 19, 21, 22, 27, 37; Annual 19 page 11 rear hairstyle; Annual 18 classic uniform';
- return {bones,hands,feet,clavicles,hairBones,jSuit,jWhite,jSkin,jHair,jFlame,jParts,jHuman,jArms,jLegs,jHairRig,jHead,jBurningHead,updateBurningHead,updateHairMotion,updateExpression,facePerformance,root,spine,body,tailoring};
+ johnny.userData.modelVersion='2.21 weighted 66-bone anatomical rig';johnny.userData.headPortraitMetrics=portrait206;johnny.userData.comicReference='Annual 17 pages 19, 21, 22, 27, 37; Annual 19 page 11 rear hairstyle; Annual 18 classic uniform';
+ return {bones,hands,feet,clavicles,hairBones,armArticulations,jSuit,jWhite,jSkin,jHair,jFlame,jParts,jHuman,jArms,jLegs,jHairRig,jHead,jBurningHead,updateBurningHead,updateHairMotion,updateExpression,facePerformance,root,spine,body,tailoring};
 }
 export function setJohnnyFlameForm(model,on,flameMaterial){
  for(const o of model.jParts)o.mesh.material=on?flameMaterial:o.m;

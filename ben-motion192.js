@@ -2,7 +2,8 @@
 // the game's existing physics state. No hit windows, aiming, or damage rules.
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const ease=x=>{x=clamp(x);return x*x*(3-2*x)};
-export function benRunSpeed(momentum){return (6.2+3.1*clamp(momentum))*1.25;}
+export const BEN_SPRINT_MULTIPLIER221=1.25*1.15;
+export function benRunSpeed(momentum){return (6.2+3.1*clamp(momentum))*BEN_SPRINT_MULTIPLIER221;}
 export const BEN_JUMP_GRAVITY=18.2;
 export function benJumpSpeed(charge){return 7.2+16.1*clamp(charge);}
 export function sampleBenLeap({vertical=0,launchSpeed=7.2,age=0,pound=false}={}){

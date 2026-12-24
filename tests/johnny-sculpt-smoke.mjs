@@ -4,7 +4,7 @@ import {createJohnnyV150,setJohnnyFlameForm} from '../johnny-model-v150.js';
 import assert from 'node:assert/strict';
 globalThis.document={createElement:()=>({width:128,height:128,getContext(){return new Proxy({},{get:(o,k)=>o[k]||(()=>{})})}})};
 const scene=new T.Scene(),johnny=new T.Group();scene.add(johnny);johnny.position.set(2,0,5);
-const m=createJohnnyV150(T,johnny);assert(m.body.isSkinnedMesh);assert.equal(m.body.skeleton.bones.length,60);
+const m=createJohnnyV150(T,johnny);assert(m.body.isSkinnedMesh);assert.equal(m.body.skeleton.bones.length,66);
 const geo=m.body.geometry,p=geo.attributes.position,idx=geo.index.array,edges=new Map(),adj=new Map();
 for(let i=0;i<idx.length;i+=3){for(let j=0;j<3;j++){let a=idx[i+j],b=idx[i+(j+1)%3];let key=a<b?a+':'+b:b+':'+a;edges.set(key,(edges.get(key)||0)+1);if(!adj.has(a))adj.set(a,[]);adj.get(a).push(b);if(!adj.has(b))adj.set(b,[]);adj.get(b).push(a)}}
 let visited=new Set(),todo=[0];while(todo.length){let n=todo.pop();if(visited.has(n))continue;visited.add(n);for(let a of adj.get(n)||[])if(!visited.has(a))todo.push(a)}
@@ -15,4 +15,4 @@ let changed=0;for(let j=0;j<p.count;j+=7){const v=new T.Vector3();m.body.getVert
 assert(changed>500,'real skin geometry deforms');
 for(const on of [true,false,true,false]){setJohnnyFlameForm(m,on,m.jFlame);assert.equal(m.jBurningHead.visible,on);assert(m.jHuman.every(o=>o.visible===!on));assert(m.jParts[0].mesh.visible);assert.equal(m.jParts[0].mesh.skeleton,m.body.skeleton);m.updateBurningHead(1,true);}
 assert(m.jHuman[0].morphTargetInfluences.length===7,'facial morphs on original sculpt');assert(m.jHuman[0].morphTargetInfluences.some(x=>x>0),'expression morph is active');
-console.log('PASS: one closed connected body, 60 animation bones, 240 pose frames and fire toggle; deformed samples',changed,'vertices',p.count,'triangles',idx.length/3);
+console.log('PASS: one closed connected body, 66 animation bones, 240 pose frames and fire toggle; deformed samples',changed,'vertices',p.count,'triangles',idx.length/3);

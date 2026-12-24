@@ -9,7 +9,7 @@ import {buildTrafficVehicle,buildSharonRoadster,PERIOD_TRAFFIC} from './vehicle-
 import {steerBody,clearMotion} from './movement-physics.js?v=156';
 import {createHorrorAtmosphere} from './horror-atmosphere.js?v=180';
 import {createSharonDread} from './sharon-dread.js?v=180';
-import {createSharedTownWorld,SHARED_TOWN_WORLD_ID,KINGSCROSSING_GARAGE_SITE} from './shared-town-world.js?v=218';
+import {createSharedTownWorld,SHARED_TOWN_WORLD_ID,KINGSCROSSING_GARAGE_SITE} from './shared-town-world.js?v=221';
 import {createAdvancedNPCBehavior} from './advanced-npc-behavior.js?v=157';
 // Annual 17, pp. 7–18. Both Sharon's chapters and the hero world use these anchors.
 // All dimensions are in world metres, X is east/west, negative Z heads toward the outskirts.

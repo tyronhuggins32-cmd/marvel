@@ -1,0 +1,8 @@
+<!doctype html><html><head><style>html,body{margin:0;height:100%;overflow:hidden}</style></head><body><script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
+import {createPart4Manhattan} from '../part4-manhattan.js?v=221';
+const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(1);renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;document.body.append(renderer.domElement);
+const scene=new T.Scene();scene.background=new T.Color(0xa0acb2);scene.fog=new T.Fog(0xb4a8bd,36,155);scene.add(new T.HemisphereLight(0xfff5ee,0x758ca1,2.2));const sun=new T.DirectionalLight(0xfff2dd,2.35);sun.position.set(7,9,7);scene.add(sun);
+const camera=new T.PerspectiveCamera(55,innerWidth/innerHeight,.05,350),q=createPart4Manhattan(T,scene,{mobile:location.search.includes('mobile')});q.root.visible=true;
+window.arch221=(id)=>{const angles={street:[0,3,24,-26,8,18],near:[-13,9,28,-26,10,15],roof:[-13,18,30,-25,10,18],tower:[41,37,4,24,18,-26],skyline:[1,42,53,0,10,-18]};const a=angles[id];camera.position.set(...a.slice(0,3));camera.lookAt(...a.slice(3));renderer.render(scene,camera);return renderer.info.render;};window.arch221('skyline');
+</script></body></html>

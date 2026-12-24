@@ -1,4 +1,4 @@
-// Coordinated secondary posing of Johnny's expanded 60-bone skeleton.
+// Coordinated secondary posing of Johnny's expanded 66-bone skeleton.
 // Existing locomotion and cinematic animation remain authoritative for the
 // major shoulder/elbow/hip/knee handles. This layer only animates added joints.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -8,14 +8,19 @@ function rotate(b,axis,target,dt,rate){
  if(b)b.rotation[axis]=approach(b.rotation[axis],target,dt,rate);
 }
 function requireBones(rig){
- if(!rig||rig.bones?.length!==60||rig.hands?.length!==2||rig.clavicles?.length!==2||rig.feet?.length!==2){
-  throw new Error('Johnny pose layer requires the complete 60-bone rig');
+ if(!rig||rig.bones?.length!==66||rig.hands?.length!==2||rig.clavicles?.length!==2||rig.feet?.length!==2||rig.armArticulations?.length!==2){
+  throw new Error('Johnny pose layer requires the complete 66-bone rig');
  }
 }
 export function createJohnnySkeletonAnimator(rig){
  requireBones(rig);
  let flightBlend=0,landWeight=0,lastFlight=false,phase=0,poseName='idle',lastSpeed=0;
- const {bones,hands,feet,clavicles,hairBones}=rig;
+ const {bones,hands,feet,clavicles,hairBones,armArticulations}=rig;
+ // Damped gravity-like follow-through, in radians and radians/s. An exact
+ // critically-damped step is frame-rate independent and never oscillates
+ // uncontrollably after abrupt direction changes.
+ const armState=Array.from({length:2},()=>({pitch:{x:0,v:0},flex:{x:-.2,v:0},spread:{x:0,v:0},valid:false}));
+ const spring=(q,target,dt,frequency)=>{const diff=q.x-target,j=q.v+frequency*diff,e=Math.exp(-frequency*dt);q.x=target+(diff+j*dt)*e;q.v=(q.v-frequency*j*dt)*e;return q.x;};
  const byName=new Map(bones.map(b=>[b.name,b]));
  const lumbar=byName.get('lumbar spine'),thorax=byName.get('upper thoracic spine');
  const upperChest=byName.get('upper chest'),neckBase=byName.get('neck base');
@@ -23,6 +28,18 @@ export function createJohnnySkeletonAnimator(rig){
  const parts=[pelvis,lumbar,thorax,upperChest,neckBase,neckUpper];
  if(parts.some(x=>!x))throw new Error('Johnny spine hierarchy is incomplete');
  return {
+  armTargets(i,dt,state){
+   const q=armState[i],{shoulder,bend,spread,ordinary,motion=0,run=0,accel=0}=state;
+   if(!ordinary){q.valid=false;return [shoulder,bend,spread];}
+   const pitch=shoulder-clamp(accel,-15,15)*.0045*motion;
+   const flex=bend-(.018+.045*run)*motion;
+   // The built-in arm geometry already abducts the elbow. Neutral travel
+   // lets it settle toward the ribs, whilst preserving extra running space.
+   const open=spread-.065*(1-run)+.018*run;
+   if(!q.valid){q.pitch.x=rig.jArms[i].a.rotation.x;q.flex.x=rig.jArms[i].elbow.rotation.x;q.spread.x=rig.jArms[i].a.rotation.z*(i?1:-1);q.pitch.v=q.flex.v=q.spread.v=0;q.valid=true;}
+   const step=clamp(dt,0,.05);
+   return [spring(q.pitch,pitch,step,22+13*run),spring(q.flex,flex,step,19+10*run),spring(q.spread,open,step,16+8*run)];
+  },
   update(dt,state={}){
    dt=clamp(Number.isFinite(dt)?dt:0,0,.05);
    if(!dt)return;
@@ -33,6 +50,7 @@ export function createJohnnySkeletonAnimator(rig){
    const jump=!!state.jumping&&!airborne;
    const aiming=!!state.aiming,casting=!!state.casting;
    const grounded=state.grounded!==false&&!airborne&&!jump;
+   const ordinaryTravel=grounded&&!aiming&&!casting&&state.ordinary!==false;
    const phaseNow=Number.isFinite(state.phase)?state.phase:phase;
    phase=phaseNow;
    if(lastFlight&&!airborne)landWeight=1;
@@ -66,7 +84,18 @@ export function createJohnnySkeletonAnimator(rig){
     // Ordinary travel uses a palm-in, thumb-forward position. Distribute
     // pronation across forearm and wrist so the glove cuff stays smooth.
     // Existing flight and powered action poses retain their own layer.
-    const ordinary=grounded&&!aiming&&!casting&&flightBlend<.16;
+    const ordinary=ordinaryTravel&&flightBlend<.16;
+    const articulation=armArticulations[i],major=rig.jArms[i];
+    // These weighted deformers shape the shoulder sleeve and allow the
+    // upper and lower arm to lag unobtrusively behind the major joints.
+    // Action/flight clip anchors are untouched by immediately releasing
+    // the ordinary-travel deformers when a dedicated pose takes control.
+    const cap=ordinary?clamp(-major.a.rotation.x*.20,-.12,.12):0;
+    const upper=ordinary?side*(.035-.04*run)+swing*.035:0;
+    const fore=ordinary?(-.018-.045*run+.055*swing):0;
+    for(const [bone,axis,angle] of [[articulation.cap,'x',cap],[articulation.cap,'z',ordinary?-side*.045:0],[articulation.upperRoll,'y',upper],[articulation.foreRoll,'x',fore],[articulation.foreRoll,'z',ordinary?side*.018*swing:0]]){
+      if(ordinary)rotate(bone,axis,angle,dt,16);else bone.rotation[axis]=0;
+    }
     const roll=ordinary?(1.12-.21*run):0;
     rotate(arm.elbow,'y',-side*roll*.22,dt,12);
     rotate(arm.wrist,'y',-side*roll*.78+(ordinary?side*swing*.045:0),dt,14);

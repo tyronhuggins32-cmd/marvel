@@ -7,7 +7,7 @@ const T=await import(process.env.THREE_MODULE_PATH||'three');
 globalThis.document={createElement:()=>({width:128,height:128,getContext(){return new Proxy({},{get:(o,k)=>o[k]||(()=>{})})}})};
 const world=new T.Group(),johnny=new T.Group();world.add(johnny);
 const rig=createJohnnyV150(T,johnny),anim=createJohnnySkeletonAnimator(rig),{skinIndex:si,skinWeight:sw,position:pos}=rig.body.geometry.attributes;
-const counts=Array(60).fill(0),orig=Array.from({length:si.count},(_,i)=>new T.Vector3().fromBufferAttribute(pos,i));
+const counts=Array(66).fill(0),orig=Array.from({length:si.count},(_,i)=>new T.Vector3().fromBufferAttribute(pos,i));
 for(let i=0;i<si.count;i++){const ids=[si.getX(i),si.getY(i),si.getZ(i),si.getW(i)],w=[sw.getX(i),sw.getY(i),sw.getZ(i),sw.getW(i)];assert(Math.abs(w.reduce((a,b)=>a+b,0)-1)<1e-5);for(let k=0;k<4;k++)if(w[k]>.055)counts[ids[k]]++;}
 for(const h of rig.hands){console.log('Johnny digit influence vertices',h.fingers.map(chain=>chain.map(b=>counts[rig.bones.indexOf(b)])));for(const chain of h.fingers)for(const b of chain)assert(counts[rig.bones.indexOf(b)]>2,'unweighted Johnny digit '+b.name);}
 const handEdges=[];
@@ -37,4 +37,4 @@ assert(ben.wrists.every((b,n)=>b.rotation.y*(n?1:-1)<-.65));assert(elbows.every(
 for(let i=0;i<60;i++)hands.forEach(h=>h.update(1/60,{guardRest:1}));
 assert(hands.every(h=>h.metrics().curl>.88),'existing hold presentation closes the decorative hands');
 ben.applyVisual(1/60,{locked:true});assert(ben.wrists.every(b=>b.rotation.y===0)&&elbows.every(b=>b.rotation.y===0),'ordinary roll releases during existing game interactions');
-console.log('PASS 60-bone Johnny, individually weighted digits; Ben continuous wrist/forearm with neutral walk and decorative guard curl');
+console.log('PASS 66-bone Johnny, individually weighted digits; Ben continuous wrist/forearm with neutral walk and decorative guard curl');

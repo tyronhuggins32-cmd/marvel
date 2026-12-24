@@ -167,11 +167,12 @@ export function stepBenGait208(s,dt,{speed=0,localX=0,localZ=speed,turn=0,ground
  target.stance=mix(target.stance,.22,fullStride);
  target.lift=mix(target.lift,.238,fullStride*.80);
  target.lean=mix(target.lean,.285,fullStride*.65);
- target.step=mix(target.step,Math.max(target.step,1.90),fullStride);
+ const express=smooth((speed-11.625)/1.74375)*fullStride;
+ target.step=mix(target.step,Math.max(target.step,1.90+express*.105),fullStride);
  const blend=1-Math.exp(-dt*11),weight=mix(s.g.refWeight??0,target.refWeight??0,blend);s.g=blendGait(s.g,target,blend);s.g.name=target.name;s.g.refWeight=weight;s.g.refRole='Ben';s.g.refPhase=target.refPhase;s.g.refSprint=s.sprint;
  // Stride reach remains feasible for the actual rig. During faster runs
  // stance is shorter (genuine suspension), not an arbitrary cap on speed.
- const maxReach=mix(.32,.38,s.run)+fullStride*.038;s.g.step=Math.min(s.g.step,maxReach/Math.max(.22,s.g.stance));
+ const maxReach=mix(.32,.38,s.run)+fullStride*.038+express*.023;s.g.step=Math.min(s.g.step,maxReach/Math.max(.22,s.g.stance));
  if(grounded&&active&&speed>.035){s.phase=wrap(s.phase+speed*dt/(2*Math.max(.15,s.g.step)*scale));}
  if(!grounded||!active){clearBenPlants208(s);s.recovery=null;s.transition=null;}
  if(grounded&&!s.wasGrounded)s.landing=1;s.wasGrounded=grounded;s.landing*=Math.exp(-dt*7);
@@ -212,7 +213,7 @@ export function plantBenFoot208(s,i,pose,world,hipX,scale=1,enabled=true){
  const dx=a.x-world.x,dz=a.z-world.z,localX=(cos*dx-sin*dz)/scale-hipX,localZ=(sin*dx+cos*dz)/scale;
  // Replant on teleport or extreme reversal rather than forcing a limb
  // beyond its reach. Normal weight-bearing frames hold exact world anchor.
- const lim=mix(.34,.385,s.run)+smooth((s.speed-8.6)/3.025)*s.sprint*.035,len=Math.hypot(localX,localZ);
+ const lim=mix(.34,.385,s.run)+smooth((s.speed-8.6)/3.025)*s.sprint*.035+smooth((s.speed-11.625)/1.74375)*s.sprint*.023,len=Math.hypot(localX,localZ);
  if(len>lim+.062){s.feet[i]={...candidate};return {...pose,x:pose.x||0,planted:false,plantWeight:0,released:true};}
  const phase=clamp(pose.cycle/Math.max(.1,pose.stance)),weight=smooth((1-phase)/.10);
  return {...pose,x:mix(pose.x||0,localX,weight),z:mix(pose.z,localZ,weight),planted:weight>.98,plantWeight:weight,anchor:{...a}};

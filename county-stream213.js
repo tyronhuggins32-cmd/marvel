@@ -1,4 +1,4 @@
-import {makeCountyWind,advanceCountyWind,buildCountyTree,makeCountyTreeMaterial,buildRoundCountyBox,buildCountyRoof,makeCountyTextures,applyCountyTextureScale,buildCountySkyline} from './county-art214.js?v=214';
+import {makeCountyWind,advanceCountyWind,buildCountyTree,makeCountyTreeMaterial,buildRoundCountyBox,buildCountyRoof,makeCountyTextures,applyCountyTextureScale,buildCountySkyline} from './county-art214.js?v=221';
 // Deterministic outer county. Simulation coordinates and scenery are separate.
 // Only nearby chunks own render objects. The original town stays at its original coordinates.
 export const COUNTY_CELL=44, COUNTY_LIMIT=153, COUNTY_HALF=154;
@@ -41,7 +41,7 @@ export function countyChunkPlan(){
   };
   const cottage=(px,pz,style)=>{
    const barn=style===3, w=barn?10:7.2,d=barn?8:6,h=barn?4.3:3.25;
-   const wall=[0xd2b89c,0xa96c53,0xc0c4a4,0xa04f42][style],roof=[0x62554f,0x505d62,0x6f5548,0x4f5350][style];
+   const wall=[0xdec7a0,0xbe795e,0xbccab2,0xb45b49][style],roof=[0x76544d,0x536479,0x577480,0x4e514e][style];
    const homeId=ix+':'+iz+':'+homes.length,home={id:homeId,x:px,z:pz,w,d,h,style,roof:[],interior:[]};homes.push(home);
    // Open doorway, separately modeled walls and cutaway roof. No solid box across the entrance.
    const t=.22,doorW=2.05,doorH=barn?3.15:2.85,siding=['siding','brick','plaster','timber'][style];
@@ -77,7 +77,7 @@ export function countyChunkPlan(){
    b(px,.21,pz-d/2-.04,w,.32,.12,shadow);b(px,h-.09,pz-d/2-.07,w+.24,.18,.15,fascia);
    if(!barn){ // Porch roof on timber posts, front path and planter.
     const start=objects.length;for(const f of [-1,1])b(px+f*1.53,1.49,pz+d/2+1.12,.15,2.98,.15,fascia);
-    b(px,3.02,pz+d/2+.82,3.45,.16,1.84,roof);finish('roof');b(px,.048,pz+d/2+1.9,2.26,.065,3.72,0xb0a78e);
+    add('roof',px,3.16,pz+d/2+.84,3.56,.52,1.86,roof);finish('roof');b(px,.048,pz+d/2+1.9,2.26,.065,3.72,0xb0a78e);
     for(const o of objects.slice(start))if(o.y>1)o.frontHome=homeId;
     for(const f of [-1,1]){b(px+f*2.43,.25,pz+d/2+.53,.88,.42,.52,0x9c6f51);for(let n=0;n<3;n++)add('leaf',px+f*2.43+(n-1)*.24,.56,pz+d/2+.53,.36,.47,.36,0x6e8e55);}
    }
@@ -87,6 +87,29 @@ export function countyChunkPlan(){
    const front=(type,X,Y,Z,W,H,D,color,texture)=>{add(type,px+X,Y,pz+Z,W,H,D,color);if(texture)finish(texture);objects.at(-1).frontHome=homeId;};
    const roofPart=(type,X,Y,Z,W,H,D,color,texture)=>{add(type,px+X,Y,pz+Z,W,H,D,color);if(texture)finish(texture);objects.at(-1).roofHome=homeId;};
    const zFront=d/2+.19;
+   // Gables have real endcap cladding, contrasting profiles and scale-correct
+   // grain. Existing roof and front cutaways own every new visual detail.
+   if(style!==1){for(const f of [-1,1])roofPart(barn?'barnroof':'roof',0,h+.91,f*(d/2+.35),w+.43,1.82,.065,wall,siding);}
+   const outerDetail=(type,X,Y,Z,W,H,D,color,tex)=>{add(type,px+X,Y,pz+Z,W,H,D,color);if(tex)finish(tex);};
+   for(const side of [-1,1]){
+    // Side-elevation windows make the same dwelling readable from all angles.
+    for(const zz of [-d*.23,d*.23]){
+      outerDetail('box',side*(w/2+.024),1.93,zz,.095,1.44,1.36,0xe5d6b8,'timber');
+      outerDetail('box',side*(w/2+.082),1.93,zz,.032,1.18,1.10,0x789da8,'glass');
+      outerDetail('box',side*(w/2+.11),1.93,zz,.045,.05,1.14,0xbeb39d);
+      outerDetail('box',side*(w/2+.11),1.93,zz,.045,1.19,.052,0xbeb39d);
+      outerDetail('box',side*(w/2+.12),1.19,zz,.24,.10,1.52,0xb8ad95);
+      outerDetail('box',side*(w/2+.12),2.70,zz,.21,.12,1.53,0xe9d7b5);
+    }
+    roofPart('box',side*(w/2+.30),h-.13,0,.18,.15,d+.60,fascia);
+   }
+   // Layered eaves and downpipes give the corners a grounded shadow line.
+   for(const f of [-1,1]){
+    roofPart('box',0,h-.13,f*(d/2+.29),w+.68,.14,.12,fascia);
+    roofPart('box',0,h-.24,f*(d/2+.35),w+.62,.08,.08,shadow);
+    for(const dx of [-1,1])outerDetail('cyl',dx*(w/2+.09),1.52,f*(d/2-.17),.075,2.92,.075,shadow);
+   }
+
    for(const f of [-1,1]){
     // Inset shutter panels and layered window casing. Side hinges only decorate.
     if(!barn)for(const sh of [-1,1])front('round',f*w*.27+sh*.78,1.93,zFront,.23,1.39,.11,style===1?0x68756f:0x8b9b80,'timber');
@@ -94,6 +117,11 @@ export function countyChunkPlan(){
     front('box',f*1.32,.49,zFront,.16,.67,.13,0xa79c87);
    }
    front('box',0,h-.22,zFront,w-.25,.14,.15,fascia);
+   for(const f of [-1,1]){
+    front('box',f*w*.27,1.17,zFront+.035,1.54,.095,.20,0xe8d8b5);
+    front('box',f*w*.27,2.73,zFront+.025,1.55,.08,.17,0xe9dcbd);
+    if(!barn){for(const k of [-1,1])for(let j=0;j<5;j++)front('box',f*w*.27+k*.78,1.46+j*.205,zFront+.075,.19,.038,.035,0xc4c9ad);}
+   }
    // An unfolded real door leaf alongside the existing open passage; no new obstruction.
    front('box',1.20,doorH*.48,zFront+.47,.10,doorH*.94,.86,style===1?0x716348:0x8b785d,'timber');
    front('round',1.12,1.05,zFront+.77,.08,.10,.10,0xc5ab6d);
@@ -102,14 +130,14 @@ export function countyChunkPlan(){
      front('box',f*2.53,2.65,zFront,.12,2.88,.13,0xddceb5);
      front('box',f*2.53,2.65,zFront,1.35,.12,.13,0xddceb5);
     }
-    roofPart('box',0,h+.47,d/2+.13,1.38,.86,.12,0xf0e5cc);
-    roofPart('box',0,h+.47,d/2+.20,1.12,.63,.08,0x597b87,'glass');
-    roofPart('box',0,h+.47,d/2+.25,.075,.68,.05,0xe1d5bb);
+    roofPart('box',0,h+.47,d/2+.40,1.38,.86,.12,0xf0e5cc);
+    roofPart('box',0,h+.47,d/2+.48,1.12,.63,.08,0x597b87,'glass');
+    roofPart('box',0,h+.47,d/2+.54,.075,.68,.05,0xe1d5bb);
    }else if(style===0){
-    roofPart('box',0,h+.53,d/2+.11,1.35,.78,.19,wall,'siding');
-    roofPart('roof',0,h+1.11,d/2+.11,1.62,.51,.71,roof,'roof');
-    roofPart('box',0,h+.51,d/2+.24,.88,.55,.07,0x6d949c,'glass');
-    roofPart('box',0,h+.51,d/2+.28,.054,.56,.06,fascia);
+    roofPart('box',0,h+.53,d/2+.40,1.35,.78,.19,wall,'siding');
+    roofPart('roof',0,h+1.11,d/2+.43,1.62,.51,.71,roof,'roof');
+    roofPart('box',0,h+.51,d/2+.54,.88,.55,.07,0x6d949c,'glass');
+    roofPart('box',0,h+.51,d/2+.59,.054,.56,.06,fascia);
    }else if(style===1){
     front('box',0,h-.09,zFront,w+.17,.23,.27,0xcdc5b1);
     roofPart('box',0,h+.52,d/2-.43,1.64,.60,.15,0x9e9b88,'brick');
@@ -135,6 +163,15 @@ export function countyChunkPlan(){
     for(let k=0;k<3;k++)shelf(3.31,1.12,-2.59+k*.23,.34,.34,.18,[0xa58a61,0xc09a63,0xb7996d][k]);
    }else{
     const left=-w/2+.85,right=w/2-.83,back=-d/2+.73;
+    // Original period picture rail and lower wall paneling. Near-room only.
+    for(const f of [-1,1]){
+      interior(f*(w/2-.145),.34,0,.06,.48,d-.32,[0xa89170,0xae9e91,0x9ca78b][style]);finish('timber');
+      interior(f*(w/2-.10),.60,0,.09,.05,d-.32,0xd6bc93);
+      interior(f*(w/2-.10),2.68,0,.09,.07,d-.32,0xe4d5ba);
+    }
+    interior(0,.34,-d/2+.135,w-.28,.48,.065,[0xa89170,0xae9e91,0x9ca78b][style]);finish('timber');
+    interior(0,.60,-d/2+.17,w-.30,.05,.09,0xd6bc93);
+
     fixture(left,.25,1.04,.56,1.8,[0x657f85,0x9b695f,0x7b825b][style]);objects.at(-1).type='round';
     interior(left-.42,.94,.25,.23,.76,1.8,[0x657f85,0x9b695f,0x7b825b][style]);objects.at(-1).type='round';
     for(const f of [-1,1]){interior(left,.66,.25+f*.48,.86,.15,.8,0xcdb99a);objects.at(-1).type='round';interior(left,.82,.25+f*.78,1.04,.45,.25,0x857762);objects.at(-1).type='round';}
@@ -158,6 +195,13 @@ export function countyChunkPlan(){
     if(style===1){for(let k=0;k<3;k++)small('cyl',right+.12,.99+k*.028,.27,.33,.024,.33,0xddd4bd);small('round',right-.10,1.09,.19,.18,.18,.18,0x8ca5a0);}
     if(style===2){small('round',right+.06,.97,.47,.34,.05,.26,0xd1c7ac);small('round',right+.04,1.005,.47,.22,.035,.14,0xede0c0);small('cyl',right+.14,1.08,.26,.08,.15,.08,0x687e8e);}
     small('round',-w/2+.17,1.83,-.95,.16,.75,.46,0xedddba);
+    for(const f of [-1,1])for(const zz of [-d*.23,d*.23]){
+      small('box',f*(w/2-.14),1.93,zz,.065,1.38,1.30,0xe0d3b5);
+      small('box',f*(w/2-.18),1.93,zz,.025,1.15,1.06,0x83a1a9,'glass');
+      small('box',f*(w/2-.20),1.93,zz,.04,.045,1.10,0xd2cab5);
+      small('box',f*(w/2-.20),1.93,zz,.04,1.16,.048,0xd2cab5);
+      for(let k=0;k<3;k++)small('cyl',f*(w/2-.23),1.83,zz+f*(.43+k*.065),.071,1.40,.085,[0xcab596,0xbb9483,0xa7b8ab][style],'fabric');
+    }
     for(const f of [-1,1]){
      small('box',f*w*.27,1.92,-d/2+.25,1.29,1.34,.07,0xe1d6b8);
      small('box',f*w*.27,1.92,-d/2+.31,1.10,1.16,.04,0x91aeb3,'glass');

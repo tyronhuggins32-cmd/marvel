@@ -1,4 +1,4 @@
-import {buildBenCloth212} from './ben-cloth212.js?v=212';
+import {buildBenCloth212} from './ben-cloth212.js?v=221';
 import {createBenFace206} from './ben-face206.js?v=206';
 import {createBenHand211} from './ben-hands211.js?v=219';
 import {createBenSkeleton208} from './ben-skeleton208.js?v=219';
@@ -86,7 +86,7 @@ feet.push(foot);legs.push({leg,knee});
 }
 
  const benSkeleton=createBenSkeleton208(T,{body,arms,elbows,legs,feet,head,stone,hands});
- const fittedTrunks212=buildBenCloth212(T,body,benSkeleton,blue,outfit);outfit.push(fittedTrunks212);
+ const fittedTrunks212=buildBenCloth212(T,body,benSkeleton,blue,outfit,beltMat,trim);outfit.push(fittedTrunks212);
  let bodyVertices=0;body.traverse(o=>{if(o.isMesh)bodyVertices+=o.geometry?.attributes?.position?.count||0;});
  body.userData.modelVersion='2.11 · larger anatomically sided stone hands · articulated spine';body.userData.comicReference='Fantastic Four Annual 17: pages 21, 22, 25, 32–33; Annual 18 period styling; preferred classic geometry retained';
  return {head,arms,elbows,legs,feet,model:{root:body,face,skull,trunks:fittedTrunks212,outfit,hands,benSkeleton,bodyVertices,eyeState:faceActor.eyeState,updateExpression:faceActor.update,faceActor}};

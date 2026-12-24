@@ -4,6 +4,7 @@
 // This module constructs only virtual scenery, landmarks and static collision.
 import {buildTrafficVehicle,PERIOD_TRAFFIC} from './vehicle-models.js?v=156';
 import {createJulieAngel214} from './julie-angel214.js?v=214';
+import {createManhattanArchitecture221} from './manhattan-architecture221.js?v=221';
 import {createBaxterInterior214} from './baxter-interior214.js?v=214';
 export const PART4_MANHATTAN_ANCHORS=Object.freeze({
  spawn:Object.freeze({x:0,y:22,z:44}),
@@ -37,7 +38,7 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
  function box(w,h,d,m,x,y,z,p=root){return mesh(geom(w,h,d),m,x,y,z,p);}
  const unit=new T.BoxGeometry(1,1,1), dummy=new T.Object3D();
  function panel(w,h,d,m,x,y,z,rot=0){
-  const block=mobile?55:28;let k=m.uuid+':'+Math.floor(x/block)+':'+Math.floor(z/block);if(!batches.has(k))batches.set(k,{m,entries:[]});
+  const block=mobile?72:42;let k=m.uuid+':'+Math.floor(x/block)+':'+Math.floor(z/block);if(!batches.has(k))batches.set(k,{m,entries:[]});
   dummy.position.set(x,y,z);dummy.rotation.set(0,rot,0);dummy.scale.set(w,h,d);dummy.updateMatrix();batches.get(k).entries.push(dummy.matrix.clone());
  }
  function solid(x,z,w,h,d,m,{name='building',building=true}={}){
@@ -94,46 +95,17 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
  const palette=[0xaa867f,0x97808d,0xb09991,0xa6918a,0xb6a18a,0x8f879b,0x967a75,0xa8a2a2,0xc4b3a3].map(c=>mat(c));
  if(brick)for(const m of palette){m.map=brick;m.needsUpdate=true;}
  const bands=[mat(0xd2b7a6),mat(0x80737e),mat(0xb9b2ae),mat(0xc4b3a5)];
+ const architecture=createManhattanArchitecture221(T,{mobile,panel,mat});
  function facade(b,style){
-  const {x,z,w,h,d}=b,orn=bands[style%bands.length],floors=Math.max(2,Math.floor(h/2.35)),dy=h/floors;
-  for(const side of [-1,1]){
-   const nz=Math.max(2,Math.floor(w/2.2)),nx=Math.max(2,Math.floor(d/2.28));
-   for(let j=1;j<floors;j++){
-    let y=(j+.32)*dy;
-    for(let k=0;k<nz;k++){
-     const xx=x+(k-(nz-1)/2)*w/nz,zz=z+side*(d/2+.028),g=(j+k+style)%12===0?warmLite:(j+k)%3===0?glassLite:glass;
-     panel(w/nz*.64,dy*.61,.09,black,xx,y,zz);panel(w/nz*.52,dy*.52,.103,g,xx,y,zz+side*.043);
-     if(style%3!==1){panel(.07,dy*.54,.105,orn,xx,y,zz+side*.064);panel(w/nz*.64,.09,.19,orn,xx,y-dy*.34,zz+side*.05);}
-    }
-    for(let k=0;k<nx;k++){
-     let zz=z+(k-(nx-1)/2)*d/nx,xx=x+side*(w/2+.03),g=(j+k+style)%11===0?warmLite:(k+style)%3===0?glassLite:glass;
-     panel(d/nx*.63,dy*.60,.09,black,xx,y,zz,Math.PI/2);panel(d/nx*.51,dy*.51,.105,g,xx+side*.043,y,zz,Math.PI/2);
-     if(style%3!==1)panel(d/nx*.65,.09,.20,orn,xx+side*.06,y-dy*.33,zz,Math.PI/2);
-    }
-    if(j%3===0&&style%3!==1){
-      panel(w+.18,.12,.23,orn,x,j*dy,z+side*d/2);panel(d+.18,.12,.23,orn,x+side*w/2,j*dy,z,Math.PI/2);
-    }
-   }
-   panel(w+.26,.18,.22,orn,x,h-.10,z+side*d/2);panel(d+.26,.18,.22,orn,x+side*w/2,h-.10,z,Math.PI/2);
-   // Recessed storefront bays, doorway, and bottom architectural base.
-   for(let k=-1;k<=1;k++){const xx=x+k*w*.24;panel(w*.20,1.6,.14,k===0?door:glass,xx,.9,z+side*(d/2+.04));panel(w*.205,.16,.20,orn,xx,1.79,z+side*(d/2+.05));}
-   if(style%4===1){for(const off of [-.43,.43])panel(.18,h,.18,orn,x+w*off,h/2,z+side*(d/2+.08));}
-  }
-  // Roof scuppers, stepped cornices, skylight panels and lower facade details.
-  for(const side of [-1,1]){
-   panel(w+.42,.13,.32,orn,x,h-.32,z+side*d/2);
-   panel(d+.42,.13,.32,orn,x+side*w/2,h-.32,z,Math.PI/2);
-   if(style%3===0){for(let k=-2;k<=2;k++){panel(.16,.38,.12,orn,x+k*w*.16,h-.62,z+side*(d/2+.12));panel(.16,.38,.12,orn,x+side*(w/2+.12),h-.62,z+k*d*.16,Math.PI/2);}}
-   if(style%2===0){panel(w*.62,.24,.45,orn,x,2.05,z+side*(d/2+.10));for(let k=-1;k<=1;k++)panel(.12,1.9,.16,orn,x+k*w*.22,1.03,z+side*(d/2+.14));}
-  }
-  panel(w-.2,.035,d-.2,roofGray,x,h+.022,z);
+  const {x,z,w,h,d}=b;architecture.facade(b,style);
+  panel(w-.2,.035,d-.2,architecture.roofDeck,x,h+.022,z);
   for(let k=-1;k<=1;k++)panel(w*.90,.045,.055,roofStone,x,h+.05,z+k*d*.26);
   panel(w*.33,.18,d*.24,steel,x,h+.11,z+d*.23);
   for(let k=-1;k<=1;k++)panel(w*.095,.1,d*.19,glassLite,x+k*w*.105,h+.23,z+d*.23);
-
  }
  function rooftopTank(x,z,y,r=1.4,h=2.8){
   cylinder(r*.9,r,1.1,waterRim,x,y+.55,z);cylinder(r,r,h,waterGreen,x,y+1.1+h/2,z);
+  for(let k=0;k<12;k++){const angle=k*Math.PI/6;panel(.035,h*.86,.05,waterRim,x+Math.cos(angle)*(r+.01),y+1.1+h*.5,z+Math.sin(angle)*(r+.01),-angle);}
   for(let j=0;j<3;j++){const rim=ring(r+.02,.065,waterRim,x,y+1.24+j*(h-.22)/2,z);rim.userData.rooftopDecor=true;}
   cylinder(.09,r*1.08,.65,waterRim,x,y+1.1+h+.325,z);
   for(const side of [-1,1])for(const end of [-1,1])panel(.13,1.0,.13,steel,x+side*r*.63,y+.50,z+end*r*.63);
@@ -158,12 +130,20 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
   else if(style%3===2){
    const hw=wide*.52,hd=deep*.54,hh=3.1;box(hw,hh,hd,bands[style%4],x,h+hh/2,z-deep*.10);
    panel(hw+.25,.17,hd+.25,roofGray,x,h+hh+.08,z-deep*.10);
+   // Penthouse mechanical slots and upper roof trim, contained within its footprint.
+   for(let k=-2;k<=2;k++)panel(hw*.09,.55,.045,steel,x+k*hw*.14,h+hh*.55,z-deep*.10+hd*.50+.01);
+   panel(hw*.84,.025,hd*.10,roofStone,x,h+hh+.19,z-deep*.10-hd*.31);
+
    // Ground-based volume models upper setback in actual virtual collision.
    const m=box(hw,h+hh,hd,mat(0x748595),x,(h+hh)/2,z-deep*.10);m.visible=false;m.userData.zoneCollider='manhattan';
    colliders.push({x,z:z-deep*.10,w:hw,h:h+hh,d:hd,mesh:m,fixed:true,zone:'manhattan',role:'setback'});
   }else{
    panel(2.2,.65,1.5,roofStone,x+wide*.27,h+.32,z-deep*.24);
    panel(2.3,.10,1.6,black,x+wide*.27,h+.68,z-deep*.24);
+   // Louvers sit flush on the existing obstruction envelope.
+   for(let k=-3;k<=3;k++)panel(1.7,.025,.075,roofStone,x+wide*.27,h+.738,z-deep*.24+k*.17);
+   for(let k=-2;k<=2;k++)panel(.09,.43,.04,steel,x+wide*.27+k*.28,h+.35,z-deep*.24+.77);
+
    rooftopObstacle(x+wide*.27,z-deep*.24,2.3,1.6,h+.73,'roof ventilation');
   }
   if(j%2===1)fireEscape(b)
@@ -185,10 +165,12 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
   panel(14,.08,.18,roofStone,-25,9.86,18+side*6.94);panel(.18,.08,14,roofStone,-25+side*6.94,9.86,18);
  }
  // Terrace access and rear apartment-style high window with curtain colors.
- box(3,2.45,2.4,mat(0x9e887e),-20.2,10.62,13.0);
+ const terraceM=mat(0x9e887e);if(brick){terraceM.map=brick;terraceM.needsUpdate=true;}box(3,2.45,2.4,terraceM,-20.2,10.62,13.0);
  box(3.25,.14,2.65,roofStone,-20.2,11.90,13);
  box(1.15,1.93,.09,mat(0x52454e),-20.2,10.45,14.25);
  box(.54,1.13,.10,glassLite,-21.17,10.62,14.24);
+ panel(2.15,.29,.055,architecture.sign('ROOF TERRACE','#76544f'),-18.68,11.52,13.0,Math.PI/2);
+ panel(3.25,.10,.18,roofStone,-20.2,10.14,14.25);
  const curtain=mat(0x6aa8b0);panel(.11,1.13,.14,curtain,-21.37,10.62,14.29);panel(.11,1.13,.14,curtain,-20.97,10.62,14.29);
  rooftopObstacle(-20.2,13.0,3.25,2.65,11.97,'Julie terrace access');
  const terra=mat(0xaa6b58),foliage=mat(0x62815b),gardenLight=mat(0xd4b88a),awning=mat(0xb26f70);
@@ -237,7 +219,7 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
    // Recessed alternating tinted panes with distinct structural mullions
    // break the former flat glass-box silhouette.
    for(let k=-3;k<=3;k++){
-    const tint=(k+Math.round(y/1.35))%5===0?baxterBright:(k%3===0?baxterM:baxterDark);
+    const tint=(k+Math.round(y/1.35))%5===0?baxterBright:architecture.towerPane;
     panel(2.12,.94,.15,tint,24+k*2.3,y,-26+side*8.265);
     panel(2.12,.94,.15,tint,24+side*8.265,y,-26+k*2.3,Math.PI/2);
     panel(2.10,.10,.17,baxterM,24+k*2.3,y+.39,-26+side*8.28);
@@ -264,6 +246,17 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
   panel(15.8,.38,.45,baxterSteel,24,20.55,-26+side*8.27);
   panel(15.8,.38,.45,baxterSteel,24+side*8.27,20.55,-26,Math.PI/2);
  }
+ // Distinct tower silhouette: ivory vertical fins and tiered blue spandrels.
+ for(const side of [-1,1]){
+  for(const k of [-2,0,2]){
+   panel(.24,17.6,.34,baxterSteel,24+k*2.3,12.85,-26+side*8.30);
+   panel(.24,17.6,.34,baxterSteel,24+side*8.30,12.85,-26+k*2.3,Math.PI/2);
+  }
+  for(const y of [7.7,14.7,24.8]){
+   panel(16.66,.24,.37,baxterDark,24,y,-26+side*8.30);panel(16.66,.24,.37,baxterDark,24+side*8.30,y,-26,Math.PI/2);
+  }
+ }
+ panel(7.8,.88,.10,architecture.sign('BAXTER BUILDING'),24,4.23,-17.61);
  // Entrance canopy and roof landing-pattern inlay remain cosmetic and
  // outside aerial landing/briefing anchors.
  panel(6.7,.24,2.2,baxterSteel,24,3.55,-16.70);
@@ -315,12 +308,24 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
  // The outer cityscape is original, far from the playable footprint and
  // rendered in faded mauve with many varied silhouettes for real depth.
  for(let side of [-1,1])for(let i=0;i<14;i++){
-  const k=i-6.5,x=side*81,z=k*11.5+5*Math.sin(i*2.4),w=6+rnd()*7,d=8+rnd()*3,h=13+rnd()*28,m=mat([0x807f94,0x93839a,0xa08ca2,0x8b94a4][i%4]);panel(w,h,d,m,x,h/2,z);
-  if(i%3===0){panel(w*.55,4.5,d*.65,m,x,h+2.25,z);panel(w*.29,3.0,d*.31,m,x,h+6,z);panel(.24,4.2,.24,m,x,h+9.5,z);}
-  for(let j=2;j<h-1;j+=3.3){panel(.10,.8,d*.72,black,x-side*w*.501,j,z);panel(w*.72,.8,.10,glass,x,j,z+d*.501);}
-
+  const k=i-6.5,x=side*81,z=k*11.5+5*Math.sin(i*2.4),w=6+rnd()*7,d=8+rnd()*3,h=13+rnd()*28,m=mat([0x858ba2,0x8e849d,0xa49aab,0x9ca5b4][i%4]);panel(w,h,d,m,x,h/2,z);
+  if(i%3===0){panel(w*.82,.35,d*.88,m,x,h+.15,z);panel(w*.55,4.5,d*.65,m,x,h+2.25,z);panel(w*.29,3.0,d*.31,m,x,h+6,z);panel(.24,4.2,.24,m,x,h+9.5,z);}
+  const faded=architecture.farMaterials[0];
+  for(const face of [-1,1]){
+   panel(w,h,.025,faded,x,h/2,z+face*d*.501,face>0?0:Math.PI);
+   panel(d,h,.025,faded,x+face*w*.501,h/2,z,face>0?Math.PI/2:-Math.PI/2);
+  }
  }
- for(let side of [-1,1])for(let i=0;i<10;i++){const x=(i-4.5)*18,z=side*82,w=9+rnd()*9,d=9+rnd()*3,h=9+rnd()*34;panel(w,h,d,mat([0x9a8599,0x8996a7,0xa09ca7][i%3]),x,h/2,z);}
+ for(let side of [-1,1])for(let i=0;i<10;i++){
+  const x=(i-4.5)*18,z=side*82,w=9+rnd()*9,d=9+rnd()*3,h=9+rnd()*34,m=mat([0x9a8599,0x8996a7,0xa09ca7][i%3]);panel(w,h,d,m,x,h/2,z);
+  if(i%3===1){panel(w*.66,4,d*.74,m,x,h+2,z);panel(w*.30,2.5,d*.43,m,x,h+5.25,z);}
+  const faded=architecture.farMaterials[0];
+  for(const face of [-1,1]){
+   panel(w,h,.025,faded,x,h/2,z+face*d*.501,face>0?0:Math.PI);
+   panel(d,h,.025,faded,x+face*w*.501,h/2,z,face>0?Math.PI/2:-Math.PI/2);
+  }
+ }
+
  // Parked period traffic uses the project's detailed reference-led
  // vehicle assets, not cuboid cars. All are fixed scenery, safely off the
  // main pedestrian/mission path and separate from any town traffic logic.
