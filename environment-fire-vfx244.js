@@ -9,12 +9,12 @@ const TAU=Math.PI*2;
 // A visual director's presets: vertical, wide, compact and fictional tech.
 // Values are dimensions of authored sprites, palette and screen coverage.
 export const FIRE_ART244=Object.freeze({
- prop:Object.freeze({name:'Ink ember',layout:'compact',width:.67,height:1.10,travel:.78,smoke:.72,tint:[0x951e18,0xff611e,0xffd45d,0xfff9ce],smokeTint:0x68565b}),
- vehicle:Object.freeze({name:'Gold folded flare',layout:'wide',width:.99,height:.96,travel:.65,smoke:1.02,tint:[0xa22520,0xff5717,0xffbf35,0xfff4b3],smokeTint:0x65565a}),
- tree:Object.freeze({name:'Tall scarlet ribbon',layout:'vertical',width:.82,height:1.25,travel:.88,smoke:.85,tint:[0x932b25,0xfb6b19,0xffce53,0xfff3b1],smokeTint:0x7a665b}),
- timber:Object.freeze({name:'Vermilion ribbon folds',layout:'surface',width:.88,height:1.16,travel:.66,smoke:.86,tint:[0x9e251b,0xf65a16,0xffc946,0xfff4b5],smokeTint:0x766158}),
- roof:Object.freeze({name:'Crimson roof scroll',layout:'panoramic',width:.93,height:.98,travel:.72,smoke:1.04,tint:[0x8c2523,0xf85a25,0xffba42,0xffeed0],smokeTint:0x6c5d65}),
- relay:Object.freeze({name:'Prismatic energy fold',layout:'compact',width:.78,height:1.08,travel:.88,smoke:.46,tint:[0x7e3e91,0xff7c43,0xffd965,0xffffe0],smokeTint:0x74617e}),
+ prop:Object.freeze({name:'Apricot ink petals',layout:'compact',width:.77,height:.94,travel:.78,smoke:.63,tint:[0x913547,0xff8a34,0xffdb7b,0xfff9da],smokeTint:0x746275,style:0,counts:[.78,.68,.81,.75]}),
+ vehicle:Object.freeze({name:'Orchid-gold folded flare',layout:'wide',width:1.10,height:.94,travel:.65,smoke:.93,tint:[0x9b3465,0xf36e33,0xffda65,0xfff7cc],smokeTint:0x605d79,style:1,counts:[1,.86,1,.8]}),
+ tree:Object.freeze({name:'Scarlet corkscrew ribbons',layout:'vertical',width:.71,height:1.62,travel:.88,smoke:.68,tint:[0x952f3d,0xf94632,0xffb853,0xffefbe],smokeTint:0x696b64,style:2,counts:[.9,.72,.86,.6]}),
+ timber:Object.freeze({name:'Honey brush tongues',layout:'surface',width:1.06,height:1.00,travel:.66,smoke:.66,tint:[0x9b431f,0xfa8b26,0xffe28b,0xfffae0],smokeTint:0x88705e,style:3,counts:[.89,.68,.83,.6]}),
+ roof:Object.freeze({name:'Raspberry scroll crests',layout:'panoramic',width:1.19,height:.70,travel:.72,smoke:.87,tint:[0x7e294b,0xec4662,0xffa45a,0xffe2a9],smokeTint:0x706078,style:4,counts:[1,.80,.81,.8]}),
+ relay:Object.freeze({name:'Prismatic energy fold',layout:'compact',width:.70,height:1.17,travel:.88,smoke:.36,tint:[0x503aa4,0xb275ed,0xaedcff,0xffffe0],smokeTint:0x86769e,style:5,counts:[.7,.38,.7,.7]}),
 });
 export const fireArtProfile244=kind=>FIRE_ART244[kind]||FIRE_ART244.prop;
 const vertex=`
@@ -51,7 +51,7 @@ const sheetVertex=`
  }`;
 const flameFragment=`
  varying vec2 vUV;varying vec4 vArt;varying float vFold;
- uniform float clock;uniform vec3 outerColor,midColor,goldColor,hotColor;
+ uniform float clock,artStyle;uniform vec3 outerColor,midColor,goldColor,hotColor;
  void main(){
   float y=vUV.y,x=(vUV.x-.5)*2.,seed=vArt.x,t=clock*4.+seed*17.7;
   float center=.14*sin(y*7.+t*.81)*y+.09*sin(y*18.-t*.93)*y*y;
@@ -59,6 +59,13 @@ const flameFragment=`
   float width=(.81+.105*sin(seed*13.))*pow(max(0.,1.-y),.69);
   width*=.84+wave;
   width+=.07*sin(y*10.+t)*y*(1.-y);
+  // Six intentionally illustrative shapes, not material or combustion simulation.
+  if(artStyle<.5){width*=.92+.16*sin(y*10.+seed*5.);center*=.50;}
+  else if(artStyle<1.5){center+=.19*y*sin(y*4.+seed*15.);width*=.85+.22*sin(y*14.+seed*2.);}
+  else if(artStyle<2.5){center+=.24*y*sin(y*9.+t*.7+seed*7.);width*=.73+.18*cos(y*19.+t);}
+  else if(artStyle<3.5){center+=.13*y*sin(seed*22.);width*=1.12-.28*abs(sin(y*15.+seed*5.));}
+  else if(artStyle<4.5){center+=.34*y*sin(seed*15.+t*.5);width*=1.08+.22*cos(y*7.+t);}
+  else {center+=.22*y*sin(y*13.+t);width*=.66+.15*sin(y*17.-t);}
   float d=width-abs(x-center);
   float foot=smoothstep(0.,.045,y);
   float tip=1.-smoothstep(.94,.995,y);
@@ -163,14 +170,14 @@ export function artAnchor244(layout,i,bounds){
 }
 export function createEnvironmentalFireVFX244(T,scene,{mobile=false}={}){
  const maxFires=mobile?16:28,counts={flames:mobile?18:28,smoke:mobile?8:14,embers:mobile?14:24,halo:mobile?6:10};
- const effects=new Set(),pool=[];let clock=0,allocations=0;
+ const effects=new Set(),active=new Set(),pool=[];let clock=0,allocations=0;
  const light=new T.PointLight(0xff963e,0,7,2);light.name='Environment fire art highlight';scene.add(light);
- const dummy=new T.Object3D(),box=new T.Box3(),size=new T.Vector3(),center=new T.Vector3(),sampleRay=new T.Raycaster(),down=new T.Vector3(0,-1,0),origin=new T.Vector3();
+ const lightOffset=new T.Vector3(),dummy=new T.Object3D(),box=new T.Box3(),size=new T.Vector3(),center=new T.Vector3(),sampleRay=new T.Raycaster(),down=new T.Vector3(0,-1,0),origin=new T.Vector3();
  const makeLayer=(name,count,fragment,blending=T.NormalBlending,renderOrder=0,style="card")=>{
   const geo=style==="sheet"?new T.PlaneGeometry(1,1,4,10):style==="puff"?new T.SphereGeometry(.5,mobile?16:20,mobile?12:14):new T.PlaneGeometry(1,1),attr=new T.InstancedBufferAttribute(new Float32Array(count*4),4).setUsage(T.DynamicDrawUsage);
   geo.setAttribute('effectData',attr);
   const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,side:style==="puff"?T.FrontSide:T.DoubleSide,blending,
-   uniforms:{clock:{value:0},outerColor:{value:new T.Color()},midColor:{value:new T.Color()},goldColor:{value:new T.Color()},hotColor:{value:new T.Color()},smokeColor:{value:new T.Color()}},
+   uniforms:{clock:{value:0},artStyle:{value:0},outerColor:{value:new T.Color()},midColor:{value:new T.Color()},goldColor:{value:new T.Color()},hotColor:{value:new T.Color()},smokeColor:{value:new T.Color()}},
    vertexShader:style==="sheet"?sheetVertex:style==="puff"?puffVertex:vertex,fragmentShader:fragment});
   const m=new T.InstancedMesh(geo,mat,count);m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.frustumCulled=false;m.renderOrder=renderOrder;m.name=name;
   return m;
@@ -194,8 +201,9 @@ export function createEnvironmentalFireVFX244(T,scene,{mobile=false}={}){
   art.phase=hash(++make.serial)*TAU;art.age=0;art.sockets=null;art.socketWorld=[];art.sideSocket=[];art.socketNormals=[];art.socketNormalWorld=[];art.surfaceY=0;
   const [outer,mid,gold,hot]=profile.tint;
   for(const m of [art.flames,art.smoke,art.embers,art.halo]){
-   const u=m.material.uniforms;u.outerColor.value.setHex(outer);u.midColor.value.setHex(mid);u.goldColor.value.setHex(gold);u.hotColor.value.setHex(hot);u.smokeColor.value.setHex(profile.smokeTint);m.visible=true;
+   const u=m.material.uniforms;u.outerColor.value.setHex(outer);u.midColor.value.setHex(mid);u.goldColor.value.setHex(gold);u.hotColor.value.setHex(hot);u.smokeColor.value.setHex(profile.smokeTint);u.artStyle.value=profile.style;m.visible=true;
   }
+  for(let i=0;i<4;i++){const key=['flames','smoke','embers','halo'][i];art[key].count=Math.max(3,Math.round(counts[key]*profile.counts[i]));}
   art.glow.material.uniforms.strength.value=0;art.scorch.material.uniforms.strength.value=0;
   art.glow.material.uniforms.tint.value.setHex(gold);scene.add(art.root);target.fx=art.root;target.fireArt=art;effects.add(target);return art.root;
  }
@@ -259,7 +267,7 @@ export function createEnvironmentalFireVFX244(T,scene,{mobile=false}={}){
   const w=clamp(Math.sqrt(Math.max(.20,near*extent))*.43,.43,1.65)*p.width;
   const h=clamp(.58+visualSize.y*.17+extent*.16,.78,2.20)*p.height;
   const intro=clamp(a.age*4),flow=clock+a.phase;
-  for(let i=0;i<counts.flames;i++){
+  for(let i=0;i<a.flames.count;i++){
    // Several differently oriented folds share visual sockets. They form
    // a dimensional wreath from all angles, with visible animated tips.
    const seed=hash(i*2.37+a.phase),slot=i%a.socketWorld.length,anchor=a.socketWorld[slot],side=a.sideSocket[slot];
@@ -273,21 +281,21 @@ export function createEnvironmentalFireVFX244(T,scene,{mobile=false}={}){
    const shift=(surface?.055:0)+(grounded?w*.032:age*w*.18);
    instance(a.flames,i,anchor.x+Math.sin(angle)*shift,anchor.y+H*.49+rise,anchor.z+Math.cos(angle)*shift,W,H,seed,age,0,fade,angle,W);
   }
-  for(let i=0;i<counts.smoke;i++){
+  for(let i=0;i<a.smoke.count;i++){
    const seed=hash(i*7.37+a.phase),anchor=a.socketWorld[(i*5+7)%a.socketWorld.length];
    const age=wrap(a.age*(.29+.09*seed)+hash(i*9.71+a.phase)),lift=h*(.65+age*2.25);
    const W=w*(.53+age*.95)*(1+.20*seed),H=W*(.92+.20*seed),fade=clamp(Math.sin(age*Math.PI)*1.62)*(.82-.31*age)*p.smoke*intro;
    const drift=age*age*w*.94;
    instance(a.smoke,i,anchor.x*.80+Math.sin(flow*.34+i)*drift,anchor.y+lift,anchor.z*.80+Math.cos(flow*.29+i)*drift,W,H,seed,age,0,fade,flow*.23+i*.77,W*(.81+.19*seed));
   }
-  for(let i=0;i<counts.embers;i++){
+  for(let i=0;i<a.embers.count;i++){
    const seed=hash(i*11.1+a.phase),anchor=a.socketWorld[(i*3+5)%a.socketWorld.length];
    const age=wrap(a.age*(.50+.79*seed)+hash(i*2.78+a.phase)),angle=i*2.399963+flow*.28,spread=w*(.12+.66*age);
    const width=.020+.038*seed;
    const opacity=clamp(Math.sin(age*Math.PI)*2.4)*intro*.82;
    instance(a.embers,i,anchor.x+Math.cos(angle)*spread,anchor.y+h*(.23+1.61*age),anchor.z+Math.sin(angle)*spread,width,width*(1.25+seed*1.05),seed,age,-Math.sin(angle)*.54,opacity);
   }
-  for(let i=0;i<counts.halo;i++){
+  for(let i=0;i<a.halo.count;i++){
    const seed=hash(i*4.7+a.phase),slot=i%a.socketWorld.length,anchor=a.socketWorld[slot],side=a.sideSocket[slot];
    const size=w*(side?.92:1.38),opacity=intro*(.68+.15*Math.sin(flow*5+i));
    instance(a.halo,i,anchor.x,anchor.y+h*.27,anchor.z,size*1.5,h*.86,seed,.2,0,opacity);
@@ -303,7 +311,7 @@ export function createEnvironmentalFireVFX244(T,scene,{mobile=false}={}){
  }
  function update(dt,targets){
   const frame=clamp(dt,0,.05);clock+=frame;
-  const active=new Set(targets),camera=scene.userData.fireCamera;let closest=null,dist=Infinity;
+  active.clear();for(const target of targets)active.add(target);const camera=scene.userData.fireCamera;let closest=null,dist=Infinity;
   for(const target of [...effects])if(!active.has(target)||!target.lit||!target.m?.visible||!target.m.parent)remove(target);
   for(const target of targets){
    if(!target?.lit||!target.m?.visible||!target.m.parent){remove(target);continue;}
@@ -314,8 +322,8 @@ export function createEnvironmentalFireVFX244(T,scene,{mobile=false}={}){
    const d=camera?center.distanceToSquared(camera.position):0;
    if(d<dist){closest=a;dist=d;}
   }
-  if(closest){light.position.copy(closest.root.position).add(new T.Vector3(0,closest.surfaceY+.50,0));light.intensity=(mobile?.82:1.32)*(.91+.09*Math.sin(clock*8));}else light.intensity=0;
+  if(closest){light.position.copy(closest.root.position).add(lightOffset.set(0,closest.surfaceY+.50,0));light.intensity=(mobile?.82:1.32)*(.91+.09*Math.sin(clock*8));}else light.intensity=0;
  }
  function clear(){for(const t of [...effects])remove(t);light.intensity=0;}
- return {make,remove,update,clear,metrics:()=>({burning:effects.size,limit:maxFires,physics:'art-directed-graphic-vfx244',presentation:'folded-ink-sheets-and-sculpted-smoke',activeParticles:effects.size*(counts.flames+counts.smoke+counts.embers+counts.halo),simulatedPlumes:effects.size*(counts.flames+counts.smoke),pooled:pool.length,allocations,profiles:[...effects].map(t=>t.fireArt?.profile?.name)})};
+ return {make,remove,update,clear,metrics:()=>({burning:effects.size,limit:maxFires,physics:'art-directed-graphic-vfx244',presentation:'folded-ink-sheets-and-sculpted-smoke',activeParticles:[...effects].reduce((n,t)=>{let a=t.fireArt;return n+a.flames.count+a.smoke.count+a.embers.count+a.halo.count},0),simulatedPlumes:[...effects].reduce((n,t)=>n+t.fireArt.flames.count+t.fireArt.smoke.count,0),pooled:pool.length,allocations,profiles:[...effects].map(t=>t.fireArt?.profile?.name)})};
 }

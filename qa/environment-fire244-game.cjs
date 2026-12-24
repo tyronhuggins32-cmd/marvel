@@ -8,6 +8,7 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),ass
  await p.goto(process.env.BASE+'/index.html?qa=1',{waitUntil:'domcontentloaded'});await wait(()=>window.__chapterOneQA?.worldFireVisualCapture239);
  await p.evaluate(()=>document.getElementById('menuPlay').click());await wait(()=>document.body.classList.contains('benFreeRoam'));
  const first=await p.evaluate(()=>__chapterOneQA.igniteWorldFixture('prop'));const kinds=await p.evaluate(()=>__chapterOneQA.worldFireState().kinds);console.log('Existing registered visual categories',kinds);
+ if(kinds.vehicle){for(const [name,value] of [['coat-base',0],['coat-accent',.85]]){const q=await p.evaluate(a=>__chapterOneQA.worldFireVisualCapture239('vehicle',.84,a),value);assert(q?.image);fs.writeFileSync(path.join(out,name+'.png'),Buffer.from(q.image.split(',')[1],'base64'));}}
  for(const kind of (process.env.KINDS?process.env.KINDS.split(','):mobile?['prop','vehicle','tree']:['prop','vehicle','tree','timber','roof'])){
   if(!kinds[kind])continue;
   const fixture=await p.evaluate(k=>__chapterOneQA.igniteWorldFixture(k),kind);if(!fixture){console.log('No visible fixture currently',kind);continue;}

@@ -1,0 +1,68 @@
+/* Character identity carries through the read-only meter card, not the game simulation. */
+#statusPanel {--accent:#ffc486;--ink:#352519;--hud-shadow:#19140f;--hud-surface:#201a17ee;
+ width:min(260px,42vw);background:linear-gradient(132deg,var(--hud-surface),#111923ed);
+ color:#f6f7f9;border:1px solid #aebfd33b;border-left:3px solid var(--accent);
+ padding:10px 11px;border-radius:3px 10px 3px 3px;box-shadow:0 4px 14px #06090b6b;
+ text-shadow:0 1px 2px #000;font-variant-numeric:tabular-nums}
+#statusPanel[data-role=reed]{--accent:#8dcaff;--ink:#233b65;--hud-surface:#132b44ee}
+#statusPanel[data-role=torch]{--accent:#ffb46a;--ink:#7d321c;--hud-surface:#392019ee}
+#statusPanel[data-role=sue]{--accent:#9ce4ee;--ink:#224e70;--hud-surface:#1b3245ee}
+#heroIdentity246{display:grid;grid-template-columns:33px minmax(0,1fr);gap:8px;align-items:center;
+ margin-bottom:8px}
+#heroCrest246{width:33px;height:33px;display:grid;place-items:center;border-radius:5px;
+ background:var(--ink);border:1px solid var(--accent);color:var(--accent);
+ font:900 italic 24px/1 Georgia,serif}
+#heroSub{display:block;font:700 9px/1.2 system-ui;letter-spacing:1.1px;color:var(--accent)}
+#heroName{font:900 italic 16px/1.1 system-ui;letter-spacing:.6px;color:#fff;min-height:0;text-shadow:0 1px 2px #000;}
+body[data-art-style=illustrated] #heroName{letter-spacing:.25px;font-size:17px}
+#heroStatus246{font:800 9px/1 system-ui;letter-spacing:.9px;background:var(--ink);color:var(--accent);padding:4px 6px;border-radius:3px;width:max-content;max-width:100%;margin:-3px 0 2px}
+#statusPanel .hudRow246[hidden],#heroStatus246[hidden],#smash[hidden]{display:none!important}
+#statusPanel .meterLabel{font:750 10px/1.2 system-ui;letter-spacing:.65px;margin:6px 0 3px}
+#statusPanel .meterLabel span:last-child{letter-spacing:.2px;color:#e4ebf1}
+#statusPanel .meter{transform:none;position:relative;border:0;border-radius:2px;background:#060d17ad;height:7px}
+#statusPanel .meter.guard,#statusPanel .meter.clobber,#statusPanel .meter.thermal{height:4px}
+#statusPanel .meter.guard>i{background:#a0c9e7}
+#statusPanel .meter.thermal>i{background:linear-gradient(90deg,#c35234,#ffc670)}
+#statusPanel .meter.clobber>i{background:var(--accent)}
+#statusPanel #combat:empty{display:none}
+#statusPanel #benReadout{font-size:9px;margin:6px 0 0;letter-spacing:.3px;color:var(--accent)}
+#statusPanel #teamVitals213{padding:6px 1px 0;margin-top:8px;background:transparent;border:0;border-top:1px solid #ffffff26;border-radius:0}
+#statusPanel .vitals-entry[data-active=true]{border-color:var(--accent)}
+#statusPanel .vitals-heading{color:var(--accent)}
+#statusPanel #teamVitals213 .vitals-quiet{font-size:9px}
+#statusPanel #flightHUD{border-color:var(--accent);background:#100e16a8;padding:5px;font-size:10px}
+#statusPanel #flightPoseLabel{font-family:system-ui;color:var(--accent)}
+#statusPanel #flightTimer:empty{display:none} /* retain actual sky challenge progress */
+#statusPanel #flightHUD .tierBtn{background:#3c2927;border-color:#ffb46a}
+@media(max-height:500px){
+ #statusPanel{width:min(236px,38vw);padding:6px 8px;}
+ #heroIdentity246{grid-template-columns:26px minmax(0,1fr);gap:6px;margin-bottom:4px}
+ #heroCrest246{width:26px;height:26px;font-size:19px}
+ #heroName,body[data-art-style=illustrated] #heroName{font-size:13px}
+ #heroSub{font-size:8px;letter-spacing:.55px}#statusPanel .meterLabel{margin:3px 0 2px;font-size:9px}
+ #statusPanel #teamVitals213{margin-top:4px;padding-top:3px}
+ #statusPanel #flightHUD{padding:3px;margin-top:4px}
+}
+@media(max-aspect-ratio:3/4){
+ body #hud,body.benFreeRoam #hud{display:flex;flex-direction:column;align-items:flex-start;gap:6px;
+   padding:max(10px,env(safe-area-inset-top)) 12px 0 max(10px,env(safe-area-inset-left));width:100%;max-width:none}
+ body #statusPanel,body.royalAdventure #statusPanel{position:relative;top:auto;left:auto;width:min(250px,62vw);padding:8px;}
+ body #mission,body.benFreeRoam #mission{position:relative;top:auto;left:auto;right:auto;width:min(260px,65vw);max-width:65vw}
+ #heroIdentity246{margin-bottom:5px}
+ #statusPanel .vitals-heading,#statusPanel .vitals-quiet,#statusPanel .vitals-community,#statusPanel .county-progress{display:none}
+ body:not(.royalAdventure) #heroChallengeHUD{left:auto;right:8px;top:54%;max-width:44vw}
+ body.royalAdventure #statusPanel{width:min(210px,45vw)}
+ body:not(.royalAdventure) #activityQuick219{top:42%;max-width:42vw}
+}
+body.royalAdventure #specialRow246,body.royalAdventure #guardRow246{display:none!important}
+#hud > #mission{border-left-color:#d5aa72!important}
+body:has(#statusPanel[data-role=torch]) #mission{border-left-color:#dc844e!important}
+body:has(#statusPanel[data-role=reed]) #mission{border-left-color:#639bd0!important}
+body:has(#statusPanel[data-role=sue]) #mission{border-left-color:#7ac7c9!important}
+@media(prefers-reduced-motion:reduce){#statusPanel .meter>i{transition:none}}
+/* Sharon is a civilian, not a superhero; keep the survival HUD restrained. */
+#sharonIdentity246{display:flex;align-items:baseline;gap:8px;color:#fff9ed;background:var(--story-surface);
+ border-left:3px solid var(--story-accent);padding:5px 9px;font:900 15px/1.1 Georgia,serif;
+ border-radius:0 5px 0 0;letter-spacing:.25px}
+#sharonIdentity246 span{font:750 9px/1 system-ui;color:var(--story-accent);letter-spacing:.65px}
+body[data-story-dialogue=open] #sharonIdentity246{display:none}

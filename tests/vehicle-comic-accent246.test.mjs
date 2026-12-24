@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {createVehicleComicAccent246} from '../vehicle-comic-accent246.js';
+const T=await import(process.env.THREE_MODULE_PATH||'three');
+const scene=new T.Scene(),art=createVehicleComicAccent246(T);
+const root=new T.Group(),paint=new T.MeshStandardMaterial({color:0x775d36}),glass=new T.MeshStandardMaterial({color:0x385667});
+root.userData.paint=paint;
+const panels=[new T.Mesh(new T.BoxGeometry(),paint),new T.Mesh(new T.BoxGeometry(),paint)],other=new T.Mesh(new T.BoxGeometry(),glass);
+root.add(...panels,other);scene.add(root);
+art.set(root,.85);assert.notEqual(panels[0].material,paint);assert.equal(panels[0].material,panels[1].material);assert.equal(other.material,glass);assert.equal(panels[0].material.color.getHex(),paint.color.getHex());
+const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <dithering_fragment>'};
+panels[0].material.onBeforeCompile(shader);assert.equal(shader.uniforms.comicAccent.value,.85);assert(shader.fragmentShader.includes('orchid'));assert(shader.vertexShader.includes('vComicCoat'));
+art.set(root,.3);art.update(.05);assert.equal(shader.uniforms.comicAccent.value,.3);assert(shader.uniforms.comicClock.value>.01);assert.equal(art.metrics().materials,1);
+art.set(root,0);assert.equal(panels[0].material,paint);assert.equal(panels[1].material,paint);assert.equal(art.metrics().active,0);
+art.set(root,.9);root.visible=false;art.update(.03);assert.equal(panels[0].material,paint);assert.equal(art.metrics().active,0);
+root.visible=true;art.set(root,.7);art.clear();assert.equal(art.metrics().materials,0);assert.equal(panels[0].material,paint);
+console.log('PASS art-only coat shader preserves paint and trim, shares materials, updates uniforms and restores assets');

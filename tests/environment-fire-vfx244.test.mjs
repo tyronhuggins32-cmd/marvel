@@ -17,7 +17,7 @@ for(const mobile of [false,true]){
  vfx.update(1/60,target.slice(0,4));assert.equal(vfx.metrics().burning,4);assert.equal(vfx.metrics().pooled,2);
  for(const t of target.slice(4))assert.equal(t.fx,null);
  vfx.update(1/60,target);assert.equal(vfx.metrics().allocations,6);
- assert.equal(vfx.metrics().activeParticles,6*(mobile?46:76));
+ const capacity=6*(mobile?46:76);assert(vfx.metrics().activeParticles<capacity);assert.equal(vfx.metrics().activeParticles,target.reduce((n,t)=>n+['flames','smoke','embers','halo'].reduce((sum,k)=>sum+t.fireArt[k].count,0),0));
  vfx.clear();assert.equal(vfx.metrics().activeParticles,0);assert.equal(vfx.metrics().pooled,6);
  const samples=Object.values(FIRE_ART244).map(p=>JSON.stringify(Array.from({length:5},(_,i)=>artAnchor244(p.layout,i,{x:3,y:2,z:4}))));
  assert(new Set(samples).size>=5);

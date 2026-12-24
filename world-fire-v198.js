@@ -1,4 +1,4 @@
-import {createEnvironmentalFireVFX244} from './environment-fire-vfx244.js?v=244';
+import {createEnvironmentalFireVFX244} from './environment-fire-vfx244.js?v=246';
 // Existing game-facing constants and contact helper are unchanged.
 export const FIRE_KINDS=Object.freeze({
   vehicle:{duration:30,scale:1.12},
