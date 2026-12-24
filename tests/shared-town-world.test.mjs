@@ -103,7 +103,7 @@ for(const w of heroBase.plantSite.wings){
 }
 heroBase.updatePlantVisibility({x:0,z:-32,y:0});assert.ok(heroBase.plantSite.wings.every(w=>w.roof.visible));
 assert.equal(new Set(heroBase.townHomes.map(h=>h.style)).size,5);
-for(const h of heroBase.townHomes){assert.ok((h.decor.userData.unbatchedMeshCount||0)>65,'Upgraded exterior assembly');assert.ok((h.indoor.userData.unbatchedMeshCount||0)>15,'Upgraded furnishings');}
+for(const h of heroBase.townHomes){assert.ok(((h.decor.userData.unbatchedMeshCount||0)+(h.massRoot240?.userData.unbatchedMeshCount||0))>65,'Upgraded exterior assembly');assert.ok((h.indoor.userData.unbatchedMeshCount||0)>15,'Upgraded furnishings');}
 console.log('Upgraded period houses and both open-vat factory halls: owned fixtures, independent roof cutaways and continuous pedestrian aisles pass.');
 
 // Whole virtual residence removal invariants on all 24 actual authored assemblies.

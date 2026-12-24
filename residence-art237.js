@@ -238,7 +238,7 @@ export function appendOuterResidence237(objects,home){
   for(const dx of [-w*.27,w*.27]){
    const owner=side===1?'front':undefined,y=1.93,zz=side*(d/2);
    if(!barn||side<0){
-    b(dx,y,zz+side*.035,1.38,1.44,.07,shadow,undefined,owner);
+    if(!home.mass240)b(dx,y,zz+side*.035,1.38,1.44,.07,shadow,undefined,owner);
     b(dx,y,zz+side*.102,1.09,1.12,.044,glass,'glass',owner);
     for(const f of [-1,1]){
      b(dx+f*.638,y,zz+side*.078,.105,1.37,.13,facade,'timber',owner);
@@ -252,7 +252,7 @@ export function appendOuterResidence237(objects,home){
   }
   for(const zz of [-d*.23,d*.23]){
    const xx=side*w/2;
-   b(xx+side*.025,1.93,zz,.09,1.43,1.37,shadow);
+   if(!home.mass240)b(xx+side*.025,1.93,zz,.09,1.43,1.37,shadow);
    b(xx+side*.082,1.93,zz,.032,1.18,1.10,glass,'glass');
    for(const f of [-1,1]){b(xx+side*.075,1.93,zz+f*.637,.13,1.42,.103,facade,'timber');b(xx+side*.083,1.93+f*.648,zz,.13,.105,1.37,facade,'timber');}
    b(xx+side*.116,1.93,zz,.048,1.16,.048,sash);
@@ -268,7 +268,7 @@ export function appendOuterResidence237(objects,home){
  if(!barn){
   const deckW=style===1?3.21:style===2?5.62:4.95,depth=1.50;
   b(0,.10,frontZ+.90,deckW,.15,depth,stone,'stone');
-  const top=style===1?2.94:3.01;
+  const top=home.mass240?Math.min(style===1?2.94:3.01,h-.42):(style===1?2.94:3.01);
   // Streamed descriptor rotations are yaw-only: a genuinely pitched
   // canopy uses roof geometery, not a slab rotated on the wrong axis.
   add(style===1?'hiproof':'roof',0,top+.16,frontZ+.85,deckW+.23,.58,depth+.30,roof,'roof','front');
@@ -276,7 +276,7 @@ export function appendOuterResidence237(objects,home){
   for(const f of [-1,1]){
    const X=f*(deckW/2-.26);
    front(X,.37,frontZ+1.48,.34,.53,.34,stone,'stone');
-   front(X,1.60,frontZ+1.48,.16,2.10,.16,facade,'timber');front(X,2.66,frontZ+1.48,.29,.14,.29,facade);
+   front(X,.63+(top-.31-.63)/2,frontZ+1.48,.16,top-.31-.63,.16,facade,'timber');front(X,top-.28,frontZ+1.48,.29,.14,.29,facade);
    front(f*1.30,2.43,frontZ+.15,.19,.30,.14,metal);front(f*1.30,2.43,frontZ+.24,.13,.19,.13,0xd8be87);
   }
   front(1.19,doorH*.48,frontZ+.48,.10,doorH*.94,.86,colors.door,'timber');

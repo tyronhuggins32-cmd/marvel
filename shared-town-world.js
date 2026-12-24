@@ -1,6 +1,7 @@
 import {streetMaterial223,planStreetDetails223,appendStreetGeometry223,OUTER_ROADS223} from './street-surface223.js?v=223';
 import {refineResidence221} from './residence-craft221.js?v=221';
-import {createResidenceArt237,rebuildCoreResidence237} from './residence-art237.js?v=238';
+import {createResidenceArt237,rebuildCoreResidence237} from './residence-art237.js?v=240';
+import {rebuildResidenceMass240} from './residence-model240.js?v=240';
 import {createInkArchitecture} from './ink-architecture200.js?v=200';
 import {addPlantCourtyard209,buildFactoryRoof209,createPlantOverhead209} from './factory-art209.js?v=209';
 import {createTownTree,stepTownWind214} from './environment-polish.js?v=214';
@@ -325,6 +326,7 @@ function house(x,z,i){
  home.interiorEdition=213;
  refineResidence221(T,home,style,i,{architectureMat,architecturalBox,detailMesh});
  rebuildCoreResidence237(T,home,style,i,{architectureMat,architecturalBox,detailMesh,residenceArt});
+ rebuildResidenceMass240(T,home,style,i,{scene,oldChildren,records:obstacles.slice(obstacleStart),box,architectureMat,detailMesh,architecturalBox,residenceArt,roads:[...streetSurfaces,{x:50,z:-18,w:44,d:7},{x:-50,z:-18,w:44,d:7},{x:50,z:15,w:44,d:6},{x:-50,z:15,w:44,d:6},{x:47,z:0,w:6,d:114},{x:-47,z:0,w:6,d:114},{x:0,z:-48,w:136,d:6},{x:0,z:55,w:136,d:6}]});
  claimResidence(home,oldChildren,obstacleStart);townHomes.push(home);makeResidenceRubble(home,style);
 }
 for(let s of [-1,1])for(let i=0;i<3;i++)house(s*32,9-i*10,i+(s>0?1:0));for(let s of [-1,1])for(let i=0;i<2;i++)house(s*27,29+i*12,i+2);for(const s of [-1,1])for(const x of [19,27]){const walk=slab(s*x,0,1.5,27.5,.09,0xb9b5a7);walk.userData.publicInfrastructure=true;}
@@ -652,12 +654,12 @@ const unbatchable=new Set([ground,grid,cityGround,...attilanMeshes,...obstacles.
 batchStatic(scene,unbatchable);
 batchStatic(plantSite.overhead,new Set(),99);
 for(const wing of plantSite.wings){batchStatic(wing.roof,new Set(),99);batchStatic(wing.interior,new Set(),99);for(const r of [...wing.vats,...wing.fixtures])batchStatic(r.mesh,new Set(),99);}
-for(const home of townHomes){batchStatic(home.decor,new Set(),99);batchStatic(home.indoor,new Set(),99);batchStatic(home.roof,new Set(),99);for(const o of home.colliderRecords)batchStatic(o.mesh,new Set(),99);}
+for(const home of townHomes){batchStatic(home.decor,new Set(),99);if(home.massRoot240)batchStatic(home.massRoot240,new Set(),99);batchStatic(home.indoor,new Set(),99);batchStatic(home.roof,new Set(),99);for(const o of home.colliderRecords)batchStatic(o.mesh,new Set(),99);}
 // Same mesh positions and collision registry for both player modes. Hero-only
 // discovery markers and hidden later-story sets do not alter physical geometry.
 function updateCivilianHomes(pos,dt=.016){
  for(const home of townHomes){
-  const entranceX=home.x+home.side*3.2,dist=Math.hypot(pos.x-entranceX,pos.z-home.z),inside=Math.abs(pos.x-home.x)<3.3&&Math.abs(pos.z-home.z)<2.9;
+  const entranceX=home.x+home.side*3.2,dist=Math.hypot(pos.x-entranceX,pos.z-home.z),inside=Math.abs(pos.x-home.x)<3.3&&Math.abs(pos.z-home.z)<2.9*(home.houseMass240?.zScale||1)&&pos.y<(home.houseMass240?.wallHeight||3.4)-.17;
   home.door.rotation.y=T.MathUtils.damp(home.door.rotation.y,dist<2.1||inside?-home.side*Math.PI/2:0,8,dt);
   home.roof.visible=!inside;
  }

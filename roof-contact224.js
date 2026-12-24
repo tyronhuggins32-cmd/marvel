@@ -1,3 +1,4 @@
+import {roofHeight240} from './residence-shape240.js?v=240';
 // Solid roof presentation geometry is mapped to the existing physics sweep.
 // Roofs are static level surfaces: no damage, demolition, attack or vehicle
 // behavior changes. Render cutaways never turn collision off.
@@ -5,8 +6,11 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const line=(p,x)=>{for(let i=1;i<p.length;i++)if(x<=p[i][0]){let [a,y]=p[i-1], [b,z]=p[i];return y+(z-y)*clamp((x-a)/(b-a),0,1);}return p.at(-1)[1];};
 export function makeTownRoofs224({core=[],outer=[],shops=[],civic=[],plant=[]}={}){
  const out=[];
- for(const h of core)out.push({id:h.id,x:h.x,z:h.z,w:7.24,d:6.88,kind:'core',base:3.4,barn:h.decor?.userData?.residentialCraft221===4,home:h});
- for(const h of outer)out.push({id:h.id,x:h.x,z:h.z,w:h.w+.63,d:h.d+.63,kind:'outer',base:h.h,style:h.style});
+ for(const h of core){
+  if(h.roofSpec240){out.push({...h.roofSpec240,id:h.id,kind:'sculpted240',home:h});for(const [i,q] of (h.extraRoofSpecs240||[]).entries())out.push({...q,id:h.id+':extension:'+i,kind:'sculpted240',home:h});}
+  else out.push({id:h.id,x:h.x,z:h.z,w:7.24,d:6.88,kind:'core',base:3.4,barn:h.decor?.userData?.residentialCraft221===4,home:h});
+ }
+ for(const h of outer){if(h.roofSpec240)out.push({...h.roofSpec240,id:h.id,kind:'sculpted240'});else out.push({id:h.id,x:h.x,z:h.z,w:h.w+.63,d:h.d+.63,kind:'outer',base:h.h,style:h.style});}
  for(const h of shops)out.push({id:h.name,x:h.x,z:h.z,w:h.w+.36,d:h.d+.34,kind:'flat',base:3.35,top:3.735});
  for(const h of civic)if(h.w&&h.d&&h.height)out.push({id:'civic:'+h.x+':'+h.z,x:h.x,z:h.z,w:h.d+.45,d:h.w+.45,kind:'flat',base:3.10,top:h.height+.24});
  for(const h of plant)out.push({id:'plant:'+h.x,x:h.x,z:h.z,w:7.22,d:13.10,kind:'plant',base:5.375});
@@ -16,7 +20,8 @@ export function roofPoint224(roof,x,z){
  const dx=x-roof.x,dz=z-roof.z;
  if(Math.abs(dx)>roof.w*.5||Math.abs(dz)>roof.d*.5)return null;
  let top,bottom;
- if(roof.kind==='core'){
+ if(roof.kind==='sculpted240'){top=roof.base+roofHeight240(roof,dx,dz);bottom=roof.baseBottom??(roof.filled?roof.base-.035:top-.13);}
+ else if(roof.kind==='core'){
   const p=roof.barn?[[0,1.48],[2.35,.98],[3.44,-.04]]:[[0,1.48],[1.72,.72],[3.44,-.04]];
   top=roof.base+line(p,Math.abs(dz));bottom=top-.13;
  }else if(roof.kind==='outer'){

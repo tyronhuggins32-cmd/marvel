@@ -1,5 +1,7 @@
 import {streetMaterial223,countyStreetRects223,planStreetDetails223,CORE_ROADS223,OUTER_ROADS223} from './street-surface223.js?v=223';
-import {appendOuterResidence237} from './residence-art237.js?v=238';
+import {appendOuterResidence237} from './residence-art237.js?v=240';
+import {OUTER_MASSES240,roofSpec240,normalizedOuterRoof240,normalizedOuterWall240} from './residence-shape240.js?v=240';
+import {appendOuterMass240} from './residence-model240.js?v=240';
 import {makeCountyWind,advanceCountyWind,buildCountyTree,makeCountyTreeMaterial,buildRoundCountyBox,buildCountyRoof,makeCountyTextures,applyCountyTextureScale,buildCountySkyline} from './county-art214.js?v=237';
 // Deterministic outer county. Simulation coordinates and scenery are separate.
 // Only nearby chunks own render objects. The original town stays at its original coordinates.
@@ -30,19 +32,22 @@ export function countyChunkPlan(){
    add('tree'+style+'_'+variant,px,0,pz,h,h,h,0xffffff,angle);
   };
   const cottage=(px,pz,style)=>{
-   const barn=style===3, w=barn?10:7.2,d=barn?8:6,h=barn?4.3:3.25;
+   const barn=style===3,preset=OUTER_MASSES240[style],w=preset.w,d=preset.d,h=preset.h;
    const wall=[0xc8c2ac,0xa16e5b,0xd8cfba,0xb45b49][style],roof=[0x5a5352,0x545c65,0x666f6f,0x665855][style];
-   const homeId=ix+':'+iz+':'+homes.length,home={id:homeId,x:px,z:pz,w,d,h,style,roof:[],interior:[]};homes.push(home);
+   const homeId=ix+':'+iz+':'+homes.length,home={id:homeId,x:px,z:pz,w,d,h,style,roof:[],interior:[],mass240:preset.name,roofSpec240:roofSpec240({x:px,z:pz,w:w+.70,d:d+.70,base:h,rise:preset.rise,mode:preset.mode,filled:true})};homes.push(home);
    // Open doorway, separately modeled walls and cutaway roof. No solid box across the entrance.
    const t=.22,doorW=2.05,doorH=barn?3.15:2.85,siding=['siding','brick','plaster','timber'][style];
    const finish=(type)=>{objects.at(-1).surface=type;};
    const wallPiece=(X,Z,W,D,H=h)=>{b(X,H/2,Z,W,H,D,wall);finish(siding);solids.push({x:X,z:Z,w:W,d:D,h:H,fixed:true,countyScenery:true,damage:0});};
-   wallPiece(px-w/2+t/2,pz,t,d);wallPiece(px+w/2-t/2,pz,t,d);wallPiece(px,pz-d/2+t/2,w,t);
-   const section=(w-doorW)/2;for(const f of [-1,1]){wallPiece(px+f*(doorW/2+section/2),pz+d/2-t/2,section,t);objects.at(-1).frontHome=homeId;}
+   wallPiece(px-w/2+t/2,pz,t,d);objects.at(-1).type='masswall240_'+style+'_side';
+   wallPiece(px+w/2-t/2,pz,t,d);objects.at(-1).type='masswall240_'+style+'_side';
+   wallPiece(px,pz-d/2+t/2,w,t);objects.at(-1).type='masswall240_'+style+'_back';
+   const section=(w-doorW)/2;for(const f of [-1,1]){wallPiece(px+f*(doorW/2+section/2),pz+d/2-t/2,section,t);objects.at(-1).type='masswall240_'+style+'_'+(f<0?'left':'right');objects.at(-1).frontHome=homeId;}
    const lintel=h-doorH;b(px,doorH+lintel/2,pz+d/2-t/2,doorW,lintel,t,wall);finish(siding);objects.at(-1).frontHome=homeId;
-   add(barn?'barnroof':style===1?'hiproof':'roof',px,h+.95,pz,w+.63,1.9,d+.63,roof);finish('roof');objects.at(-1).roofHome=homeId;
    b(px,.025,pz,w+.48,.05,d+.48,0x99968b);
-   appendOuterResidence237(objects,home);
+   const artStart=objects.length;appendOuterResidence237(objects,home);
+   for(let k=objects.length-1;k>=artStart;k--)if(objects[k].roofHome===homeId)objects.splice(k,1);
+   appendOuterMass240(objects,home,wall,roof);
    const roofPart=(type,X,Y,Z,W,H,D,color,texture)=>{add(type,px+X,Y,pz+Z,W,H,D,color);if(texture)finish(texture);objects.at(-1).roofHome=homeId;};
    // Four coordinated period floorplans, with all large furniture outside the main walking lane.
    const interior=(X,Y,Z,W,H,D,color)=>{b(px+X,Y,pz+Z,W,H,D,color);objects.at(-1).insideHome=homeId;};
@@ -151,6 +156,7 @@ export function visibleCountyChunks(chunks,p,{mobile=false}={}){
 export function createCountyStream(T,scene,{mobile=false}={}){
  const plan=countyChunkPlan(), root=new T.Group();root.name='Outer King County · streamed districts';scene.add(root);
  const mats=new Map(),geos={box:new T.BoxGeometry(1,1,1),round:buildRoundCountyBox(T),leaf:new T.IcosahedronGeometry(.5,1),cone:new T.ConeGeometry(.5,1,7),cyl:new T.CylinderGeometry(.5,.5,1,12),shade:new T.CylinderGeometry(.35,.5,1,14),roof:buildCountyRoof(T,'gable'),barnroof:buildCountyRoof(T,'barn'),hiproof:buildCountyRoof(T,'hip')};
+ for(let i=0;i<4;i++){geos['massroof240_'+i]=normalizedOuterRoof240(T,i,'roof');geos['massgable240_'+i]=normalizedOuterRoof240(T,i,'gable');for(const f of ['side','back','left','right'])geos['masswall240_'+i+'_'+f]=normalizedOuterWall240(T,i,f);}
  const wind=makeCountyWind(),windUniforms={time:{value:0},value:{value:wind.value}},treeMaterial=makeCountyTreeMaterial(T,windUniforms);
  for(let style=0;style<3;style++)for(let variant=0;variant<2;variant++)geos['tree'+style+'_'+variant]=buildCountyTree(T,style,variant,mobile);
  const textures=makeCountyTextures(T);
@@ -158,7 +164,7 @@ export function createCountyStream(T,scene,{mobile=false}={}){
  const material=key=>{
   if(key.startsWith('street-'))return streetMaterial223(T,key.slice(7));
   if(mats.has(key))return mats.get(key);
-  const m=new T.MeshStandardMaterial({color:0xffffff,roughness:key==='glass'?.35:.89,metalness:key==='glass'?.10:0,map:textures[key]||null});
+  const m=new T.MeshStandardMaterial({color:0xffffff,roughness:key==='glass'?.35:.89,metalness:key==='glass'?.10:0,map:textures[key]||null,transparent:key==='glass',opacity:key==='glass'?.62:1,depthWrite:key!=='glass',side:key==='glass'?T.DoubleSide:T.FrontSide});
   if(textures[key])applyCountyTextureScale(m,key);mats.set(key,m);return m;
  };
  const skyline=buildCountySkyline(T);root.add(skyline);
@@ -215,7 +221,7 @@ export function createCountyStream(T,scene,{mobile=false}={}){
   }
   currentHome=null;
   for(const g of cache.values())for(const r of g.userData.records.values()){
-   const h=r.home,inside=Math.abs(p.x-h.x)<h.w/2-.12&&Math.abs(p.z-h.z)<h.d/2-.12&&p.y<3.2;
+   const h=r.home,inside=Math.abs(p.x-h.x)<h.w/2-.12&&Math.abs(p.z-h.z)<h.d/2-.12&&p.y<h.h-.10;
    const nearby=Math.hypot(p.x-h.x,p.z-h.z)<17&&p.y<9;
    if(inside){currentHome=h.id;discover('home:'+h.id);if(Math.hypot(p.x-(h.x+(h.style===3?3.4:-h.w/2+.85)),p.z-(h.z-h.d/2+1.15))<2.3)discover('detail:'+h.id);}
    for(const m of r.cutaway)m.visible=!inside;
