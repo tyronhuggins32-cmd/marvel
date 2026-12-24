@@ -73,8 +73,18 @@ export function bridgeRig(s,dt,joints,key,options={}){
  const nodes=joints.filter(Boolean);
  if(!nodes.length)return;
  const values=nodes.flatMap(n=>[n.rotation.x,n.rotation.y,n.rotation.z]);
- const out=stepMontageBridge(s,dt,values,key,options);
- for(let i=0;i<nodes.length;i++){nodes[i].rotation.x=out[i*3];nodes[i].rotation.y=out[i*3+1];nodes[i].rotation.z=out[i*3+2];}
+ const changed=key!==s.key,quats=nodes.every(n=>n.quaternion?.clone);
+ if(!quats){const out=stepMontageBridge(s,dt,values,key,options);for(let i=0;i<nodes.length;i++){nodes[i].rotation.x=out[i*3];nodes[i].rotation.y=out[i*3+1];nodes[i].rotation.z=out[i*3+2];}return;}
+ if(!s.display228||s.display228.length!==nodes.length){
+  s.display228=nodes.map(n=>n.quaternion.clone());s.target228=nodes.map(n=>n.quaternion.clone());s.from228=nodes.map(n=>n.quaternion.clone());
+ }
+ nodes.forEach((n,i)=>s.target228[i].copy(n.quaternion));
+ if(changed)s.from228.forEach((q,i)=>q.copy(s.display228[i]));
+ // Keep the original transition controller and its existing display timing.
+ // Mix orientations as full quaternions, instead of mixing Euler components
+ // independently. This reduces visible multi-axis flips between poses.
+ stepMontageBridge(s,dt,values,key,options);
+ nodes.forEach((n,i)=>{if(s.mix<1&&options.enabled!==false&&!options.reduced)n.quaternion.copy(s.from228[i]).slerp(s.target228[i],s.mix).normalize();else n.quaternion.copy(s.target228[i]);s.display228[i].copy(n.quaternion);});
 }
 export function createActionHUD(doc){
  const parent=doc.getElementById('statusPanel'),root=doc.createElement('div');

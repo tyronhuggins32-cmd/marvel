@@ -435,8 +435,12 @@ export function applyComicEnemyPose(T,e,c,t,dt,base={}){
  a.rotation.x=poseDamp(T,a.rotation.x,(e.mutant?(e.kind===1?.14:e.kind===2?.10:.035):0)+p[0]*w,dt);
  a.rotation.z=poseDamp(T,a.rotation.z,p[1]*w+(base.roll||0)*(1-w),dt);
  a.rotation.y=poseDamp(T,a.rotation.y,p[1]*.36*w,dt);
- a.scale.set(1+p[2]*.30*w,1-p[2]*.24*w,1+p[2]*.42*w);
- a.position.y=-(p[2]>.0?p[2]*.15*w:0)+(.012*Math.sin(clock*2.4))*(1-w);
+ // The same authored comic poses now settle continuously at the visual
+ // rig only; scene root, simulation clocks and collision are left alone.
+ const scaleK=1-Math.exp(-Math.min(.08,Math.max(0,dt))*14);
+ a.scale.set(mix(a.scale.x,1+p[2]*.30*w,scaleK),mix(a.scale.y,1-p[2]*.24*w,scaleK),mix(a.scale.z,1+p[2]*.42*w,scaleK));
+ const bodyHeight=-(p[2]>.0?p[2]*.15*w:0)+(.012*Math.sin(clock*2.4))*(1-w)+(q.wings?.length ? .075+.042*Math.sin(clock*4.5)+.032*w : 0);
+ a.position.y=mix(a.position.y,bodyHeight,scaleK);
  e.arms.forEach((o,i)=>{
    o.rotation.x=poseDamp(T,o.rotation.x,mix(base.arms?.[i]||0,p[3+i]+.2*bounce,w),dt);
    o.rotation.z=poseDamp(T,o.rotation.z,(i?1:-1)*mix(.08,p[5],w),dt);
@@ -445,14 +449,9 @@ export function applyComicEnemyPose(T,e,c,t,dt,base={}){
    e.knees[i].rotation.x=poseDamp(T,e.knees[i].rotation.x,mix(base.knees?.[i]||0,p[7],w),dt);
  });
  q.head.rotation.x=poseDamp(T,q.head.rotation.x,p[8]*w,dt);q.head.rotation.z=poseDamp(T,q.head.rotation.z,p[1]*.3*w,dt);
- if(q.wings){
-  // Slight animated hover of the drawn rig only; g.position and all gameplay
-  // collision/ground checks stay on the original ground-level origin.
-  a.position.y+=.075+.042*Math.sin(clock*4.5)+.032*w;
- }
- if(q.wings)for(let i=0;i<q.wings.length;i++){const side=i?1:-1,v=q.wings[i],flutter=Math.sin(clock*5+i*.6)*.055;v.rotation.y=side*(.68-.42*w*(p[9]===14?1:.55))+flutter;v.rotation.z=-side*(.31+w*(p[9]===13?.4:.13));v.rotation.x=.12*w*Math.sin(phase*pi*2);}
- if(q.tail){q.tail.rotation.y=Math.sin(clock*2.6)*.15+w*Math.sin(phase*pi*2)*.47;q.tail.rotation.z=w*.12}
- for(let i=0;i<q.frills.length;i++)q.frills[i].scale.setScalar(1+w*(p[9]===11?.22:.045));
+  if(q.wings)for(let i=0;i<q.wings.length;i++){const side=i?1:-1,v=q.wings[i],flutter=Math.sin(clock*5+i*.6)*.055;v.rotation.y=mix(v.rotation.y,side*(.68-.42*w*(p[9]===14?1:.55))+flutter,scaleK);v.rotation.z=mix(v.rotation.z,-side*(.31+w*(p[9]===13?.4:.13)),scaleK);v.rotation.x=mix(v.rotation.x,.12*w*Math.sin(phase*pi*2),scaleK);}
+ if(q.tail){q.tail.rotation.y=mix(q.tail.rotation.y,Math.sin(clock*2.6)*.15+w*Math.sin(phase*pi*2)*.47,scaleK);q.tail.rotation.z=mix(q.tail.rotation.z,w*.12,scaleK)}
+ for(let i=0;i<q.frills.length;i++)q.frills[i].scale.setScalar(mix(q.frills[i].scale.x,1+w*(p[9]===11?.22:.045),scaleK));
  const style=p[9];q.fx.visible=Boolean(c&&w>.05&&e.hp!==0&&!(e.stun>0));q.fx.position.set(0,style===3?.2:style===7?.95:1.21,0);
  q.fx.rotation.y=phase*(style===5?3:style===9?2.1:.7);
  q.rings.forEach((r,i)=>{

@@ -110,7 +110,7 @@ export function createFlowPresentation(T,scene,{reducedMotion=false}={}){
    c.visible=true;c.position.copy(e.g.position);c.position.y+=2.65;
    c.scale.setScalar(mode==='low'?.48:.72);c.material.color.setHex(e.mutant?0xffffff:0xc9c8ff);c.material.opacity=.92;
   }
-  if(position&&state?.active&&state.flash>.04)emit(position,state);
+  if(position&&state?.active&&state.flash>.04&&state.last!=='POWER CONNECTION')emit(position,state);
   for(let i=effects.length-1;i>=0;i--){const q=effects[i];q.age+=dt;const t=clamp(q.age/.6,0,1);q.ring.scale.setScalar(1+t*1.05);q.ring.material.opacity=.48*(1-t);q.mark.position.y=1.1+.38*t;q.mark.scale.setScalar(.7+.38*t);q.mark.material.opacity=.42*(1-t);if(t>=1){disposeEffect(q);effects.splice(i,1);}}
  }
  return {draw,setMode(value){mode=['full','low','off'].includes(value)?value:'full'},get mode(){return mode},metrics(){return {visibleCues:[...cues.values()].filter(c=>c.visible&&root.visible).length,effects:effects.length,rootVisible:root.visible,guardShell:guardShell.visible}}};

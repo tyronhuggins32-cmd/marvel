@@ -43,13 +43,13 @@ export function createBenPresentation212(T,{rig,arms,elbows,head}){
   const accents=isAction?sampleStoneAccents212({reel,phase,weight}):null;
   if(accents){offset(rig.abdomen,accents.abdomen);offset(rig.chest,accents.chest);offset(head,accents.head);rig.clavicles.forEach((n,i)=>offset(n,accents.clavicles[i]));rig.wrists.forEach((n,i)=>offset(n,accents.wrists[i]));}
   if(!ready){ready=true;key=mode;age=duration;blend=1;last.forEach((q,i)=>q.copy(target[i]));}
-  else if(key!==mode||restart){key=mode;serial++;age=0;duration=mode==='locomotion'?.20:.11;from.forEach((q,i)=>q.copy(last[i]));}
+  else if(key!==mode||restart){key=mode;serial++;age=0;duration=mode==='locomotion'?.22:.14;from.forEach((q,i)=>q.copy(last[i]));}
   age+=dt;blend=reduced?1:ease(age/duration);
   maxJump=0;let limited=false;
   const limitDisplay=isAction||mode==='brace'||blend<1||state==='settling';
   // Limit only isolated display discontinuities on coarse frame rates.
   // This does not alter the game's animation progress, physics or events.
-  const maxStep=.13+dt*9;
+  const maxStep=Math.max(.035,dt*11.5);
   nodes.forEach((n,i)=>{
    if(blend<1)n.quaternion.copy(from[i]).slerp(target[i],blend);else n.quaternion.copy(target[i]);
    n.quaternion.normalize();

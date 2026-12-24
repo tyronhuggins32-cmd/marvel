@@ -24,5 +24,5 @@ assert(sampleStoneAccents212({reel:0,phase:0,weight:1}).chest.every(v=>v===0));
 assert(sampleStoneAccents212({reel:0,phase:.5,weight:1}).chest.some(v=>v!==0));
 console.log('PASS monotone pose sampling, separate spine/clavicle accents, quaternion transition/release, exact base restoration, unchanged root translations');
 q.begin();q.render(.066,{mode:'panel:coarse',progress:.8,weight:1});q.begin();arms[0].rotation.x=2.5;
-const coarse=q.render(.066,{mode:'panel:coarse',progress:.9,weight:1});assert(coarse.maxJump<=.13+.066*9+1e-5,'coarse frame visual quaternion discontinuity bounded');
+const coarse=q.render(.066,{mode:'panel:coarse',progress:.9,weight:1});assert(coarse.maxJump<=Math.max(.035,.066*11.5)+1e-5,'coarse frame visual quaternion discontinuity bounded');
 q.begin();assert(Math.abs(arms[0].rotation.x-2.5)<1e-7,'underlying pose restored, not slowed');

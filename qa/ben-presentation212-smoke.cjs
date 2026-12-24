@@ -13,7 +13,7 @@ const observe=async(name,angle,input)=>{
  console.log('DISPLAY',name,'samples',rec.states.length,'max visual delta',Math.max(...rec.states.map(q=>q.maxJump)));
 };
 for(let i=0;i<3;i++)await observe('panel-'+i,i%2?.72:.38,()=>p.keyboard.press('e'));
-await observe('sweep',.65,async()=>{await p.evaluate(()=>window.testPad={id:'QA controller',connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:18},(_,i)=>({pressed:i===4,touched:i===4,value:i===4?1:0}))});await p.waitForTimeout(250);await p.evaluate(()=>window.testPad=null);});
+await observe('sweep',.65,async()=>{await p.evaluate(()=>window.testPad={id:'QA controller',connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:18},(_,i)=>({pressed:i===4,touched:i===4,value:i===4?1:0}))});await p.waitForFunction(()=>__chapterOneQA.benPresentationState212().state.startsWith('panel:'),null,{timeout:30000});await p.evaluate(()=>window.testPad=null);});
 await p.screenshot({path:path.join(process.env.SCREENSHOT_DIR,'gameplay.png')});
 await p.keyboard.press('Digit3');await wait(()=>!__chapterOneQA.benArcadeState().active);await p.keyboard.press('Digit1');await wait(()=>__chapterOneQA.benArcadeState().active);await wait(()=>__chapterOneQA.benPresentationState212().state==='locomotion');assert((await state()).finite);
 assert.deepEqual(errors,[]);console.log('PASS actual rendered locomotion, existing visual panels, recovery, simulated controller and hero switch.');
