@@ -1,4 +1,4 @@
-import {createEnvironmentalFireVFX239} from './environment-fire-vfx239.js?v=239';
+import {createEnvironmentalFireVFX244} from './environment-fire-vfx244.js?v=244';
 // Existing game-facing constants and contact helper are unchanged.
 export const FIRE_KINDS=Object.freeze({
   vehicle:{duration:30,scale:1.12},
@@ -18,4 +18,4 @@ export function flameContact(T,line,target){
   const hit=new T.Ray(line.start,direction.divideScalar(length)).intersectBox(box,new T.Vector3());
   return !!hit&&hit.distanceTo(line.start)<=length+.14;
 }
-export function createWorldFire(T,scene,options={}){return createEnvironmentalFireVFX239(T,scene,options);}
+export function createWorldFire(T,scene,options={}){return createEnvironmentalFireVFX244(T,scene,options);}

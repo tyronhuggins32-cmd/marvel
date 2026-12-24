@@ -13,7 +13,7 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),ass
   const fixture=await p.evaluate(k=>__chapterOneQA.igniteWorldFixture(k),kind);if(!fixture){console.log('No visible fixture currently',kind);continue;}
   await p.waitForTimeout(700);
   const q=await p.evaluate(k=>__chapterOneQA.worldFireVisualCapture239(k,.84),kind);
-  assert(q?.image&&q.profile);assert.equal(q.metrics.presentation,'layered-shader-cards');assert(q.metrics.activeParticles>0);
+  assert(q?.image&&q.profile);assert(['layered-shader-cards','folded-ink-sheets-and-sculpted-smoke'].includes(q.metrics.presentation));assert(q.metrics.activeParticles>0);
   fs.writeFileSync(path.join(out,kind+'.png'),Buffer.from(q.image.split(',')[1],'base64'));console.log('VFX',kind,q.profile,q.metrics.activeParticles);
   if(kind==='vehicle'){const side=await p.evaluate(k=>__chapterOneQA.worldFireVisualCapture239(k,2.1),kind);assert(side?.image);fs.writeFileSync(path.join(out,kind+'-side.png'),Buffer.from(side.image.split(',')[1],'base64'));}
  }

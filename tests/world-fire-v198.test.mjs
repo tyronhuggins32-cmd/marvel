@@ -31,7 +31,7 @@ assert(target.fireArt.glow.material.uniforms.strength.value>0);
 const pose=target.fireArt.flames.instanceMatrix.array.slice();
 fire.update(.04,[target]);assert(pose.some((v,i)=>Math.abs(v-target.fireArt.flames.instanceMatrix.array[i])>.001),'animated particle transforms change');
 assert(target.fireArt.smoke.visible&&target.fireArt.embers.visible);
-assert.equal(fire.metrics().presentation,'layered-shader-cards');
+assert.equal(fire.metrics().presentation,'folded-ink-sheets-and-sculpted-smoke');
 assert.equal(fire.metrics().activeParticles,46);
 assert.equal(fire.metrics().simulatedPlumes,26);
 const after=fx.position.clone();assert(Math.abs(after.x-tree.position.x)<.1);
