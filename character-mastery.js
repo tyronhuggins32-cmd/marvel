@@ -2,9 +2,9 @@
 export const MASTERY_KEY='ff.legacy.mastery.v1';
 export const BINDINGS_KEY='ff.legacy.bindings.v1';
 export const HEROES={
- torch:{name:'Human Torch',title:'Manhattan flight dossier',checkpoint:'manhattan',coverAt:'investigation',practiceAt:'lunar',accent:'#ef823e',cover:'Solar gold',coverColor:'#ffd075',practice:'Skyline course',brief:'Follow the city skyline and fly through the rings; see the city from different heights.'},
+ torch:{name:'Human Torch',title:'Manhattan flight dossier',checkpoint:'manhattan',coverAt:'investigation',practiceAt:'lunar',accent:'#ef823e',cover:'Solar gold',coverColor:'#ffd075',practice:'Sky Studio',brief:'Try free-order aerial experiences: steady hover, climbing, controlled descent and sky-trail drawing.'},
  reed:{name:'Mr. Fantastic',title:'King’s Crossing research dossier',checkpoint:'investigation',coverAt:'lunar',practiceAt:'baxter',accent:'#6db7f1',cover:'Laboratory cyan',coverColor:'#79f4ed',practice:'Field laboratory',brief:'Study three fictional signals, extend to distant samples, and solve their shape patterns.'},
- ben:{name:'The Thing',title:'King’s Crossing equipment dossier',checkpoint:'lunar',coverAt:'baxter',practiceAt:'royal',accent:'#edaa69',cover:'Classic amber',coverColor:'#ffc16a',practice:'Equipment delivery',brief:'Move experimental equipment around the yard and deliver it to the labeled areas.'},
+ ben:{name:'The Thing',title:'King’s Crossing equipment dossier',checkpoint:'lunar',coverAt:'baxter',practiceAt:'royal',accent:'#edaa69',cover:'Classic amber',coverColor:'#ffc16a',practice:'County Service Run',brief:'Choose service assignments, master carrying different loads and help the town across multiple locations.'},
  sue:{name:'Invisible Woman',title:'Baxter Building force dossier',checkpoint:'baxter',coverAt:'royal',practiceAt:'complete',accent:'#bcafff',cover:'Pearlescent violet',coverColor:'#e1b7ff',practice:'Force studio',brief:'Explore and shape imaginary force constructs in the studio.'}
 };
 const checkpoints=['opening','manhattan','investigation','lunar','baxter','royal','complete'];

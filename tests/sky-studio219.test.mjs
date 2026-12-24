@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {createSkyStudio219,stepSkyStudio219,skyStudioView219,skyStudioRank219} from '../sky-studio219.js';
+const state=createSkyStudio219(),dt=.05;
+const opts={flying:true,selected:true,flame:true};
+const frame=(p,o=opts)=>stepSkyStudio219(state,p,dt,o);
+const reset=(p)=>{frame(p,{...opts,selected:false});frame(p);};
+const node=id=>state.nodes.find(n=>n.id===id);
+const point=(n,y=n.y)=>({x:n.x,y,z:n.z});
+let n=node('portrait'),p=point(n);
+reset(p);for(let i=0;i<56;i++)frame(p);assert.ok(n.done,'hover must finish');assert.ok(n.points>=145);
+n=node('lantern');p=point(n,n.low);reset(p);
+for(let i=0;i<115;i++)frame({...p,y:p.y+i*.22});
+assert.ok(n.done,'rising travel completes');
+n=node('cloud');p=point(n,n.high);reset(p);for(let i=0;i<125;i++)frame({...p,y:p.y-i*.22});assert.ok(n.done,'descent completes');
+n=node('ribbon');p={x:n.x+10,y:n.y,z:n.z};reset(p);
+for(let i=0;i<250;i++){const a=i*.03;frame({x:n.x+10*Math.cos(a),z:n.z+10*Math.sin(a),y:n.y});}
+assert.ok(n.done,'curved path completes');assert.ok(state.complete);assert.equal(state.index,4);assert.ok(state.trail.length>15);
+for(const b of state.bonus){reset(b);frame(b);assert.ok(b.found);}
+const score=state.score;frame(state.bonus[2]);assert.equal(state.score,score);
+assert.ok(state.score>=585);assert.equal(skyStudioRank219(state),'GOLD');
+assert.match(skyStudioView219(state,p).title,/GOLD/);
+const miss=createSkyStudio219(),m=miss.nodes[0];
+const step=(p,o)=>stepSkyStudio219(miss,p,dt,o||opts);
+step(m);step(m,{...opts,flame:false});assert.equal(m.progress,0);
+step(m);step({...m,y:m.y+100});assert.equal(m.progress,0,'teleport credit prevented');
+for(let i=0;i<100;i++)step(m,{...opts,velocity:{x:15,y:0,z:0}});
+assert.equal(m.done,false,'high-speed fly-by has no hover credit');
+const draw=createSkyStudio219(),d=draw.nodes[3];const tick=p=>stepSkyStudio219(draw,p,.1,opts);
+tick({x:d.x-20,y:d.y,z:d.z});for(let i=0;i<80;i++)tick({x:d.x-20+i*.5,y:d.y,z:d.z});
+assert.equal(d.done,false,'straight-line flight not a curve');
+console.log('PASS: four independent physical motion tasks, hover stabilization, vertical directional travel, curved trail, optional souvenirs, rank, resets, no teleport or duplicate credit.');
