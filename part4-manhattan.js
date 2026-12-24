@@ -4,7 +4,7 @@
 // This module constructs only virtual scenery, landmarks and static collision.
 import {buildTrafficVehicle,PERIOD_TRAFFIC} from './vehicle-models.js?v=223';
 import {createJulieAngel214} from './julie-angel214.js?v=214';
-import {createManhattanArchitecture233} from './manhattan-architecture233.js?v=233';
+import {createManhattanArchitecture237} from './manhattan-architecture237.js?v=237';
 import {createBaxterInterior214} from './baxter-interior214.js?v=214';
 export const PART4_MANHATTAN_ANCHORS=Object.freeze({
  spawn:Object.freeze({x:0,y:22,z:44}),
@@ -40,11 +40,11 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
  // The open window frame is 24 triangles with a genuine hollow center,
  // rather than layered solid boxes; flat glass consumes just two triangles.
  const unit=new T.BoxGeometry(1,1,1),planeUnit=new T.PlaneGeometry(1,1),dummy=new T.Object3D();
- function windowRingGeometry(){
-  const pos=[],ix=[],outer=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]],inner=outer.map(([x,y])=>[x*.81,y*.83]);
+ function windowRingGeometry(outer=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]]){
+  const pos=[],ix=[],inner=outer.map(([x,y])=>[x*.81,y*.83]);
   function quad(a,b,c,d){const n=pos.length/3;for(const q of [a,b,c,d])pos.push(...q);ix.push(n,n+1,n+2,n,n+2,n+3);}
   const pt=(q,z)=>[...q,z];
-  for(let i=0;i<4;i++){const j=(i+1)%4;
+  for(let i=0;i<outer.length;i++){const j=(i+1)%outer.length;
    quad(pt(outer[i],.5),pt(outer[j],.5),pt(inner[j],.5),pt(inner[i],.5));
    quad(pt(outer[i],-.5),pt(outer[j],-.5),pt(outer[j],.5),pt(outer[i],.5));
    quad(pt(inner[i],.5),pt(inner[j],.5),pt(inner[j],-.5),pt(inner[i],-.5));
@@ -52,14 +52,30 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(ix);g.computeVertexNormals();return g;
  }
  const frameUnit=windowRingGeometry(),primitiveGeos=new Map();
+ const archPts=[[-.5,-.5],[.5,-.5],[.5,0]];
+ const segments=mobile?6:10;for(let k=1;k<=segments;k++){const a=Math.PI*k/segments;archPts.push([Math.cos(a)*.5,Math.sin(a)*.5]);}
+ const archFrame=windowRingGeometry(archPts),archShape=new T.Shape();
+ archShape.moveTo(...archPts[0]);for(const p of archPts.slice(1))archShape.lineTo(...p);archShape.closePath();
+ const archPane=new T.ShapeGeometry(archShape),au=archPane.attributes.uv,ap=archPane.attributes.position;
+ for(let i=0;i<au.count;i++)au.setXY(i,ap.getX(i)+.5,ap.getY(i)+.5);
+ // Solid fabric canopy: an angled face, hem and two tapered sides.
+ const awnGeo=new T.BufferGeometry(),av=[],ai=[];
+ const aq=(a,b,c,d)=>{let n=av.length/3;for(const p of [a,b,c,d])av.push(...p);ai.push(n,n+1,n+2,n,n+2,n+3);};
+ const L=[-.5,.5],back=.5,front=-.30,thin=.08;
+ aq([L[0],back,-.5],[L[0],front,.5],[L[1],front,.5],[L[1],back,-.5]);
+ aq([L[1],back-thin,-.5],[L[1],front-thin,.5],[L[0],front-thin,.5],[L[0],back-thin,-.5]);
+ aq([L[0],front,.5],[L[0],front-thin,.5],[L[1],front-thin,.5],[L[1],front,.5]);
+ aq([L[0],back,-.5],[L[0],back-thin,-.5],[L[0],front-thin,.5],[L[0],front,.5]);
+ aq([L[1],front,.5],[L[1],front-thin,.5],[L[1],back-thin,-.5],[L[1],back,-.5]);
+ awnGeo.setAttribute('position',new T.Float32BufferAttribute(av,3));awnGeo.setIndex(ai);awnGeo.computeVertexNormals();
  function batch(g,m,x,y,z,sx,sy,sz,rotY=0,rotZ=0){
   const block=mobile?130:68,shift=block/2,k=m.uuid+':'+g.uuid+':'+Math.floor((x+shift)/block)+':'+Math.floor((z+shift)/block);
   if(!batches.has(k))batches.set(k,{g,m,entries:[]});
   dummy.position.set(x,y,z);dummy.rotation.set(0,rotY,rotZ);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();batches.get(k).entries.push(dummy.matrix.clone());
  }
  function panel(w,h,d,m,x,y,z,rot=0,shape='box'){
-  if(shape==='plane'){batch(planeUnit,m,x+Math.sin(rot)*d/2,y,z+Math.cos(rot)*d/2,w,h,1,rot);return;}
-  batch(shape==='frame'?frameUnit:unit,m,x,y,z,w,h,d,rot);
+  if(shape==='plane'||shape==='archplane'){batch(shape==='plane'?planeUnit:archPane,m,x+Math.sin(rot)*d/2,y,z+Math.cos(rot)*d/2,w,h,1,rot);return;}
+  batch(shape==='frame'?frameUnit:shape==='archframe'?archFrame:shape==='awning'?awnGeo:unit,m,x,y,z,w,h,d,rot);
  }
  function primitive(shape,m,x,y,z,sx,sy,sz,rotY=0,rotZ=0){
   if(!primitiveGeos.has(shape)){
@@ -78,9 +94,9 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
  function ring(r,t,m,x,y,z,p=root){const o=mesh(new T.TorusGeometry(r,t,8,mobile?28:48),m,x,y,z,p);o.rotation.x=-Math.PI/2;return o}
  function cylinder(a,b,h,m,x,y,z,p=root){return mesh(new T.CylinderGeometry(a,b,h,mobile?14:24),m,x,y,z,p)}
  function ball(m,x,y,z,sx,sy,sz,p=root){const o=mesh(new T.SphereGeometry(1,mobile?16:22,mobile?10:15),m,x,y,z,p);o.scale.set(sx,sy,sz);return o}
- const asphalt=mat(0x939599,.98),sidewalk=mat(0xd3c9bc,.97),roadmark=mat(0xd7b150),white=mat(0xe4e2d8),steel=mat(0x434d54,.76,.18),black=mat(0x3c3742),glass=mat(0x425c78,.48,.12),glassLite=mat(0x759bad,.50,.10),warmLite=mat(0xd1b787,.75,0,0xa48151);
+ const asphalt=mat(0xa7aaab,.98),sidewalk=mat(0xc5c4bd,.97),roadmark=mat(0xd7b150),white=mat(0xe4e2d8),steel=mat(0x434d54,.76,.18),black=mat(0x3c3742),glass=mat(0x425c78,.48,.12),glassLite=mat(0x759bad,.50,.10),warmLite=mat(0xd1b787,.75,0,0xa48151);
  const animated=[],roofGray=mat(0x807c82),roofStone=mat(0xa99b91),waterGreen=mat(0x627b65,.82),waterRim=mat(0x475a4f,.81),door=mat(0x594a50);
- const architecture=createManhattanArchitecture233(T,{mobile,panel,mat});
+ const architecture=createManhattanArchitecture237(T,{mobile,panel,mat});
  if(architecture.roadTex){asphalt.map=architecture.roadTex;asphalt.needsUpdate=true;}
  const crossAsphalt=asphalt.clone();
  if(asphalt.map){crossAsphalt.map=asphalt.map.clone();crossAsphalt.map.repeat.set(22,1);crossAsphalt.map.needsUpdate=true;}
@@ -122,6 +138,25 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
   panel(.20,.025,.75,curb,side*12.47,.022,z);
  }
  for(const z of [-43,-23,-3,22,43]){primitive('cylinder',streetMetal,4.0,.017,z,.29,.014,.29);for(let k=-2;k<=2;k++)panel(.06,.016,.44,tarJoint,4.0+k*.08,.027,z);}
+ // Period street signal mast, curb furniture and pavement joints at
+ // junction corners. The columns stand in the existing amenity strip,
+ // not across a walkway or within the flight-ring corridor.
+ const signalBlack=mat(0x363e40,.80,.13),signalAmber=mat(0xab8547,.62),signalGreen=mat(0x688e73,.57),signalRed=mat(0xa15442,.55);
+ for(const z of [-37,-17,6,30])for(const sg of [-1,1]){
+  const x=sg*12.18,zz=z+sg*3.55;
+  primitive('taper',steel,x,1.8,zz,.075,3.6,.075);
+  panel(.085,.085,1.05,steel,x,3.54,zz-.49);
+  panel(.29,.86,.24,signalBlack,x,3.17,zz-.90);
+  for(const [k,m] of [signalRed,signalAmber,signalGreen].entries())panel(.19,.19,.05,m,x,3.43-k*.255,zz-1.03);
+  panel(.34,.10,.30,signalBlack,x,3.62,zz-.90);
+  panel(.58,.28,.08,signalBlack,x,1.58,zz-.18);
+  panel(.43,.15,.08,white,x,1.58,zz-.24);
+  for(let k=-2;k<=2;k++)panel(.024,.014,.30,curb,x+k*.11,.024,zz+.62);
+ }
+ for(const sg of [-1,1])for(const z of [-42,-19,3,25,50]){
+  const x=sg*14.0;panel(.92,.08,.43,steel,x,.48,z);panel(.92,.38,.08,steel,x,.69,z+.20);
+  for(const k of [-.33,.33])panel(.07,.46,.37,steel,x+k,.25,z);
+ }
  // Hand-built setback towers and varied masonry slabs. Each building core
  // has a real collider with the same footprint and top height as the render.
  // Building cores retain their exact authored physical envelope; visible
@@ -140,9 +175,21 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
    panel(w+.08,.035,.22,roofGray,x,h+.165,z+side*(d/2-.10));
    panel(.22,.035,d+.08,roofGray,x+side*(w/2-.10),h+.165,z);
   }
-  for(let k=-1;k<=1;k++)panel(w*.90,.045,.055,roofStone,x,h+.05,z+k*d*.26);
-  panel(w*.33,.18,d*.24,steel,x,h+.11,z+d*.23);
-  for(let k=-1;k<=1;k++)panel(w*.095,.1,d*.19,glassLite,x+k*w*.105,h+.23,z+d*.23);
+  // Roof membrane seams, drainage strips and restrained service details.
+  for(let k=-2;k<=2;k++)panel(w*.90,.018,.055,roofStone,x,h+.039,z+k*d*.18);
+  if(b.name!=='Julie Angel apartment'){
+   const type=style%3,px=x-w*.23,pz=z+d*.22;
+   if(type===0){
+    panel(w*.29,.10,d*.13,steel,px,h+.075,pz);
+    for(let k=-2;k<=2;k++)panel(w*.042,.024,d*.105,roofStone,px+k*w*.052,h+.137,pz);
+   }else if(type===1){
+    panel(w*.28,.095,d*.15,steel,px,h+.068,pz);
+    for(let k=-1;k<=1;k++)panel(w*.074,.024,d*.11,glassLite,px+k*w*.086,h+.128,pz);
+   }else{
+    panel(w*.27,.030,d*.17,roofStone,px,h+.054,pz);
+    for(let k=-2;k<=2;k++)panel(.032,.021,d*.13,steel,px+k*w*.053,h+.080,pz);
+   }
+  }
  }
  function rooftopTank(x,z,y,r=1.4,h=2.8){
   primitive('taper',waterRim,x,y+.55,z,r,1.1,r);primitive('cylinder',waterGreen,x,y+1.1+h/2,z,r,h,r);
@@ -164,7 +211,14 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
  for(let i=0;i<xs.length;i++)for(let j=0;j<zs.length;j++){
   const x=xs[i],z=zs[j];
   if((x===-25&&z===18)||(x===24&&z===-26))continue;
-  const style=(i*7+j*11)%9,wide=10.5+rnd()*2,deep=10.5+rnd()*3,h=7.5+Math.floor(rnd()*8)*2.45+(style%3===0?4:0);
+  const style=(i*7+j*11)%9,rx=rnd(),rz=rnd(),rh=rnd();
+  // Nine different building typologies, not identical randomly stretched
+  // cubes. Existing center positions, story rooftops and access remain.
+  const widths=[12.4,12.8,9.2,12.2,10.7,12.1,10.0,13.0,11.2],depths=[10.6,13.2,13.8,11.3,12.4,12.0,14.0,13.5,11.7];
+  const wide=widths[style]+(rx-.5)*.8,deep=depths[style]+(rz-.5)*1.0;
+  const levels=[3,4,5,3,4,4,5,2,4],variations=[2,4,5,2,3,3,5,2,3];
+  const floorN=levels[style]+Math.floor(rh*variations[style]);
+  const h=3.05+(floorN-1)*2.78+((i===0||i===5)&&[2,6].includes(style)?5.56:0);
   const name=['brownstone','masonry loft','art deco offices','mercantile block','brick apartment','cream limestone','pre-war offices','warehouse','terra-cotta loft'][style];
   solid(x,z,wide,h,deep,palette[style],{name});const b=buildings.at(-1);facade(b,style);
   if((i+j)%3===0)rooftopTank(x-wide*.26,z-deep*.24,h,.92+rnd()*.3,2.0);
@@ -187,8 +241,21 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
 
    rooftopObstacle(x+wide*.27,z-deep*.24,2.3,1.6,h+.73,'roof ventilation');
   }
+  // Remote outer-block offices form a stronger real skyline with two
+  // narrower setback stories. Both sections have their own solid envelope.
+  // Keep them outside the central story route and Julie/Baxter roof system.
+  if(Math.abs(x)>=38&&[2,6].includes(style)&&((i+j)%3===0||style%3!==2)){
+   const tw=wide*.44,td=deep*.40,th=4.9+(style===2?2.6:0),tx=x+wide*.23,tz=z+deep*.25;
+   const tierMat=palette[style];box(tw,th,td,tierMat,tx,h+th/2,tz);
+   architecture.towerTier({x:tx,z:tz,w:tw,d:td,h:th,baseY:h},style);
+   rooftopObstacle(tx,tz,tw,td,h+th,'outer office setback');
+   const sw=tw*.52,sd=td*.58,sh=2.35;
+   box(sw,sh,sd,bands[style%4],tx,h+th+sh/2,tz);architecture.towerTier({x:tx,z:tz,w:sw,d:sd,h:sh,baseY:h+th},style);
+   rooftopObstacle(tx,tz,sw,sd,h+th+sh,'outer office crown');
+   panel(sw+.14,.12,sd+.14,roofStone,tx,h+th+sh+.06,tz);
+  }
   if(j%2===1)fireEscape(b)
-  if((i*4+j)%8===0){
+  if((i*4+j)%8===0&&!(Math.abs(x)>=38&&[2,6].includes(style)&&((i+j)%3===0||style%3!==2))){
     const ax=x+wide*.31,az=z+deep*.30,g=new T.Group();g.position.set(ax,h+2.1,az);root.add(g);
     panel(.08,2.1,.08,steel,ax,h+1.05,az);
     box(1.13,.08,.08,steel,0,0,0,g);box(.07,.13,.65,steel,.4,0,0,g);box(.075,.13,.5,steel,-.4,0,0,g);
@@ -350,7 +417,7 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
  // and characteristic setback towers rather than untextured pink cutouts.
  // Beyond the original physical city boundary, all skyline pieces remain
  // visual-only. Shared faded facade materials are reused across all faces.
- const skylineBase=mat(0x82949b,.89),distantRoof=mat(0x778d9a,.91);
+ const skylineBase=mat(0x899596,.89),distantRoof=mat(0x758285,.91);
  function skylineTower(x,z,w,h,d,style,detail=true){
   const material=architecture.farMaterials[style%architecture.farMaterials.length];
   panel(w,h,d,material,x,h/2,z);
@@ -363,8 +430,14 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
    }else if(style%4===1){
     panel(w*.53,4.2,d*.56,material,x,h+2.1,z);panel(w*.26,3.6,d*.28,material,x,h+6.0,z);
     panel(.19,3.9,.19,distantRoof,x,h+9.5,z);
+   }else if(style%4===2){
+    panel(w*.87,1.25,d*.83,distantRoof,x,h+.60,z);
+    panel(w*.55,2.65,d*.50,material,x-w*.11,h+2.45,z+d*.08);
+    for(const sx of [-1,1])panel(.12,2.9,.12,distantRoof,x+sx*w*.19,h+2.7,z+d*.08);
    }else{
     panel(w*.51,1.45,d*.40,material,x+w*.10,h+.72,z-d*.15);
+    panel(w*.31,2.5,d*.28,material,x-w*.23,h+1.25,z+d*.20);
+    panel(w*.36,.2,d*.32,distantRoof,x-w*.23,h+2.60,z+d*.20);
    }
   }
  }
@@ -403,9 +476,12 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
  for(const side of [-1,1])for(const z of [-49,-27,-5,18,44]){
   const x=side*16.1;panel(1.15,.16,1.15,roofStone,x,.09,z);
   primitive('taper',trunk,x,1.25,z,.19,2.5,.19);
-  primitive('sphere',plant,x,2.88,z,.76,.82,.72);primitive('sphere',plantDark,x-.34,2.48,z+.22,.61,.68,.59);
-  primitive('sphere',plant,x+.42,2.60,z-.26,.55,.65,.51);
-  if(!mobile)for(const q of [-1,1])primitive('taper',trunk,x+q*.15,2.12,z,.07,.62,.07,0,q*.52);
+  for(let k=0;k<(mobile?8:13);k++){
+   const a=k*2.39996,rad=.3+.43*((k*7)%11)/11,y=2.56+.63*((k*5)%9)/9;
+   const r=.37+.17*((k*3)%7)/7;
+   primitive('sphere',k%3===0?plantDark:plant,x+Math.cos(a)*rad,y,z+Math.sin(a)*rad,r,.42+r*.30,r*.91);
+  }
+  for(const q of [-1,1])primitive('taper',trunk,x+q*.16,2.19,z,.065,.74,.065,0,q*.62);
   panel(.52,.60,.48,kiosk,side*14.6,.30,z+3);
   panel(.59,.13,.53,steel,side*14.6,.66,z+3);
   // Mailbox and drinking hydrant silhouettes, all on the existing raised

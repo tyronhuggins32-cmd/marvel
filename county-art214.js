@@ -136,6 +136,7 @@ export function makeCountyTextures(T){
  const grain=(ctx,seed=31,amount=850)=>{const r=rng(seed);for(let i=0;i<amount;i++){const x=r()*128,y=r()*128;ctx.fillStyle=r()<.5?'rgba(0,0,0,.075)':'rgba(255,255,255,.07)';ctx.fillRect(x,y,1+r()*3,.7+r()*1.2);}};
  create('asphalt',ctx=>{ctx.fillStyle='#d4d2cd';ctx.fillRect(0,0,128,128);grain(ctx,71,3200);});
  create('brick',ctx=>{ctx.fillStyle='#a5a19a';ctx.fillRect(0,0,128,128);const r=rng(62);for(let row=0;row<8;row++){for(let j=-1;j<5;j++){const x=j*32+(row%2)*16,y=row*16,val=Math.round(178+r()*35);ctx.fillStyle='rgb('+val+','+val+','+val+')';ctx.fillRect(x+1,y+1,30,14);ctx.fillStyle='rgba(255,255,255,.19)';ctx.fillRect(x+1,y+1,30,1);ctx.fillStyle='rgba(0,0,0,.12)';ctx.fillRect(x+1,y+14,30,1);}}grain(ctx,4,700);});
+ create('stone',ctx=>{ctx.fillStyle='#b9b3aa';ctx.fillRect(0,0,128,128);const r=rng(597);for(let row=0;row<7;row++)for(let j=-1;j<7;j++){const w=23,y=row*18,x=j*w+(row%2)*w/2,val=Math.round(174+r()*42);ctx.fillStyle='rgb('+val+','+(val-2)+','+(val-5)+')';ctx.fillRect(x+1,y+1,w-2,16);ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(x+1,y+1,w-2,1);ctx.fillStyle='rgba(0,0,0,.20)';ctx.fillRect(x+1,y+16,w-2,1);}grain(ctx,53,1200);});
  create('siding',ctx=>{ctx.fillStyle='#d8d5d0';ctx.fillRect(0,0,128,128);for(let j=0;j<8;j++){const y=j*16;const g=ctx.createLinearGradient(0,y,0,y+16);g.addColorStop(0,'#e8e5df');g.addColorStop(.76,'#d2ceca');g.addColorStop(.94,'#b6b0ab');g.addColorStop(1,'#98938c');ctx.fillStyle=g;ctx.fillRect(0,y,128,16);}grain(ctx,101,500);});
  create('timber',ctx=>{ctx.fillStyle='#d9d5ce';ctx.fillRect(0,0,128,128);for(let j=0;j<8;j++){const x=j*16;ctx.fillStyle='rgba(45,42,40,.19)';ctx.fillRect(x,0,1,128);ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(x+1,0,1,128);}const r=rng(14);for(let j=0;j<140;j++){ctx.fillStyle=j%2?'rgba(40,37,32,.08)':'rgba(250,249,245,.10)';ctx.fillRect(r()*128,r()*128,.5+r(),7+r()*28);}});
  create('plaster',ctx=>{ctx.fillStyle='#dedbd5';ctx.fillRect(0,0,128,128);grain(ctx,66,1300);});
@@ -148,7 +149,7 @@ export function makeCountyTextures(T){
 }
 export function applyCountyTextureScale(mat,key){
  // Keep tile widths tied to actual instance dimensions instead of stretched on long walls/roads.
- const rate={asphalt:1.15,brick:.48,siding:.55,timber:.75,plaster:.7,roof:.8,floor:.65,rug:0,skyline:.17}[key]||0;
+ const rate={asphalt:1.15,brick:.48,stone:.58,siding:.55,timber:.75,plaster:.7,roof:.8,floor:.65,rug:0,skyline:.17}[key]||0;
  if(!rate)return;
  mat.onBeforeCompile=shader=>{
   shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>

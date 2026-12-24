@@ -1,5 +1,6 @@
 import {streetMaterial223,countyStreetRects223,planStreetDetails223,CORE_ROADS223,OUTER_ROADS223} from './street-surface223.js?v=223';
-import {makeCountyWind,advanceCountyWind,buildCountyTree,makeCountyTreeMaterial,buildRoundCountyBox,buildCountyRoof,makeCountyTextures,applyCountyTextureScale,buildCountySkyline} from './county-art214.js?v=223';
+import {appendOuterResidence237} from './residence-art237.js?v=237';
+import {makeCountyWind,advanceCountyWind,buildCountyTree,makeCountyTreeMaterial,buildRoundCountyBox,buildCountyRoof,makeCountyTextures,applyCountyTextureScale,buildCountySkyline} from './county-art214.js?v=237';
 // Deterministic outer county. Simulation coordinates and scenery are separate.
 // Only nearby chunks own render objects. The original town stays at its original coordinates.
 export const COUNTY_CELL=44, COUNTY_LIMIT=153, COUNTY_HALF=154;
@@ -30,7 +31,7 @@ export function countyChunkPlan(){
   };
   const cottage=(px,pz,style)=>{
    const barn=style===3, w=barn?10:7.2,d=barn?8:6,h=barn?4.3:3.25;
-   const wall=[0xdec7a0,0xbe795e,0xbccab2,0xb45b49][style],roof=[0x76544d,0x536479,0x577480,0x4e514e][style];
+   const wall=[0xc8c2ac,0xa16e5b,0xd8cfba,0xb45b49][style],roof=[0x5a5352,0x545c65,0x666f6f,0x665855][style];
    const homeId=ix+':'+iz+':'+homes.length,home={id:homeId,x:px,z:pz,w,d,h,style,roof:[],interior:[]};homes.push(home);
    // Open doorway, separately modeled walls and cutaway roof. No solid box across the entrance.
    const t=.22,doorW=2.05,doorH=barn?3.15:2.85,siding=['siding','brick','plaster','timber'][style];
@@ -41,102 +42,8 @@ export function countyChunkPlan(){
    const lintel=h-doorH;b(px,doorH+lintel/2,pz+d/2-t/2,doorW,lintel,t,wall);finish(siding);objects.at(-1).frontHome=homeId;
    add(barn?'barnroof':style===1?'hiproof':'roof',px,h+.95,pz,w+.63,1.9,d+.63,roof);finish('roof');objects.at(-1).roofHome=homeId;
    b(px,.025,pz,w+.48,.05,d+.48,0x99968b);
-   for(const side of [-1,1]){
-    const markStart=objects.length;for(const dx of [-w*.27,w*.27]){
-     b(px+dx,1.92,pz+side*(d/2+.035),1.32,1.36,.10,0xe0d8bf);
-     b(px+dx,1.92,pz+side*(d/2+.102),1.09,1.12,.06,0x7596a0);finish('glass');
-     b(px+dx,1.51,pz+side*(d/2+.157),1.19,.10,.19,0xacab91);
-     b(px+dx,2.55,pz+side*(d/2+.163),1.44,.13,.16,0xf1e4c8);
-     b(px+dx,1.92,pz+side*(d/2+.146),.065,1.12,.05,0xcac4af);
-     b(px+dx,1.92,pz+side*(d/2+.146),1.09,.065,.05,0xcac4af);
-    }
-    if(side===1)for(const o of objects.slice(markStart))o.frontHome=homeId;
-   }
-   const trimStart=objects.length;for(const f of [-1,1])b(px+f*1.05,doorH/2,pz+d/2+.08,.14,doorH,.16,0xe5d7b8);
-   b(px,doorH+.04,pz+d/2+.13,2.25,.11,.18,0xe5d7b8);for(const o of objects.slice(trimStart))o.frontHome=homeId;
-   b(px,.045,pz+d/2+.65,barn?3:2,.09,1.25,0xb0a998);
-   // Eaves, raised base and mixed period siding relief.
-   const fascia=0xe0d4b9,shadow=0x716d61;
-   for(const f of [-1,1]){
-    b(px+f*(w/2+.08),.32,pz,.13,.40,d+.15,shadow);
-    b(px+f*(w/2+.10),h-.07,pz,.17,.18,d+.42,fascia);
-    if(style!==1)for(const q of [-1,1])b(px+f*(w/2+.03),h*.52,pz+q*(d/2-.04),.14,h*.94,.13,fascia);
-    for(const dx of [-w*.27,w*.27]){const tx=px+dx;for(const shutter of [-1,1]){b(tx+shutter*.82,1.92,pz-d/2-.08,.24,1.41,.13,shadow);}}
-   }
-   b(px,.21,pz-d/2-.04,w,.32,.12,shadow);b(px,h-.09,pz-d/2-.07,w+.24,.18,.15,fascia);
-   if(!barn){ // Porch roof on timber posts, front path and planter.
-    const start=objects.length;for(const f of [-1,1])b(px+f*1.53,1.49,pz+d/2+1.12,.15,2.98,.15,fascia);
-    add('roof',px,3.16,pz+d/2+.84,3.56,.52,1.86,roof);finish('roof');b(px,.048,pz+d/2+1.9,2.26,.065,3.72,0xb0a78e);
-    for(const o of objects.slice(start))if(o.y>1)o.frontHome=homeId;
-    for(const f of [-1,1]){b(px+f*2.43,.25,pz+d/2+.53,.88,.42,.52,0x9c6f51);for(let n=0;n<3;n++)add('leaf',px+f*2.43+(n-1)*.24,.56,pz+d/2+.53,.36,.47,.36,0x6e8e55);}
-   }
-   if(!barn){b(px+w*.30,h+1.3,pz-.8,.72,1.7,.8,0x9e6552);finish('brick');objects.at(-1).roofHome=homeId;b(px+w*.30,h+2.13,pz-.8,.88,.18,.95,0x68635c);objects.at(-1).roofHome=homeId;}
-   // Separate styles: clapboard cottage dormer, brick townhouse stone cornice,
-   // plaster bungalow timber accents and a red gambrel packing barn.
-   const front=(type,X,Y,Z,W,H,D,color,texture)=>{add(type,px+X,Y,pz+Z,W,H,D,color);if(texture)finish(texture);objects.at(-1).frontHome=homeId;};
+   appendOuterResidence237(objects,home);
    const roofPart=(type,X,Y,Z,W,H,D,color,texture)=>{add(type,px+X,Y,pz+Z,W,H,D,color);if(texture)finish(texture);objects.at(-1).roofHome=homeId;};
-   const zFront=d/2+.19;
-   // Gables have real endcap cladding, contrasting profiles and scale-correct
-   // grain. Existing roof and front cutaways own every new visual detail.
-   if(style!==1){for(const f of [-1,1])roofPart(barn?'barnroof':'roof',0,h+.91,f*(d/2+.35),w+.43,1.82,.065,wall,siding);}
-   const outerDetail=(type,X,Y,Z,W,H,D,color,tex)=>{add(type,px+X,Y,pz+Z,W,H,D,color);if(tex)finish(tex);};
-   for(const side of [-1,1]){
-    // Side-elevation windows make the same dwelling readable from all angles.
-    for(const zz of [-d*.23,d*.23]){
-      outerDetail('box',side*(w/2+.024),1.93,zz,.095,1.44,1.36,0xe5d6b8,'timber');
-      outerDetail('box',side*(w/2+.082),1.93,zz,.032,1.18,1.10,0x789da8,'glass');
-      outerDetail('box',side*(w/2+.11),1.93,zz,.045,.05,1.14,0xbeb39d);
-      outerDetail('box',side*(w/2+.11),1.93,zz,.045,1.19,.052,0xbeb39d);
-      outerDetail('box',side*(w/2+.12),1.19,zz,.24,.10,1.52,0xb8ad95);
-      outerDetail('box',side*(w/2+.12),2.70,zz,.21,.12,1.53,0xe9d7b5);
-    }
-    roofPart('box',side*(w/2+.30),h-.13,0,.18,.15,d+.60,fascia);
-   }
-   // Layered eaves and downpipes give the corners a grounded shadow line.
-   for(const f of [-1,1]){
-    roofPart('box',0,h-.13,f*(d/2+.29),w+.68,.14,.12,fascia);
-    roofPart('box',0,h-.24,f*(d/2+.35),w+.62,.08,.08,shadow);
-    for(const dx of [-1,1])outerDetail('cyl',dx*(w/2+.09),1.52,f*(d/2-.17),.075,2.92,.075,shadow);
-   }
-
-   for(const f of [-1,1]){
-    // Inset shutter panels and layered window casing. Side hinges only decorate.
-    if(!barn)for(const sh of [-1,1])front('round',f*w*.27+sh*.78,1.93,zFront,.23,1.39,.11,style===1?0x68756f:0x8b9b80,'timber');
-    front('box',f*(w/2-.07),h/2,zFront,.14,h,.10,barn?0xe3dac3:0xf3e3cc);
-    front('box',f*1.32,.49,zFront,.16,.67,.13,0xa79c87);
-   }
-   front('box',0,h-.22,zFront,w-.25,.14,.15,fascia);
-   for(const f of [-1,1]){
-    front('box',f*w*.27,1.17,zFront+.035,1.54,.095,.20,0xe8d8b5);
-    front('box',f*w*.27,2.73,zFront+.025,1.55,.08,.17,0xe9dcbd);
-    if(!barn){for(const k of [-1,1])for(let j=0;j<5;j++)front('box',f*w*.27+k*.78,1.46+j*.205,zFront+.075,.19,.038,.035,0xc4c9ad);}
-   }
-   // An unfolded real door leaf alongside the existing open passage; no new obstruction.
-   front('box',1.20,doorH*.48,zFront+.47,.10,doorH*.94,.86,style===1?0x716348:0x8b785d,'timber');
-   front('round',1.12,1.05,zFront+.77,.08,.10,.10,0xc5ab6d);
-   if(barn){
-    for(const f of [-1,1]){
-     front('box',f*2.53,2.65,zFront,.12,2.88,.13,0xddceb5);
-     front('box',f*2.53,2.65,zFront,1.35,.12,.13,0xddceb5);
-    }
-    roofPart('box',0,h+.47,d/2+.40,1.38,.86,.12,0xf0e5cc);
-    roofPart('box',0,h+.47,d/2+.48,1.12,.63,.08,0x597b87,'glass');
-    roofPart('box',0,h+.47,d/2+.54,.075,.68,.05,0xe1d5bb);
-   }else if(style===0){
-    roofPart('box',0,h+.53,d/2+.40,1.35,.78,.19,wall,'siding');
-    roofPart('roof',0,h+1.11,d/2+.43,1.62,.51,.71,roof,'roof');
-    roofPart('box',0,h+.51,d/2+.54,.88,.55,.07,0x6d949c,'glass');
-    roofPart('box',0,h+.51,d/2+.59,.054,.56,.06,fascia);
-   }else if(style===1){
-    front('box',0,h-.09,zFront,w+.17,.23,.27,0xcdc5b1);
-    roofPart('box',0,h+.52,d/2-.43,1.64,.60,.15,0x9e9b88,'brick');
-   }else{
-    front('box',0,h-.34,zFront,w*.82,.16,.19,0x8d735b,'timber');
-    roofPart('box',0,h+.68,d/2-.16,1.12,.65,.16,0xd7c9af,'plaster');
-   }
-   for(const f of [-1,1]){
-    add('cone',px+f*2.54,.99,pz+zFront+.75,.23,.27,.23,0x7c694d);objects.at(-1).frontHome=homeId;
-   }
    // Four coordinated period floorplans, with all large furniture outside the main walking lane.
    const interior=(X,Y,Z,W,H,D,color)=>{b(px+X,Y,pz+Z,W,H,D,color);objects.at(-1).insideHome=homeId;};
    const fixture=(X,Z,W,H,D,color)=>{interior(X,H/2,Z,W,H,D,color);solids.push({x:px+X,z:pz+Z,w:W,d:D,h:H,fixed:true,countyScenery:true,damage:0});};

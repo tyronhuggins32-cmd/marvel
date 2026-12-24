@@ -1,0 +1,13 @@
+# King County residence architecture — 2.37
+
+An original architectural model rebuild, using mid-century small-town buildings as the design language. No Spider-Man assets or map data are included. The quality reference is a visual aspiration, not a claim of parity.
+
+- The 24 existing core homes now have five distinct complete exterior designs: clapboard Craftsman gallery, brick masonry porch, low ranch gallery, timber/Tudor gabled porch and rustic stone cottage. New fine masonry/wood/roof finish maps, shaped facade trim, ridge caps, gutters, original period entry lights, improved masonry bases and front/side/rear window details replace the old exterior decoration roots' contents. The actual door opening and the existing hinged door, window holes, interior layout and furnishings are retained.
+- The original roof physics profile remains exact; the visible roof's rake, under-edge, cap and chimney treatment are refined, not translated or made taller in the walkable shell. Portal footings stay outside the walking aisle. The original indoor wood floor is retained.
+- The 37 streamed homes and barns use corresponding front/side/rear design kits, real frame/mullion/casing layers, foundation stone, supported porch roofs and larger period door details. Roof and front cutaways keep their existing ownership tags. Streamed room data and all solid descriptors are unchanged.
+- Core decor remains under each residence's existing exterior and roof group. Breakaway ownership, room cutaways, world collision and physics are not changed. Detail objects batch by existing geometry/material paths and use the chunk renderer's current streaming bounds.
+
+Verification:
+- Exact 2.36/2.37 outer plan signatures compared: same 40 chunks, 37 homes, 1,109 solid records, all coordinates and collision identities unchanged.
+- Existing residence craft, county art, roof contact and residence breakaway tests passed; new residence-art237 geometry test checks 5 exact roof profiles, fixed wall references, unchanged existing root/door/interior references, open entrance aisle, and streamed ownership.
+- Rendered nine exterior architectural families plus core/outer interior views using the actual shared town/streamed world modules in desktop and mobile-sized Chromium. The first desktop comparison with the new visual assemblies reduced representative house scene draw calls by 8–10% despite added animated-model-free detail, while triangle counts stayed within a few percent. Additional minor refinements to threshold and side trim were checked on the mobile-sized render. Actual game smoke test is provided in qa/residence237-game-smoke.cjs. Physical iPhone/PlayStation performance remains unverified.

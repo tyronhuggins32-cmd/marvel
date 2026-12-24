@@ -1,5 +1,6 @@
 import {streetMaterial223,planStreetDetails223,appendStreetGeometry223,OUTER_ROADS223} from './street-surface223.js?v=223';
 import {refineResidence221} from './residence-craft221.js?v=221';
+import {createResidenceArt237,rebuildCoreResidence237} from './residence-art237.js?v=237';
 import {createInkArchitecture} from './ink-architecture200.js?v=200';
 import {addPlantCourtyard209,buildFactoryRoof209,createPlantOverhead209} from './factory-art209.js?v=209';
 import {createTownTree,stepTownWind214} from './environment-polish.js?v=214';
@@ -15,6 +16,7 @@ export const APPROACH_ROAD={x:0,z:70,w:8,d:12};
 export const KINGSCROSSING_GARAGE_SITE=Object.freeze({x:-15.6,z:42,w:12,d:9,height:4.3});
 export function createSharedTownWorld(T,scene,{mobileRender=false,heroFeatures=true}={}){
 const inkArt=createInkArchitecture(T);
+const residenceArt=createResidenceArt237(T);
 const mat=(color)=>new T.MeshStandardMaterial({color,roughness:.76});const ground=new T.Mesh(new T.PlaneGeometry(heroFeatures?308:144,heroFeatures?308:144),mat(0x9aa8a1));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);const grid=new T.GridHelper(144,144,0x667d78,0x889c96);grid.position.y=.012;scene.add(grid);grid.material.transparent=true;grid.material.opacity=.24;
 const obstacles=[];function box(x,z,w,d,h,color){let m=new T.Mesh(new T.BoxGeometry(w,h,d),mat(color));m.position.set(x,h/2,z);m.castShadow=m.receiveShadow=true;scene.add(m);obstacles.push({x,z,w,d,h,mesh:m,damage:0});return m}
 
@@ -322,6 +324,7 @@ function house(x,z,i){
  for(let j=0;j<4;j++){const r=detailMesh(indoor,new T.PlaneGeometry(.23,.23),architectureMat(j%2?style.accent:style.trim,'fabric'),.12+(j-1.5)*.38,.096,.25);r.rotation.x=-Math.PI/2;}
  home.interiorEdition=213;
  refineResidence221(T,home,style,i,{architectureMat,architecturalBox,detailMesh});
+ rebuildCoreResidence237(T,home,style,i,{architectureMat,architecturalBox,detailMesh,residenceArt});
  claimResidence(home,oldChildren,obstacleStart);townHomes.push(home);makeResidenceRubble(home,style);
 }
 for(let s of [-1,1])for(let i=0;i<3;i++)house(s*32,9-i*10,i+(s>0?1:0));for(let s of [-1,1])for(let i=0;i<2;i++)house(s*27,29+i*12,i+2);for(const s of [-1,1])for(const x of [19,27]){const walk=slab(s*x,0,1.5,27.5,.09,0xb9b5a7);walk.userData.publicInfrastructure=true;}

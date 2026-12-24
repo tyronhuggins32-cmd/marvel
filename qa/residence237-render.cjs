@@ -1,0 +1,23 @@
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
+(async()=>{const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+try{const mobile=process.env.MOBILE==='1',p=await b.newPage({viewport:mobile?{width:800,height:450}:{width:900,height:600},deviceScaleFactor:1,isMobile:mobile,hasTouch:mobile});
+const errors=[];p.on('pageerror',e=>{console.error(e.stack);errors.push(e.message)});p.on('console',m=>{if(m.type()==='error'&&/shader/i.test(m.text()))errors.push(m.text())});
+await p.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js',r=>r.fulfill({path:path.join(process.env.CDN_VENDOR,'three170.mjs'),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
+await p.route('**/qa/residence237-preview.html',r=>r.fulfill({contentType:'text/html',body:`<!doctype html><style>html,body{margin:0;overflow:hidden}</style><script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';import {createSharedTownWorld} from '../shared-town-world.js';import {createCountyStream} from '../county-stream213.js';
+const r=new T.WebGLRenderer({antialias:true});document.body.append(r.domElement);r.setSize(innerWidth,innerHeight);r.setPixelRatio(1);r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.05;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(47,innerWidth/innerHeight,.05,220);scene.background=new T.Color(0xc4dcec);scene.fog=new T.Fog(0xc4dcec,55,155);scene.add(new T.HemisphereLight(0xe2ecff,0x94866a,1.65));const sun=new T.DirectionalLight(0xffe8c4,2.0);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-18,right:18,top:18,bottom:-18,near:.1,far:65});scene.add(sun);scene.add(sun.target);
+const coreRoot=new T.Group();scene.add(coreRoot);const core=createSharedTownWorld(T,coreRoot,{mobileRender:${mobile},heroFeatures:false});const stream=createCountyStream(T,scene,{mobile:${mobile}});
+function snap(h,which,angle=0){const isCore=which==='core';const s=isCore?h.side:1;let eye,target;
+if(isCore){eye=[h.x+s*10,4.25,h.z+angle*7];target=[h.x+s*.5,2.2,h.z];}else{eye=[h.x+angle*7,4.6,h.z+h.d/2+9];target=[h.x,2.0,h.z];}
+sun.position.set(h.x-12,24,h.z+16);sun.target.position.set(h.x,0,h.z);
+stream.update({x:eye[0],y:eye[1],z:eye[2]},.016);cam.position.set(...eye);cam.lookAt(...target);r.render(scene,cam);return {calls:r.info.render.calls,triangles:r.info.render.triangles,meshes:stream.metrics().streamMeshes,stream:stream.metrics()};}
+function room(h,which){const isCore=which==='core';const eye=isCore?[h.x+h.side*1.4,1.8,h.z+.4]:[h.x,1.8,h.z+.3],target=isCore?[h.x-h.side*2.7,1.55,h.z+.6]:[h.x+1.6,1.55,h.z-h.d/2+.4];if(isCore)core.townHomes.find(q=>q.id===h.id).roof.visible=false;stream.update({x:h.x,y:0,z:h.z},.016);cam.position.set(...eye);cam.lookAt(...target);r.render(scene,cam);return {calls:r.info.render.calls,triangles:r.info.render.triangles,stream:stream.metrics()};}
+window.houseQA={core:core.townHomes.map(({id,x,z,side,style,layout})=>({id,x,z,side,style,layout})),outer:stream.homes,snap,room};
+</script>`}));
+await p.goto(process.env.BASE+'/qa/residence237-preview.html',{waitUntil:'domcontentloaded',timeout:90000});await p.waitForFunction(()=>window.houseQA,{}, {timeout:120000});
+const styles=await p.evaluate(()=>houseQA.core.reduce((out,h)=>{if(!out.some(q=>q.style===h.style))out.push(h);return out;},[]));const outerStyles=await p.evaluate(()=>houseQA.outer.reduce((out,h)=>{if(!out.some(q=>q.style===h.style))out.push(h);return out;},[]));const snapshots=[];
+for(const [list,which] of [[styles,'core'],[outerStyles,'outer']])for(const [i,h] of list.entries()){const q=await p.evaluate(([h,which])=>houseQA.snap(h,which,0.64),[h,which]);snapshots.push({which,style:h.style,calls:q.calls,triangles:q.triangles,meshes:q.meshes});await p.screenshot({path:path.join(process.env.SCREENSHOT_DIR,which+i+'.png')});}
+for(const [h,which] of [[styles[0],'core'],[outerStyles[0],'outer']]){const q=await p.evaluate(([h,which])=>houseQA.room(h,which),[h,which]);assert(q.calls>0);if(which==='outer')assert(q.stream.currentHome===h.id);await p.screenshot({path:path.join(process.env.SCREENSHOT_DIR,which+'room.png')});}
+assert.deepEqual(errors,[]);console.log(JSON.stringify(snapshots));console.log('PASS actual streamed/core world renders and cutaways');}
+finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
