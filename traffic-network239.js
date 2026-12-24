@@ -59,7 +59,8 @@ export function shortestTrafficPath(net,start,goal,avoidFirst=-1){
 export function pickTrafficPath(net,{origin=null,previous=-1,player={x:0,z:0},random=Math.random}={}){
  const ids=[...net.usable].filter(id=>net.nodes[id].links.length>=2);
  if(ids.length<4)return null;
- const far=ids.filter(id=>dist(net.nodes[id],player)>23);
+ const near=ids.filter(id=>{const d=dist(net.nodes[id],player);return d>24&&d<82});
+ const far=near.length?near:ids.filter(id=>dist(net.nodes[id],player)>23);
  for(let trial=0;trial<65;trial++){
   const start=origin??(far.length?far:ids)[Math.floor(random()*(far.length?far:ids).length)];
   const ends=ids.filter(id=>dist(net.nodes[id],net.nodes[start])>27);
