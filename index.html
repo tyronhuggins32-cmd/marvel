@@ -885,7 +885,7 @@ function trafficFree(v,x,z,p,pad=.16){
  ![...streetWalkers,...townResidents,...enemies,...allies].some(n=>n.g.visible&&n.g.position.y<1.8&&Math.hypot(n.g.position.x-x,n.g.position.z-z)<r+.6+pad);
 }
 function trafficPlan(v,p,origin=null,previous=-1){
- for(let attempt=0;attempt<30;attempt++){
+ for(let attempt=0;attempt<5;attempt++){
   const nodes=pickTrafficPath(trafficNetwork,{origin,previous,player:p}),route=trafficLanePath(trafficNetwork,nodes,1.12);
   if(!route||route.total<18)continue;
   const first=sampleTrafficLane(route,0);
@@ -908,7 +908,7 @@ n.performance??=createPerformance('Civilian',Math.abs(n.side));poseCivilian(T,n.
 // Per-vehicle route following, road-aware collision avoidance and smooth intersection turns.
 for(const v of livingTraffic){
  if(v.exploded||v.flight||heldProp===v||v.retired)continue;
- if(v.waiting){trafficPlan(v,p);continue}
+ if(v.waiting){v.retryAfter=(v.retryAfter||0)-dt;if(v.retryAfter<=0){v.retryAfter=1.0+Math.random()*.9;trafficPlan(v,p)}continue}
  if(!obstacles.includes(v.o)){v.retired=true;continue}
  const route=v.route;
  if(!route){trafficDetach(v);v.waiting=true;v.g.visible=false;continue}
