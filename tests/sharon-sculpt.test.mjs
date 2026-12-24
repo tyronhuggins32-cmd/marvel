@@ -30,6 +30,11 @@ const sculpt=createSharonSculpt(THREE,bean,{body,hips,head,torso,wornJacket,tied
 sculpt.sync('roadside',1/60,{});
 scene.updateMatrixWorld(true);sculpt.mesh.skeleton.update();
 assert(sculpt.mesh.isSkinnedMesh);assert.equal(sculpt.bones.length,14);
+assert.equal(sculpt.garmentShells.length,3);
+for(const shell of sculpt.garmentShells){assert(shell.isSkinnedMesh);assert.equal(shell.skeleton,sculpt.mesh.skeleton);assert.equal(shell.geometry.attributes.position,sculpt.mesh.geometry.attributes.position);assert(shell.geometry.index.count<sculpt.mesh.geometry.index.count);}
+for(const outfit of ['roadside','town','part3-day','part3-night']){sculpt.sync(outfit,1/60,{});assert.equal(sculpt.garmentShells[2].visible,outfit==='town'||outfit==='part3-night');assert(sculpt.garmentShells.every(v=>v.morphTargetInfluences.every(Number.isFinite)));}
+sculpt.sync('roadside',1/60,{});
+
 const p=sculpt.mesh.geometry.attributes.position;
 const sample=(i)=>sculpt.mesh.applyBoneTransform(i,new THREE.Vector3().fromBufferAttribute(p,i));
 for(let i=0;i<p.count;i+=31)assert(sample(i).distanceTo(new THREE.Vector3().fromBufferAttribute(p,i))<.004,'rest pose stable');

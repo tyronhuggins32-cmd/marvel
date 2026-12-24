@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {VoiceDirector,resolveSpeaker,recordingKey} from '../voice-director.js';
+import {OPENING_LINES227,TOWN_EXCHANGES227,JULIE_CALL227,BAXTER_CALL227,HERO_EXCHANGES227,FARM_EXCHANGE227,LATER_PAGES227,pageBundle227} from '../comic-dialogue227.js';
+import fs from 'node:fs';
+let audioCount=0,played=[],caption=[],state=[],now=1000;
+const makeAudio=()=>{audioCount++;return {src:'',volume:1,play(){played.push(this.src);return Promise.resolve()},pause(){this.paused=true}}};
+const v=new VoiceDirector({manifest:[{speaker:'Sharon',text:'Hello there.',file:'sharon/hello.ogg'},{speaker:'Ben Grimm',text:'Good morning.',file:'ben/greeting.ogg'}],audioFactory:makeAudio,onCaption:q=>caption.push(q),onState:q=>state.push(q),clock:()=>now});
+assert.equal(v.available,2);assert.equal(resolveSpeaker('The Thing'),'ben');assert.equal(recordingKey('Sharon Selleck',' Hello  there. '),'sharon|hello there.');
+assert.equal(v.play('Sharon','Missing dialogue.'),false);assert.equal(audioCount,0);assert.equal(caption.at(-1).recorded,false);
+assert.equal(v.play('Sharon Selleck','Hello there.'),true);assert.equal(audioCount,1);assert.equal(played[0],'./audio/voices/sharon/hello.ogg');
+assert.equal(v.play('Ben','Good morning.'),true);assert.equal(v.queue.length,1);v.current.audio.onended();assert.equal(audioCount,2);assert.equal(played[1],'./audio/voices/ben/greeting.ogg');
+v.current.audio.onended();assert.equal(v.busy,false);assert.deepEqual(state,[true,false,true,false]);assert.equal(v.play('Ben','Good morning.'),false);
+now+=3000;assert.equal(v.play('Ben','Good morning.'),true);v.setPaused(true);assert.equal(v.current,null);assert.equal(v.busy,false);
+assert.equal(v.register({speaker:'Ben',text:'Unsafe',file:'../../file.mp3'}),false);
+const all=[...Object.values(TOWN_EXCHANGES227).flat(),...JULIE_CALL227,...BAXTER_CALL227,...Object.values(HERO_EXCHANGES227).flat(),...FARM_EXCHANGE227,...Object.values(LATER_PAGES227).flat()];assert.equal(new Set(all.map(x=>x.id)).size,all.length);assert(OPENING_LINES227.length===21);assert(all.length>140);assert(pageBundle227(29).some(q=>q.page===30));assert(pageBundle227(37).some(q=>q.page===35));
+for(const f of ['index.html','story.html','voice-director.js'])assert(!/speechSynthesis|SpeechSynthesisUtterance/.test(fs.readFileSync(new URL('../'+f,import.meta.url),'utf8')));
+console.log('PASS recording-only exact matching, missing take silence, independent captions, queue/stop, safe file paths, '+all.length+' page-indexed dialogue cues and 20 opening lines.');

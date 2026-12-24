@@ -1,0 +1,10 @@
+# Build 2.27 — Comic voices
+- The running hero engine had a legacy browser speech synthesis queue despite the unused recording-only player. It has been removed, including free-roam, pause and menu paths; no substitute voices are generated.
+- Annual 17 page-indexed dialogue adaptation covers Sharon's road, town, nightmares and calls; Johnny's flight, Julie, Baxter and the investigation, and the existing later-page sequences through the final issue beat. Spoken exchanges and selected thoughts use the supplied comic, with selected abridgments for gameplay. This is not an exhaustive verbatim transcription.
+- The narrative captions are separated from the objective prompts. King's Crossing conversations are speaker-labeled scrollable exchanges; Sharon's notes retain encountered dialogue; telephone exchanges have a readable transcript and the hero scenes use timed captions.
+- Exact speaker/line keys support only matching approved recordings. An empty take manifest makes missing clips silent and avoids unnecessary audio requests. No speech fallback, pitch-based fake voices, or unrelated canned lines.
+- Recording inventory: voice-casting227.json lists the adapted Annual 17 voice cues, individual performance notes and intended file paths. Actual recordings are not supplied in this checkpoint. No new music or generated audio.
+- Existing non-speech effects are preserved. New professionally recorded voices and sound effects require authorized source recordings or the Sound plugin. Annuals 18 and 19 still need a page-by-page dialogue adaptation.
+
+## Sharon character pass
+Reference: Annual 17 pages 3–18. The existing continuous body/face/groom skinning now uses fuller waist and hip transitions, natural arm and leg cross-sections, revised facial contours, feathered blonde hair, more legible spectacles, and three independently skinned garment shells for four outfit states. Rig and physical movement stay unchanged. This is a stylized human model checkpoint, not a GTA V asset or photorealistic 1:1 reconstruction. Render inspection covers front, rear, profile, three-quarter, walking and sprinting; physical controller and phone remain unverified.

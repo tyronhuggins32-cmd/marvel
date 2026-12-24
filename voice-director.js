@@ -1,82 +1,49 @@
-/**
- * Authored voice playback for Fantastic Four: Legacy.
- * No browser text-to-speech is used here. Add individually recorded .mp3 files
- * to audio/voices/ using the names below; a missing take leaves subtitle text
- * visible instead of substituting a synthetic voice.
- */
-const voiceAliases = {
-  "mr fantastic": "reed",
-  "reed richards": "reed",
-  "the thing": "ben",
-  "ben grimm": "ben",
-  "human torch": "johnny",
-  "johnny storm": "johnny",
-  "invisible woman": "sue",
-  "sue storm": "sue",
-  "sharon": "sharon",
-  "mayor": "mayor",
-  "resident": "civilian",
+// Recording-only playback. Missing assets stay silent; subtitles are independent.
+// No native/browser speech engine and no generic substitute line.
+const ALIASES={
+ 'mr fantastic':'reed','mr. fantastic':'reed','reed richards':'reed','the thing':'ben','thing':'ben','ben grimm':'ben',
+ 'human torch':'johnny','johnny storm':'johnny','invisible woman':'sue','sue storm':'sue',
+ 'sharon selleck':'sharon','sharon selick':'sharon','chief rollins':'rollins','chief of police':'rollins',
+ 'barney white':'barney','hotel clerk':'barney','julie angel':'julie','baxter building operator':'operator',
+ 'garage mechanic':'mechanic','garage notice':'mechanic','the cook':'cook','silent resident':'civilian','resident':'civilian'
 };
-
-const voiceBarks = {
-  ben: { default: "ben-clobber.mp3", clobber: "ben-clobber.mp3" },
-  reed: { default: "reed-briefing.mp3" },
-  johnny: { default: "johnny-ready.mp3" },
-  sue: { default: "sue-ready.mp3" },
-  sharon: { default: "sharon-warning.mp3" },
-  mayor: { default: "mayor-address.mp3" },
-  martha: { default: "martha-greeting.mp3" },
-  eli: { default: "eli-greeting.mp3" },
-  ruth: { default: "ruth-greeting.mp3" },
-  frank: { default: "frank-greeting.mp3" },
-  nora: { default: "nora-greeting.mp3" },
-  cal: { default: "cal-greeting.mp3" },
-  civilian: { default: "civilian-greeting.mp3" },
-  guest: { default: "guest-greeting.mp3" },
-};
-
+export const resolveSpeaker=name=>{const v=String(name||'').trim().toLowerCase();return ALIASES[v]||v.replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'civilian';};
+export const normalizeLine=text=>String(text||'').normalize('NFKC').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/\s+/g,' ').trim().toLowerCase();
+export const recordingKey=(speaker,text)=>resolveSpeaker(speaker)+'|'+normalizeLine(text);
+const validPath=path=>typeof path==='string'&&/^[a-z0-9][a-z0-9/_-]*\.(mp3|ogg|wav|m4a)$/i.test(path)&&!path.includes('..');
 export class VoiceDirector {
-  constructor({ baseUrl = "./audio/voices/" } = {}) {
-    this.baseUrl = baseUrl;
-    this.current = null;
-    this.enabled = true;
-    this.recent = new Map();
-  }
-
-  stop() {
-    if (!this.current) return;
-    this.current.pause();
-    this.current.currentTime = 0;
-    this.current = null;
-  }
-
-  resolveSpeaker(name = "") {
-    const normalized = name.trim().toLowerCase();
-    return voiceAliases[normalized] || normalized.replace(/[^a-z]/g, "") || "civilian";
-  }
-
-  chooseTake(speaker, text = "") {
-    const set = voiceBarks[speaker] || voiceBarks.civilian;
-    return /clobberin/i.test(text) && set.clobber ? set.clobber : set.default;
-  }
-
-  play(name, text, { volume = 0.92 } = {}) {
-    if (!this.enabled || !text) return false;
-    const speaker = this.resolveSpeaker(name);
-    const take = this.chooseTake(speaker, text);
-    const key = speaker + ":" + take;
-    const now = performance.now();
-    if (now - (this.recent.get(key) || 0) < 4000) return false;
-    this.recent.set(key, now);
-
-    this.stop();
-    const audio = new Audio(this.baseUrl + take);
-    audio.preload = "auto";
-    audio.volume = Math.max(0, Math.min(1, volume));
-    audio.onended = () => { if (this.current === audio) this.current = null; };
-    audio.onerror = () => { if (this.current === audio) this.current = null; };
-    this.current = audio;
-    audio.play().catch(() => { if (this.current === audio) this.current = null; });
-    return true;
-  }
+ constructor({baseUrl='./audio/voices/',manifest=[],audioFactory=()=>new Audio(),onState=()=>{},onCaption=()=>{},clock=()=>performance.now()}={}){
+  this.baseUrl=baseUrl;this.recordings=new Map();this.factory=audioFactory;this.onState=onState;this.onCaption=onCaption;this.clock=clock;this.current=null;this.queue=[];this.enabled=true;this.volume=.9;this.recent=new Map();this.missing=new Set();this.paused=false;
+  for(const take of manifest)this.register(take);
+ }
+ register(take){if(!take?.speaker||!take?.text||!validPath(take.file))return false;this.recordings.set(recordingKey(take.speaker,take.text),Object.freeze({...take}));return true;}
+ resolveSpeaker(name){return resolveSpeaker(name)}
+ get busy(){return !!this.current||this.queue.length>0}
+ get available(){return this.recordings.size}
+ chooseTake(speaker,text){return this.recordings.get(recordingKey(speaker,text))||null}
+ setVolume(value){this.volume=Math.max(0,Math.min(1,Number(value)||0));if(this.current)this.current.audio.volume=this.volume*this.current.gain;}
+ stop(){this.queue=[];if(this.current){const q=this.current;this.current=null;q.audio.onended=q.audio.onerror=null;try{q.audio.pause();q.audio.currentTime=0}catch{}}this.onState(false)}
+ setEnabled(value){this.enabled=!!value;if(!this.enabled)this.stop();}
+ setPaused(value){this.paused=!!value;if(this.paused)this.stop();}
+ play(name,text,{volume=1,caption=true,priority='story',repeat=false}={}){
+  const speaker=resolveSpeaker(name),line=String(text||'').trim();if(!line)return false;
+  const key=recordingKey(speaker,line),now=this.clock(),previous=this.recent.get(key);
+  if(!repeat&&previous!==undefined&&now-previous<2500)return false;
+  this.recent.set(key,now);if(this.recent.size>200)this.recent.delete(this.recent.keys().next().value);
+  if(caption)this.onCaption({speaker,text:line,priority,recorded:!!this.chooseTake(speaker,line)});
+  const take=this.chooseTake(speaker,line);
+  if(!take){this.missing.add(key);return false;}
+  if(!this.enabled||this.paused)return false;
+  if(priority==='story'&&this.current?.priority==='ambient')this.stop();
+  if(priority==='ambient'&&this.busy)return false;
+  this.queue.push({take,gain:Math.max(0,Math.min(1,volume)),priority});if(this.queue.length>64)this.queue.splice(64);
+  this.pump();return true;
+ }
+ pump(){if(this.current||!this.enabled||this.paused||!this.queue.length)return;const q=this.queue.shift();let audio;
+  try{audio=this.factory();audio.preload='auto';audio.src=this.baseUrl+q.take.file;audio.volume=this.volume*q.gain;}catch{this.pump();return;}
+  const active={...q,audio};this.current=active;this.onState(true);
+  const finish=()=>{if(this.current!==active)return;this.current=null;this.onState(false);this.pump();};
+  audio.onended=finish;audio.onerror=finish;try{Promise.resolve(audio.play()).catch(finish);}catch{finish();}
+ }
+ metrics(){return {registered:this.recordings.size,busy:this.busy,queued:this.queue.length,missing:this.missing.size,enabled:this.enabled,paused:this.paused};}
 }

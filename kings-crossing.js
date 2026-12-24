@@ -1,3 +1,4 @@
+import {TOWN_EXCHANGES227,JULIE_CALL227,BAXTER_CALL227,renderExchange227} from './comic-dialogue227.js?v=227';
 import {createHorrorPlans226,createHorrorArt226} from './horror-story226.js?v=226';
 import {createCrossingPlans225,createCrossingSite225,beginCrossingSite225,currentCrossingPoint225,stepCrossingSite225,crossingSiteState225,cancelCrossingSite225,uneasyIdle225,crossingMorph225,createCrossingMorphArt225,createCrossingSiteArt225} from './crossing-sites225.js?v=225';
 import {createHouseAmbient223} from './house-ambient223.js?v=223';
@@ -36,7 +37,7 @@ export const FF17_PART3_SAVE_KEY='ff17.chapter1.part3';
 export const FF17_PART3_MESSAGE='ff17Part3Complete';
 
 // No comic art embedded. Town streets and interiors use the same camera/rig as Stranded.
-export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=false, mode='story', baseWorld=null,deferStart=false, onUpdate=()=>{}, onFinish=()=>{}, onResponse, onObservation, onChallenge, onPart3, onMood, onTransition, onAtmosphere}={}) {
+export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=false, mode='story', baseWorld=null,deferStart=false, onUpdate=()=>{}, onFinish=()=>{}, onResponse, onObservation, onDialogue, onDialogueEnd, onChallenge, onPart3, onMood, onTransition, onAtmosphere}={}) {
   const inkArt=createInkArchitecture(T);
   const heroes=mode==='heroes';
   const town = new T.Group(); scene.add(town);
@@ -481,24 +482,24 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     {name:'Hotel window',page:'15',actor:{name:'Sharon'},x:19.45,z:9.70,objective:'Find the window in your room; leave the hotel before anyone returns.',speech:'The night air feels cold. The street below is still.',choices:[['Climb out of the hotel window','Sharon steps into the back alley and heads toward Main Street.']],after(){windowGlass.visible=false;cinematic(1.05,()=>{moveTo(22.2,9.7,-Math.PI/2);beginPursuit();},'window');}},
     {name:'Empty main street',page:'15–16',actor:{name:'Sharon'},x:0,z:-42,objective:'Reach the outskirts. Silent figures seem to be following you.',speech:'Their faces are expressionless and their footsteps keep the same slow rhythm. The streets have become strangely still.',choices:[['Keep going','The road opens onto fields and a shallow culvert.']]},
     {name:'Culvert',page:'16–17',actor:{name:'Sharon'},x:L.culvert.x,z:L.culvert.z+1.8,objective:'Cross the roadside ditch and search for a working phone.',speech:'The splash of cold water proves it is no dream. A dim telephone sign glows in the distance.',choices:[['Head for the telephone','There may still be a working line out of town.']],after(){sound.cue('water');}},
-    {name:'Public telephone',page:'17–18',actor:{name:'Baxter Building operator'},x:phoneX,z:phoneZ+.32,objective:'Reach the public telephone booth and call the Fantastic Four.',speech:'The telephone still has a dial tone. Sharon recognizes the number for the Baxter Building.',choices:[['Tell the operator about King’s Crossing','The operator hears the town name. Then the line cuts out.']],after(){chase=false;vines.visible=true;vines.scale.setScalar(.04);vineTime=.01;sound.cue('vines');setMood('call');callStage226=0;cinematic(6.8,()=>{finish=true;sound.cue('cut');sound.setPaused(true);onFinish({chapter:1,part:3,layout:'kings-crossing-157',destination:'kings-crossing',arrival:{...L.arrival},phone:{...L.phone},checkpoint:FF17_PART3_SAVE_KEY});});}}
+    {name:'Public telephone',page:'17–18',actor:{name:'Baxter Building operator'},x:phoneX,z:phoneZ+.32,objective:'Reach the public telephone booth and call the Fantastic Four.',speech:'The telephone still has a dial tone. Sharon recognizes the number for the Baxter Building.',choices:[['Tell the operator about King’s Crossing','The operator hears the town name. Then the line cuts out.']],after(){chase=false;vines.visible=true;vines.scale.setScalar(.04);vineTime=.01;sound.cue('vines');setMood('call');callStage226=0;cinematic(11.5,()=>{finish=true;onDialogueEnd?.();sound.cue('cut');sound.setPaused(true);onFinish({chapter:1,part:3,layout:'kings-crossing-157',destination:'kings-crossing',arrival:{...L.arrival},phone:{...L.phone},checkpoint:FF17_PART3_SAVE_KEY});});}}
   ];
   const marker=new T.Group();town.add(marker);marker.visible=false;
   const ring=place(marker,new T.TorusGeometry(.65,.042,8,32),new T.MeshBasicMaterial({color:0xf4ca73,transparent:true,opacity:1,depthWrite:false}),0,.15,0);ring.rotation.x=-Math.PI/2;
   const markerGem=place(marker,new T.OctahedronGeometry(.18),new T.MeshBasicMaterial({color:0xffdf9e}),0,1.8,0);
   const dialog=document.createElement('section');dialog.id='townDialogue';dialog.hidden=true;
-  dialog.style.cssText='position:fixed;z-index:30;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,76vw);background:#172537f5;color:#eee;border:1px solid #e9c88c;border-radius:8px;padding:10px;box-shadow:0 10px 30px #0008';document.body.append(dialog);
+  dialog.style.cssText='position:fixed;z-index:30;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,81vw);max-height:78dvh;overflow:auto;touch-action:pan-y;background:#172537f5;color:#eee;border:1px solid #e9c88c;border-radius:8px;padding:10px;box-shadow:0 10px 30px #0008';document.body.append(dialog);
   function objective(){if(!started)return;const e=events[beat],part=beat>=5?3:2,begin=part===3?5:0,total=part===3?events.length-5:5;if(transition&&mood==='dream'){marker.visible=false;onUpdate(0,total,'Something is in the room. Try to wake up.','12',3);return;}if(transition&&mood==='call'){marker.visible=false;onUpdate(total,total,'Stay on the line. Something is moving outside.','18',3);return;}const site=currentCrossingPoint225(crossingSite225);
     if(site){marker.visible=true;marker.position.set(site.x,0,site.z);onUpdate(beat-begin,total,site.name+(site.mode==='observe'?' · Look closely.':' · Approach and interact.'),e.page,part);return;}
     marker.visible=!!e;if(e)marker.position.set(e.x,0,e.z);onUpdate(Math.min(total,beat-begin),total,e?.objective||'Chapter One · Part 3 complete. The Fantastic Four have received Sharon’s message.',e?.page||'18',part);}
-  function choose(i){if(!responseOpen||investigationOpen)return;const e=events[beat];const c=e?.choices[i];if(!c)return;const finishChoice=(alreadyAnswered=false)=>{investigationOpen=false;dialog.hidden=true;responseOpen=false;crossingFinish225=null;beat++;sound.start();e.after?.();if(!alreadyAnswered)onResponse?.(c[1]);if(beat===1&&chief.context)startContext(chief.context,"telephone");if(beat===2)morph=0;objective();};
+  function choose(i){if(!responseOpen||investigationOpen)return;const e=events[beat];const c=e?.choices[i];if(!c)return;onDialogueEnd?.();const finishChoice=(alreadyAnswered=false)=>{investigationOpen=false;dialog.hidden=true;responseOpen=false;crossingFinish225=null;beat++;sound.start();e.after?.();if(!alreadyAnswered)onResponse?.(c[1]);if(beat===1&&chief.context)startContext(chief.context,"telephone");if(beat===2)morph=0;objective();};
     if(beat<4&&beginCrossingSite225(crossingSite225,beat,crossingPlans225)){responseOpen=false;dialog.hidden=true;investigationOpen=false;crossingFinish225=()=>finishChoice(true);onResponse?.(c[1]);if(beat===2)crossingArt225.showMeal();objective();return;}
     if(beat>=5&&beginCrossingSite225(crossingSite225,beat,horrorPlans226)){responseOpen=false;dialog.hidden=true;investigationOpen=false;crossingFinish225=()=>finishChoice(true);
       if(beat===5||beat===9)setMood('dream');
       if(beat===8)crossingArt225.showMeal();
       if(beat!==5&&beat!==9&&beat!==13)onResponse?.(c[1]);objective();return;}
     if(beat<5&&onChallenge){investigationOpen=true;dialog.hidden=true;if(onChallenge(e,finishChoice))return;investigationOpen=false;}finishChoice();}
-  function open(){if(responseOpen||finish||transition)return;const e=events[beat];if(!e)return;sound.start();if(e.name.includes('telephone'))sound.cue('phone');responseOpen=true;selected=0;if(e.actor?.context)startContext(e.actor.context,'converse');dialog.replaceChildren();const heading=document.createElement('strong'),p=document.createElement('p');heading.textContent=e.actor.name+' · PAGE '+e.page;p.textContent=e.speech;dialog.append(heading,p);e.choices.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c[0];b.style.cssText='display:block;width:100%;margin-top:8px;padding:10px';b.onclick=()=>choose(i);dialog.append(b)});dialog.hidden=false;drawChoice();}
+  function open(){if(responseOpen||finish||transition)return;const e=events[beat];if(!e)return;sound.start();if(e.name.includes('telephone'))sound.cue('phone');responseOpen=true;selected=0;if(e.actor?.context)startContext(e.actor.context,'converse');dialog.replaceChildren();const heading=document.createElement('strong'),p=document.createElement('p');heading.textContent=e.actor.name+' · PAGE '+e.page;p.textContent=e.speech;dialog.append(heading);const lines=TOWN_EXCHANGES227[beat];if(lines?.length){dialog.append(renderExchange227(document,lines));onDialogue?.(lines,{kind:'conversation'});}else dialog.append(p);e.choices.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c[0];b.style.cssText='display:block;width:100%;margin-top:8px;padding:10px';b.onclick=()=>choose(i);dialog.append(b)});dialog.hidden=false;drawChoice();}
   function drawChoice(){[...dialog.querySelectorAll('button')].forEach((b,i)=>{b.style.borderColor=i===selected?'#f6d287':'#ffffff60';b.style.background=i===selected?'#4b637b':'#253e58'});}
   function update(dt,t,interactEdge,pad,keys){
     if(!started){updateScenery();return '';}
@@ -567,6 +568,8 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
       const result=stepCrossingSite225(crossingSite225,dt,{x:p.x,z:p.z,speed:pace,interact:interactEdge});
       if(result.recorded){crossingArt225.record(result.recorded);
         if(result.recorded.id==='second-mirror')setMood('night');
+        if(result.recorded.id==='julie-phone')onDialogue?.(JULIE_CALL227,{kind:'call'});
+        if(result.recorded.id==='baxter-receiver')onDialogue?.(BAXTER_CALL227,{kind:'call'});
         if(result.recorded.id==='repeated-meal')crossingArt225.record({id:'meal'});
         onObservation?.(result.recorded.note);objective();}
       if(result.complete){const done=crossingFinish225;done?.();return '';}
@@ -597,7 +600,7 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
   function beginPartThree(){beginStory({preservePosition:true});cancelCrossingSite225(crossingSite225);crossingFinish225=null;beat=5;part3=true;onPart3?.();setMood("night");moveTo(17.45,7.65,Math.PI/2);objective();}
   function recoverAtHotel(){
     if(!started)beginStory({preservePosition:true});
-    investigationOpen=false;responseOpen=false;dialog.hidden=true;lastNav=0;lastConfirm=false;
+    investigationOpen=false;responseOpen=false;dialog.hidden=true;onDialogueEnd?.();lastNav=0;lastConfirm=false;
     const interrupted=transition;transition=null;
     if(beat===6&&mood==='dream'){garageNotice.visible=true;mechanic.root.visible=false;setMood('day');}
     if(beat===11&&!chase)beginPursuit();
