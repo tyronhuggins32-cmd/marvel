@@ -29,7 +29,7 @@ for(const [id,label] of [['residence','Family residence'],['workshop','Engineeri
 }
 let f=(await state()).floor;await at(f.recording);await interact();await wait(()=>__chapterOneQA.baxterInteriorState214().modal==='recorder');await snap('recorder');
 await p.locator('.bx214-submit').click();assert((await p.locator('.bx214-status').innerText()).includes('still overlaps'));
-const tracks=p.locator('.bx214-current');for(let i=0;i<3;i++){for(let n=0;n<4&&await tracks.nth(i).getAttribute('data-match')!=='true';n++)await tracks.nth(i).click();assert.equal(await tracks.nth(i).getAttribute('data-match'),'true');}
+const tracks=p.locator('.bx214-current');for(let i=0;i<3;i++){for(let n=0;n<4&&await tracks.nth(i).getAttribute('data-match')!=='true';n++)await tracks.nth(i).click();assert.equal(await tracks.nth(i).getAttribute('data-match'),'true');const shift=p.locator('.bx249-slide').nth(i);for(let n=0;n<9&&await shift.getAttribute('data-aligned')!=='true';n++)await shift.click();assert.equal(await shift.getAttribute('data-aligned'),'true');}
 await p.locator('.bx214-submit').click();await wait(()=>__chapterOneQA.baxterInteriorState214().traceSolved);
 await at(f.map);await interact();await wait(()=>__chapterOneQA.baxterInteriorState214().modal==='map');await choose('Glen Hollow');assert((await p.locator('.bx214-status').innerText()).includes('does not match'));await choose('King’s Crossing');await wait(()=>__chapterOneQA.baxterInteriorState214().mapSolved);
 await at(f.departure);await interact();await wait(()=>__chapterOneQA.baxterInteriorState214().modal==='choice');await choose('Depart for King’s Crossing');await wait(()=>__chapterOneQA.campaignState().zone==='town'&&!__chapterOneQA.manhattanState());

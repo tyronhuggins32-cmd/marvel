@@ -1,0 +1,24 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
+const {solveMilkEvidence249}=require('./solve-milk-evidence249.cjs');
+(async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
+const page=await browser.newPage({viewport:{width:844,height:390},deviceScaleFactor:1,isMobile:true,hasTouch:true}),errors=[];
+page.on('pageerror',e=>{errors.push(e.message);console.error('PAGE',e.message)});
+await page.addInitScript(()=>{localStorage.setItem('ff17.graphics.quality','performance');localStorage.setItem('ff17.art.style','clean');window.pad249=null;Object.defineProperty(navigator,'getGamepads',{value:()=>window.pad249?[window.pad249]:[]})});
+for(const [url,file] of Object.entries({'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js':'three160.mjs','https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js':'three170.mjs','https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.17.3/+esm':'rapier.mjs'}))await page.route(url,r=>r.fulfill({path:path.join(process.env.CDN_VENDOR,file),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
+const wait=(f,a=null)=>page.waitForFunction(f,a,{timeout:120000}),state=()=>page.evaluate(()=>__chapterOneQA.milkEvidenceState249());
+const pad=async(btn)=>page.evaluate(btn=>window.pad249={id:'QA standard',mapping:'standard',connected:true,axes:[0,0,0,0],buttons:Array.from({length:18},(_,i)=>({pressed:btn.includes(i),touched:btn.includes(i),value:btn.includes(i)?1:0}))},btn);
+const modal=page.locator('#milkEvidence249'),at=(x,z)=>page.evaluate(([x,z])=>__chapterOneQA.goToObjective(x,z,0,0),[x,z]);
+await page.goto(process.env.BASE+'/index.html?qa=1',{waitUntil:'domcontentloaded',timeout:120000});await wait(()=>window.__chapterOneQA?.beginMilkEvidence249);
+await page.evaluate(()=>__chapterOneQA.beginMilkEvidence249());await at(-3,-12);await wait(()=>__chapterOneQA.campaignState().mission.includes('LIFT / G / Circle'));
+assert.equal((await state()).samples,0);assert.equal((await state()).remaining.filter(Boolean).length,3);
+await page.keyboard.press('g');await modal.waitFor({state:'visible'});assert.equal((await state()).puzzle.phase,'record');
+await modal.locator('[data-record="1"]').tap();assert.equal((await state()).puzzle.phase,'record');assert.equal((await state()).samples,0);
+await page.keyboard.press('Escape');await modal.waitFor({state:'hidden'});assert.equal((await state()).samples,0);console.log('PASS wrong record and cancel preserve all evidence');
+await pad([]);await page.waitForTimeout(900);await pad([1]);await modal.waitFor({state:'visible',timeout:90000});console.log('controller opened case');await pad([]);await wait(()=>{const q=__chapterOneQA.milkEvidenceState249().puzzle;return q&&!q.pad.x&&!q.pad.b});await pad([0]);await wait(()=>__chapterOneQA.milkEvidenceState249().puzzle?.phase==='strip');await pad([]);await wait(()=>!__chapterOneQA.milkEvidenceState249().puzzle?.pad.x);
+await page.evaluate(()=>window.pad249=null);await modal.locator('[data-fragment="0"]').tap();await modal.locator('[data-fragment="1"]').tap();await modal.locator('[data-fragment="2"]').tap();await modal.getByRole('button',{name:'FILE EVIDENCE',exact:true}).tap();assert.equal((await state()).samples,0);assert.equal((await state()).puzzle.phase,'strip');
+await modal.getByRole('button',{name:'RESET',exact:true}).tap();for(const i of [2,0,1])await modal.locator('[data-fragment="'+i+'"]').tap();
+if(process.env.SCREENSHOT_DIR){fs.mkdirSync(process.env.SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:process.env.SCREENSHOT_DIR+'/receipt-fragments.png'});}
+await modal.getByRole('button',{name:'FILE EVIDENCE',exact:true}).tap();await wait(()=>__chapterOneQA.milkEvidenceState249().samples===1);console.log('PASS controller opening/X selection, touch receipt retry and completion');
+for(const [i,x,z] of [[1,3,-16],[2,-6,-20]]){await at(x,z);await wait(()=>__chapterOneQA.campaignState().mission.includes('LIFT / G / Circle'));await page.keyboard.press('g');await modal.waitFor({state:'visible'});if(i===1&&process.env.SCREENSHOT_DIR)await page.screenshot({path:process.env.SCREENSHOT_DIR+'/dispatch-match.png'});await solveMilkEvidence249(page,i);await wait(n=>__chapterOneQA.milkEvidenceState249().samples===n,i+1);}
+await wait(()=>__chapterOneQA.milkEvidenceState249().chapter===24);assert.deepEqual((await state()).remaining,[false,false,false]);assert.deepEqual(errors,[]);console.log('PASS all three actual UI evidence cases and automatic story handoff to existing chapter 24',await state());
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

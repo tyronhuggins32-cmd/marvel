@@ -1,5 +1,6 @@
 // V214 reference-led King County cast: closed anatomy, true local garment relief, distinct hair and eyes.
 import {COUNTY_PEOPLE_DATA as DATA} from './county-people-data207.js?v=214';
+import {detailHumanSurface249,fitDetailCoordinates249} from './human-surface249.js?v=249';
 import {createCountyWardrobe214} from './county-wardrobe214.js?v=214';
 const STYLES=[
  ['Emmett · farm foreman',0xd3a17c,0x222330,0x696d36,0x77718b,0x633f25,0x514039,[1.075,1.025,1.075]],
@@ -17,6 +18,27 @@ function decode(T,d){
  g.setAttribute('position',new T.BufferAttribute(p,3));g.setIndex(new T.Uint16BufferAttribute(new Uint16Array(bytes(d.i).buffer),1));
  if(d.j){g.setAttribute('skinIndex',new T.Uint16BufferAttribute(bytes(d.j),4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(Float32Array.from(bytes(d.w),x=>x/255),4));}g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();return g;
 }
+// A strictly bounded smoothing pass removes remeshing chatter and uneven
+// specular facets. It preserves original feature positions and silhouette,
+// never modifies the body skin weights/skeleton, and is cached per identity.
+function refineHead249(g){
+ const a=g.attributes.position,original=Float32Array.from(a.array),adj=Array.from({length:a.count},()=>new Set()),ix=g.index.array;
+ for(let i=0;i<ix.length;i+=3){const q=ix[i],r=ix[i+1],s=ix[i+2];adj[q].add(r).add(s);adj[r].add(q).add(s);adj[s].add(q).add(r);}
+ let current=Float32Array.from(original);
+ for(const factor of [.32,-.17,.26,-.145]){
+  const next=Float32Array.from(current);
+  for(let i=0;i<a.count;i++){const n=adj[i];if(!n.size)continue;const j=i*3,x=original[j],y=original[j+1],z=original[j+2];
+   // Nose, mouth, ear edges, and delicate eyelid landmarks get half weight.
+   const face=z>.057&&Math.abs(x)<.073,landmark=face&&(Math.abs(y-.022)<.016||Math.abs(y+.086)<.016||(Math.abs(x)<.028&&y>-.055&&y<.043));
+   const limit=landmark?.00075:.00155,weight=landmark?.42:1;
+   let mx=0,my=0,mz=0;for(const k of n){mx+=current[k*3];my+=current[k*3+1];mz+=current[k*3+2];}
+   const v=[current[j]+factor*weight*(mx/n.size-current[j]),current[j+1]+factor*weight*(my/n.size-current[j+1]),current[j+2]+factor*weight*(mz/n.size-current[j+2])];
+   const dx=v[0]-x,dy=v[1]-y,dz=v[2]-z,ratio=Math.min(1,limit/Math.max(1e-10,Math.hypot(dx,dy,dz)));
+   next[j]=x+dx*ratio;next[j+1]=y+dy*ratio;next[j+2]=z+dz*ratio;
+  }current=next;
+ }
+ a.array.set(current);a.needsUpdate=true;g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();return g;
+}
 function makeGeo(T,p,indices,col=null){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(indices);
  if(col)g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.computeVertexNormals();g.computeBoundingBox();return g;
@@ -31,7 +53,7 @@ function commonFragment(s){
  'float lum=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));',
  'float lux=dot(outgoingLight,vec3(.2126,.7152,.0722))/max(.007,lum);',
  'float tone=.64+.32*smoothstep(.45,.78,lux)+.18*smoothstep(1.19,1.47,lux);',
- 'outgoingLight=mix(outgoingLight,diffuseColor.rgb*tone,.39);','#include <opaque_fragment>'].join('\n'));
+ 'outgoingLight=mix(outgoingLight,diffuseColor.rgb*tone,.23);','#include <opaque_fragment>'].join('\n'));
 }
 function bodyMaterial(T,i,d){
  const style=STYLES[i],m=new T.MeshStandardMaterial({color:0xffffff,roughness:.86,metalness:0});m.name=style[0]+' fitted period clothing';
@@ -46,6 +68,9 @@ function bodyMaterial(T,i,d){
    'float weave=sin(p.x*370.+p.z*280.)*sin(p.y*420.+p.z*180.);float clothGrain=weave*.013;',
    'float trouserCrease=ln(x-'+(d.hip*.57).toFixed(5)+',.006)*smoothstep(.17,.33,y)*(1.-smoothstep(.62,.77,y))*front*(1.-arm);',
    'float folds=sin(y*34.+x*29.)*.014*(1.-arm)+sin(ay*61.+z*44.)*.022*arm;',
+   'float beltDrape=exp(-pow((y-.955)/.09,2.))*sin(10.*atan(p.x,p.z+.015)+y*39.)*(1.-arm);',
+   'float elbowDrape=exp(-pow((ay+.27)/.074,2.))*sin(ay*94.+z*26.)*arm;',
+   'folds+=beltDrape*.035+elbowDrape*.034;',
    'vec3 col=pants*(.98+clothGrain+folds)*(1.-.18*trouserCrease);',
    'float upper=clamp(smoothstep(.91,.938,y)*(1.-arm)+arm,0.,1.); col=mix(col,shirt*(.97+clothGrain+folds),upper);',
    'float sleeveEnd='+[-.20,-.34,-.435,-.25,-.43,-.32][i].toFixed(3)+';',
@@ -102,9 +127,9 @@ function bodyMaterial(T,i,d){
    'col=mix(col,skin,max(max(forearm,neckMask),collarHole));',
    'float bootMask=(1.-smoothstep(.122,.137,y))*(1.-arm),sole=(1.-smoothstep(.020,.031,y))*bootMask;',
    'col=mix(col,boot,bootMask);col=mix(col,boot*.45,sole);col=mix(col,col*.60,ln(y-.122,.003)*bootMask*.6);float lace=ln(abs(z-.14)-.012,.002)*ln(fract(y*68.)-.5,.04)*bootMask;col=mix(col,cream,lace*.18);diffuseColor.rgb*=col;');
-  s.fragmentShader='varying vec3 cp; varying float ca;\nfloat ln(float t,float w){return 1.-smoothstep(w,w+.003,abs(t));}\nfloat boxMask(vec2 p,vec2 b){vec2 q=abs(p)-b;return 1.-smoothstep(0.,.004,max(q.x,q.y));}\n'+s.fragmentShader.replace('#include <color_fragment>',source.join('\n'));commonFragment(s);
+  s.fragmentShader='varying vec3 cp; varying float ca;\nfloat ln(float t,float w){return 1.-smoothstep(w,w+.003,abs(t));}\nfloat boxMask(vec2 p,vec2 b){vec2 q=abs(p)-b;return 1.-smoothstep(0.,.004,max(q.x,q.y));}\n'+s.fragmentShader.replace('#include <color_fragment>',source.join('\n'));detailHumanSurface249(s,'cp','body','max(max(forearm,neckMask),collarHole)');commonFragment(s);
  };
- m.customProgramCacheKey=()=> 'county-clothing207-'+i;return m;
+ m.customProgramCacheKey=()=> 'county-clothing249-'+i;return m;
 }
 function faceMaterial(T,i,d){
  const style=STYLES[i],m=new T.MeshStandardMaterial({color:style[1],roughness:.78,metalness:0});m.name=style[0]+' sculpted face';
@@ -115,14 +140,18 @@ function faceMaterial(T,i,d){
    'vec3 dark=vec3(.16,.085,.062),rose=vec3(.57,.29,.21),skin=diffuseColor.rgb;',
    'float browY=.046+.0065*(1.-pow(clamp((x-eye)/.026,-1.,1.),2.))+.0025*clamp((x-eye)/.026,-1.,1.);float brow=G(p.y,browY,'+(i===0?.0046:.0033)+')*G(x,eye,.023)*f;brow=smoothstep(.10,.67,brow);',
    'skin=mix(skin,'+rgb(T,i===1?0x7a6254:i===2?0x744a31:style[2])+',brow*.84);',
-   'float nose=G(x,.019,.0037)*G(p.y,-.043,.0038)*f,noseSide=G(x,.017,.0044)*G(p.y,-.006,.027)*f*.14;',
-   'skin=mix(skin,dark,clamp(nose*.64+noseSide,0.,.77));',
+   'float nose=G(x,.0185,.0031)*G(p.y,-.043,.0029)*f,noseSide=G(x,.017,.0044)*G(p.y,-.006,.027)*f*.14;',
+   'skin=mix(skin,dark,clamp(nose*.42+noseSide*.68,0.,.63));',
    'float mouthY=-.086+'+[.006,-.003,.002,-.002,.004,.008][i].toFixed(4)+'*pow(clamp(x/.040,0.,1.),2.);',
-   'float lips=G(p.y,mouthY,.008)*G(x,0.,.035)*f,seam=G(p.y,mouthY,.0019)*G(x,0.,.036)*f;',
-   'skin=mix(skin,rose,lips*'+(i===5?.53:.28)+');skin=mix(skin,dark,seam*.69);',
+   'float lips=G(p.y,mouthY,.006)*G(x,0.,.032)*f,seam=G(p.y,mouthY,.0019)*G(x,0.,.036)*f;',
+   'skin=mix(skin,rose,lips*'+(i===5?.48:.25)+');skin=mix(skin,dark,seam*.49);',
    'skin=mix(skin,rose,G(p.y,-.105,.0028)*G(x,0.,.025)*f*.18);',
    'float warmCheek=G(x,eye+.020,.025)*G(p.y,-.012,.021)*f;skin=mix(skin,rose,warmCheek*.105);',
-   'float underEye=G(x,eye,.022)*G(p.y,.006,.0055)*f;skin=mix(skin,dark,underEye*.15);',
+   'float socketX=clamp((x-eye)/.023,-1.,1.);float socketTop=.022+.012*sqrt(max(0.,1.-socketX*socketX));',
+   'float upperCrease=G(x,eye,.023)*G(p.y,socketTop+.0055,.0018)*f;float browPocket=G(x,eye,.025)*G(p.y,.039,.010)*f;',
+   'float lowerCrease=G(x,eye,.021)*G(p.y,.022-.012*sqrt(max(0.,1.-socketX*socketX))-.0028,.0026)*f;',
+   'skin=mix(skin,dark,browPocket*.055+upperCrease*.18+lowerCrease*.095);',
+   'float underEye=G(x,eye,.022)*G(p.y,.006,.0055)*f;skin=mix(skin,dark,underEye*.09);',
    'float phil=G(x,0.,.008)*G(p.y,-.062,.011)*f;skin=mix(skin,dark,phil*.12);',
    'float ear=G(x,'+(d.head*1.04).toFixed(4)+',.014)*G(p.y,-.006,.022)*G(p.z,-.005,.020);skin=mix(skin,rose,ear*.35);float earR=G(x,'+(d.head*1.03).toFixed(4)+',.0055)*G(p.y,-.006,.013)*G(p.z,.009,.015);skin=mix(skin,dark,earR*.23);'
   ];
@@ -133,20 +162,20 @@ function faceMaterial(T,i,d){
   if(i===1)ls.push('float moustache=G(p.y,-.069+.075*x,.008)*G(x,0.,.038)*f;skin=mix(skin,'+rgb(T,0xa39585)+',moustache*.68);');
   if(i===3)ls.push('float hollow=G(x,.071,.018)*G(p.y,-.064,.028)*f;skin=mix(skin,rose,hollow*.16);');
   ls.push('diffuseColor.rgb=skin;');
-  s.fragmentShader='varying vec3 cp;\nfloat G(float v,float m,float w){return exp(-pow((v-m)/w,2.));}\n'+s.fragmentShader.replace('#include <color_fragment>',ls.join('\n'));commonFragment(s);
- };m.customProgramCacheKey=()=> 'county-face207-'+i;return m;
+  s.fragmentShader='varying vec3 cp;\nfloat G(float v,float m,float w){return exp(-pow((v-m)/w,2.));}\n'+s.fragmentShader.replace('#include <color_fragment>',ls.join('\n'));detailHumanSurface249(s,'cp','face');commonFragment(s);
+ };m.customProgramCacheKey=()=> 'county-face249-'+i;return m;
 }
 function hairMaterial(T,i){
  const m=new T.MeshStandardMaterial({color:STYLES[i][2],roughness:.9});
  m.onBeforeCompile=s=>{
   s.vertexShader='varying vec3 cp;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncp=position;');
-  s.fragmentShader='varying vec3 cp;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat theta=atan(cp.x,cp.z+.018);float flow=theta*28.+cp.y*82.+sin(theta*2.+cp.y*18.)*3.;float wave=sin(flow);float fine=sin(flow*2.9+.7);float inkLine=smoothstep(.70,.96,wave);diffuseColor.rgb*=.91+.085*wave+.025*fine-.14*inkLine;');commonFragment(s);
- };m.customProgramCacheKey=()=> 'county-hair207-'+i;return m;
+  s.fragmentShader='varying vec3 cp;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat theta=atan(cp.x,cp.z+.018);float flow=theta*28.+cp.y*82.+sin(theta*2.+cp.y*18.)*3.;float wave=sin(flow);float fine=sin(flow*2.9+.7);float inkLine=smoothstep(.70,.96,wave);diffuseColor.rgb*=.91+.085*wave+.025*fine-.14*inkLine;');detailHumanSurface249(s,'cp','hair');commonFragment(s);
+ };m.customProgramCacheKey=()=> 'county-hair249-'+i;return m;
 }
 // Surface-fitted hair cap. Ray samples place the strands beyond the
 // actual remeshed skull instead of assuming an ellipsoidal cranium.
 function scalpGeo(T,i,d,g){
- const n=72,rows=36,p=[],ix=[],arr=g.attributes.position,idx=g.index.array;
+ const n=84,rows=42,p=[],ix=[],arr=g.attributes.position,idx=g.index.array;
  const bins=Array.from({length:90},()=>[]),bin=y=>Math.max(0,Math.min(89,Math.floor((y+.18)*220)));
  for(let j=0;j<idx.length;j+=3){
   const lo=Math.min(arr.getY(idx[j]),arr.getY(idx[j+1]),arr.getY(idx[j+2])),hi=Math.max(arr.getY(idx[j]),arr.getY(idx[j+1]),arr.getY(idx[j+2]));
@@ -193,6 +222,33 @@ function visorGeo(T){
  const p=[],ix=[],n=32;for(let j=0;j<=5;j++)for(let i=0;i<=n;i++){let t=(i/n-.5)*Math.PI*.86,c=Math.cos(t),s=Math.sin(t),r=.10+j*.014;p.push(s*r,.083+.011*Math.cos(t*2)-.018*j/5,c*r+.012);}
  for(let j=0;j<5;j++)for(let i=0;i<n;i++){let a=j*(n+1)+i,b=a+1;ix.push(a,b,a+n+1,b,b+n+1,a+n+1);}return makeGeo(T,p,ix);
 }
+// Continuous analytic iris pigment, tear corners and lid rim; no jagged
+// vertex-color pupil. The existing surface-conforming eye shell stays intact.
+function eyeMaterial249(T,i,shape){
+ const m=new T.MeshStandardMaterial({color:0xffffff,side:T.DoubleSide,roughness:.46,metalness:0});
+ m.onBeforeCompile=s=>{
+ s.vertexShader='varying vec2 ee249;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nee249=uv;');
+ s.fragmentShader='varying vec2 ee249;\n'+s.fragmentShader.replace('#include <color_fragment>',[
+ '#include <color_fragment>',
+ 'vec2 ep=ee249*2.-1.;float r=length(ep*vec2(2.38,1.22));float a=atan(ep.y*1.22,ep.x*2.38+1e-7);',
+ 'vec3 sclera=vec3(.73,.70,.64),iris='+rgb(T,STYLES[i][6])+',lid='+rgb(T,STYLES[i][1])+',rim=vec3(.028,.019,.022);',
+ 'float veins=.015*sin(ep.x*42.+ep.y*6.)*pow(abs(ep.x),3.);',
+ 'sclera*=.95+.07*max(0.,1.-abs(ep.y))+.015*veins;',
+ 'sclera=mix(sclera,vec3(.55,.27,.21),pow(abs(ep.x),5.)*.28);',
+ 'float brush=sin(a*31.+r*11.)*.15+sin(a*17.-r*5.)*.09;',
+ 'iris*=.84+brush+.27*exp(-pow((r-.60)/.20,2.));',
+ 'iris=mix(iris,rim,smoothstep(.78,1.,r)*.50);',
+ 'vec3 pigment=mix(iris,sclera,smoothstep(.98,1.03,r));',
+ 'pigment=mix(rim,pigment,smoothstep(.44,.49,r));',
+ 'float glint=1.-smoothstep(.09,.15,length(ep*vec2(2.38,1.22)-vec2(-.28,.33)));pigment=mix(pigment,vec3(.95,.97,1.),glint*.92);',
+ 'float top=smoothstep(.73,.91,ep.y),bottom=smoothstep(.73,.96,-ep.y),corner=smoothstep(.82,1.,abs(ep.x));',
+ 'float crease=(1.-smoothstep(.014,.07,abs(ep.y-.88)))*top*(1.-corner);',
+ 'pigment=mix(pigment,lid*.93,max(max(bottom,top),corner));pigment=mix(pigment,rim,crease*.35);',
+ 'float edge=smoothstep(.99,1.21,abs(ep.y));pigment=mix(pigment,lid,edge);',
+ 'diffuseColor.rgb*=pigment;'
+ ].join('\n'));s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(.43,.66,smoothstep(.73,1.12,abs(ep.y)));');commonFragment(s);
+ };m.customProgramCacheKey=()=> 'county-analytic-eye249-'+i;return m;
+}
 function eyeGeo(T,headGeo,d,i,side){
  const ray=new T.Ray(new T.Vector3(),new T.Vector3(0,0,-1)),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),hit=new T.Vector3(),arr=headGeo.attributes.position,idx=headGeo.index.array,subset=[];
  let cx=side*.043*d.head/.103,cy=.022,rx=.0205*d.head/.103,ry=i===2?.0068:i===5?.0101:.0084;
@@ -202,22 +258,22 @@ function eyeGeo(T,headGeo,d,i,side){
   if(maxX>=cx-rx-.006&&minX<=cx+rx+.006&&maxY>=cy-ry-.006&&minY<=cy+ry+.006)subset.push(k);
  }
  function front(x,y){ray.origin.set(x,y,.4);let z=-Infinity;for(const k of subset){a.fromBufferAttribute(arr,idx[k]);b.fromBufferAttribute(arr,idx[k+1]);c.fromBufferAttribute(arr,idx[k+2]);if(ray.intersectTriangle(a,b,c,false,hit))z=Math.max(z,hit.z);}return Number.isFinite(z)?z:d.depth*.92;}
- let p=[],ix=[],colors=[],n=24,rows=9,pivot=[cx,cy,front(cx,cy)],white=new T.Color(0xe5e0d5),iris=new T.Color(STYLES[i][6]),dark=new T.Color(0x292029),highlight=new T.Color(0xfffff9),lid=new T.Color(STYLES[i][1]).multiplyScalar(.65);
+ let p=[],ix=[],colors=[],uv=[],n=32,rows=14,pivot=[cx,cy,front(cx,cy)],white=new T.Color(0xe5e0d5),iris=new T.Color(STYLES[i][6]),dark=new T.Color(0x292029),highlight=new T.Color(0xfffff9),lid=new T.Color(STYLES[i][1]).multiplyScalar(.65);
  for(let j=0;j<=rows;j++)for(let k=0;k<=n;k++){
-  let u=-1+2*k/n,v=-1+2*j/rows,x=cx+u*rx,y=cy+v*ry*Math.pow(Math.max(0,1-u*u),.65)+side*u*.0015,z=front(x,y)+.0018+.004*Math.max(0,1-u*u)*Math.max(0,1-v*v);
-  p.push(x-pivot[0],y-pivot[1],z-pivot[2]);let r=Math.hypot((x-cx)/.008,(y-cy)/.0086),co=white.clone();
-  if(r<1)co.copy(iris);if(r<.48)co.copy(dark);if(r>.82&&r<1.06)co.lerp(dark,.45);if(Math.hypot(x-cx+.0024,y-cy-.0027)<.0018)co.copy(highlight);
+  let u=-1+2*k/n,v=-1.24+2.48*j/rows,x=cx+u*rx,y=cy+v*ry*Math.pow(Math.max(0,1-u*u),.65)+side*u*.0015,z=front(x,y)+.00038+.00255*Math.max(0,1-u*u)*Math.max(0,1-v*v)+.00075*Math.exp(-Math.pow((Math.abs(v)-.88)/.19,2))*Math.max(0,1-u*u);
+  p.push(x-pivot[0],y-pivot[1],z-pivot[2]);uv.push((u+1)*.5,(v+1)*.5);let r=Math.hypot((x-cx)/.008,(y-cy)/.0086),co=white.clone();
+  if(r<1){co.copy(iris).multiplyScalar(.76+.32*Math.sin(Math.atan2(y-cy,x-cx)*7.1+r*8.)+.28*(1-r));}if(r<.48)co.copy(dark);if(r>.82&&r<1.06)co.lerp(dark,.45);if(Math.hypot(x-cx+.0024,y-cy-.0027)<.0018)co.copy(highlight);
   if(j===rows)co.copy(dark);else if(k===0||k===n)co.copy(lid);else if(j===0)co.lerp(lid,.85);colors.push(co.r,co.g,co.b);
  }
  for(let j=0;j<rows;j++)for(let k=0;k<n;k++){let a=j*(n+1)+k,b=a+1;ix.push(a,b,a+n+1,b,b+n+1,a+n+1);}
- return {geometry:makeGeo(T,p,ix,colors),pivot};
+ const geometry=makeGeo(T,p,ix,colors);geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));return {geometry,pivot};
 }
 const caches=new WeakMap();
 function template(T,i){
  let c=caches.get(T);if(!c)caches.set(T,c=new Map());if(c.has(i))return c.get(i);
- const d=DATA[i],style=STYLES[i],shape=d.shape,body=decode(T,d.body),head=decode(T,d.head);
- const wardrobe=createCountyWardrobe214(T,body,i,shape,style),wardrobeMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.88});wardrobeMat.onBeforeCompile=commonFragment;wardrobeMat.customProgramCacheKey=()=> 'countyWardrobe214';
- const out={shape,style,body,head,wardrobe,wardrobeMat,bodyMat:bodyMaterial(T,i,shape),faceMat:faceMaterial(T,i,shape),hair:scalpGeo(T,i,shape,head),hairMat:hairMaterial(T,i),skinInk:ink(T,true),headInk:ink(T,false),eyeMat:new T.MeshStandardMaterial({side:T.DoubleSide,color:0xffffff,vertexColors:true,roughness:.7}),eyes:[eyeGeo(T,head,shape,i,-1),eyeGeo(T,head,shape,i,1)]};
+ const d=DATA[i],style=STYLES[i],shape=d.shape,body=decode(T,d.body),head=refineHead249(decode(T,d.head));
+ const wardrobe=createCountyWardrobe214(T,body,i,shape,style),wardrobeMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.88});wardrobeMat.onBeforeCompile=s=>{detailHumanSurface249(s,fitDetailCoordinates249(s),'cloth');commonFragment(s);};wardrobeMat.customProgramCacheKey=()=> 'countyWardrobe249';
+ const out={shape,style,body,head,wardrobe,wardrobeMat,bodyMat:bodyMaterial(T,i,shape),faceMat:faceMaterial(T,i,shape),hair:scalpGeo(T,i,shape,head),hairMat:hairMaterial(T,i),skinInk:ink(T,true),headInk:ink(T,false),eyeMat:eyeMaterial249(T,i,shape),eyes:[eyeGeo(T,head,shape,i,-1),eyeGeo(T,head,shape,i,1)]};
  if(i===1||i===4){out.hat=hatGeo(T,i);out.hatMat=new T.MeshStandardMaterial({color:i===1?0x9b6d32:0x4a5135,side:T.DoubleSide,roughness:.95});if(i===4)out.visor=visorGeo(T);}
  c.set(i,out);return out;
 }

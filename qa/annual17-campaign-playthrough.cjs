@@ -1,3 +1,4 @@
+const {solveMilkEvidence249}=require('./solve-milk-evidence249.cjs');
 const {solveCrossingSites225}=require('./solve-crossing-sites225.cjs');
 const {solveSharonInvestigation,solveOpeningSurvey224}=require('./solve-sharon-investigation.cjs');
 /* Run local server at 8765; only QA hooks are position/inspection, all objectives use actual UI.
@@ -56,8 +57,7 @@ const BASE=process.env.BASE||'http://127.0.0.1:8765';
   for(let i=0;i<20;i++){s=await state();if(s.chapter!==18)break;await at(s.x,s.z,0);await page.waitForTimeout(650)}
   assert.equal((await state()).chapter,29);console.log('RESIDENTS COMPLETE');
   await strengthStage(29,1);
-  s=await state();await at(s.x,s.z);await readTrial('Skrull-like cellular pattern');
-  for(let i=0;i<15;i++){s=await state();if(s.chapter!==1)break;await at(s.x,s.z);await page.waitForTimeout(650)}
+  for(let i=0;i<3;i++){s=await state();if(s.chapter!==1)break;await at(s.x,s.z);await page.waitForTimeout(650);await page.locator('#lift').click();const evidence=await page.evaluate(()=>__chapterOneQA.milkEvidenceState249().puzzle.index);await solveMilkEvidence249(page,evidence)}
   assert.equal((await state()).chapter,24);console.log('MILK SAMPLES COMPLETE');
   await strengthStage(24,23);await reachHero('johnny');
   for(let i=0;i<20;i++){

@@ -14,7 +14,10 @@
 .bx214-reference{padding:5px;background:#233044;border:2px solid #698991}
 .bx214-wave{display:flex;gap:3px;align-items:center;justify-content:center;height:38px}
 .bx214-wave i{height:var(--height);width:5px;border-radius:1px;background:#f0d79a}
-.bx214-current[data-match="true"] .bx214-wave i{background:#84dcb1}
+.bx249-strip{display:grid;gap:4px;min-width:0}
+#baxterInteraction214 .bx249-slide{min-height:32px;text-align:center;padding:4px;font-size:10px;letter-spacing:.5px;background:#5b4d3d}
+#baxterInteraction214 .bx249-slide.focused{background:#8e4b31}
+.bx214-reference::before{content:"ARCHIVE";display:block;text-align:center;font:800 9px system-ui;color:#e2cca1;margin-bottom:2px}
 #baxterInteraction214 .bx214-current{padding:4px;background:#294f60}
 #baxterInteraction214 .bx214-submit{background:#355d50;text-align:center}
 .bx214-status{color:#78462a;font-size:12px;min-height:14px;margin:8px 0}

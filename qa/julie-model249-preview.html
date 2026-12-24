@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden}</style></head><body><script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
+import {createJulieAngel214 as after} from '../julie-angel214.js?v=249';
+const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(1);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;document.body.append(renderer.domElement);
+const scene=new T.Scene();scene.background=new T.Color(0x9aa5ab);scene.add(new T.HemisphereLight(0xfff3e8,0x84959f,2.1));const sun=new T.DirectionalLight(0xfff1de,2.0);sun.position.set(2,5,4);scene.add(sun);const fill=new T.DirectionalLight(0xc4dbea,1.2);fill.position.set(-3,4,-4);scene.add(fill);
+const b=after(T,scene,{mobile:true});const cam=new T.PerspectiveCamera(39,innerWidth/innerHeight,.02,80);
+window.julieArt249=(version,name)=>{
+ const m=b;
+ for(let i=0;i<45;i++)m.poseJulie({dt:1/60,walk:name==='walk'?.9:0,talking:name==='talk',carry:name==='carry'});
+ const angle=name==='rear'?Math.PI:name==='profile'?Math.PI/2:name==='quarter'?.71:.11,face=name==='face'||name==='profile-face',d=face?.81:3.15;
+ const target=new T.Vector3(name==='carry'?.72:0,face?1.65:name==='carry'?.63:.94,0);cam.position.copy(target).add(new T.Vector3(Math.sin(angle)*d,face?.02:.36,Math.cos(angle)*d));cam.lookAt(target);renderer.render(scene,cam);return {image:renderer.domElement.toDataURL('image/png'),metrics:m.metrics()};
+};window.julieArt249('after','face');
+</script></body></html>
