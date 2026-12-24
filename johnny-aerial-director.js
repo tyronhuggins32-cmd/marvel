@@ -35,7 +35,7 @@ export const AERIAL_CLIPS=Object.freeze([
  clip('Ascending right reach','ascend',3.5,.07,pose([-.06,-.29],[.18,.56],[-.67,-2.18],[-.53,-.35],[.36,.19],[.13,.13],-.22,.09,-.14)),
  clip('Descent open balance','descent',3.35,.09,pose([-.31,-.24],[.56,.40],[-.66,-.46],[-.58,-.68],[.62,.55],[.12,.13],.29,.13,.07)),
  clip('Dive tapered form','dive',2.65,.04,pose([.01,-.04],[.10,.13],[.67,.73],[-.14,-.17],[.11,.13],[.26,.29],1.39,-.045,-.48)),
- clip('Brake open bloom','brake',3.1,.1,pose([-.45,-.27],[.61,.47],[-.71,-.62],[-.54,-.64],[.74,.69],[.09,.16],.28,.14,.07)),
+ clip('Brace-open bloom','brake',3.25,.075,pose([-.28,-.20],[.48,.40],[-1.28,-1.14],[-.20,-.28],[.92,.86],[.16,.19],.34,.18,.06)),
  clip('Left banking arc','bankLeft',3.6,.065,pose([-.15,-.30],[.21,.43],[-1.26,.39],[-.43,-.58],[.55,.19],[.18,.12],.94,.10,-.28)),
  clip('Right banking arc','bankRight',3.65,.065,pose([-.29,-.14],[.42,.22],[.37,-1.24],[-.57,-.45],[.19,.55],[.12,.18],.96,.10,-.29)),
  clip('Nova comet','nova',2.45,.035,pose([.05,.015],[.06,.08],[.82,.92],[-.06,-.08],[.055,.06],[.28,.28],1.40,-.035,-.51)),
@@ -78,6 +78,27 @@ function sampleClip(c,clock,bank=0){
  p.hoverBob=hover?.095*beat+.028*Math.sin(t*2+phase):.025*beat;
  return p;
 }
+function refineBraceOpenBloom(target,clock,speed,bank,vertical){
+ const phase=.5+.5*Math.sin(clock*2.45),micro=Math.sin(clock*5.1)*.035;
+ const brake=1-clamp(speed/46),roll=clamp(bank,-1,1),lift=clamp(vertical/24,-1,1);
+ const open=clamp(.78+brake*.18+phase*.07,.72,1);
+ target.hip=[lerp(-.18,-.40,phase),lerp(-.12,-.31,phase)];
+ target.knee=[lerp(.34,.58,phase),lerp(.28,.49,phase)];
+ target.ankle=[.15+.025*phase,.17+.02*(1-phase)];
+ target.shoulder=[lerp(-1.18,-1.58,open),lerp(-1.06,-1.43,open)];
+ target.elbow=[lerp(-.26,-.055,open),lerp(-.34,-.10,open)];
+ target.spread=[lerp(.72,1.10,open),lerp(.68,1.04,open)];
+ target.bodyPitch=lerp(.30,.48,brake)+lift*.08+micro;
+ target.bodyRoll=roll*.72+Math.sin(clock*2.1)*.035;
+ target.chestPitch=lerp(.12,.24,brake);
+ target.chestTwist=roll*.16+Math.sin(clock*1.7)*.045;
+ target.chestRoll=-roll*.12;
+ target.headPitch=lerp(.05,.12,brake);
+ target.headYaw=roll*.18+Math.sin(clock*1.35)*.08;
+ target.headRoll=-roll*.12;
+ target.hoverBob=.018*Math.sin(clock*2.2);
+ return target;
+}
 function pick(state,family){
  let ids=AERIAL_CLIPS.flatMap((c,i)=>c.family===family?[i]:[]);
  if(family==='nova')ids=ids.concat([12,13,16,21]); // compatible streamlined fantasy silhouettes
@@ -103,7 +124,7 @@ export function advanceAerialDirector(s,dt,wallDt,base,{flying=false,bank=0,vert
   if(s.pending!==family){s.pending=family;s.pendingAge=0;}s.pendingAge+=dt;
   if(s.pendingAge>.085){s.transition=.48;s.family=family;s.pending='';s.pendingAge=0;const id=pick(s,family);if(id>=0)setSelection(s,id);}
  }else{s.pending='';s.pendingAge=0;if(s.elapsed>=s.nextAt){const id=pick(s,s.family);if(id>=0)setSelection(s,id);}}
- const c=AERIAL_CLIPS[s.selected]??AERIAL_CLIPS[0],target=sampleClip(c,s.clock,bank);
+ const c=AERIAL_CLIPS[s.selected]??AERIAL_CLIPS[0],target=sampleClip(c,s.clock,bank);if(base.mode==='brake')refineBraceOpenBloom(target,s.clock,speed,bank,vertical);
  // The timed pose remains recognizable, but steering, ascent and braking
  // have priority in the render layer. No physical position is commanded.
  const contextual=['launch','ascend','descent','dive','bankLeft','bankRight','brake'].includes(base.mode);
@@ -186,5 +207,5 @@ export function createCastingGlow(T,arms){
 }
 // Fictional game flight stick curve and capped momentum response; the existing
 // movement integrator remains authoritative. These are not aircraft controls.
-export function aerialStickResponse(magnitude){const t=clamp((clamp(magnitude)-.105)/.895);return .64*t+.36*t*t;}
-export function aerialGameAcceleration(currentSpeed,desiredSpeed,alignment,tier){const v=Math.max(0,currentSpeed),d=Math.max(0,desiredSpeed),n=clamp(tier,0,4);if(d<.12)return Math.max(32,v*1.52);if(alignment<.25&&v>1.2)return Math.max(54,v*1.20);return [32,46,68,102,140][Math.round(n)];}
+export function aerialStickResponse(magnitude){const t=clamp((clamp(magnitude)-.085)/.915);const smooth=t*t*(3-2*t);return .18*t+.82*smooth;}
+export function aerialGameAcceleration(currentSpeed,desiredSpeed,alignment,tier){const v=Math.max(0,currentSpeed),d=Math.max(0,desiredSpeed),n=clamp(tier,0,4);if(d<.12)return Math.max(42,v*1.86);if(alignment<.16&&v>1.2)return Math.max(68,v*1.32);return [38,54,76,112,150][Math.round(n)];}
