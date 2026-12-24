@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden}</style></head><body><script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
+import {createBaxterInterior214} from '../baxter-interior214.js?v=248';
+const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(innerWidth,innerHeight);document.body.append(renderer.domElement);
+const scene=new T.Scene();scene.background=new T.Color(0xb9b5a1);scene.add(new T.HemisphereLight(0xfff5ee,0x758ca1,2.6));const sun=new T.DirectionalLight(0xfff2dd,2.5);sun.position.set(8,9,7);scene.add(sun);
+const camera=new T.PerspectiveCamera(37,innerWidth/innerHeight,.02,80),inside=createBaxterInterior214(T,scene,{mobile:true});
+window.storyProp248=(kind)=>{
+ const f=inside.showFloor(kind==='phone'?'julie':'command'),name=kind==='phone'?'Julie’s rotary desk telephone':'Baxter field recorder · twin reel deck',o=f.group.getObjectByName(name),b=new T.Box3().setFromObject(o),center=b.getCenter(new T.Vector3());
+ camera.position.copy(center).add(new T.Vector3(kind==='phone'?.55:.7,kind==='phone'?.47:.65,1.02));camera.lookAt(center);renderer.render(scene,camera);
+ return {image:renderer.domElement.toDataURL('image/png'),name:o.name,children:o.children.length,colliders:f.colliders.length,dimensions:b.getSize(new T.Vector3()).toArray()};
+};
+window.storyProp248('phone');
+</script></body></html>

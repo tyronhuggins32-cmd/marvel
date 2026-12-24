@@ -137,9 +137,27 @@ export function createBaxterInterior214(T,scene,{mobile=false}={}){
  }
  function officeChair(f,x,z,m=navy){const stem=cyl(f,.072,.10,.42,steel,x,.24,z);for(let i=0;i<5;i++){let a=i*2*Math.PI/5;const leg=box(f,.38,.06,.06,steel,x+Math.cos(a)*.17,.08,z+Math.sin(a)*.17);leg.rotation.y=-a;ball(f,.065,.065,.065,dark,x+Math.cos(a)*.35,.065,z+Math.sin(a)*.35);}round(f,.65,.13,.63,.06,m,x,.51,z);round(f,.62,.69,.13,.06,m,x,.88,z-.24);proxy(f,.68,1.25,.70,x,z,'office chair');}
  function monitor(f,x,z){round(f,.95,.68,.55,.05,frame,x,1.35,z);round(f,.77,.51,.03,.011,scan,x,1.35,z+.285);batch(f,.52,.035,.34,white,x,1.024,z+.50);for(let k=0;k<5;k++)batch(f,.055,.019,.045,dark,x-.2+k*.09,1.055,z+.5);}
- function tapeRecorder(f,x,z){round(f,.9,.25,.68,.045,steel,x,1.11,z);
-  for(const s of [-1,1]){const reel=cyl(f,.15,.15,.055,dark,x+s*.23,1.27,z-.06);for(let k=0;k<3;k++){const a=k*2.1;ball(f,.038,.017,.038,steel,x+s*.23+Math.cos(a)*.085,1.31,z-.06+Math.sin(a)*.085);}}
-  for(let k=0;k<5;k++)batch(f,.07,.035,.075,k===0?red:dark,x-.28+k*.13,1.255,z+.25);
+ function tapeRecorder(f,x,z){
+  const recorder=new T.Group();recorder.name='Baxter field recorder · twin reel deck';f.group.add(recorder);
+  round(f,.94,.25,.72,.045,steel,x,1.11,z,recorder);
+  const controlPlate=round(f,.84,.023,.60,.011,frame,x,1.245,z,recorder);
+  const tapeMetal=mat(0xc2c6c4,.38,.45),tapeBrown=mat(0x49332b,.72);
+  for(const side of [-1,1]){
+   const a=x+side*.23;cyl(f,.152,.152,.024,dark,a,1.268,z-.10,recorder);cyl(f,.134,.134,.026,tapeBrown,a,1.290,z-.10,recorder);
+   cyl(f,.147,.147,.018,tapeMetal,a,1.313,z-.10,recorder);cyl(f,.050,.050,.019,navy,a,1.329,z-.10,recorder);
+   for(let k=0;k<6;k++){const q=k*Math.PI/3;const spoke=box(f,.07,.009,.032,dark,a+Math.cos(q)*.088,1.328,z-.10+Math.sin(q)*.088,recorder);spoke.rotation.y=-q;}
+  }
+  box(f,.35,.015,.015,tapeBrown,x,1.275,z+.045,recorder);
+  for(const dx of [-.11,.11])cyl(f,.045,.045,.030,tapeMetal,x+dx,1.29,z+.05,recorder);
+  round(f,.79,.13,.015,.006,dark,x,1.14,z+.375,recorder);
+  const meter=canvasMat(192,70,(q,w,h)=>{q.fillStyle='#f2d49b';q.fillRect(0,0,w,h);q.strokeStyle='#6e4232';q.lineWidth=2;for(let j=0;j<9;j++){q.beginPath();q.moveTo(10+j*21,8);q.lineTo(10+j*21,20);q.stroke();}q.beginPath();q.moveTo(96,62);q.lineTo(130,16);q.stroke();q.fillStyle='#32424b';q.font='bold 16px monospace';q.textAlign='center';q.fillText('RECORD',96,55);},bulb);
+  box(f,.29,.105,.009,meter,x-.19,1.14,z+.387,recorder);
+  for(let k=0;k<5;k++)box(f,.071,.038,.075,k===0?red:k===4?green:steel,x-.28+k*.13,1.27,z+.252,recorder);
+  for(const dx of [.14,.29]){const dial=cyl(f,.045,.045,.032,navy,x+dx,1.14,z+.392,recorder);dial.rotation.x=Math.PI/2;}
+  if(f.id==='command'){
+   const card=canvasMat(256,144,(q,w,h)=>{q.fillStyle='#e8d9ad';q.fillRect(0,0,w,h);q.fillStyle='#354b60';q.font='bold 22px Georgia';q.fillText('INCOMING CALL',13,28);q.font='18px monospace';q.fillText('SHARON SELLECK',13,55);q.strokeStyle='#ba7654';q.lineWidth=3;q.strokeRect(9,9,w-18,h-18);q.fillStyle='#64513c';q.font='14px monospace';q.fillText('REEL 03 / FIELD FILE',13,113);},paper);
+   const cardMesh=mesh(f,new T.PlaneGeometry(.49,.276),card,x+.76,1.07,z+.10,recorder);cardMesh.rotation.x=-Math.PI/2;cardMesh.rotation.z=.14;
+  }
  }
  function cabinet(f,x,z,w=2.9,d=.75,h=1.05,m=white){box(f,w,h,d,m,x,h/2,z);box(f,w+.06,.07,d+.06,wood,x,h+.03,z);
   for(let k=0;k<Math.floor(w/.56);k++){let xx=x-w/2+.30+k*.56;batch(f,.49,h-.13,.03,m,xx,h*.5,z+d/2+.02);batch(f,.22,.055,.046,steel,xx,h*.78,z+d/2+.06);}proxy(f,w,h+.08,d,x,z,'cabinet');
@@ -195,10 +213,16 @@ export function createBaxterInterior214(T,scene,{mobile=false}={}){
  couch(apartment,-3.65,-1.95,1.75,softGreen,0);
  // Reference telephone props, dresser and reading/phone chair.
  coffeeTable(apartment,-1.35,-3.6,1.05,.75);
- round(apartment,.55,.16,.40,.055,navy,-1.35,.65,-3.6);
- round(apartment,.46,.11,.12,.045,navy,-1.35,.77,-3.58);
- for(const s of [-1,1])round(apartment,.13,.12,.19,.04,navy,-1.35+s*.20,.75,-3.58);
- for(let k=0;k<4;k++){const coil=mesh(apartment,new T.TorusGeometry(.048,.014,6,14),navy,-1.35+.02*Math.sin(k*1.3),.58-k*.04,-3.37);coil.rotation.x=Math.PI/2;}
+ const phone=new T.Group();phone.name='Julie’s rotary desk telephone';apartment.group.add(phone);
+ round(apartment,.56,.16,.45,.055,navy,-1.35,.65,-3.6,phone);
+ round(apartment,.50,.09,.37,.04,navy,-1.35,.76,-3.62,phone);
+ round(apartment,.44,.09,.10,.045,dark,-1.35,.86,-3.72,phone);
+ for(const side of [-1,1])round(apartment,.13,.12,.17,.04,navy,-1.35+side*.20,.85,-3.72,phone);
+ const dialMat=canvasMat(256,256,(q,w,h)=>{q.fillStyle='#c9bda0';q.fillRect(0,0,w,h);q.fillStyle='#344356';q.beginPath();q.arc(128,128,105,0,Math.PI*2);q.fill();q.fillStyle='#efe2c1';for(let i=0;i<10;i++){const a=(i/10)*Math.PI*2-Math.PI*.12,x=128+83*Math.cos(a),y=128+83*Math.sin(a);q.beginPath();q.arc(x,y,17,0,Math.PI*2);q.fill();q.fillStyle='#293747';q.font='bold 18px monospace';q.textAlign='center';q.textBaseline='middle';q.fillText(String((i+1)%10),x,y);q.fillStyle='#efe2c1';}q.fillStyle='#c9bda0';q.beginPath();q.arc(128,128,48,0,Math.PI*2);q.fill();q.fillStyle='#344356';q.font='bold 16px Georgia';q.fillText('LOCAL',128,128);},paper);
+ cyl(apartment,.122,.122,.013,steel,-1.35,.811,-3.54,phone);const dialFace=mesh(apartment,new T.CircleGeometry(.112,24),dialMat,-1.35,.819,-3.54,phone);dialFace.rotation.x=-Math.PI/2;
+ for(let k=0;k<8;k++){const coil=mesh(apartment,new T.TorusGeometry(.041,.012,6,12),navy,-1.58+.02*Math.sin(k*1.3),.70-k*.027,-3.44+k*.017,phone);coil.rotation.x=Math.PI/2;}
+ const paperMat=canvasMat(256,188,(q,w,h)=>{q.fillStyle='#f4e5bf';q.fillRect(0,0,w,h);q.strokeStyle='#a4a79b';q.lineWidth=2;for(let j=0;j<5;j++){q.beginPath();q.moveTo(10,63+j*23);q.lineTo(w-10,63+j*23);q.stroke();}q.fillStyle='#354b60';q.font='bold 25px Georgia';q.fillText('CALL NOTES',10,31);q.font='18px Georgia';q.fillText('Sharon — call back',10,59);q.fillText('Something is wrong.',10,85);},paper);
+ const callNote=mesh(apartment,new T.PlaneGeometry(.30,.22),paperMat,-.97,.587,-3.43,phone);callNote.rotation.x=-Math.PI/2;callNote.rotation.z=-.18;
  lamp(apartment,-5.7,-3.8);potted(apartment,5.9,-4.75,.34);
  // Radiator bank visible below the curtains, panel-by-panel.
  for(let j=0;j<16;j++)round(apartment,.145,.79,.19,.038,steel,(j-7.5)*.215,.47,-5.88);
