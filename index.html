@@ -143,7 +143,7 @@ import {createSkyStudio219,stepSkyStudio219,skyStudioView219} from './sky-studio
 import {makeSkyStudioArt219,makeSkyStudioHUD219} from './sky-studio-art219.js?v=219';
 import {residenceRecords,touchedResidence,clearVirtualResidence,ownerOfResidence} from './residence-breakaway.js?v=179';
 import {createSharedTownWorld} from './shared-town-world.js?v=223';
-import {OUTER_ROADS223} from './street-surface223.js?v=223';
+import {OUTER_ROADS223,planStreetDetails223} from './street-surface223.js?v=223';
 import {createHouseAmbient223} from './house-ambient223.js?v=223';
 import {makeCountyLandscape223,countyFog223,createCountyGrounding223,createCountyMeadow223} from './county-landscape223.js?v=223';
 import {createCountyStream,COUNTY_LIMIT,COUNTY_HALF} from './county-stream213.js?v=223';
@@ -168,6 +168,10 @@ const sharedKing=createKingsCrossing(T,scene,{mode:'heroes',baseWorld:sharedTown
 sharedKing.town.traverse(o=>{if(o.isMesh)o.userData.sharedTownSurface=true});
 for(const b of sharedKing.solids)obstacles.push({...b,damage:0});
 const countyStream=createCountyStream(T,scene,{mobile:mobileRender});
+// Sidewalk tops are walkable collision floors, not merely visual street details.
+const sidewalkCollisionRects=planStreetDetails223([...sharedTownWorld.streetSurfaces,...OUTER_ROADS223],undefined,{core:true,obstacles}).filter(o=>o.surface==='street-concrete'||o.surface==='street-curb').map(o=>({x:o.x,z:o.z,w:o.w,d:o.d,top:o.y+o.h/2}));
+function sidewalkFloorAt(x,z,y){let top=0;for(const o of sidewalkCollisionRects)if(Math.abs(x-o.x)<=o.w/2+.08&&Math.abs(z-o.z)<=o.d/2+.08&&o.top<=y+.26)top=Math.max(top,o.top);return top;}
+
 const townRoofs224=makeTownRoofs224({core:townHomes,outer:countyStream.homes,shops:sharedTownWorld.shopSites,civic:Object.values(KINGSCROSSING_LAYOUT),plant:sharedTownWorld.plantSite.wings});let roofContact224={floor:0,roof:null,hitCeiling:false,ceilingHits:0};
 const outerHouseAmbience223=createHouseAmbient223(T,{outerHomes:countyStream.homes,outerRoot:countyStream.root,mobile:mobileRender});
 const countyLandscape223=makeCountyLandscape223(T,ground,cityGround);
@@ -1701,7 +1705,7 @@ if((scenicRole222==='torch'||scenicRole222==='ben'&&grounded&&!benSprint&&!guard
  combatMessage(scenicRole222==='torch'?'STAGGER · RECOVERING':'BUMP!');shake=Math.max(shake,.035);
 }
 if(torchActive&&!flameEnabled&&!torchFlying&&humanParkourCooldown<=0&&grounded&&vel.length()>2.4&&vy<4){const forward=vel.clone().setY(0).normalize(),front=obstacles.filter(o=>o.h>=.45&&o.h<=1.65).find(o=>{const ahead=new T.Vector3(o.x-px,0,o.z-pz);return ahead.dot(forward)>0&&ahead.dot(forward)<1.25&&Math.abs(ahead.x*forward.z-ahead.z*forward.x)<Math.max(.45,Math.min(o.w,o.d)*.5);});if(front){vy=6.5+front.h*.9;grounded=false;humanParkourMode='vault';humanParkourAge=0;humanParkourCooldown=.55;humanJumpIndex=(humanJumpIndex+1)%humanJumps.length;humanBoost=.21;}}
-let floor=0;for(const o of obstacles)if(overlaps(o,px,pz)&&o.h<=py+.26)floor=Math.max(floor,o.h);if(campaignZone==="town")for(const o of countyStream.solidsNear(px,pz,2))if(overlaps(o,px,pz)&&o.h<=py+.26)floor=Math.max(floor,o.h);let nextY=py+requested.y,wasGrounded=grounded;
+let floor=campaignZone==="town"?sidewalkFloorAt(px,pz,py):0;for(const o of obstacles)if(overlaps(o,px,pz)&&o.h<=py+.26)floor=Math.max(floor,o.h);if(campaignZone==="town")for(const o of countyStream.solidsNear(px,pz,2))if(overlaps(o,px,pz)&&o.h<=py+.26)floor=Math.max(floor,o.h);let nextY=py+requested.y,wasGrounded=grounded;
 const roofResult224=roofVertical224(nearbyRoofs224,{x:px,z:pz,y:py,nextY,vy,height:roofHeight224,radius:roofRadius224,floor,grounded});
 floor=roofResult224.floor;nextY=roofResult224.nextY;roofContact224={...roofResult224,ceilingHits:roofContact224.ceilingHits+(roofResult224.hitCeiling?1:0)};
 if(roofResult224.hitCeiling){const entering=vy>3;vy=0;airVertical=0;airLift=0;if(torchActive&&torchFlying&&entering&&!scenicContact222.origin&&!scenicContact222.remaining){scenicContact222.role='torch';scenicContact222.duration=scenicContact222.remaining=1;scenicContact222.origin={x:px,z:pz,dx:0,dz:0};scenicContact222.count++;vel.set(0,0,0);combatMessage("CEILING CONTACT · RECOVERING");}}
