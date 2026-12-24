@@ -1,0 +1,2 @@
+# Sharon floor contact
+The visual pose support query in the shared King's Crossing scene now registers exact top surfaces of the existing civic interior floor slabs, door thresholds and hotel's guest-room floor overlay. The player remains governed by the same world collision and physical movement; no colliders, obstacles, mission coordinates, NPCs or navigation change. Existing asphalt and sidewalk support is retained. The shared-town test verifies hotel room .1185, lobby .105 and threshold .18 against unchanged hero/story collider signatures.

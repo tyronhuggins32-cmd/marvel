@@ -26,6 +26,13 @@ assert.equal(story.fits(0,APPROACH_ROAD.z,.27,0),true);
 for(let z=76;z>=5;z-=.25)assert.equal(story.fits(0,z,.27,0),true,'Approach route x=0, z='+z);
 for(const home of heroBase.townHomes){assert.equal(home.walls.length,5);assert.equal(story.fits(home.x+home.side*3.2,home.z,.27,0),true);assert.equal(story.fits(home.x-home.side*3.2,home.z,.27,0),false);}
 for(const b of [KINGSCROSSING_LAYOUT.hotel,KINGSCROSSING_LAYOUT.police,KINGSCROSSING_LAYOUT.cafe,KINGSCROSSING_LAYOUT.garage])assert.equal(story.fits(b.x-Math.sign(b.x)*b.d/2,b.z,.27,0),true);
+// Sharon's render rig follows exact existing interior deck heights, with
+// unchanged physics/collider signatures checked above.
+const room=KINGSCROSSING_LAYOUT.room,hotel=KINGSCROSSING_LAYOUT.hotel;
+assert(Math.abs(story.sharonGroundHeight229(room.x,room.z)-.1185)<1e-6,'Hotel guest-room overlay support');
+assert(Math.abs(story.sharonGroundHeight229(hotel.x-2.0,hotel.z)-.105)<1e-6,'Hotel lobby deck support');
+assert(Math.abs(story.sharonGroundHeight229(hotel.x-hotel.d/2-.10,hotel.z)-.18)<1e-6,'Hotel threshold support');
+assert(Math.abs(story.sharonGroundHeight229(0,0)-.065)<1e-6,'Main asphalt deck remains identical');
 console.log('Shared town: actual geometry/collider signatures match across hero and Sharon mode; 24 homes, landmark doors, approach and hotel wake-up verified.');
 // Real placement checks, not hardcoded old road rectangles.
 const roads=heroBase.roadSurfaces;

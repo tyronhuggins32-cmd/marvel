@@ -3,6 +3,8 @@
 import {createSharonSecondaryPhysics} from './character-secondary.js?v=187';
 import {SHARON_GROOM229} from './sharon-groom229.js?v=229';
 import {SHARON_REST230,SHARON_ARM230,SHARON_LEG230,sharonBodyPoint230} from './sharon-anatomy230.js?v=230';
+import {SHARON_SURFACE232} from './sharon-surface232.js?v=232';
+import {createSharonRig232} from './sharon-rig232.js?v=232';
 import {SHARON_BODY229} from './sharon-body229.js?v=229';
 import {SHARON_HEAD229} from './sharon-head229.js?v=229';
 function bytes(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0));}
@@ -16,23 +18,38 @@ function geometry(T,data){
  if(data.j){geo.setAttribute('skinIndex',new T.BufferAttribute(Uint16Array.from(bytes(data.j)),4));geo.setAttribute('skinWeight',new T.BufferAttribute(Float32Array.from(bytes(data.w),x=>x/255),4));}
  geo.computeVertexNormals();geo.computeBoundingSphere();geo.computeBoundingBox();return geo;
 }
+function bodyGeometry232(T){
+ const base=geometry(T,SHARON_BODY229),p=base.attributes.position,j=base.attributes.skinIndex,w=base.attributes.skinWeight,restP=p.array.slice(),arm=new Float32Array(p.count);
+ for(let i=0;i<p.count;i++){const k=i*4,x=p.getX(i),y=p.getY(i),z=p.getZ(i);for(let t=0;t<4;t++)if(j.array[k+t]>=2&&j.array[k+t]<=7)arm[i]+=w.array[k+t];const a=sharonBodyPoint230(x,y,z,j.array.subarray(k,k+4),w.array.subarray(k,k+4));
+ // Subtle collarbone and upper sternum relief in the existing human surface,
+ // not a separate shoulder sphere. Preserve the fitted head silhouette.
+ const front=T.MathUtils.smoothstep(-z,.025,.10),absX=Math.abs(x),collar=Math.exp(-(((y-(1.792+.075*absX))/.026)**2))-0.35*Math.exp(-(((y-1.825)/.028)**2));
+ a[2]-=.0045*collar*Math.exp(-(((absX-.115)/.082)**2))*front*(1-arm[i]);p.setXYZ(i,...a);}
+ p.needsUpdate=true;base.computeVertexNormals();
+ const data=SHARON_SURFACE232,src=new Uint16Array(bytes(data.source).buffer),skinJ=bytes(data.j),skinW=bytes(data.w),pos=new Float32Array(src.length*3),orig=new Float32Array(src.length*3),normal=new Float32Array(src.length*3),arms=new Float32Array(src.length),indices=new Uint16Array(src.length*4),weights=new Float32Array(src.length*4);
+ for(let i=0;i<src.length;i++){const n=src[i];pos.set(p.array.subarray(n*3,n*3+3),i*3);orig.set(restP.subarray(n*3,n*3+3),i*3);normal.set(base.attributes.normal.array.subarray(n*3,n*3+3),i*3);arms[i]=arm[n];for(let k=0;k<4;k++){indices[i*4+k]=skinJ[n*4+k];weights[i*4+k]=skinW[n*4+k]/255;}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(normal,3));g.setAttribute('wardrobeRestPosition227',new T.BufferAttribute(orig,3));g.setAttribute('armWeight232',new T.BufferAttribute(arms,1));g.setAttribute('garmentEase230',new T.BufferAttribute(new Float32Array(pos.length),3));g.setAttribute('uv',new T.BufferAttribute(Float32Array.from(new Uint16Array(bytes(data.uv).buffer),v=>v/65535),2));g.setAttribute('skinIndex',new T.BufferAttribute(indices,4));g.setAttribute('skinWeight',new T.BufferAttribute(weights,4));g.setIndex(new T.BufferAttribute(new Uint16Array(bytes(data.i).buffer),1));g.computeBoundingBox();g.computeBoundingSphere();base.dispose();return g;
+}
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const bell=(v,m,w)=>Math.exp(-(((v-m)/w)**2));
 function mesh(T,parent,geo,mat,name){const o=new T.Mesh(geo,mat);o.name=name;o.castShadow=o.receiveShadow=true;o.userData.sculptedAsset=true;parent.add(o);return o;}
 function sculptMaterial(T,uniforms,layer=0){
- const m=new T.MeshStandardMaterial({color:0xffffff,roughness:.79,metalness:0});
+ const m=new T.MeshStandardMaterial({color:0xffffff,roughness:layer===0?.78:.81,metalness:0});
  const color=x=>{let c=new T.Color(x);return 'vec3('+[c.r,c.g,c.b].map(v=>v.toFixed(5)).join(',')+')';};
+ const bodySkin=layer===0&&uniforms.skin;if(bodySkin&&uniforms.bump){m.bumpMap=uniforms.bump;m.bumpScale=.00030;}
+ const bodySkinCode=bodySkin?('vec4 visibleSkin=texture2D(sharonVisibleSkin232,sharonUV232);skin*=mix(vec3(1.),clamp(visibleSkin.rgb/'+color(0xd6ab8e)+',vec3(.83),vec3(1.18)),visibleSkin.a*.90*(1.-.97*exp(-pow((y-.535)/.125,2.))));'):'';
+
  m.onBeforeCompile=s=>{
-  s.uniforms.outfit=uniforms.mode;s.uniforms.garmentLayer227={value:layer};
-  s.vertexShader='attribute vec3 wardrobeRestPosition227; attribute vec3 garmentEase230; uniform float garmentLayer227; varying vec3 restSharon; varying float restArmWeight;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-restSharon=wardrobeRestPosition227;
+  s.uniforms.outfit=uniforms.mode;s.uniforms.garmentLayer227={value:layer};if(bodySkin)s.uniforms.sharonVisibleSkin232={value:uniforms.skin};
+  s.vertexShader='attribute vec3 wardrobeRestPosition227; attribute vec3 garmentEase230; attribute float armWeight232; uniform float garmentLayer227; varying vec3 restSharon; varying float restArmWeight; varying vec2 sharonUV232;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+restSharon=wardrobeRestPosition227;sharonUV232=uv;
 float shellOffset=garmentLayer227<.5?0.:garmentLayer227<1.5?.006:garmentLayer227<2.5?.006:.011;
 transformed+=normalize(normal)*shellOffset+garmentEase230;
 if(garmentLayer227>.5&&garmentLayer227<1.5){float yy=wardrobeRestPosition227.y,xx=abs(wardrobeRestPosition227.x),zz=wardrobeRestPosition227.z;float crotch=exp(-pow((yy-.997)/.092,2.)-pow(xx/.081,2.))*smoothstep(.025,.105,-zz);transformed.z-=.009*crotch; }
-vec4 armBones=step(vec4(1.5),skinIndex)*(vec4(1.)-step(vec4(7.5),skinIndex));restArmWeight=dot(armBones,skinWeight);`);
-  s.fragmentShader='varying vec3 restSharon; varying float restArmWeight; uniform float outfit; uniform float garmentLayer227;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+restArmWeight=armWeight232;`);
+  s.fragmentShader='varying vec3 restSharon; varying float restArmWeight; varying vec2 sharonUV232; uniform float outfit; uniform float garmentLayer227;\n'+(bodySkin?'uniform sampler2D sharonVisibleSkin232;\n':'')+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec3 p=restSharon;float x=abs(p.x),y=p.y,z=p.z;
-   vec3 skin=${color(0xe9b7a0)},denim=${color(0x79a9ca)},darkerDenim=${color(0x456d91)},navy=${color(0x15365e)},red=${color(0xc43037)},cream=${color(0xf8eee1)},shoe=${color(0xb22432)};
+   vec3 skin=${color(0xd9ae94)},denim=${color(0x79a9ca)},darkerDenim=${color(0x456d91)},navy=${color(0x15365e)},red=${color(0xc43037)},cream=${color(0xf8eee1)},shoe=${color(0xb22432)};
    float front=1.-smoothstep(-.11,.02,z),side=smoothstep(.108,.205,x);
    float longJeans=step(1.5,outfit),coat=step(.5,outfit)*(1.-step(1.5,outfit))+step(2.5,outfit);
    float fade=.004;
@@ -60,12 +77,13 @@ vec4 armBones=step(vec4(1.5),skinIndex)*(vec4(1.)-step(vec4(7.5),skinIndex));res
    jeanColor=mix(jeanColor,vec3(.50,.42,.26),button*.8);
    // Warm, understated skin tone variation along elbow, knee and shoulder
    // sculpt relief. It follows the rest body rather than a screen decal.
+   ${bodySkinCode}
    float joints=exp(-pow((y-.53)/.10,2.))*(1.-arm)+exp(-pow((y-1.497)/.09,2.))*arm;
    float planes=.035*front+.018*sin(y*8.+x*10.)*front;
    float elbow=exp(-pow((y-1.49)/.115,2.))*arm;float knuckles=exp(-pow((y-1.135)/.075,2.))*arm;float knee=exp(-pow((y-.53)/.095,2.))*(1.-arm);float collar=exp(-pow((y-1.79)/.06,2.)-pow((x-.12)/.078,2.))*(1.-arm)*front;
-   skin*=vec3(1.+collar*.025+.022*knee+.018*knuckles,1.-elbow*.035-.043*knee-.027*knuckles,1.-elbow*.045-.035*knee-.027*knuckles);
+   skin*=vec3(1.+collar*.025+.042*knee+.018*knuckles,1.-elbow*.035+.042*knee-.027*knuckles,1.-elbow*.045+.042*knee-.027*knuckles);
    float warmShoulders=exp(-pow((y-1.78)/.13,2.))*front;float subtleTan=(.025*warmShoulders+.018*arm*front);skin*=vec3(1.+subtleTan,1.-subtleTan*.54,1.-subtleTan*.76);
-   skin*=vec3(1.+planes,1.+planes-.027*joints,1.+planes-.035*joints);
+   skin*=vec3(1.+planes,1.+planes-.027*joints*arm,1.+planes-.035*joints*arm);
    vec3 col=mix(skin,jeanColor,max(jeans,topBand*.75*(1.-arm)));
    float bandeau=smoothstep(1.495,1.503,y)*(1.-smoothstep(1.723,1.731,y))*(1.-arm)*(1.-longJeans);
    float stripe=smoothstep(.46,.52,fract((y+z*.025+x*.015+.006*sin(p.x*15.))*20.));
@@ -106,14 +124,14 @@ vec4 armBones=step(vec4(1.5),skinIndex)*(vec4(1.)-step(vec4(7.5),skinIndex));res
   roughnessFactor=clamp(roughnessFactor+.025*micro,0.4,1.);
   `);
  };
- m.customProgramCacheKey=()=>'sharon-sculpt-clothes-v230-'+layer;
+ m.customProgramCacheKey=()=>'sharon-sculpt-clothes-v232-'+layer;
  return m;
 }
 function garmentMorphs(T,geo){
  const p=geo.attributes.wardrobeRestPosition227||geo.attributes.position,n=geo.attributes.normal,b=geo.attributes.skinIndex,wgt=geo.attributes.skinWeight;
  let day=new Float32Array(p.count*3),coat=new Float32Array(p.count*3),night=new Float32Array(p.count*3),road=new Float32Array(p.count*3);
  for(let i=0;i<p.count;i++){
-  let aw=0;for(let j=0;j<4;j++)if(b.array[i*4+j]>=2&&b.array[i*4+j]<=7)aw+=wgt.array[i*4+j];
+  const aw=geo.attributes.armWeight232.getX(i);
   const x=Math.abs(p.getX(i)),y=p.getY(i),z=p.getZ(i),arm=T.MathUtils.smoothstep(aw,.12,.72),f=1-T.MathUtils.smoothstep(z,-.11,.03),waist=(1-T.MathUtils.smoothstep(y,1.18,1.21));
   const jeans=T.MathUtils.smoothstep(y,.075,.12)*waist*(1-arm),top=T.MathUtils.smoothstep(y,1.49,1.53)*(1-T.MathUtils.smoothstep(y,1.83,1.88))*(1-arm)+arm*T.MathUtils.smoothstep(y,1.60,1.65);
   const coatMask=clamp(T.MathUtils.smoothstep(y,1.25,1.31)*(1-T.MathUtils.smoothstep(y,1.86,1.90))*(1-f*(1-T.MathUtils.smoothstep(x,.055,.11)))*(1-arm)+arm*T.MathUtils.smoothstep(y,1.21,1.25),0,1);
@@ -195,7 +213,7 @@ function createFace(T,parent){
   float mouthInterior=exp(-pow(x/.024,4.)-pow((y+.063)/.0042,2.))*(1.-smoothstep(.105,.116,z))*smoothstep(.076,.095,z);
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.052,.019,.015),.73*mouthInterior);
   diffuseColor.rgb*=vec3(1.12,1.10,1.10)*(1.-.075*lid);
-  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.815,.474,.351),1.-smoothstep(-.139,-.112,y));
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.435,.31),1.-smoothstep(-.139,-.117,y));
   `);
  };skinMat.customProgramCacheKey=()=>'sharon209-cc0-face';
  const fg=geometry(T,SHARON_HEAD229),fv=fg.attributes.position;for(let i=0;i<fv.count;i++){const x=fv.getX(i),y=fv.getY(i),z=fv.getZ(i);const w=bell(x,0,.032)*bell(y,-.063,.015)*T.MathUtils.smoothstep(z,.078,.113);const neck=(1-T.MathUtils.smoothstep(y,-.139,-.116));fv.setXYZ(i,x*(1-.18*neck),y-(y+.063)*.25*w,-.011+(z+.011)*(1-.30*neck));}fv.needsUpdate=true;fg.computeVertexNormals();
@@ -303,21 +321,15 @@ export function createSharonSculpt(T,bean,handles){
  for(const o of body.children)if(o.isMesh&&o!==torso)hidden.push(o);
  for(const l of legRig)hidden.push(l.thigh,l.calf,l.foot,l.jeansTop,l.jeansBottom,...(l.denimCuff?[l.denimCuff]:[]));
  for(const a of armRig)hidden.push(a.upper,a.lower,a.hand,a.jacketUpper,a.jacketLower,...(a.redSleeve?[a.redSleeve]:[]));
- const mode={value:0},geo=geometry(T,SHARON_BODY229);
- const p=geo.attributes.position,weight=geo.attributes.skinWeight,index=geo.attributes.skinIndex;
- geo.setAttribute('wardrobeRestPosition227',new T.BufferAttribute(p.array.slice(),3));
- // Refit anatomically derived skin coordinates to adult proportions while
- // keeping all skin weights and the fourteen existing pose bones unchanged.
- for(let i=0;i<p.count;i++){const j=i*4;const xy=sharonBodyPoint230(p.getX(i),p.getY(i),p.getZ(i),index.array.subarray(j,j+4),weight.array.subarray(j,j+4));p.setXYZ(i,...xy);}
- geo.setAttribute('garmentEase230',new T.BufferAttribute(new Float32Array(p.count*3),3));
- p.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere();garmentMorphs(T,geo);
- const model=new T.SkinnedMesh(geo,sculptMaterial(T,{mode}));model.name='Sharon connected skinned anatomy, clothing and attached hands/feet';model.userData.skinnedAsset=true;model.castShadow=model.receiveShadow=true;model.frustumCulled=false;bean.add(model);
- // Independent bone poses are sampled from the existing ground-contact IK
- // and arm endpoint solve, avoiding a second animation system.
+ const mode={value:0},geo=bodyGeometry232(T);garmentMorphs(T,geo);
+ const uniforms={mode};if(typeof document!=='undefined'){const loader=new T.TextureLoader();uniforms.skin=loader.load('assets/sharon-visible-skin232.webp',t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;});uniforms.bump=loader.load('assets/sharon-visible-skin232-bump.webp');}
+ const model=new T.SkinnedMesh(geo,sculptMaterial(T,uniforms));model.name='Sharon textured anatomy, weighted hierarchy and separate wardrobe';model.userData.skinnedAsset=true;model.castShadow=model.receiveShadow=true;model.frustumCulled=false;bean.add(model);
+ // Retain fourteen ordered pose drivers for legacy movement and QA endpoints.
+ // Actual visual bones are independently articulated in a real hierarchy.
  const rest=SHARON_REST230.map(p=>new T.Vector3(...p));
  const names=['pelvis','chest','left shoulder','left elbow','left hand','right shoulder','right elbow','right hand','left hip','left knee','left foot','right hip','right knee','right foot'];
- const bones=rest.map((p,i)=>{const b=new T.Bone();b.name=names[i];b.position.copy(p);bean.add(b);return b;});
- bean.updateMatrixWorld(true);model.bind(new T.Skeleton(bones));model.normalizeSkinWeights();
+ const bones=rest.map((p,i)=>{const b=new T.Object3D();b.name='Sharon pose '+names[i];b.position.copy(p);bean.add(b);return b;});
+ const rig=createSharonRig232(T,bean,bones,head);bean.updateMatrixWorld(true);model.bind(rig.skeleton);model.normalizeSkinWeights();
 
  // Separately modeled rounded-toe period flats. The toe box, heel counter,
  // opening and outsole are actual surfaces, not colored foot/toe geometry.
@@ -339,9 +351,9 @@ export function createSharonSculpt(T,bean,handles){
   const shoe=new T.Mesh(geo,[leather,sole]);shoe.castShadow=shoe.receiveShadow=true;g.add(shoe);
   return shoe;
  }
- const leatherFlats=[shoeAsset(-1,bones[10]),shoeAsset(1,bones[13])];
+ const leatherFlats=[shoeAsset(-1,rig.bones[10]),shoeAsset(1,rig.bones[13])];
 
- const facial=createFace(T,head),inverse=new T.Matrix4(),q=new T.Quaternion(),start=new T.Vector3(),end=new T.Vector3(),direction=new T.Vector3(),restDirection=new T.Vector3();
+ const facial=createFace(T,rig.bones[20]),inverse=new T.Matrix4(),q=new T.Quaternion(),start=new T.Vector3(),end=new T.Vector3(),direction=new T.Vector3(),restDirection=new T.Vector3();
  const axis=new T.Vector3(0,1,0),rot=new T.Quaternion();
  function positionOf(object,target){object.getWorldPosition(target);return target.applyMatrix4(inverse);}
  function endpoints(o){
@@ -383,7 +395,7 @@ export function createSharonSculpt(T,bean,handles){
   for(const [key,value] of Object.entries(source.attributes))layerGeo.setAttribute(key,value);
   const ease=new Float32Array(source.attributes.position.count*3),normal=source.attributes.normal,orig=source.attributes.wardrobeRestPosition227;
   for(let j=0;j<orig.count;j++){
-   const x=Math.abs(orig.getX(j)),y=orig.getY(j),z=orig.getZ(j);let aw=0;for(let k=0;k<4;k++){const b=source.attributes.skinIndex.array[j*4+k];if(b>=2&&b<=7)aw+=source.attributes.skinWeight.array[j*4+k];}
+   const x=Math.abs(orig.getX(j)),y=orig.getY(j),z=orig.getZ(j);const aw=source.attributes.armWeight232.getX(j);
    const arm=T.MathUtils.smoothstep(aw,.1,.7),front=T.MathUtils.smoothstep(-z,.04,.12),wave=Math.sin(y*39+x*33+z*11),waist=bell(y,1.173,.027);
    let amount=0;
    if(layer===1){const cuff=bell(y,.907,.014),seat=bell(y,1.04,.14),drape=bell(y,.96,.105);amount=(.006+.007*waist+.004*cuff+.005*seat+.003*drape*wave)*(1-arm);
@@ -411,24 +423,53 @@ export function createSharonSculpt(T,bean,handles){
   layerGeo.setAttribute('position',new T.BufferAttribute(tailored,3));layerGeo.setAttribute('normal',new T.BufferAttribute(new Float32Array(tailored.length),3));layerGeo.computeVertexNormals();
   if(layer===1){const nn=layerGeo.attributes.normal,vec=new T.Vector3();for(let j=0;j<orig.count;j++){const x=orig.getX(j),y=orig.getY(j),z=orig.getZ(j),f=T.MathUtils.smoothstep(-z,.008,.060),back=T.MathUtils.smoothstep(z,.012,.065);const center=bell(x,0,.086)*T.MathUtils.smoothstep(y,.895,.947)*(1-T.MathUtils.smoothstep(y,1.10,1.17));const a=center*(f*.76+back*.63);if(a>.001){vec.fromBufferAttribute(nn,j);vec.x*=1-a;vec.y*=1-a;vec.z=vec.z*(1-a)+(f>back?-1:1)*a;vec.normalize();nn.setXYZ(j,vec.x,vec.y,vec.z);}}nn.needsUpdate=true;}
   layerGeo.setAttribute('position',basePos);layerGeo.computeBoundingSphere();
-  const shell=new T.SkinnedMesh(layerGeo,sculptMaterial(T,{mode},layer));shell.name=name;shell.userData.garment=true;shell.frustumCulled=false;shell.castShadow=false;shell.receiveShadow=true;
+  const shell=new T.SkinnedMesh(layerGeo,sculptMaterial(T,uniforms,layer));shell.name=name;shell.userData.garment=true;shell.frustumCulled=false;shell.castShadow=false;shell.receiveShadow=true;
   shell.bind(model.skeleton,model.bindMatrix);bean.add(shell);garmentShells.push(shell);return shell;
  }
  makeWardrobeShell(1,'Separately bound denim shorts and jeans',y=>y>.045&&y<1.225);
  makeWardrobeShell(2,'Separately bound striped bandeau and red shirt',y=>y>1.485&&y<1.905);
  makeWardrobeShell(3,'Separately bound open navy jacket',y=>y>1.185&&y<1.93);
+ // Contour-cut folded fabric edges. Intersect the actual rest surface at a
+ // garment pattern line, interpolate its anatomical weights, and create a
+ // separately bound rounded seam strip. This covers jagged fragment-mask hems
+ // without inflating or painting the skin underneath.
+ const edgeTrim232=[];
+ function seamLine232(y,name,material,width=.008,outer=.022){
+  const src=model.geometry,old=src.attributes.wardrobeRestPosition227,pos=src.attributes.position,n=src.attributes.normal,si=src.attributes.skinIndex,sw=src.attributes.skinWeight,arm=src.attributes.armWeight232,ix=src.index.array,points=new Map();
+  for(let k=0;k<ix.length;k+=3)for(let edge=0;edge<3;edge++){
+   const a=ix[k+edge],b=ix[k+(edge+1)%3],ya=old.getY(a),yb=old.getY(b);if((ya-y)*(yb-y)>0||Math.abs(ya-yb)<1e-7||Math.max(arm.getX(a),arm.getX(b))>.35)continue;
+   const t=(y-ya)/(yb-ya);if(t<0||t>1)continue;
+   const q=new T.Vector3().fromBufferAttribute(pos,a).lerp(new T.Vector3().fromBufferAttribute(pos,b),t),normal=new T.Vector3().fromBufferAttribute(n,a).lerp(new T.Vector3().fromBufferAttribute(n,b),t).normalize();
+   const key=q.toArray().map(v=>Math.round(v*10000)).join(',');if(points.has(key))continue;
+   const ww=new Map();for(let j=0;j<4;j++){const ba=si.array[a*4+j],bb=si.array[b*4+j];ww.set(ba,(ww.get(ba)||0)+sw.array[a*4+j]*(1-t));ww.set(bb,(ww.get(bb)||0)+sw.array[b*4+j]*t);}
+   const best=[...ww].sort((a,b)=>b[1]-a[1]).slice(0,4);while(best.length<4)best.push([0,0]);const sum=best.reduce((v,p)=>v+p[1],0)||1;
+   points.set(key,{q,normal,j:best.map(p=>p[0]),w:best.map(p=>p[1]/sum)});
+  }
+  const ring=[...points.values()].sort((a,b)=>Math.atan2(a.q.x,a.q.z)-Math.atan2(b.q.x,b.q.z));if(ring.length<12)return null;
+  const vertices=[],indices=[],weights=[],faces=[],count=ring.length;
+  for(let r=0;r<4;r++)for(const o of ring){const h=(r-1.5)*width*.56,amount=outer+(r===1||r===2?.002:0);const v=o.q.clone().addScaledVector(o.normal,amount);v.y+=h;vertices.push(...v.toArray());indices.push(...o.j);weights.push(...o.w);}
+  for(let r=0;r<3;r++)for(let k=0;k<count;k++){const a=r*count+k,b=r*count+(k+1)%count,c=(r+1)*count+k,d=(r+1)*count+(k+1)%count;faces.push(a,b,c,b,d,c);}
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(indices,4));geo.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));geo.setIndex(faces);geo.computeVertexNormals();geo.computeBoundingSphere();
+  const mesh=new T.SkinnedMesh(geo,material);mesh.name=name;mesh.userData.garment=true;mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=true;mesh.bind(model.skeleton,model.bindMatrix);bean.add(mesh);edgeTrim232.push(mesh);return mesh;
+ }
+ const bandHem=new T.MeshStandardMaterial({color:0x9e202b,roughness:.86,side:T.DoubleSide});
+ const denimHem=new T.MeshStandardMaterial({color:0x426e91,roughness:.88,side:T.DoubleSide});
+ const upperBandeau=seamLine232(1.724,'Sharon folded bandeau upper edge',bandHem,.006,.018),
+ lowerBandeau=seamLine232(1.504,'Sharon folded bandeau lower edge',bandHem,.006,.018),
+ denimWaist=seamLine232(1.181,'Sharon independently stitched denim waistband',denimHem,.007,.021);
+
 
  function sync(value,dt=1/60,state={}){
   outfit(value);
-  garmentShells[2].visible=value==='town'||value==='part3-night';
+  garmentShells[2].visible=value==='town'||value==='part3-night';for(const trim of [upperBandeau,lowerBandeau])if(trim)trim.visible=value==='roadside'||value==='town';
   for(const s of garmentShells)for(let i=0;i<model.morphTargetInfluences.length;i++)s.morphTargetInfluences[i]=model.morphTargetInfluences[i];
   for(const o of hidden)if(o)o.visible=false;
   bean.updateMatrixWorld(true);inverse.copy(bean.matrixWorld).invert();
   rootPose(0,hips);rootPose(1,body);bones[1].position.y+=.020;
   for(const a of armRig)visualArm(a.side<0?2:5,a);
   for(const l of legRig)visualLeg(l.side<0?8:11,l);
-  facial.update(clamp(dt,0,.04),state);physics.step(clamp(dt,0,.04),value);model.updateMatrixWorld(true);
+  rig.sync(clamp(dt,0,.04),state);facial.update(clamp(dt,0,.04),state);physics.step(clamp(dt,0,.04),value);model.updateMatrixWorld(true);
  }
- bean.userData.sharonSculpt='annual17-adult-proportions-v230';
- return {mesh:model,bones,facial,hairBones:facial.hairSkeleton.bones,garmentShells,leatherFlats,sync,setOutfit:outfit,hidden,physics};
+ bean.userData.sharonSculpt='annual17-textured-articulated-v232';
+ return {mesh:model,bones,rigBones:rig.bones,rig,facial,hairBones:facial.hairSkeleton.bones,garmentShells,edgeTrim232,leatherFlats,sync,setOutfit:outfit,hidden,physics};
 }

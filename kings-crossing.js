@@ -54,6 +54,10 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
   // Presentation-only support surface for Sharon's feet/whole-body pose.
   // Do not alter the shared physical collision registry or navigation.
   const sharonSupports229=[...(baseWorld.streetSurfaces||[]).map(r=>({...r,top:.065})),...(baseWorld.streetFinishPlan||[]).filter(r=>r.surface==='street-concrete'||r.surface==='street-curb').map(r=>({...r,top:r.y+r.h*.5}))];
+  // Register only existing walkable floor/threshold meshes, not furniture,
+  // arbitrary props or collision surfaces. This is a visual foot support
+  // query, and cannot change story movement, obstacles, or mission positions.
+  const addSharonFloor232=o=>{sharonSupports229.push({x:o.position.x,z:o.position.z,w:o.scale.x,d:o.scale.z,top:o.position.y+o.scale.y*.5});return o;};
   const sharonGroundHeight229=(x,z)=>{let top=0;for(const r of sharonSupports229)if(Math.abs(x-r.x)<=r.w*.5&&Math.abs(z-r.z)<=r.d*.5)top=Math.max(top,r.top);return top;};
 
   let started=heroes||!deferStart,hotelGrace=0,threatPressure=0;
@@ -86,7 +90,7 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
     const B=(a,b,c,ma,X,Y,Z)=>box(group,a,b,c,ma,X,Y,Z);
     const A=(a,b,c,ma,X,Y,Z,axis=null,side=1)=>{const o=wall(a,b,c,ma,X,Y,Z);if(axis){const faces=Array(6).fill(ma);faces[axis==='x'?(side>0?0:1):(side>0?4:5)]=facade;o.material=faces;}return o;};
     const wallH=3.1,half=(w-2.1)/2;
-    box(town,d,.13,w,floor,x,.04,z);
+    addSharonFloor232(box(town,d,.13,w,floor,x,.04,z));
     if(backOpening!==null){
       // Full back wall except the actual hotel window/exit opening. Its waist-high
       // sill does not obstruct the scripted story transition through the window.
@@ -101,7 +105,7 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
     B(.31,1.0,w,facade,entrance,3.55,z);
     B(d,height-wallH,w,facade,x,(height+wallH)/2,z);
     B(d+.45,.24,w+.45,trim,x,height+.12,z);
-    B(.35,.12,2.2,wood,entrance-f*.1,.12,z);
+    addSharonFloor232(B(.35,.12,2.2,wood,entrance-f*.1,.12,z));
     for(const s of [-1,1]){
       for(let y=1;y<height-.6;y+=2.4){B(.035,1.12,1.7,glass,entrance-f*.17,y+.6,z+s*w*.32);B(.07,1.2,.09,trim,entrance-f*.19,y+.6,z+s*w*.32);B(.06,.08,1.8,trim,entrance-f*.19,y+.6,z+s*w*.32);}
     }
@@ -359,7 +363,7 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
   // Floral wallpaper stripes, green metal headboard, framed wall picture and
   // p14 narrow window curtains; no colliders added to the walkable room.
   const wallpaper=pat('#87978c','siding');
-  box(town,5.95,.009,7.2,m(0x78928b),17.74,.114,7.05);
+  addSharonFloor232(box(town,5.95,.009,7.2,m(0x78928b),17.74,.114,7.05));
   box(town,.04,2.78,5.0,wallpaper,14.82,1.55,5.0);
   box(town,.055,2.0,.12,windowTrim,14.89,1.7,4.22);
   box(town,.07,.66,.95,wood,14.93,1.85,5.15);box(town,.08,.49,.75,m(0xb4b8a1),14.99,1.85,5.15);
