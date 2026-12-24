@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createJohnnyV150} from '../johnny-model-v150.js';
 import {createJohnnySkeletonAnimator} from '../johnny-skeleton-animator209.js';
 const T=await import(process.env.THREE_MODULE_PATH||'three');
-globalThis.document={createElement:()=>({width:128,height:128,getContext(){return new Proxy({},{get:(o,k)=>o[k]||(()=>{})})}})};
+globalThis.document={createElementNS:()=>({addEventListener(){},removeEventListener(){},set src(v){}}),createElement:()=>({width:128,height:128,getContext(){return new Proxy({},{get:(o,k)=>o[k]||(()=>{})})}})};
 const world=new T.Group(),hero=new T.Group();world.add(hero);
 const rig=createJohnnyV150(T,hero),anim=createJohnnySkeletonAnimator(rig);
 const geo=rig.body.geometry,{skinIndex:si,skinWeight:sw,position:pos}=geo.attributes;

@@ -31,11 +31,14 @@ export function createJohnnySkeletonAnimator(rig){
   armTargets(i,dt,state){
    const q=armState[i],{shoulder,bend,spread,ordinary,motion=0,run=0,accel=0,source233=false}=state;
    if(!ordinary){q.valid=false;return [shoulder,bend,spread];}
-   const pitch=shoulder-clamp(accel,-15,15)*.0045*motion;
-   const flex=bend-(.018+.045*run)*motion;
-   // The built-in arm geometry already abducts the elbow. Neutral travel
-   // lets it settle toward the ribs, whilst preserving extra running space.
-   const open=spread-.065*(1-run)+.018*run;
+   const pitch=shoulder+.045*(1-motion)-clamp(accel,-15,15)*.0045*motion;
+   const flex=Math.min(-.065,bend*(1-.22*motion*(1-run))+.105*(1-motion)-(.012+.025*run)*motion);
+   // The sculpt binds the upper arm ~20 degrees outward and the glove
+   // another 15 cm off the shoulder. Angle targets are offsets from that
+   // abducted bind, NOT angles from vertical. Cancel most of the bind
+   // abduction for a relaxed hang; keep a small dynamic stride clearance.
+   const base=-.190+.012*run-.008*motion*(1-run);
+   const open=clamp(base+(spread-.055)*.26,-.235,-.125);
    if(!q.valid){q.pitch.x=rig.jArms[i].a.rotation.x;q.flex.x=rig.jArms[i].elbow.rotation.x;q.spread.x=rig.jArms[i].a.rotation.z*(i?1:-1);q.pitch.v=q.flex.v=q.spread.v=0;q.valid=true;}
    const step=clamp(dt,0,.05);
    return [spring(q.pitch,pitch,step,source233?33+13*run:22+13*run),spring(q.flex,flex,step,source233?29+12*run:19+10*run),spring(q.spread,open,step,source233?23+9*run:16+8*run)];
@@ -81,7 +84,7 @@ export function createJohnnySkeletonAnimator(rig){
     // Scapular counter-rotation is small. Original arm aim/throw angles
     // live on the legacy shoulder bones and must not be overwritten.
     const swing=Math.sin(phase*Math.PI*2+i*Math.PI)*baseLocomotion;
-    rotate(clavicle,'z',side*(.018+.034*flightBlend+.020*flightPower)+swing*.022,dt,11);
+    rotate(clavicle,'z',side*(ordinaryTravel?-.018+.015*run:.018+.034*flightBlend+.020*flightPower)+swing*(ordinaryTravel?.018:.022),dt,11);
     rotate(clavicle,'x',flightBlend*(-.085-.055*flightPower)+swing*.014,dt,11);
     rotate(clavicle,'y',side*(-.026*flightBlend+turn*.012),dt,11);
     // Ordinary travel uses a palm-in, thumb-forward position. Distribute
@@ -96,14 +99,14 @@ export function createJohnnySkeletonAnimator(rig){
     const cap=ordinary?clamp(-major.a.rotation.x*.20,-.12,.12):0;
     const upper=ordinary?side*(.035-.04*run)+swing*.035:0;
     const fore=ordinary?(-.018-.045*run+.055*swing):0;
-    for(const [bone,axis,angle] of [[articulation.cap,'x',cap],[articulation.cap,'z',ordinary?-side*.045:0],[articulation.upperRoll,'y',upper],[articulation.foreRoll,'x',fore],[articulation.foreRoll,'z',ordinary?side*.018*swing:0]]){
+    for(const [bone,axis,angle] of [[articulation.cap,'x',cap],[articulation.cap,'z',ordinary?-side*.012:0],[articulation.upperRoll,'y',upper],[articulation.foreRoll,'x',fore],[articulation.foreRoll,'z',ordinary?side*.018*swing:0]]){
       if(ordinary)rotate(bone,axis,angle,dt,16);else bone.rotation[axis]=0;
     }
     // Human source-run only: palms rotate toward each other instead of
     // facing upward like trays, and the hands close loosely with effort.
     // Idle, walking, aiming, casting, flight and other pose layers remain.
     const sourceRun=ordinary&&sourceBody?clamp((sourceBody.weight??0)*run,0,1):0;
-    const roll=ordinary?(1.12-.21*run+.60*sourceRun):0;
+    const roll=ordinary?(1.12+.30*motion*(1-run)-.21*run+.60*sourceRun):0;
     rotate(arm.elbow,'y',-side*roll*.22,dt,12);
     rotate(arm.wrist,'y',-side*roll*.78+(ordinary?side*swing*.045:0),dt,14);
     rotate(arm.wrist,'x',flightBlend*(-.10-.085*flightPower)+landWeight*.13+(ordinary?-.025-swing*.028:0),dt,14);
