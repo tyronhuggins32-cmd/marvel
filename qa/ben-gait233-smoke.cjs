@@ -1,0 +1,22 @@
+const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+(async()=>{const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
+const p=await b.newPage({viewport:{width:760,height:620},deviceScaleFactor:1});const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});p.on('console',m=>{if(m.type()==='error'&&/shader|WebGLProgram/i.test(m.text()))errors.push(m.text())});
+await p.addInitScript(()=>{window.pad233=null;Object.defineProperty(navigator,'getGamepads',{value:()=>window.pad233?[window.pad233]:[]})});
+for(const [u,f] of Object.entries({'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js':'three160.mjs','https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js':'three170.mjs','https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.17.3/+esm':'rapier.mjs'}))await p.route(u,r=>r.fulfill({path:path.join(process.env.CDN_VENDOR,f),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
+const wait=(f,a=null)=>p.waitForFunction(f,a,{timeout:100000}),set=(axis,btn=[])=>p.evaluate(([axis,btn])=>window.pad233={id:'QA standard',mapping:'standard',connected:true,axes:axis,buttons:Array.from({length:18},(_,i)=>({pressed:btn.includes(i),touched:btn.includes(i),value:btn.includes(i)?1:0}))},[axis,btn]),place=()=>p.evaluate(()=>__chapterOneQA.goToObjective(0,122,0,0)),state=()=>p.evaluate(()=>__chapterOneQA.parkedState218());
+const out=process.env.SCREENSHOT_DIR;fs.mkdirSync(out,{recursive:true});let frameStats=[];
+const cap=async(name,a=null)=>{let u=await p.evaluate(a=>a===null?__chapterOneQA.gameplayFrame230():__chapterOneQA.thingModelCapture(a),a);assert(u.startsWith('data:image/png;base64,'));fs.writeFileSync(path.join(out,name+'.png'),Buffer.from(u.split(',')[1],'base64'));let s=await state();frameStats.push({name,s});console.log(name,s.speed,s.pose.mode,s.pose.phase)};
+const phaseCap=async(name,i,minSpeed)=>{
+ const h=await p.waitForFunction(([i,minSpeed])=>{const q=__chapterOneQA.parkedState218();if(q.speed<minSpeed||q.pose.phase<i*.25||q.pose.phase>=(i+1)*.25)return false;return {s:q,u:__chapterOneQA.thingModelCapture(Math.PI/2)}},[i,minSpeed],{timeout:100000});
+ const {s,u}=await h.jsonValue();await h.dispose();assert(u.startsWith('data:image/png;base64,'));fs.writeFileSync(path.join(out,name+'.png'),Buffer.from(u.split(',')[1],'base64'));frameStats.push({name,s});console.log(name,s.speed,s.pose.mode,s.pose.phase);
+};
+await p.goto(process.env.BASE+'/index.html?qa=1',{waitUntil:'domcontentloaded',timeout:120000});await wait(()=>window.__chapterOneQA?.parkedState218);assert.match(await p.locator('#menuStyle').textContent(),/ILLUSTRATED/);assert.match(await p.locator('#menuQuality').textContent(),/BALANCED/);await p.locator('#menuPlay').click({force:true});await wait(()=>document.body.classList.contains('benFreeRoam'));
+await place();await wait(()=>__chapterOneQA.parkedState218().speed<.25);await cap('idle-front',0);await cap('idle-rear',Math.PI);
+await p.keyboard.down('w');await wait(()=>__chapterOneQA.parkedState218().speed>1.8);await cap('walk-game');
+for(let i=0;i<4;i++)await phaseCap('walk-side-'+i,i,1.8);
+await p.keyboard.up('w');await wait(()=>__chapterOneQA.parkedState218().speed<.25);await p.reload({waitUntil:'domcontentloaded',timeout:120000});await wait(()=>window.__chapterOneQA?.parkedState218);await p.locator('#menuPlay').click({force:true});await wait(()=>document.body.classList.contains('benFreeRoam'));await place();await p.keyboard.down('w');await p.keyboard.down('ShiftLeft');await wait(()=>__chapterOneQA.parkedState218().speed>12.5);await cap('run-game');
+for(let i=0;i<4;i++)await phaseCap('run-side-'+i,i,12.5);
+await p.keyboard.up('ShiftLeft');await p.keyboard.up('w');await wait(()=>__chapterOneQA.parkedState218().speed<.25);await cap('stop');
+await place();await set([.65,-.35,0,0]);await wait(()=>document.body.classList.contains('gamepad')&&__chapterOneQA.parkedState218().speed>.6);await cap('pad-pivot',.9);
+await set([0,0,0,0]);await wait(()=>__chapterOneQA.parkedState218().speed<.25);assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'states.json'),JSON.stringify(frameStats,null,2));console.log('PASS actual keyboard locomotion and simulated controller pivot; default Illustrated/Balanced');
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -200,11 +200,11 @@ export function createBenSkeleton208(T,{body,arms,elbows,legs,feet,head,stone,ha
   // Counter-rotate the rib cage while the pelvis retains its physical
   // trajectory. Asymmetry is deliberately restrained for the classic
   // massive proportions. The wrist bends only in ordinary locomotion.
-  damp(abdomen,blend*clamp(filteredAccel*.002,-.025,.025)+idle*.006*Math.sin(visualAge*1.55),blend*.012*sway,blend*.006*counter);
-  damp(chest,blend*(.012+.02*run)*counter+idle*.009*Math.sin(visualAge*1.55+.7),blend*(-.025-.013*run)*sway+blend*clamp(turn*.004,-.02,.02),blend*(-.012*counter));
+  damp(abdomen,blend*clamp(filteredAccel*.002,-.025,.025)+idle*.006*Math.sin(visualAge*1.55),blend*.020*sway,blend*.009*counter);
+  damp(chest,blend*(.018+.027*run)*counter+idle*.009*Math.sin(visualAge*1.55+.7),blend*(-.086-.043*run)*sway+blend*clamp(turn*.004,-.02,.02),blend*(-.017*counter));
   for(let i=0;i<2;i++){
    const s=i===0?-1:1,p=phase*2*Math.PI+i*Math.PI;
-   damp(clavicles[i],blend*.016*Math.sin(p+.4),blend*s*.017*Math.cos(p),blend*s*.009*Math.sin(p)+idle*s*.005*Math.sin(visualAge*1.3+i*.75));
+   damp(clavicles[i],blend*(.027+.017*run)*Math.sin(p+.4),blend*s*.027*Math.cos(p),blend*s*.013*Math.sin(p)+idle*s*.005*Math.sin(visualAge*1.3+i*.75));
    // Split the familiar palm-in orientation over a genuine forearm and
    // wrist roll; this avoids a visible corkscrew at the wrist seam. The
    // relaxed hand follows the swing with a tiny lag instead of jutting out.

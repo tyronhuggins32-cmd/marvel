@@ -1,4 +1,4 @@
-import {applySprintProfile215,retargetFoot215,retargetBody215} from './sprint-retarget215.js?v=215';
+import {applyBenReference233,benFootReference233,benBodyReference233} from './ben-reference233.js?v=233';
 // Ben 208: a presentation-only locomotion director. The controller and
 // physics own displacement; this module samples skeletal poses from measured
 // displacement, never writing the actor position or simulation state.
@@ -127,9 +127,7 @@ function sampleFoot(g,phase,motion,run,dx,dz,index){
  const roll=(contact?(-g.heel*(1-smooth(t/stance/.13))+g.toe*smooth((t/stance-.79)/.21)):mix(g.toe,-g.heel,smooth(q)))*motion;
  const a=t*TAU+g.armLag,arm=((Math.cos(a)+g.harmonic*Math.sin(a*2))*g.arm+g.armBias)*motion-.045;
  const elbow=-mix(.22,g.elbow*(.78+.22*Math.max(0,-Math.sin(a-.22))),motion);
- const ref=retargetFoot215(g,t,motion,{z:zLine*motion,lift:arc*g.lift*motion,roll,arm,elbow,contact:contact?1:0,cycle:t,stance,reach});
- const swingBlend=run*.37+(g.refSprint??0)*.48;
- ref.arm=mix(ref.arm,arm,swingBlend);ref.elbow=mix(ref.elbow,elbow,swingBlend);
+ const ref=benFootReference233(g,t,motion,run,dx,dz,index,{z:zLine*motion,lift:arc*g.lift*motion,roll,arm,elbow,contact:contact?1:0,cycle:t,stance,reach});
  ref.x=x+(ref.z-zLine*motion)*dx;ref.z*=dz;return ref;
 }
 function chooseTransition(s,dt,kind,intensity){if(kind==='none'){return;}const list=kind==='acceleration'?BEN_ACCELS208:BEN_DECELS208,ix=Math.min(3,Math.floor(clamp(intensity)*4));if(!s.transition||s.transition.kind!==kind){s.transition={kind,clip:list[ix],age:0,power:intensity};}else if(s.transition.age>s.transition.clip.duration*.4&&ix!==list.indexOf(s.transition.clip)){s.transition.clip=list[ix];}s.transition.power=damp(s.transition.power,intensity,dt,6);}
@@ -162,17 +160,17 @@ export function stepBenGait208(s,dt,{speed=0,localX=0,localZ=speed,turn=0,ground
  const walk=selectGait(BEN_WALKS208,(speed-.14)/2.56),run=selectGait(BEN_RUNS208,(speed-2.65)/3.85),sprint=selectGait(BEN_SPRINTS208,(speed-6.0)/3.4);
  const base=blendGait(blendGait(walk,run,s.run),sprint,s.sprint),rev=selectGait(BEN_BACKS208,(speed-.16)/4.5),lat=selectGait(BEN_SIDES208,(speed-.16)/4.5);
  const target=blendGait(blendGait(base,rev,s.back),lat,s.side);
- applySprintProfile215(target,'Ben',speed,s.run,s.sprint,grounded&&active?(1-s.side)*(1-s.back):0);
- const fullStride=smooth((speed-8.6)/3.025)*s.sprint*(1-s.side)*(1-s.back);
- target.stance=mix(target.stance,.22,fullStride);
- target.lift=mix(target.lift,.238,fullStride*.80);
- target.lean=mix(target.lean,.285,fullStride*.65);
- const express=smooth((speed-11.625)/1.74375)*fullStride;
- target.step=mix(target.step,Math.max(target.step,1.90+express*.105),fullStride);
- const blend=1-Math.exp(-dt*11),weight=mix(s.g.refWeight??0,target.refWeight??0,blend);s.g=blendGait(s.g,target,blend);s.g.name=target.name;s.g.refWeight=weight;s.g.refRole='Ben';s.g.refPhase=target.refPhase;s.g.refSprint=s.sprint;
- // Stride reach remains feasible for the actual rig. During faster runs
- // stance is shorter (genuine suspension), not an arbitrary cap on speed.
- const maxReach=mix(.32,.38,s.run)+fullStride*.038+express*.023;s.g.step=Math.min(s.g.step,maxReach/Math.max(.22,s.g.stance));
+ const directionBlend=Math.max(s.side,s.back);
+ const timing=applyBenReference233(target,speed,s.run,s.sprint,scale,directionBlend);
+ const blend=1-Math.exp(-dt*11),weight=mix(s.g.refWeight??0,target.refWeight??0,blend);
+ s.g=blendGait(s.g,target,blend);s.g.name=target.name;s.g.refWeight=weight;s.g.refRole='Ben';s.g.refSprint=s.sprint;
+ s.reachLimit=timing.reachLimit;
+ // Keep distance driven phase and finite anatomically attainable contact.
+ // Shorter stance at superhuman speed makes the longer reference cycle
+ // compatible with the actual displacement (roughly .51s/cycle at top).
+ s.g.stance=clamp(Math.min(s.g.stance,timing.reachLimit/Math.max(.16,s.g.step)),.105,.80);
+ s.g.step=Math.min(s.g.step,timing.reachLimit/Math.max(.105,s.g.stance));
+ s.cadence=speed/(2*Math.max(.15,s.g.step)*scale);
  if(grounded&&active&&speed>.035){s.phase=wrap(s.phase+speed*dt/(2*Math.max(.15,s.g.step)*scale));}
  if(!grounded||!active){clearBenPlants208(s);s.recovery=null;s.transition=null;}
  if(grounded&&!s.wasGrounded)s.landing=1;s.wasGrounded=grounded;s.landing*=Math.exp(-dt*7);
@@ -189,8 +187,7 @@ export function stepBenGait208(s,dt,{speed=0,localX=0,localZ=speed,turn=0,ground
  if(grounded&&active&&speed<.13){s.idleTime+=dt;if(s.idleTime>idle.duration){s.idleTime-=idle.duration;s.idleIndex=(s.idleIndex+1)%BEN_IDLES208.length;}idleWeight=1-s.motion;}else s.idleTime=0;
  const ic=BEN_IDLES208[s.idleIndex],eu=smooth(Math.min(s.idleTime/.7,(ic.duration-s.idleTime)/.65,1))*idleWeight;
  const secondary={look:ic.look*eu,nod:ic.nod*eu,shift:ic.shift*eu,lean:ic.lean*eu,left:ic.left*eu,right:ic.right*eu,elbow:ic.elbow*eu,breath:Math.sin(s.idleTime*2.05)*ic.breath*(1-s.motion)};
- const gaitPhase=s.phase*TAU,w=s.motion,body=retargetBody215(s.g,s.phase,w,{bob:s.g.bob*(1-Math.cos(gaitPhase*2))*.5*w,lean:s.g.lean*w,twist:Math.sin(gaitPhase-.24)*s.g.twist*w,roll:Math.sin(gaitPhase-.19)*s.g.roll*w},1),bodyBlend=s.run*.35+s.sprint*.49,bob=mix(body.bob,s.g.bob*(1-Math.cos(gaitPhase*2))*.5*w,bodyBlend);
- body.twist=mix(body.twist,Math.sin(gaitPhase-.24)*s.g.twist*w,bodyBlend);body.roll=mix(body.roll,Math.sin(gaitPhase-.19)*s.g.roll*w,bodyBlend);
+ const gaitPhase=s.phase*TAU,w=s.motion,body=benBodyReference233(s.g,s.phase,w,s.run,{bob:0,lean:s.g.lean*w,twist:0,roll:0}),bob=body.bob;
  const feet=[0,1].map(i=>sampleFoot(s.g,s.phase+i*.5,w,s.run,s.dirX,s.dirZ,i));
  for(let i=0;i<2;i++){const f=feet[i],sign=i?1:-1,arc=f.contact?0:f.lift/Math.max(.001,s.g.lift);f.x+=sign*turnClip.lateral*turnAmount*arc*.25;f.arm+=transient.arms*(i?-.7:1)*w;}
  if(grounded&&speed<.13&&s.motion<.18)for(const f of feet){f.contact=1;f.lift=0;f.roll*=s.motion;}
@@ -213,8 +210,8 @@ export function plantBenFoot208(s,i,pose,world,hipX,scale=1,enabled=true){
  const dx=a.x-world.x,dz=a.z-world.z,localX=(cos*dx-sin*dz)/scale-hipX,localZ=(sin*dx+cos*dz)/scale;
  // Replant on teleport or extreme reversal rather than forcing a limb
  // beyond its reach. Normal weight-bearing frames hold exact world anchor.
- const lim=mix(.34,.385,s.run)+smooth((s.speed-8.6)/3.025)*s.sprint*.035+smooth((s.speed-11.625)/1.74375)*s.sprint*.023,len=Math.hypot(localX,localZ);
+ const lim=s.reachLimit??.385,len=Math.hypot(localX,localZ);
  if(len>lim+.062){s.feet[i]={...candidate};return {...pose,x:pose.x||0,planted:false,plantWeight:0,released:true};}
- const phase=clamp(pose.cycle/Math.max(.1,pose.stance)),weight=smooth((1-phase)/.10);
+ const phase=clamp(pose.cycle/Math.max(.1,pose.stance)),fade=smooth((1-phase)/.10),weight=fade>.98?1:fade;
  return {...pose,x:mix(pose.x||0,localX,weight),z:mix(pose.z,localZ,weight),planted:weight>.98,plantWeight:weight,anchor:{...a}};
 }

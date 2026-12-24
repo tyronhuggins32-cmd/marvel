@@ -27,7 +27,8 @@ export function createBenContact208(T){
    const L=Math.max(.05,Math.abs(knee.position.y)),M=Math.max(.05,Math.abs(foot.position.y));
    // Step height follows the same virtual surface; only the sole and bones
    // move, never the collision capsule. Swing feet keep the authored lift.
-   point.set(x,level+scale*(.105+Math.max(0,f.lift||0)),z);parent.worldToLocal(point);
+   const ar=clamp(f.roll||0,-.25,.30),ankleSupport=f.soleAdjust233?.105*Math.cos(ar)+.05*Math.sin(ar):.105;
+   point.set(x,level+scale*(ankleSupport+Math.max(0,f.lift||0)),z);parent.worldToLocal(point);
    hip.copy(leg.position);d.copy(point).sub(hip);
    const dist=clamp(d.length(),.10,L+M-.003);if(d.lengthSq()<1e-8)d.set(0,-1,0);d.normalize();
    // Natural knee plane projects the character's forward axis perpendicular
