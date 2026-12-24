@@ -1,5 +1,6 @@
 // V214 reference-led King County cast: closed anatomy, true local garment relief, distinct hair and eyes.
 import {COUNTY_PEOPLE_DATA as DATA} from './county-people-data207.js?v=214';
+import {createCountyPortrait250} from './county-anatomy250.js?v=250';
 import {detailHumanSurface249,fitDetailCoordinates249} from './human-surface249.js?v=249';
 import {createCountyWardrobe214} from './county-wardrobe214.js?v=214';
 const STYLES=[
@@ -188,25 +189,27 @@ function scalpGeo(T,i,d,g){
   let top=.180+(i===0?.007:i===5?.005:0),bottom=.022+.073*front-.068*rear;
   if(i===0)bottom+=front*(.018*Math.sin(t*3+.9)-.011)-.023*front*Math.exp(-Math.pow((t-.36)/.42,2));
   if(i===1)bottom=.025+.048*front-.058*rear;
-  if(i===2){top=.062+.036*rear-.050*front;bottom=-.022-.030*rear+.022*front;}
+  if(i===2){top=.063+.035*rear-.022*front;bottom=.006-.043*rear+.012*front;}
   if(i===3)bottom+=.037*front+.013*front*Math.sin(t*3-.4);
   if(i===4)bottom=.022+.070*front-.062*rear;
   if(i===5)bottom=.012+.082*front-.171*rear-.092*side*(1-front*.75);
+  if(i!==5&&i!==2){let e=clamp01((side-.72)/.26);e=e*e*(3-2*e);bottom=Math.max(bottom,.051*e+bottom*(1-e));}
   const f=j/rows,y=top+(bottom-top)*f;
   let r=radius(Math.min(.173,y),si,co);
   let rise=i===0?.016:i===5?.016:i===3?.012:.007;
   if(i!==2&&y>.165){const tTop=clamp01((top-y)/(top-.165));r=radius(.165,si,co)*Math.sqrt(tTop*(2-tTop));}
   let r2=r+rise*(.35+.65*Math.sin(Math.PI*clamp01(f*.96+.02)));if(i!==2&&y>.165){const cap=clamp01((top-y)/(top-.165));r2=r+rise*.52*Math.sqrt(cap);}
-  if(i===2&&front>.55){r2=r-.012;} // bare frontal scalp; side hair roots remain
+  if(i===2){r2=r+.002+.003*Math.sin(Math.PI*f);if(front>.38)r2=r-.008;} // shaved crown and cropped sides
   if(i===5&&y<-.065){r2=Math.max(r2,.091+side*.017-.018*rear);}
-  if(i!==5&&side>.80&&y>-.041&&y<.046)r2=Math.min(r2,d.head*(1.025+.015*rear));
+  if(i!==5&&side>.80&&y>-.041&&y<.046)r2=Math.max(r+.002,Math.min(r2,d.head*(1.12+.02*rear)));
   if(i!==2&&f===0)r2=.001;
   const wave=Math.sin(t*(i===0?6:i===5?10:12)+f*6+1.9*Math.sin(t*2+f*4));
   const waveWeight=Math.sin(Math.PI*clamp01(f*.96+.02));r2+=(i===0?.0082:i===5?.0069:.0041)*wave*waveWeight+.0014*Math.sin(t*28+f*18)*waveWeight;
+  if(i!==2&&y<=.164&&f>0)r2=Math.max(r+.0025,r2);
   let yy=y;if(i===0)yy+=.009*waveWeight*front*Math.cos(t-.4);if(i===5)yy+=.004*wave*waveWeight;
   p.push(si*r2,yy,co*r2);
  }
- for(let j=0;j<rows;j++)for(let k=0;k<n;k++){const a=j*n+k,b=j*n+(k+1)%n;ix.push(a,a+n,b,b,a+n,b+n);}
+ for(let j=0;j<rows;j++)for(let k=0;k<n;k++){if(i===2&&Math.cos((k+.5)/n*Math.PI*2)>.38)continue;const a=j*n+k,b=j*n+(k+1)%n;ix.push(a,a+n,b,b,a+n,b+n);}
  return makeGeo(T,p,ix);
 }
 function clamp01(v){return Math.max(0,Math.min(1,v));}
@@ -271,10 +274,11 @@ function eyeGeo(T,headGeo,d,i,side){
 const caches=new WeakMap();
 function template(T,i){
  let c=caches.get(T);if(!c)caches.set(T,c=new Map());if(c.has(i))return c.get(i);
- const d=DATA[i],style=STYLES[i],shape=d.shape,body=decode(T,d.body),head=refineHead249(decode(T,d.head));
+ const d=DATA[i],style=STYLES[i],shape=d.shape,body=decode(T,d.body),portrait=createCountyPortrait250(T,i,shape,style),head=portrait.head;
+ const bpos=body.attributes.position;for(let k=0;k<bpos.count;k++){const y=bpos.getY(k);if(y>1.49){const f=clamp01((y-1.49)/.055);bpos.setXYZ(k,bpos.getX(k)*(1-.23*f),1.49+(y-1.49)*.32,bpos.getZ(k)*(1-.23*f));}}bpos.needsUpdate=true;body.computeVertexNormals();body.computeBoundingBox();body.computeBoundingSphere();
  const wardrobe=createCountyWardrobe214(T,body,i,shape,style),wardrobeMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.88});wardrobeMat.onBeforeCompile=s=>{detailHumanSurface249(s,fitDetailCoordinates249(s),'cloth');commonFragment(s);};wardrobeMat.customProgramCacheKey=()=> 'countyWardrobe249';
- const out={shape,style,body,head,wardrobe,wardrobeMat,bodyMat:bodyMaterial(T,i,shape),faceMat:faceMaterial(T,i,shape),hair:scalpGeo(T,i,shape,head),hairMat:hairMaterial(T,i),skinInk:ink(T,true),headInk:ink(T,false),eyeMat:eyeMaterial249(T,i,shape),eyes:[eyeGeo(T,head,shape,i,-1),eyeGeo(T,head,shape,i,1)]};
- if(i===1||i===4){out.hat=hatGeo(T,i);out.hatMat=new T.MeshStandardMaterial({color:i===1?0x9b6d32:0x4a5135,side:T.DoubleSide,roughness:.95});if(i===4)out.visor=visorGeo(T);}
+ const out={shape,style,body,head,wardrobe,wardrobeMat,bodyMat:bodyMaterial(T,i,shape),faceMat:portrait.mat,hair:scalpGeo(T,i,shape,head),hairMat:hairMaterial(T,i),skinInk:ink(T,true),headInk:ink(T,false),eyeMat:eyeMaterial249(T,i,shape),eyes:portrait.eyes};
+ if(i===1){out.hat=hatGeo(T,i);out.hatMat=new T.MeshStandardMaterial({color:i===1?0x9b6d32:0x4a5135,side:T.DoubleSide,roughness:.95});if(i===4)out.visor=visorGeo(T);}
  c.set(i,out);return out;
 }
 function mark(o,name){o.name=name;o.userData.sculptedSurface=true;o.userData.annualCharacter=true;o.castShadow=true;o.receiveShadow=true;return o;}
@@ -292,13 +296,13 @@ export function createCountyPerson207(T,parent,index=0){
  for(const a of arms)a.arm.rotation.z=0;for(const l of legs)l.leg.rotation.z=0;
  head.scale.set(i===0?.96:.93,.94,i===0?.97:.94);
  const face=mark(new T.Mesh(t.head,t.faceMat),'Individual face sculpt');head.add(face);
- const faceInk=mark(new T.Mesh(t.head,t.headInk),'Face contour');faceInk.castShadow=faceInk.receiveShadow=false;head.add(faceInk);
- const hair=mark(new T.Mesh(t.hair,t.hairMat),'Sculpted period hair');head.add(hair);
- const hairInk=mark(new T.Mesh(t.hair,t.headInk),'Hair contour');hairInk.castShadow=hairInk.receiveShadow=false;head.add(hairInk);
- const eyes=t.eyes.map(({geometry,pivot})=>{const eye=mark(new T.Mesh(geometry,t.eyeMat),'Surface-fitted painted iris');eye.position.set(...pivot);head.add(eye);eye.castShadow=false;return eye;});
+ // True anatomical shading: no amplified ink shell across eye sockets.
+ const hair=mark(new T.Mesh(t.hair,t.hairMat),'Sculpted period hair');head.add(hair);if(i===2){hair.visible=false;hair.castShadow=false;}
+ const hairInk=mark(new T.Mesh(t.hair,t.headInk),'Hair contour');hairInk.castShadow=hairInk.receiveShadow=false;head.add(hairInk);if(i===2)hairInk.visible=false;
+ const eyes=t.eyes.map(({geometry,pivot,material})=>{const eye=mark(new T.Mesh(geometry,material),'Inset anatomical eye');eye.position.set(...pivot);head.add(eye);eye.castShadow=false;return eye;});
  if(t.hat){const hat=mark(new T.Mesh(t.hat,t.hatMat),'Period work hat');head.add(hat);if(t.visor)head.add(mark(new T.Mesh(t.visor,t.hatMat),'Curved cap visor'));}
  root.updateWorldMatrix(true,true);skeleton.update();
  let phase=(i+1)*.27,until=2.8+i*.21;
- function updateArt(dt=0){phase+=Math.min(.10,Math.max(0,dt));let q=Math.abs(phase-until);if(phase>until+.20)until=phase+3.5+.8*Math.sin(phase*1.17);let f=1-.91*Math.max(0,1-q/.115);for(const eye of eyes)eye.scale.y=f;}
+ function updateArt(dt=0){phase+=Math.min(.10,Math.max(0,dt));let q=Math.abs(phase-until);if(phase>until+.20)until=phase+3.5+.8*Math.sin(phase*1.17);let f=1-.91*Math.max(0,1-q/.115);for(const eye of eyes)eye.scale.y=f;face.morphTargetInfluences[0]=1-f;}
  return {root,head,arms,legs,mesh,wardrobe,skeleton,face,hair,eyes,index:i,role:style[0],updateArt,metrics:()=>({role:style[0],bodyVertices:t.body.attributes.position.count,faceVertices:t.head.attributes.position.count,wardrobeVertices:t.wardrobe.attributes.position.count,bones:bones.length,connected:true,cached:true})};
 }

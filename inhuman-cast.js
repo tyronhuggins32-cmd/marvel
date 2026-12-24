@@ -1,3 +1,4 @@
+import {createCourtHead251} from './inhuman-head251.js?v=251';
 // Original in-game anatomy, costumes and peaceful performances from Annual 18 (1984),
 // pp.15–18, 21, 28, 33, 36 and 40. The printed artwork is not embedded.
 // All actors share the actual Attilan scene. No pathfinding or scripted translation.
@@ -77,6 +78,7 @@ export function createInhumanCast(T,parent,{anchors=INHUMAN_CAST_ANCHORS,fits=nu
   triton:{h:1.81,w:1.04,top:M.lime,bottom:M.lime,arm:M.lime,glove:M.lime,boot:M.purple,skin:M.lime,aquatic:true}
  };
  function face(p,id,s){
+  if(id==='crystal'||id==='gorgon')return createCourtHead251(T,p,id,{mobile});
   // Authored individual cranial silhouettes; nose bridge, cheekbones,
   // orbital recess and mouth/chin relief all belong to this single head.
   const config={crystal:{width:.96,jaw:.83,eye:.043,eyeH:.0105,nose:.026,chin:.006,cheek:.010,iris:0x47768c},
@@ -232,12 +234,12 @@ export function createInhumanCast(T,parent,{anchors=INHUMAN_CAST_ANCHORS,fits=nu
     tube(p,[[a*.14*w,.325,-.094],[a*.17*w,.24,-.128],[a*.138*w,.12,-.104]],.0026,thread,20);
   }
   // True volume neck, connected to torso.
-  loft(p,[[.385,.064,.058,0],[.445,.058,.055,0],[.465,.053,.047,0]],s.skin);
+  if(id==='gorgon'){const neck=s.skin.clone();neck.color.setHex(0xca9976);neck.roughness=.72;loft(p,[[.385,.064,.058,0],[.412,.059,.054,-.002],[.437,.059,.053,-.002],[.450,.047,.043,-.002]],neck,40);}else if(id!=='crystal')loft(p,[[.385,.064,.058,0],[.445,.058,.055,0],[.465,.053,.047,0]],s.skin);
   if(id==='crystal'){
    tube(p,[[-.076,.395,.057],[0,.350,.117],[.076,.395,.057]],.016,M.blue);
 
    for(const a of [-1,1])tube(p,[[a*.172,.012,.054],[a*.103,-.035,.116],[0,-.047,.119]],.016,M.blue);
-   ring(p,.071,.158*w,.116,.019,M.blue);ellipsoid(p,M.blue,0,.071,.126,.033,.027,.014);
+   ring(p,.071,.158*w,.116,.013,M.blue);for(const a of [-1,1]){const buckle=ellipsoid(p,M.blue,a*.030,.071,.128,.030,.018,.013);buckle.rotation.z=-a*.48;}
   }else if(id==='karnak'){
    ring(p,.085,.202*w,.115,.013,M.ink);
    tube(p,[[-.075,.392,.06],[0,.338,.122],[.075,.392,.06]],.011,M.green2);
@@ -246,6 +248,10 @@ export function createInhumanCast(T,parent,{anchors=INHUMAN_CAST_ANCHORS,fits=nu
    for(let i=0;i<4;i++){let x=(i-1.5)*.055;tube(p,[[x,.02,.11],[x*.9,-.13,.124],[x*.85,-.36,.119]],.0035,M.green2,10);}
   }else if(id==='gorgon'){
    // Folded olive mantle, red fitted vest, tall red collar and silver belt.
+   // Raised red collar is visibly distinct behind the head (Annual 18 p.21).
+   const collarP=[],collarI=[],n=mobile?28:44;for(let j=0;j<=9;j++)for(let k=0;k<=n;k++){const v=j/9,a=Math.PI*.29+Math.PI*1.42*k/n,r=.075+.047*v;collarP.push(Math.sin(a)*r,.39+.125*v,Math.cos(a)*r-.006);}
+   for(let j=0;j<9;j++)for(let k=0;k<n;k++){const a=j*(n+1)+k;collarI.push(a,a+1,a+n+1,a+1,a+n+2,a+n+1);}const cg=new T.BufferGeometry();cg.setAttribute('position',new T.Float32BufferAttribute(collarP,3));cg.setIndex(collarI);cg.computeVertexNormals();const cm=M.red2.clone();cm.side=T.DoubleSide;obj(p,cg,cm);
+
    loft(p,[[.31,.25*w,.14,-.005],[.345,.262*w,.18,-.017],[.39,.218*w,.16,-.008],[.433,.145*w,.132,0],[.47,.073,.074,0]],M.olive);
    for(let i=0;i<5;i++){
     const y=.35+i*.014;

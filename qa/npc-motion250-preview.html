@@ -1,0 +1,18 @@
+<!DOCTYPE html><meta charset=utf-8><style>html,body{margin:0;overflow:hidden;background:#242d36}</style><script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import {createCountyPerson207} from '../county-people207.js?v=249';
+import {createCivilian249} from '../civilian-cast249.js?v=249';
+import {createPerformance,poseCivilian} from '../motion-quality.js?v=250';
+const renderer=new T.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(1);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;document.body.append(renderer.domElement);
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,innerWidth/innerHeight,.1,40);scene.background=new T.Color(0x97a9ad);
+scene.add(new T.HemisphereLight(0xfff5ed,0x5c6167,2));const key=new T.DirectionalLight(0xffead8,2.7);key.position.set(-3,6,5);scene.add(key);
+const floor=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshStandardMaterial({color:0x99958b,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.006;scene.add(floor);
+const grid=new T.GridHelper(40,80,0x6b7777,0x858884);grid.position.y=-.003;scene.add(grid);
+const design={shirt:0xb99765,pants:0x514c43,hair:0x242321,skin:0xd6a17d,w:1.15,h:1.05,style:0};
+const make=kind=>{const owner=new T.Group();scene.add(owner);const rig=kind==='county'?createCountyPerson207(T,owner,0):createCivilian249(T,owner,design,true);return {owner,rig,state:createPerformance('Civilian',0),t:0,velocity:0}};
+let actor;
+function reset(kind){if(actor)scene.remove(actor.owner);actor=make(kind)}
+function advance(speed,n,dt=1/60){for(let i=0;i<n;i++){actor.velocity+=(speed-actor.velocity)*(1-Math.exp(-8*dt));actor.owner.position.z+=actor.velocity*dt;poseCivilian(T,actor.rig,actor.state,dt,actor.velocity);actor.rig.updateArt(dt);actor.t+=dt;}}
+function render(angle=.3){const {owner,rig,state,velocity}=actor;camera.position.set(owner.position.x+Math.sin(angle)*3.3,1.05,owner.position.z+Math.cos(angle)*3.3);camera.lookAt(owner.position.x,.84,owner.position.z);renderer.render(scene,camera);return {velocity,phase:state.phase,pitch:rig.root.rotation.x,finite:rig.skeleton.bones.every(b=>b.matrixWorld.elements.every(Number.isFinite)),anchorCount:state.npcVisual250.anchors.filter(Boolean).length};}
+window.npc250={reset,advance,render};
+</script>
