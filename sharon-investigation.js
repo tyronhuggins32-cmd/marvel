@@ -57,7 +57,8 @@ export function createInvestigationDirector(T,{camera,canvas,root=document.body}
   if(q.phase==='intro'&&q.age>=(q.spec.introSeconds||1.25)){q.phase=q.spec.kind==='scan'?'scan':'paper';panel.dataset.phase=q.phase;readout.textContent=q.spec.prompt||'Look around. Examine the unusual details.';reticle.hidden=q.phase!=='scan';if(q.phase==='paper')drawPaper();refresh();}
   if(q.phase==='scan'){
    const axisX=(Math.abs(pad?.axes[2]||0)>.14?pad.axes[2]:0)+(keys?.has('ArrowRight')?1:0)-(keys?.has('ArrowLeft')?1:0);
-   const axisY=(Math.abs(pad?.axes[3]||0)>.14?pad.axes[3]:0)+(keys?.has('ArrowUp')?1:0)-(keys?.has('ArrowDown')?1:0);
+   // Gamepad Y is negative for up; camera-local up is positive.
+   const axisY=(Math.abs(pad?.axes[3]||0)>.14?-pad.axes[3]:0)+(keys?.has('ArrowUp')?1:0)-(keys?.has('ArrowDown')?1:0);
    const span=q.spec.span||1.0;q.desiredX=clamp(q.desiredX+axisX*dt*span*1.6,-span,span);q.desiredY=clamp(q.desiredY+axisY*dt*span*1.4,-span,span);
   }
   if(q.phase==='paper'){
@@ -72,7 +73,7 @@ export function createInvestigationDirector(T,{camera,canvas,root=document.body}
  hint.onclick=()=>{const q=active;if(!q)return;if(q.spec.kind==='scan'){const t=q.spec.targets.find(t=>!q.state.found.has(t.id));readout.textContent=t?.hint||'Slowly scan the area. Examine one detail at a time.';}else readout.textContent=q.spec.questions[q.index]?.hint||'Read the evidence again.';};
  // Pointer input is normal camera input only while the lens is active.
  canvas.addEventListener('pointerdown',e=>{if(active?.phase!=='scan')return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,total:0};});
- canvas.addEventListener('pointermove',e=>{const q=active;if(!q||!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.total+=Math.hypot(dx,dy);drag.x=e.clientX;drag.y=e.clientY;const span=q.spec.span||1,scale=span/Math.max(150,canvas.clientWidth*.5);q.desiredX=clamp(q.desiredX-dx*scale,-span,span);q.desiredY=clamp(q.desiredY+dy*scale,-span,span);});
+ canvas.addEventListener('pointermove',e=>{const q=active;if(!q||!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.total+=Math.hypot(dx,dy);drag.x=e.clientX;drag.y=e.clientY;const span=q.spec.span||1,scale=span/Math.max(150,canvas.clientWidth*.5);q.desiredX=clamp(q.desiredX+dx*scale,-span,span);q.desiredY=clamp(q.desiredY-dy*scale,-span,span);});
  canvas.addEventListener('pointerup',e=>{const q=active;if(!q||!drag||drag.id!==e.pointerId)return;if(drag.total<9){const match=q.screen.map(t=>({...t,d:Math.hypot(t.x-e.clientX,t.y-e.clientY)})).sort((a,b)=>a.d-b.d)[0];if(match?.d<38)observe(match.id);}drag=null;});canvas.addEventListener('pointercancel',()=>drag=null);
- return {start,update,getPose,project,get active(){return !!active},get state(){return active?{title:active.spec.title,kind:active.spec.kind,phase:active.phase,found:[...active.state?.found||[]],count:active.state?.required.size??active.spec.questions.length,index:active.index,targets:active.screen,complete:active.state?.complete??active.index>=active.spec.questions.length}:null;}};
+ return {start,update,getPose,project,get active(){return !!active},get state(){return active?{title:active.spec.title,kind:active.spec.kind,phase:active.phase,found:[...active.state?.found||[]],count:active.state?.required.size??active.spec.questions.length,index:active.index,targets:active.screen,pan:[active.panX,active.panY],desiredPan:[active.desiredX,active.desiredY],complete:active.state?.complete??active.index>=active.spec.questions.length}:null;}};
 }
