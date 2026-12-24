@@ -185,6 +185,10 @@ export function rebuildCoreResidence237(T,home,style,i,{architectureMat,architec
   for(let k=0;k<3;k++){const leaf=detailMesh(deco,new T.IcosahedronGeometry(.21,1),M([0x738052,0x566b4d,0x819064][k]),s*4.20,.43,f*(deckWidth*.5+.27)+(k-1)*.29);leaf.scale.set(.78,.73,1);}
  }
  put(deco,.085,.83,.085,accent,s*5.63,.44,-1.60);put(deco,.33,.28,.25,iron,s*5.63,.99,-1.60);put(deco,.34,.056,.26,trim,s*5.63,1.15,-1.60);
+ // Porch canopy moves with the existing roof cutaway so the enlarged
+ // gallery cannot obscure a player after entering. Preserve local/world
+ // transforms; never remove the supporting posts, doors or threshold.
+ for(const o of [...deco.children])if(o.position.x*s>3.52&&o.position.y>2.43){o.position.y-=3.4;roof.add(o);}
  home.decor.userData.residenceArt237=kind+1;home.roof.userData.residenceArt237=kind+1;
 }
 // Streamed residences use the same architectural language while retaining

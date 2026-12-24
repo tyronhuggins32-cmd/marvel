@@ -1,5 +1,5 @@
 import {streetMaterial223,countyStreetRects223,planStreetDetails223,CORE_ROADS223,OUTER_ROADS223} from './street-surface223.js?v=223';
-import {appendOuterResidence237} from './residence-art237.js?v=237';
+import {appendOuterResidence237} from './residence-art237.js?v=238';
 import {makeCountyWind,advanceCountyWind,buildCountyTree,makeCountyTreeMaterial,buildRoundCountyBox,buildCountyRoof,makeCountyTextures,applyCountyTextureScale,buildCountySkyline} from './county-art214.js?v=237';
 // Deterministic outer county. Simulation coordinates and scenery are separate.
 // Only nearby chunks own render objects. The original town stays at its original coordinates.

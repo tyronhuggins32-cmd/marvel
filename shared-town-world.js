@@ -1,6 +1,6 @@
 import {streetMaterial223,planStreetDetails223,appendStreetGeometry223,OUTER_ROADS223} from './street-surface223.js?v=223';
 import {refineResidence221} from './residence-craft221.js?v=221';
-import {createResidenceArt237,rebuildCoreResidence237} from './residence-art237.js?v=237';
+import {createResidenceArt237,rebuildCoreResidence237} from './residence-art237.js?v=238';
 import {createInkArchitecture} from './ink-architecture200.js?v=200';
 import {addPlantCourtyard209,buildFactoryRoof209,createPlantOverhead209} from './factory-art209.js?v=209';
 import {createTownTree,stepTownWind214} from './environment-polish.js?v=214';
