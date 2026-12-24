@@ -147,7 +147,7 @@ function layeredPattern(T,garment,{name,fields,thickness,style='white'},shared){
  for(const q of boundary.values())if(q.count===1){const a=vert(q.a,thickness),b=vert(q.b,thickness),c=vert(q.b,.00035),d=vert(q.a,.00035);sideFaces.push(a,b,c,a,c,d);}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('johnnyTrimRest',new T.Float32BufferAttribute(original,3));g.setAttribute('skinIndex',new T.Uint16BufferAttribute(skIndex,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(skWeight,4));g.setIndex([...front,...inside,...sideFaces]);g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
  g.addGroup(0,front.length+inside.length,0);g.addGroup(front.length+inside.length,sideFaces.length,1);
- const m=shared[style]??=material(T,style),edge=style==='sole'?shared.soleEdge:shared.seam;
+ const m=shared[style]??=material(T,style),edge=style==='sole'?shared.soleEdge:name==='Johnny separately sewn white shoulder yoke'?(shared.collarEdge??=new T.MeshStandardMaterial({color:0xe7e9e0,roughness:.9})):shared.seam;
  const mesh=new T.SkinnedMesh(g,[m,edge]);mesh.name=name;mesh.userData.tailoredLayer=true;mesh.userData.sculptedSurface=true;mesh.userData.annualCharacter=true;mesh.userData.skinnedAsset=true;mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=true;mesh.renderOrder=1;
  garment.parent.add(mesh);garment.parent.updateWorldMatrix(true,true);mesh.bind(garment.skeleton,garment.bindMatrix);mesh.normalizeSkinWeights();
  // Refit from actual cloth positions after the existing secondary spring
@@ -166,7 +166,7 @@ function layeredPattern(T,garment,{name,fields,thickness,style='white'},shared){
 export function createJohnnyTailoring(T,garment){
  const shared={seam:new T.MeshStandardMaterial({color:0xabb5b9,roughness:.95}),soleEdge:new T.MeshStandardMaterial({color:0x8b9391,roughness:1})};
  const patterns=[
-  {name:'Johnny separately sewn white shoulder yoke',fields:[(x,y,z)=>y-johnnyYokeEdge(x,y,z),(x,y)=>1.571-y,x=>.207-Math.abs(x)],thickness:.0030},
+  {name:'Johnny separately sewn white shoulder yoke',fields:[(x,y,z)=>y-johnnyYokeEdge(x,y,z),(x,y)=>1.571-y,x=>.207-Math.abs(x)],thickness:.0020},
   {name:'Johnny separately fitted white waist belt',fields:[(x,y)=>y-.887,(x,y)=>.936-y,x=>.208-Math.abs(x)],thickness:.0048},
   {name:'Johnny left raised glove cuff',fields:[(x,y)=>y-.995,(x,y)=>1.026-y,x=>-x-.212],thickness:.0045},
   {name:'Johnny right raised glove cuff',fields:[(x,y)=>y-.995,(x,y)=>1.026-y,x=>x-.212],thickness:.0045},
