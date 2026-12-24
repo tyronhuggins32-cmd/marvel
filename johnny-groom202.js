@@ -23,7 +23,7 @@ export function makeJohnnyGroomInk(T){
  [[.560,.173],[.529,.190,.470,.180,.429,.162],[.383,.141,.327,.139,.301,.163]],
  [[.463,.184],[.408,.178,.366,.160,.322,.145],[.295,.132,.277,.128,.257,.131]]
  ];
- front.forEach((q,i)=>{draw(q,i===1||i===2?3.8:3.0,'#594321',.83);for(let j=1;j<=3;j++){const step=j*.0017;const a=q.map((v,k)=>k===0?[v[0]+step*1.9,v[1]+step]:v.map((x,i)=>i%2?x+step:x+step*1.9));draw(a,1.45,'#8b713b',.47);}});
+ front.forEach((q,i)=>{draw(q,i===1||i===2?2.2:1.9,'#594321',.37);for(let j=1;j<=8;j++){const step=j*.0009;const a=q.map((v,k)=>k===0?[v[0]+step*1.9,v[1]+step]:v.map((x,i)=>i%2?x+step:x+step*1.9));draw(a,.95,'#8b713b',.29);}});
  // Short sideburns and temple brushed waves. Strokes curve naturally around
  // ears and are deliberately shorter than the crown-to-nape strokes.
  for(let j=0;j<13;j++){

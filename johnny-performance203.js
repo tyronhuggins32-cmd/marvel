@@ -1,3 +1,4 @@
+import {applyJohnnyAnatomyEyes229} from './johnny-anatomy229.js?v=229';
 // Original comic portrait performance. This module affects visual surfaces
 // only; character motion, collision, controls and all gameplay stay unchanged.
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
@@ -17,7 +18,7 @@ export function makeJohnnyFaceMorphs(T,geo){
   set(1,i,-Math.sign(x)*inner*.0015,-(.007*inner+.002*brows),brows*.0015);
   set(2,i,0,-lower*.004,lower*.0020);
   set(3,i,0,brows*.009,brows*.0012);
-  set(4,i,0,-.0030*nearEye*clamp((y-.019)/.015,-1,1),nearEye*.0017);
+  set(4,i,0,-.0084*nearEye*clamp((y-.019)/.009,-1,1),nearEye*.0022);
   set(5,i,Math.sign(x)*cheek*.001,.0055*brows*(x<0?1:.33),cheek*.002);
   set(6,i,0,-lower*.007+upper*.0018,lower*.0013+upper*.0018);
  }
@@ -28,7 +29,9 @@ export function makeJohnnyFaceMorphs(T,geo){
   const tmp=new T.BufferGeometry(),shifted=new Float32Array(p.array.length);
   for(let k=0;k<shifted.length;k++)shifted[k]=p.array[k]+delta[k];
   tmp.setAttribute('position',new T.BufferAttribute(shifted,3));if(geo.index)tmp.setIndex(geo.index);tmp.computeVertexNormals();
-  const norm=tmp.attributes.normal.array,out=new Float32Array(norm.length);
+  const norm=tmp.attributes.normal.array,out=new Float32Array(norm.length),seamNormals=new Map();
+  for(let j=0;j<p.count;j++){const key=[p.getX(j),p.getY(j),p.getZ(j)].join(',');let n=seamNormals.get(key);if(!n){n=new T.Vector3();seamNormals.set(key,n);}n.x+=norm[j*3];n.y+=norm[j*3+1];n.z+=norm[j*3+2];}
+  for(let j=0;j<p.count;j++){const n=seamNormals.get([p.getX(j),p.getY(j),p.getZ(j)].join(',')).normalize();norm[j*3]=n.x;norm[j*3+1]=n.y;norm[j*3+2]=n.z;}
   for(let k=0;k<norm.length;k++)out[k]=norm[k]-baseN[k];
   const attr=new T.BufferAttribute(out,3);attr.name=JOHNNY_EXPRESSIONS[i];tmp.dispose();return attr;
  });
@@ -37,38 +40,14 @@ export function makeJohnnyFaceMorphs(T,geo){
 export function createJohnnyFacePerformance(T,face,eyeMaterial,skinMaterial){
  const u={blink:{value:0},look:{value:new T.Vector2()},focus:{value:0},mouth:{value:0},smile:{value:0},brow:{value:0}};
  const clock={elapsed:0,blinkAt:2.4,serial:0,scan:0,expression:'relaxed',weights:Array(7).fill(0)};
- eyeMaterial.onBeforeCompile=s=>{
-  s.uniforms.jBlink=u.blink;s.uniforms.jLook=u.look;s.uniforms.jFocus=u.focus;
-  s.vertexShader='varying vec3 jEyeRest;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\njEyeRest=position;');
-  s.fragmentShader='varying vec3 jEyeRest; uniform float jBlink; uniform vec2 jLook; uniform float jFocus;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-   float side=sign(jEyeRest.x);
-   float ex=jEyeRest.x-side*.042,tx=clamp(ex/.0216,-1.,1.);
-   float center=.019+.0024*side*tx;
-   float h=.0074*pow(max(0.,1.-tx*tx),.84);
-   float gap=max(.00065,h*(1.-jBlink*.94-jFocus*.11));
-   if(abs(jEyeRest.y-center)>gap+.00030)discard;
-   vec2 ip=vec2(ex-jLook.x*.0050,jEyeRest.y-.019-jLook.y*.0025);
-   float r=length(ip/vec2(.0078,.0094));
-   vec3 white=vec3(.91,.87,.77),iris=vec3(.034,.112,.23),rim=vec3(.010,.017,.031),pupil=vec3(.004,.007,.012);
-   vec3 color=mix(white,rim,1.-smoothstep(.98,1.08,r));
-   color=mix(color,iris,1.-smoothstep(.78,.88,r));
-   color=mix(color,pupil,1.-smoothstep(.43,.49,r));
-   float gleam=1.-smoothstep(.14,.22,length(ip/vec2(.0078,.0094)-vec2(-.26,.30)));
-   color=mix(color,vec3(1.),gleam*.94);
-   float lash=smoothstep(gap*.68,gap+.0002,jEyeRest.y-center);
-   color=mix(color,vec3(.035,.012,.008),lash*.99);
-   color=mix(color,vec3(.055,.018,.012),smoothstep(.72,.97,jBlink));
-   diffuseColor.rgb=color;
-  `);
-  s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','outgoingLight=mix(outgoingLight,diffuseColor.rgb*.91,.46);\n#include <opaque_fragment>');
- };
- eyeMaterial.customProgramCacheKey=()=>'johnny-eye-acting-205';
+ eyeMaterial.onBeforeCompile=s=>applyJohnnyAnatomyEyes229(s,u);
+ eyeMaterial.customProgramCacheKey=()=>'johnny-actual-ocular-anatomy-229';
  // Feed the portrait material's coordinated ink, eyelid and mouth shapes.
  const prior=skinMaterial.onBeforeCompile;
  skinMaterial.onBeforeCompile=s=>{
   prior(s);s.uniforms.jBlink=u.blink;s.uniforms.jMouth=u.mouth;s.uniforms.jSmile=u.smile;s.uniforms.jBrow=u.brow;s.uniforms.jFocus=u.focus;
  };
- skinMaterial.customProgramCacheKey=()=>'johnny-illustrated-performer-205';
+ skinMaterial.customProgramCacheKey=()=>'johnny-anatomical-performer-229';
  function update(dt,active=true,state={}){
   dt=clamp(Number.isFinite(dt)?dt:0,0,.08);clock.elapsed+=dt;
   if(clock.elapsed>clock.blinkAt+.15){clock.serial++;clock.blinkAt=clock.elapsed+2.35+1.95*(.5+.5*Math.sin(clock.serial*4.71));}

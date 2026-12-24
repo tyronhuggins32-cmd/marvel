@@ -1,14 +1,16 @@
 // Sharon Selleck: original skinned anatomical asset, Annual 17 pp.2–4,8,12–13.
 // The story's existing physical movement and contact pose solve remain authoritative.
 import {createSharonSecondaryPhysics} from './character-secondary.js?v=187';
-import {sharonBodyPoint227,sharonFacePoint227,sharonHairPoint227} from './sharon-anatomy227.js?v=227';
-import {SHARON_SCULPT} from './sharon-sculpt-data.js?v=216';
+import {SHARON_GROOM229} from './sharon-groom229.js?v=229';
+import {SHARON_BODY229} from './sharon-body229.js?v=229';
+import {SHARON_HEAD229} from './sharon-head229.js?v=229';
 function bytes(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0));}
 function geometry(T,data){
  const geo=new T.BufferGeometry(),raw=new Int16Array(bytes(data.p).buffer);
  const p=Float32Array.from(raw,n=>n/10000);
  geo.setAttribute('position',new T.BufferAttribute(p,3));
  geo.setIndex(new T.BufferAttribute(new Uint16Array(bytes(data.i).buffer),1));
+ if(data.uv)geo.setAttribute('uv',new T.BufferAttribute(Float32Array.from(new Uint16Array(bytes(data.uv).buffer),x=>x/65535),2));
  if(data.c)geo.setAttribute('color',new T.BufferAttribute(bytes(data.c),3,true));
  if(data.j){geo.setAttribute('skinIndex',new T.BufferAttribute(Uint16Array.from(bytes(data.j)),4));geo.setAttribute('skinWeight',new T.BufferAttribute(Float32Array.from(bytes(data.w),x=>x/255),4));}
  geo.computeVertexNormals();geo.computeBoundingSphere();geo.computeBoundingBox();return geo;
@@ -17,7 +19,7 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const bell=(v,m,w)=>Math.exp(-(((v-m)/w)**2));
 function mesh(T,parent,geo,mat,name){const o=new T.Mesh(geo,mat);o.name=name;o.castShadow=o.receiveShadow=true;o.userData.sculptedAsset=true;parent.add(o);return o;}
 function sculptMaterial(T,uniforms,layer=0){
- const m=new T.MeshStandardMaterial({color:0xffffff,roughness:.86,metalness:0});
+ const m=new T.MeshStandardMaterial({color:0xffffff,roughness:.79,metalness:0});
  const color=x=>{let c=new T.Color(x);return 'vec3('+[c.r,c.g,c.b].map(v=>v.toFixed(5)).join(',')+')';};
  m.onBeforeCompile=s=>{
   s.uniforms.outfit=uniforms.mode;s.uniforms.garmentLayer227={value:layer};
@@ -25,6 +27,7 @@ function sculptMaterial(T,uniforms,layer=0){
 restSharon=wardrobeRestPosition227;
 float shellOffset=garmentLayer227<.5?0.:garmentLayer227<1.5?.007:garmentLayer227<2.5?.008:.019;
 transformed+=normalize(normal)*shellOffset;
+if(garmentLayer227>.5&&garmentLayer227<1.5){float yy=wardrobeRestPosition227.y,xx=abs(wardrobeRestPosition227.x),zz=wardrobeRestPosition227.z;float crotch=exp(-pow((yy-.997)/.092,2.)-pow(xx/.081,2.))*smoothstep(.025,.105,-zz);transformed.z-=.009*crotch; }
 vec4 armBones=step(vec4(1.5),skinIndex)*(vec4(1.)-step(vec4(7.5),skinIndex));restArmWeight=dot(armBones,skinWeight);`);
   s.fragmentShader='varying vec3 restSharon; varying float restArmWeight; uniform float outfit; uniform float garmentLayer227;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec3 p=restSharon;float x=abs(p.x),y=p.y,z=p.z;
@@ -35,7 +38,8 @@ vec4 armBones=step(vec4(1.5),skinIndex)*(vec4(1.)-step(vec4(7.5),skinIndex));res
    float arm=smoothstep(.12,.72,restArmWeight);
    float legBottom=mix(.805+.006*sin(x*73.)+.004*sin(z*71.),.077,longJeans);
    float jeans=smoothstep(legBottom-fade,legBottom+fade,y)*(1.-smoothstep(1.185,1.194,y))*(1.-arm);
-   float clothGrain=(sin(p.x*330.+p.y*240.)*sin(p.z*290.-p.y*225.)*.016+sin(y*45.+z*63.)*.015);
+   float weave=(sin(p.x*540.+p.y*172.)*sin(p.z*510.-p.y*230.));
+   float clothGrain=weave*.023*(1.-smoothstep(.3,2.5,fwidth(y*440.)))+sin(y*45.+z*63.)*.018;
    float denimSide=smoothstep(.105,.165,x)*(1.-front*.22);
    vec2 washDelta=vec2((x-.104)/.069,(y-.93)/.09);
    float fadeWash=exp(-dot(washDelta,washDelta))*front;
@@ -61,7 +65,7 @@ vec4 armBones=step(vec4(1.5),skinIndex)*(vec4(1.)-step(vec4(7.5),skinIndex));res
    vec3 col=mix(skin,jeanColor,max(jeans,topBand*.75*(1.-arm)));
    float bandeau=smoothstep(1.495,1.503,y)*(1.-smoothstep(1.723,1.731,y))*(1.-arm)*(1.-longJeans);
    float stripe=smoothstep(.46,.52,fract((y+z*.025+x*.015+.006*sin(p.x*15.))*20.));
-   vec3 striped=mix(red,cream,stripe)*(.97+clothGrain);
+   vec3 striped=mix(red,vec3(.035,.038,.048),stripe)*(.97+clothGrain);
    float bandEdge=max(1.-smoothstep(.002,.007,abs(y-1.503)),1.-smoothstep(.002,.007,abs(y-1.723)));
    col=mix(col,mix(striped,red,bandEdge*.65),bandeau);
    float tiedOpen=smoothstep(.012,.072,x)+1.-front;
@@ -77,9 +81,9 @@ vec4 armBones=step(vec4(1.5),skinIndex)*(vec4(1.)-step(vec4(7.5),skinIndex));res
    float sleeveCuff=arm*(1.-smoothstep(.003,.010,abs(y-1.24)));
    float rippled=sin(y*55.+x*32.)*.025+clothGrain;
    col=mix(col,navy*(.94+rippled+.32*lapel+.18*side-.12*jacketSeam-.15*sleeveCuff),clamp(jacket,0.,1.));
-   float flatMask=(1.-smoothstep(.060,.110+z*.12,y));
+   float flatMask=0.;
    col=mix(col,shoe,flatMask);
-   col=mix(col,${color(0x472329)},1.-smoothstep(.020,.027,y));
+
    // The outer clothes are separate skinned surface geometry. Their edges
    // share these masks, so cuff and waistband stay coherent with body binding.
    if(garmentLayer227>.5&&garmentLayer227<1.5){
@@ -95,7 +99,7 @@ vec4 armBones=step(vec4(1.5),skinIndex)*(vec4(1.)-step(vec4(7.5),skinIndex));res
    diffuseColor.rgb*=col;
   `);
  };
- m.customProgramCacheKey=()=>'sharon-sculpt-clothes-v227-'+layer;
+ m.customProgramCacheKey=()=>'sharon-sculpt-clothes-v229-'+layer;
  return m;
 }
 function garmentMorphs(T,geo){
@@ -106,10 +110,10 @@ function garmentMorphs(T,geo){
   const x=Math.abs(p.getX(i)),y=p.getY(i),z=p.getZ(i),arm=T.MathUtils.smoothstep(aw,.12,.72),f=1-T.MathUtils.smoothstep(z,-.11,.03),waist=(1-T.MathUtils.smoothstep(y,1.18,1.21));
   const jeans=T.MathUtils.smoothstep(y,.075,.12)*waist*(1-arm),top=T.MathUtils.smoothstep(y,1.49,1.53)*(1-T.MathUtils.smoothstep(y,1.83,1.88))*(1-arm)+arm*T.MathUtils.smoothstep(y,1.60,1.65);
   const coatMask=clamp(T.MathUtils.smoothstep(y,1.25,1.31)*(1-T.MathUtils.smoothstep(y,1.86,1.90))*(1-f*(1-T.MathUtils.smoothstep(x,.055,.11)))*(1-arm)+arm*T.MathUtils.smoothstep(y,1.21,1.25),0,1);
-  const w=.012*jeans+.009*top+.003*jeans*Math.sin(y*71+x*39),c=.021*coatMask+(.0035*Math.sin(y*81+x*49))*coatMask;
+  const w=.006*jeans+.006*top+.003*jeans*Math.sin(y*71+x*39),c=.014*coatMask+(.0035*Math.sin(y*81+x*49))*coatMask;
   const shortMask=T.MathUtils.smoothstep(y,.797,.812)*waist*(1-arm),band=T.MathUtils.smoothstep(y,1.488,1.512)*(1-T.MathUtils.smoothstep(y,1.72,1.743))*(1-arm);
   const waistband=.007*bell(y,1.180,.016)*(1-arm),cuff=.008*bell(y,.815,.014)*(1-arm);
-  const casual=.0065*shortMask+.006*band+waistband*.70+cuff*.65;
+  const casual=.0035*shortMask+.0035*band+waistband*.70+cuff*.65;
   for(let k=0;k<3;k++){const normal=n.array[i*3+k];day[i*3+k]=normal*w;coat[i*3+k]=normal*c;night[i*3+k]=normal*(w+c);road[i*3+k]=normal*casual;coat[i*3+k]+=normal*casual;}
  }
  geo.morphAttributes.position=[day,coat,night,road].map(a=>new T.BufferAttribute(a,3));geo.morphTargetsRelative=true;
@@ -163,29 +167,47 @@ function createHairSkeleton(T,hair){
 
 function createFace(T,parent){
  const root=new T.Group();root.rotation.y=Math.PI;root.position.y=-.040;root.scale.setScalar(1.055);parent.add(root);
- function refineFace(data){const g=geometry(T,data),p=g.attributes.position;
-  for(let i=0;i<p.count;i++)p.setXYZ(i,...sharonFacePoint227(p.getX(i),p.getY(i),p.getZ(i)));
-  p.needsUpdate=true;g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();return g;}
- const facial=mesh(T,root,refineFace(SHARON_SCULPT.face),new T.MeshStandardMaterial({color:0xfffcf6,vertexColors:true,roughness:.80,emissive:0xd6a081,emissiveIntensity:.075}),'Sharon fuller comic face and natural cheeks');
- const hairGeo=geometry(T,SHARON_SCULPT.hair),ha=hairGeo.attributes.position,hc=hairGeo.attributes.color;
- // The new pale-blonde feather sculpt provides the rounded crown,
- // off-centre part and layered shoulder-length nape in the baked surface.
- // Runtime correction is deliberately subtle so the tips don't become spikes.
- for(let i=0;i<ha.count;i++){
-  let x=ha.getX(i),y=ha.getY(i),z=ha.getZ(i);
-  const crown=T.MathUtils.smoothstep(y,.10,.215),front=T.MathUtils.smoothstep(z,.035,.11),lower=1-T.MathUtils.smoothstep(y,-.235,-.025);
-  const fringe=front*(1-T.MathUtils.smoothstep(y,.12,.17))*T.MathUtils.smoothstep(y,.015,.065);
-  const cheekSide=T.MathUtils.smoothstep(Math.abs(x),.077,.125),earY=T.MathUtils.smoothstep(y,-.073,-.026)*(1-T.MathUtils.smoothstep(y,.038,.095));
-  x+=fringe*.005+crown*.003+Math.sign(x)*lower*cheekSide*(.011+.004*Math.sin(y*26+z*22));
-  y+=crown*.003*Math.sin(x*34+z*26)+lower*.007*Math.sin(x*37+z*25);
-  z+=lower*.004*Math.sin(y*32+x*23)-.025*cheekSide*earY*T.MathUtils.smoothstep(z,-.063,-.012);
-  ha.setXYZ(i,...sharonHairPoint227(x,y,z));
-  hc.setXYZ(i,Math.min(1,hc.getX(i)*1.075),Math.min(1,hc.getY(i)*.99),Math.min(1,hc.getZ(i)*1.12));
- }
- ha.needsUpdate=true;hc.needsUpdate=true;hairGeo.computeVertexNormals();hairGeo.computeBoundingSphere();
+ const skinMat=new T.MeshPhysicalMaterial({color:0xfff4e8,roughness:.69,clearcoat:.035,clearcoatRoughness:.62});
+ if(typeof document!=='undefined'){const loader=new T.TextureLoader();skinMat.map=loader.load('assets/sharon-face229.webp',t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;skinMat.needsUpdate=true;});skinMat.bumpMap=loader.load('assets/sharon-face229-bump.webp');skinMat.bumpScale=.00045;}
+ skinMat.onBeforeCompile=sh=>{
+  sh.vertexShader='varying vec3 sharonFaceRest;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsharonFaceRest=position;');
+  sh.fragmentShader='varying vec3 sharonFaceRest;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  vec3 p=sharonFaceRest; float x=abs(p.x), y=p.y, z=p.z;
+  float front=smoothstep(.058,.091,z);
+  float cheeks=exp(-pow((x-.066)/.034,2.)-pow((y+.015)/.042,2.))*front;
+  float lips=exp(-pow(x/.029,4.)-pow((y+.0625)/.0084,4.))*smoothstep(.101,.111,z);
+  float mouth=exp(-pow(x/.028,4.)-pow((y+.062)/.0017,2.))*smoothstep(.098,.111,z);
+  float lid=exp(-pow((x-.041)/.021,2.)-pow((y-.031)/.014,2.))*front;
+  float nose=exp(-pow(x/.017,2.)-pow((y+.019)/.023,2.))*front;
+  float ear=exp(-pow((x-.109)/.02,2.)-pow((y+.005)/.045,2.));
+  float skinNoise=(sin(dot(p,vec3(1343.,2731.,1179.)))*sin(dot(p,vec3(2821.,1537.,2339.))))*.032;
+  float detail=1.-smoothstep(.3,2.,fwidth(y*1600.));
+  diffuseColor.rgb*=vec3(1.0+skinNoise*detail+.06*cheeks,1.0+skinNoise*detail-.09*cheeks-.07*nose-.075*ear,1.0+skinNoise*detail-.07*cheeks-.09*nose-.10*ear);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.27,.23),.13*lips);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.105,.087),.16*mouth);
+  float mouthInterior=exp(-pow(x/.024,4.)-pow((y+.063)/.0042,2.))*(1.-smoothstep(.105,.116,z))*smoothstep(.076,.095,z);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.052,.019,.015),.73*mouthInterior);
+  diffuseColor.rgb*=vec3(1.12,1.10,1.10)*(1.-.075*lid);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.815,.474,.351),1.-smoothstep(-.139,-.112,y));
+  `);
+ };skinMat.customProgramCacheKey=()=>'sharon209-cc0-face';
+ const fg=geometry(T,SHARON_HEAD229),fv=fg.attributes.position;for(let i=0;i<fv.count;i++){const x=fv.getX(i),y=fv.getY(i),z=fv.getZ(i);const w=bell(x,0,.032)*bell(y,-.063,.015)*T.MathUtils.smoothstep(z,.078,.113);const neck=(1-T.MathUtils.smoothstep(y,-.139,-.116));fv.setXYZ(i,x*(1-.18*neck),y-(y+.063)*.25*w,-.011+(z+.011)*(1-.30*neck));}fv.needsUpdate=true;fg.computeVertexNormals();
+ const facial=mesh(T,root,fg,skinMat,'Sharon reference-shaped human facial topology with natural eye sockets and jaw');
+ const hairGeo=geometry(T,SHARON_GROOM229),groomP=hairGeo.attributes.position;
+ for(let i=0;i<groomP.count;i++){let x=groomP.getX(i),y=groomP.getY(i),z=groomP.getZ(i);const front=T.MathUtils.smoothstep(z,.045,.106),bang=front*T.MathUtils.smoothstep(y,.012,.062)*(1-T.MathUtils.smoothstep(y,.105,.16))*Math.exp(-((x/.103)**2));y+=.020*bang;z-=.007*bang;
+  if(i>=7002){const radial=Math.hypot(x,z+.025)||1;x-=x/radial*.0009;z-=(z+.025)/radial*.0009;}
+  groomP.setXYZ(i,x,y,z);
+ }groomP.needsUpdate=true;
+ const groomIndices=hairGeo.index.array,trimmed=[];
+ for(let k=0;k<groomIndices.length;k+=3){const a=groomIndices[k],b=groomIndices[k+1],c=groomIndices[k+2];if(a>=7002){
+  const ab=Math.hypot(groomP.getX(a)-groomP.getX(b),groomP.getY(a)-groomP.getY(b),groomP.getZ(a)-groomP.getZ(b));
+  const bc=Math.hypot(groomP.getX(b)-groomP.getX(c),groomP.getY(b)-groomP.getY(c),groomP.getZ(b)-groomP.getZ(c));
+  const ca=Math.hypot(groomP.getX(c)-groomP.getX(a),groomP.getY(c)-groomP.getY(a),groomP.getZ(c)-groomP.getZ(a));const frontEdge=[a,b,c].some(i=>groomP.getZ(i)>.077&&groomP.getY(i)<.093);
+  if(Math.max(ab,bc,ca)>.024||frontEdge)continue;
+ }trimmed.push(a,b,c);}hairGeo.setIndex(trimmed);hairGeo.computeVertexNormals();hairGeo.computeBoundingSphere();
  // Flowing comic-inspired hair striations. Evaluate in local rest coordinates
  // so a turn or head animation does not slide the painted strands.
- const groomMat=new T.MeshStandardMaterial({color:0xffefc8,vertexColors:true,roughness:.78,emissive:0xb78e4b,emissiveIntensity:.035});
+ const groomMat=new T.MeshStandardMaterial({color:0xfff4d8,vertexColors:true,roughness:.67,emissive:0xb78e4b,emissiveIntensity:.018,side:T.DoubleSide});
  groomMat.onBeforeCompile=shader=>{
   shader.vertexShader='attribute vec3 secondaryRestPosition; varying vec3 groomRest;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ngroomRest=secondaryRestPosition;');
   shader.fragmentShader='varying vec3 groomRest;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
@@ -195,26 +217,30 @@ function createFace(T,parent){
     float narrow=sin(flow)*.5+.5;
     float highlight=sin(flow*.36+groomRest.y*26.)*.5+.5;
     float flowLine=smoothstep(.055,.40,narrow);
+    float fine=sin(flow*3.21+sin(groomRest.y*47.+theta*11.)*.51)*.5+.5;
+    float fineFade=1.-smoothstep(.7,3.,fwidth(flow*3.21));
     float fade=1.-smoothstep(1.5,4.0,fwidth(flow));
-    float ink=(1.-flowLine)*(.08+.13*highlight)*fade;
-    float warmShade=.94+.06*highlight-.055*(1.-crownFlow);
+    float ink=(1.-flowLine)*(.045+.075*highlight)*fade+(1.-smoothstep(.10,.48,fine))*.10*fineFade;
+    float warmShade=.91+.12*highlight-.065*(1.-crownFlow);
     diffuseColor.rgb*=vec3(warmShade-ink*.68,warmShade-ink*.89,warmShade-ink*1.10);
   `);
  };
  groomMat.customProgramCacheKey=()=>'sharon-groom-striations-v2';
  const hair=mesh(T,root,hairGeo,groomMat,'Sharon unified feathered blond groom');
  const hairSkeleton=createHairSkeleton(T,hair);
- const eyes=mesh(T,root,refineFace(SHARON_SCULPT.eyes),new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.57,emissive:0x778da3,emissiveIntensity:.045,side:T.DoubleSide}),'Anatomically surface-fitted eyes');eyes.castShadow=false;
+ const eyePositions=[],eyeTriangles=[],eyeColors=[],eyeUV=[];
+ for(const side of [-1,1]){const sphere=new T.SphereGeometry(1,40,24),p=sphere.attributes.position,base=eyePositions.length/3;
+  for(let i=0;i<p.count;i++){eyePositions.push(side*.0414+p.getX(i)*.0209,.022+p.getY(i)*.0202,.0748+p.getZ(i)*.020);eyeColors.push(.80,.81,.77);eyeUV.push(.704+p.getX(i)*.244,.704+p.getY(i)*.244);}
+  for(const i of sphere.index.array)eyeTriangles.push(base+i);sphere.dispose();}
+ const eyeGeometry=new T.BufferGeometry();eyeGeometry.setAttribute('position',new T.Float32BufferAttribute(eyePositions,3));eyeGeometry.setAttribute('color',new T.Float32BufferAttribute(eyeColors,3));eyeGeometry.setAttribute('uv',new T.Float32BufferAttribute(eyeUV,2));eyeGeometry.setIndex(eyeTriangles);eyeGeometry.computeVertexNormals();eyeGeometry.computeBoundingBox();
+ const eyes=mesh(T,root,eyeGeometry,new T.MeshPhysicalMaterial({color:0xffffff,vertexColors:true,roughness:.23,clearcoat:.55,clearcoatRoughness:.12}),'Human eyeballs inside anatomical eyelids');eyes.castShadow=false;
+ if(typeof document!=='undefined'){eyes.material.vertexColors=false;eyes.material.map=new T.TextureLoader().load('assets/sharon-iris229.webp',t=>{t.colorSpace=T.SRGBColorSpace;eyes.material.needsUpdate=true;});}
  // Fitted eyelid, eyebrow and lip surfaces follow the actual face mesh.
 // These are narrow anatomical patches, not floating geometric mouth parts.
  const probeMaterial=new T.MeshBasicMaterial({side:T.DoubleSide}),probe=new T.Mesh(facial.geometry,probeMaterial),ray=new T.Raycaster(),dir=new T.Vector3(0,0,-1);
  probe.updateMatrixWorld(true);
  function surfaceZ(x,y){ray.set(new T.Vector3(x,y,.5),dir);return ray.intersectObject(probe,false)[0]?.point.z??.070;}
- const browMat=new T.MeshStandardMaterial({color:0x957448,roughness:.94,side:T.DoubleSide});
- const lidMat=new T.MeshStandardMaterial({color:0xc18c78,roughness:.86,side:T.DoubleSide});
- const upperLipMat=new T.MeshStandardMaterial({color:0xc28b80,roughness:.82,side:T.DoubleSide});
- const lowerLipMat=new T.MeshStandardMaterial({color:0xd09b8e,roughness:.78,side:T.DoubleSide});
- const mouthMat=new T.MeshStandardMaterial({color:0xa36e61,roughness:.88,side:T.DoubleSide});
+ const browMat=new T.MeshStandardMaterial({color:0x987f54,roughness:.94,side:T.DoubleSide});
  function ribbon(name,mat,curve,depth=.0015){
   const pos=[],idx=[],N=28;
   for(let i=0;i<=N;i++){const t=i/N,[x,y,w]=curve(t);for(const k of [-1,1]){const yy=y+k*w;pos.push(x,yy,surfaceZ(x,yy)+depth);}}
@@ -223,15 +249,13 @@ function createFace(T,parent){
  }
  const brows=[];
  for(const side of [-1,1]){
-  brows.push(ribbon('Natural tapered blonde eyebrow',browMat,t=>[side*(.024+.062*t),.045+.009*Math.sin(t*Math.PI)-.004*t,.001+.0033*Math.sin(t*Math.PI)],.0022));
-  ribbon('Upper eyelid crease',lidMat,t=>[side*(.027+.049*t),.026+.006*Math.sin(t*Math.PI),.0006+.0011*Math.sin(t*Math.PI)],.0017);
+  brows.push(ribbon('Natural tapered blonde eyebrow',browMat,t=>[side*(.020+.054*t),.049+.007*Math.sin(t*Math.PI)-.004*t,.00045+.00155*Math.sin(t*Math.PI)],.0022));
+
  }
- const upperLip=ribbon('Natural upper lip',upperLipMat,t=>[(t-.5)*.061,-.0795+.0020*Math.sin(t*Math.PI*2)**2,.0012+.0030*Math.sin(t*Math.PI)],.0025);
- const lowerLip=ribbon('Natural lower lip',lowerLipMat,t=>[(t-.5)*.059,-.0862-.0015*Math.sin(t*Math.PI),.001+.0034*Math.sin(t*Math.PI)],.0025);
- const mouthLine=ribbon('Subtle closed mouth seam',mouthMat,t=>[(t-.5)*.060,-.0823+.002*Math.cos((t-.5)*Math.PI),.00012+.0005*Math.sin(t*Math.PI)],.0030);
+ const upperLip=new T.Group(),lowerLip=new T.Group(),mouthLine=new T.Group();
  probeMaterial.dispose();
  const metal=new T.MeshStandardMaterial({color:0xc6b395,metalness:.24,roughness:.42});
- const lens=new T.MeshPhysicalMaterial({color:0xddebf4,roughness:.16,metalness:0,transparent:true,opacity:.085,depthWrite:false,side:T.DoubleSide});
+ const lens=new T.MeshPhysicalMaterial({color:0xddebf4,roughness:.16,metalness:0,transparent:true,opacity:.13,depthWrite:false,side:T.DoubleSide});
  function wire(points,r,name){const path=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));return mesh(T,root,new T.TubeGeometry(path,24,r,8,false),metal,name);}
  for(const s of [-1,1]){
   const rim=mesh(T,root,new T.TorusGeometry(.054,.0021,10,64),metal,'round gold spectacle frame');rim.position.set(s*.058,.022,.116);rim.scale.y=1.06;
@@ -240,14 +264,14 @@ function createFace(T,parent){
  }
  wire([[-.006,.027,.118],[0,.036,.122],[.006,.027,.118]],.002,'spectacle nose bridge');
  const fp=facial.geometry.attributes.position,breath=new Float32Array(fp.count*3),concern=new Float32Array(fp.count*3);
- for(let i=0;i<fp.count;i++){const x=fp.getX(i),y=fp.getY(i),z=fp.getZ(i),front=T.MathUtils.smoothstep(z,.025,.10),mouth=bell(y,-.084,.022)*bell(x,0,.04)*front;breath[i*3+1]=-.0028*mouth;concern[i*3+1]=.004*bell(y,.043,.019)*bell(Math.abs(x),.036,.026)*front;}
+ for(let i=0;i<fp.count;i++){const x=fp.getX(i),y=fp.getY(i),z=fp.getZ(i),front=T.MathUtils.smoothstep(z,.025,.10),mouth=bell(y,-.061,.015)*bell(x,0,.04)*front;breath[i*3+1]=-.0028*mouth;concern[i*3+1]=.004*bell(y,.043,.019)*bell(Math.abs(x),.036,.026)*front;}
  facial.geometry.morphAttributes.position=[new T.BufferAttribute(breath,3),new T.BufferAttribute(concern,3)];facial.geometry.morphTargetsRelative=true;facial.updateMorphTargets();
  const centerY=eyes.geometry.boundingBox.getCenter(new T.Vector3()).y;
  let clock=0,gazeAt=-1;
- const ep=eyes.geometry.attributes.position,ec=eyes.geometry.attributes.color;
+ const ep=eyes.geometry.attributes.position,ec=eyes.geometry.attributes.color,eu=eyes.geometry.attributes.uv;
  return {root,facial,hair,hairSkeleton,eyes,brows,upperLip,lowerLip,update(dt,state){
   hairSkeleton.step(dt,state);
-  clock+=dt;const cycle=clock%4.3,blink=Math.max(0,1-Math.abs(cycle-3.91)/.11);eyes.scale.y=Math.max(.09,1-blink*.90);eyes.position.y=(1-eyes.scale.y)*centerY;
+  clock+=dt;const cycle=clock%4.3,blink=Math.max(0,1-Math.abs(cycle-3.91)/.11);eyes.scale.y=Math.max(.10,1-blink*.85);eyes.position.y=(1-eyes.scale.y)*centerY;
   const exertion=clamp(state.exertion||0,0,1);facial.morphTargetInfluences[0]=(.3+exertion*.7)*(.55+.45*Math.sin(clock*(2+exertion*2.8)));
   const concern=clamp(exertion*.22+(state.concern||0),0,1);
   facial.morphTargetInfluences[1]=concern;
@@ -255,11 +279,11 @@ function createFace(T,parent){
   const speechLike=(.00045+exertion*.0010)*(.5+.5*Math.sin(clock*(2.1+exertion*1.8)));
   lowerLip.position.y=-speechLike;mouthLine.position.y=-speechLike*.5;
   if(clock-gazeAt>.11){gazeAt=clock;const look=.0022*Math.sin(clock*.81)+.0008*Math.sin(clock*2.17);
-   for(let i=0;i<ep.count;i++){const x=ep.getX(i),y=ep.getY(i),side=x<0?-1:1,cx=side*.050+look,r=Math.hypot((x-cx)/.0088,(y-.019)/.009);
+   for(let i=0;i<ep.count;i++){const x=ep.getX(i),y=ep.getY(i),side=x<0?-1:1,cx=side*.0414+look,r=Math.hypot((x-cx)/.0070,(y-.022)/.0072);
     let c=r<.42?[.075,.092,.11]:r<.92?[.27,.41,.49]:r<1.09?[.15,.24,.29]:[.82,.82,.77];
-    if((x-cx+.0024)**2+(y-.0215)**2<.00165**2)c=[1,1,1];
-    ec.setXYZ(i,...c);}
-   ec.needsUpdate=true;
+    if((x-cx+.0022)**2+(y-.0245)**2<.0012**2)c=[1,1,1];
+    ec.setXYZ(i,...c);eu.setX(i,eyeUV[i*2]-look*11.5);}
+   ec.needsUpdate=true;eu.needsUpdate=true;
   }
 
  }};
@@ -270,13 +294,11 @@ export function createSharonSculpt(T,bean,handles){
  // and story interactions. No duplicated visual skin, neck, shoes or sleeves.
  const hidden=[torso,wornJacket,tiedTop,...hips.children,...head.children];
  for(const o of body.children)if(o.isMesh&&o!==torso)hidden.push(o);
- for(const l of legRig)hidden.push(l.thigh,l.calf,l.foot,l.jeansTop,l.jeansBottom);
- for(const a of armRig)hidden.push(a.upper,a.lower,a.hand,a.jacketUpper,a.jacketLower);
- const mode={value:0},geo=geometry(T,SHARON_SCULPT.body);
+ for(const l of legRig)hidden.push(l.thigh,l.calf,l.foot,l.jeansTop,l.jeansBottom,...(l.denimCuff?[l.denimCuff]:[]));
+ for(const a of armRig)hidden.push(a.upper,a.lower,a.hand,a.jacketUpper,a.jacketLower,...(a.redSleeve?[a.redSleeve]:[]));
+ const mode={value:0},geo=geometry(T,SHARON_BODY229);
  const p=geo.attributes.position,weight=geo.attributes.skinWeight,index=geo.attributes.skinIndex;
  geo.setAttribute('wardrobeRestPosition227',new T.BufferAttribute(p.array.slice(),3));
- for(let i=0;i<p.count;i++){let arm=0,leg=0;for(let k=0;k<4;k++){const b=index.array[i*4+k],w=weight.array[i*4+k];if(b>=2&&b<=7)arm+=w;if(b>=8)leg+=w;}
-  p.setXYZ(i,...sharonBodyPoint227(p.getX(i),p.getY(i),p.getZ(i),arm,leg));}
  p.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere();garmentMorphs(T,geo);
  const model=new T.SkinnedMesh(geo,sculptMaterial(T,{mode}));model.name='Sharon connected skinned anatomy, clothing and attached hands/feet';model.userData.skinnedAsset=true;model.castShadow=model.receiveShadow=true;model.frustumCulled=false;bean.add(model);
  // Independent bone poses are sampled from the existing ground-contact IK
@@ -291,6 +313,29 @@ export function createSharonSculpt(T,bean,handles){
  const names=['pelvis','chest','left shoulder','left elbow','left hand','right shoulder','right elbow','right hand','left hip','left knee','left foot','right hip','right knee','right foot'];
  const bones=rest.map((p,i)=>{const b=new T.Bone();b.name=names[i];b.position.copy(p);bean.add(b);return b;});
  bean.updateMatrixWorld(true);model.bind(new T.Skeleton(bones));model.normalizeSkinWeights();
+
+ // Separately modeled rounded-toe period flats. The toe box, heel counter,
+ // opening and outsole are actual surfaces, not colored foot/toe geometry.
+ function shoeAsset(side,bone){
+  const g=new T.Group();g.name='Sharon separate leather flat '+side;bone.add(g);const n=64,positions=[],index=[];
+  const footX=side*.128,originY=.045,originZ=0;
+  const outline=[];for(let i=0;i<n;i++){const t=2*Math.PI*i/n,s=Math.sin(t),c=Math.cos(t),z=-.073+c*.123,width=(.055+.008*(1-c)*.5),x=footX+side*.012*(1-c)*.5+s*width;outline.push([x,z,c,s]);}
+  function ring(f){for(const [x,z,c,s] of outline){const q=f(x,z,c,s);positions.push(q[0]-footX,q[1]-originY,q[2]-originZ);}}
+  ring((x,z,c,s)=>[x,.006,z]);ring((x,z,c,s)=>[x+(.003*s),.015,z]);ring((x,z,c,s)=>[x,.024,z]);ring((x,z,c,s)=>[x,.052+.018*Math.max(c,0),z]);
+  ring((x,z,c,s)=>[footX+s*.040,.051+.022*Math.max(c,0),-.032+c*.077]);
+  ring((x,z,c,s)=>[footX+s*.037,.042+.022*Math.max(c,0),-.030+c*.073]);
+  for(let j=0;j<5;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n,c=(j+1)*n+i,d=(j+1)*n+(i+1)%n;index.push(a,b,c,b,d,c);}
+  // Close the underside; the top remains a real opening.
+  const center=positions.length/3;positions.push(0,.006-originY,-.073);
+  for(let i=0;i<n;i++)index.push(center,(i+1)%n,i);
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setIndex(index);geo.computeVertexNormals();
+  const leather=new T.MeshStandardMaterial({color:0xad2534,roughness:.67,side:T.DoubleSide});
+  const sole=new T.MeshStandardMaterial({color:0x442929,roughness:.91,side:T.DoubleSide});geo.addGroup(0,n*12,1);geo.addGroup(n*12,n*18,0);geo.addGroup(n*30,n*3,1);
+  const shoe=new T.Mesh(geo,[leather,sole]);shoe.castShadow=shoe.receiveShadow=true;g.add(shoe);
+  return shoe;
+ }
+ const leatherFlats=[shoeAsset(-1,bones[10]),shoeAsset(1,bones[13])];
+
  const facial=createFace(T,head),inverse=new T.Matrix4(),q=new T.Quaternion(),start=new T.Vector3(),end=new T.Vector3(),direction=new T.Vector3(),restDirection=new T.Vector3();
  const axis=new T.Vector3(0,1,0),rot=new T.Quaternion();
  function positionOf(object,target){object.getWorldPosition(target);return target.applyMatrix4(inverse);}
@@ -341,6 +386,6 @@ export function createSharonSculpt(T,bean,handles){
   for(const l of legRig){const i=l.side<0?8:11;drive(i,l.thigh,i+1);drive(i+1,l.calf,i+2);rootPose(i+2,l.foot);}
   facial.update(clamp(dt,0,.04),state);physics.step(clamp(dt,0,.04),value);model.updateMatrixWorld(true);
  }
- bean.userData.sharonSculpt='annual17-fuller-comic-anatomy-v227';
- return {mesh:model,bones,facial,hairBones:facial.hairSkeleton.bones,garmentShells,sync,setOutfit:outfit,hidden,physics};
+ bean.userData.sharonSculpt='annual17-human-topology-v229';
+ return {mesh:model,bones,facial,hairBones:facial.hairSkeleton.bones,garmentShells,leatherFlats,sync,setOutfit:outfit,hidden,physics};
 }
