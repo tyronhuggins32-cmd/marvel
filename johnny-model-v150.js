@@ -3,7 +3,9 @@ import {applyJohnnyAnatomySkin229} from './johnny-anatomy229.js?v=229';
 import {JOHNNY_ANATOMY229} from './johnny-anatomy229-data.js?v=229';
 import {refineJohnnyHead206} from './johnny-head-refine206.js?v=206';
 import {makeJohnnyFaceMorphs,createJohnnyFacePerformance,inkJohnnyLight} from './johnny-performance203.js?v=229';
-import {makeJohnnyGroomInk} from './johnny-groom202.js?v=229';
+import {makeJohnnyGroom231} from './johnny-groom231.js?v=231';
+import {JOHNNY_GROOM231} from './johnny-groom231-data.js?v=231';
+import {fitJohnnyNeck231,createJohnnyNeckFollow231} from './johnny-neck231.js?v=231';
 // Johnny Storm, Annual 17 (pp.19–21) / Annual 18 & 19.
 // A fresh original Blender sculpt, remeshed into one continuous body surface,
 // with weighted shoulders, elbows, hips and knees. The existing controls and
@@ -95,19 +97,15 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
  headDiffuse.colorSpace=T.SRGBColorSpace;headDiffuse.anisotropy=headBump.anisotropy=4;
  const jSkin=new T.MeshStandardMaterial({color:0xffffff,vertexColors:false,roughness:.66,map:headDiffuse,bumpMap:headBump,bumpScale:.00045});
  jSkin.onBeforeCompile=applyJohnnyAnatomySkin229;jSkin.customProgramCacheKey=()=>'johnny-physical-anatomy-229';
- const jHair=new T.MeshStandardMaterial({color:0xf9e6bf,vertexColors:true,roughness:.62,side:T.DoubleSide,map:makeJohnnyGroomInk(T)});
- jHair.onBeforeCompile=s=>{
-  s.vertexShader='varying vec3 johnnyGroomRest;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\njohnnyGroomRest=position;');
-  s.fragmentShader='varying vec3 johnnyGroomRest;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-   vec3 q=johnnyGroomRest;float az=atan(q.x,q.z+.010),theta=acos(clamp((q.y-.023)/.160,-1.,1.)),u=az*14.+theta*13.+4.5*sin(theta*2.35+az*.85);
-   float strand=.5+.5*cos(u),fine=.5+.5*sin(u*3.0+sin(az*7.)*1.3);
-   float groove=smoothstep(.83,.98,1.-strand)*(.60+.40*fine);
-   float fineGrain=.5+.5*sin(az*102.+theta*72.+14.*sin(theta*2.35+az*.85));
-   float glint=.5+.5*sin(az*57.+theta*54.+12.*sin(theta*2.35+az*.85));
-   diffuseColor.rgb*=vec3(.80,.68,.46)*(1.-.08*groove)*(.88+.12*fineGrain+.07*glint);
-   `);
-  inkJohnnyLight(s,.20,'hair');
- };jHair.customProgramCacheKey=()=>'johnny-hand-inked-wave-groom-203';
+ const groomMaps231=makeJohnnyGroom231(T);
+ const jHair=new T.MeshStandardMaterial({color:0xfff3db,vertexColors:true,roughness:.63,side:T.DoubleSide,map:groomMaps231.diffuse,bumpMap:groomMaps231.bump,bumpScale:.00022,metalness:0});
+ jHair.onBeforeCompile=shader=>{
+  // Keep the dimensional lighting of the golden strands rather than the
+  // previous heavy ink bands painted over an oversized scalp shell.
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
+   'float jHairRim=pow(1.-clamp(abs(dot(normalize(normal),normalize(vViewPosition))),0.,1.),3.);outgoingLight+=diffuseColor.rgb*jHairRim*.07;\n#include <opaque_fragment>');
+ };
+ jHair.customProgramCacheKey=()=>'johnny-strand-groom-231';
  const jFlame=new T.MeshStandardMaterial({color:0xcf2815,emissive:0xa12909,emissiveIntensity:.58,roughness:.78,map:makeFireMap(T)});
  // This is the skin skeleton, matching the game's existing pose handles.
  const root=new T.Bone();root.name='Johnny pelvis/spine';johnny.add(root);
@@ -248,19 +246,15 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
  const garmentGeo=bodyGeo.clone();const bodyAnatomy230=applyJohnnyBody230(T,garmentGeo);
  shapeJohnnyWardrobe(T,garmentGeo,{human230:true});
  const garment=new T.SkinnedMesh(garmentGeo,jSuit);garment.name='Johnny independently tailored uniform shell';garment.userData.annualCharacter=true;garment.userData.sculptedSurface=true;garment.userData.skinnedAsset=true;garment.userData.garment=true;garment.frustumCulled=false;garment.castShadow=garment.receiveShadow=true;johnny.add(garment);johnny.updateMatrixWorld(true);garment.bind(body.skeleton,body.bindMatrix);garment.normalizeSkinWeights();
- // Only the actual anatomical neck is exposed in the human form. The
- // hidden body underneath remains authoritative for garment collision.
- const neck=new T.MeshStandardMaterial({color:0xd6a17c,roughness:.68});
- neck.onBeforeCompile=s=>{
-  s.vertexShader='varying float johnnyNeckY;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\njohnnyNeckY=position.y;');
-  s.fragmentShader='varying float johnnyNeckY;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nif(johnnyNeckY<1.569 || johnnyNeckY>1.600)discard;\n diffuseColor.rgb*=mix(1.0,.78,smoothstep(1.569,1.600,johnnyNeckY));');
-  inkJohnnyLight(s,.15,'skin');
- };neck.customProgramCacheKey=()=>'johnny-neck-only-203';
- body.material=neck;body.visible=true;body.castShadow=false;
+ // The textured head now provides a continuous collar-to-jaw neck. The
+ // underlying body remains the garment skeleton source, never a second visible
+ // body ring in the human form.
+ body.visible=false;body.castShadow=false;
  const tailoring=createJohnnyTailoring(T,garment);
  const jParts=[{mesh:flameGarment,m:jSuit}],jHuman=[],jHairRig=[];
  const jHead=headBone;
- const faceGeo=geometry(T,JOHNNY_ANATOMY229.face),hairGeo=geometry(T,JOHNNY_HEAD.hair),eyesGeo=geometry(T,JOHNNY_ANATOMY229.eyes);
+ const faceGeo=geometry(T,JOHNNY_ANATOMY229.face),hairGeo=geometry(T,JOHNNY_GROOM231),eyesGeo=geometry(T,JOHNNY_ANATOMY229.eyes);
+ const neckFit231=fitJohnnyNeck231(T,faceGeo);
  // Weld normals across duplicate texture-UV seam vertices (the seams need
  // separate UVs but should not create visible seams in the anatomical skin).
  const fn=faceGeo.attributes.normal,fp=faceGeo.attributes.position,normalWeld=new Map();
@@ -271,9 +265,10 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
  // Independent expression shapes, procedural iris gaze and eyelid closure.
  makeJohnnyFaceMorphs(T,faceGeo);
  const eyeMaterial=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.25,side:T.FrontSide});
- const humanFace=attachedMesh(T,jHead,faceGeo,jSkin,'sculpted face and ears');const hair=attachedMesh(T,jHead,hairGeo,jHair,'swept golden scalp sculpt');const eye=attachedMesh(T,jHead,eyesGeo,eyeMaterial,'surface-fitted blue irises and eyes');eye.castShadow=false;
+ const humanFace=attachedMesh(T,jHead,faceGeo,jSkin,'sculpted face and ears');const hair=attachedMesh(T,jHead,hairGeo,jHair,'layered swept golden groom with tapered sculpted locks');const eye=attachedMesh(T,jHead,eyesGeo,eyeMaterial,'surface-fitted blue irises and eyes');eye.castShadow=false;
+ const neckFollow231=createJohnnyNeckFollow231(T,faceGeo,jHead,neckTop,neckBase);
  const facePerformance=createJohnnyFacePerformance(T,humanFace,eyeMaterial,jSkin);
- jHuman.push(garment,humanFace,hair,eye,body,...tailoring.pieces);
+ jHuman.push(garment,humanFace,hair,eye,...tailoring.pieces);
  const updateExpression=(dt,active=true,state={})=>facePerformance.update(dt,active,state);
  // Preserve the established stylized flame form independently of human skin.
  // Do not hide the head joint or depend on billboard particles to replace it.
@@ -282,7 +277,7 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
  // Flame form retains its previously approved inked scarlet silhouette
  // and narrow gold eye patches. The new human eyeball anatomy is not lit as
  // two spheres in the stylized comic flame form.
- const burnGeo=geometry(T,JOHNNY_HEAD.face),burnEyes=geometry(T,JOHNNY_HEAD.eyes),burnGroom=hairGeo.clone();
+ const burnGeo=geometry(T,JOHNNY_HEAD.face),burnEyes=geometry(T,JOHNNY_HEAD.eyes),burnGroom=geometry(T,JOHNNY_HEAD.hair);
  refineJohnnyHead206(T,burnGeo,burnEyes,burnGroom);burnGroom.dispose();
  const burningFace=attachedMesh(T,jBurningHead,burnGeo,faceFlame,'same sculpt, flame material');burningFace.userData.flameVisual=true;
  const burningEyes=attachedMesh(T,jBurningHead,burnEyes,new T.MeshBasicMaterial({color:0xffe85b,side:T.DoubleSide}),'gold flame eyes');burningEyes.userData.flameVisual=true;burningEyes.castShadow=false;
@@ -295,18 +290,21 @@ export function createJohnnyV150(T,johnny,mat,part,loft){
   }
   tongues.push({g,a,phase:i*1.5});
  }
- const hairRest=hairGeo.attributes.position.array.slice();let lagX=0,lagZ=0,vx=0,vz=0,previousYaw=johnny.rotation.y,previousPitch=johnny.rotation.x,previousPos=johnny.position.clone(),previousSpeed=0;
+ const hairRest=hairGeo.attributes.position.array.slice(),groomMotion231=bytes(JOHNNY_GROOM231.motion);let lagX=0,lagZ=0,vx=0,vz=0,appliedX=99,appliedZ=99,previousYaw=johnny.rotation.y,previousPitch=johnny.rotation.x,previousPos=johnny.position.clone(),previousSpeed=0;
  function updateHairMotion(dt,on,flight=false){
   dt=Math.min(.04,Math.max(.001,dt));const delta=Math.atan2(Math.sin(johnny.rotation.y-previousYaw),Math.cos(johnny.rotation.y-previousYaw))/dt,pitchSpeed=(johnny.rotation.x-previousPitch)/dt,speed=johnny.position.distanceTo(previousPos)/dt;
   previousYaw=johnny.rotation.y;previousPitch=johnny.rotation.x;previousPos.copy(johnny.position);
   const accel=Math.max(-25,Math.min(25,(speed-previousSpeed)/dt));previousSpeed=speed;
-  const tx=on?0:T.MathUtils.clamp(-delta*.0028,-.013,.013),tz=on?0:T.MathUtils.clamp(-pitchSpeed*.0024-accel*.00016-(flight?.006:0),-.014,.012);
+  const tx=on?0:T.MathUtils.clamp(-delta*.0016,-.007,.007),tz=on?0:T.MathUtils.clamp(-pitchSpeed*.0014-accel*.00009-(flight?.003:0),-.008,.007);
   vx+=(tx-lagX)*dt*90;vz+=(tz-lagZ)*dt*85;vx*=Math.exp(-dt*10);vz*=Math.exp(-dt*10);lagX+=vx*dt;lagZ+=vz*dt;
   hairBones.forEach((b,i)=>{b.rotation.x=lagZ*(5+i);b.rotation.z=-lagX*(5+i);});
-  const attr=hairGeo.attributes.position;for(let i=0;i<attr.count;i++){const x=hairRest[i*3],y=hairRest[i*3+1],z=hairRest[i*3+2],pin=T.MathUtils.smoothstep(y,.035,.18)**1.45;attr.setXYZ(i,x+pin*lagX,y+pin*Math.abs(lagZ)*.08,z+pin*lagZ);}attr.needsUpdate=true;
+  if(!on){
+   if(Math.abs(appliedX-lagX)+Math.abs(appliedZ-lagZ)>.000055){const attr=hairGeo.attributes.position;for(let i=0;i<attr.count;i++){const pin=groomMotion231[i]/255;if(pin===0)continue;const x=hairRest[i*3],y=hairRest[i*3+1],z=hairRest[i*3+2];attr.setXYZ(i,x+pin*lagX,y+pin*Math.abs(lagZ)*.08,z+pin*lagZ);}attr.needsUpdate=true;appliedX=lagX;appliedZ=lagZ;}
+   neckFollow231.sync();
+  }
  }
  function updateBurningHead(time,flight=false){for(const q of tongues){const t=time*8+q.phase;q.g.rotation.x=(flight?-.4:-.12)+.13*Math.sin(t);q.g.rotation.z=.09*Math.cos(t*.83);q.g.scale.y=1+.12*Math.sin(t);}}
- johnny.userData.modelVersion='2.30 CC0 anatomical portrait and tailored body / weighted 66-bone rig';johnny.userData.bodyAnatomy230=bodyAnatomy230;johnny.userData.headPortraitMetrics=portrait206;johnny.userData.comicReference='Annual 17 pages 19, 21, 22, 27, 37; Annual 19 page 11 rear hairstyle; Annual 18 classic uniform';
+ johnny.userData.modelVersion='2.31 connected textured neckline and sculpted strand groom / 66-bone rig';johnny.userData.bodyAnatomy230=bodyAnatomy230;johnny.userData.neckFit231=neckFit231;johnny.userData.neckFollow231=neckFollow231.vertexCount;johnny.userData.headPortraitMetrics=portrait206;johnny.userData.comicReference='Annual 17 pages 19, 21, 22, 27, 37; Annual 19 page 11 rear hairstyle; Annual 18 classic uniform';
  return {bones,hands,feet,clavicles,hairBones,armArticulations,jSuit,jWhite,jSkin,jHair,jFlame,jParts,jHuman,jArms,jLegs,jHairRig,jHead,jBurningHead,updateBurningHead,updateHairMotion,updateExpression,facePerformance,root,spine,body,tailoring,garment,flameGarment};
 }
 export function setJohnnyFlameForm(model,on,flameMaterial){
