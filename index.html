@@ -863,6 +863,8 @@ let townClock=0;
 const townBirds=[];for(let i=0;i<9;i++){let g=new T.Group();scene.add(g);let wings=[];for(let s of [-1,1]){let w=new T.Group();g.add(w);let m=prop(new T.SphereGeometry(1,8,5),0x38454c,s*.22,0,0,w);m.scale.set(.28,.025,.10);wings.push(w)}townBirds.push({g,wings,i})}
 // Ambient life beyond front-yard loops: cross-town walkers, moving traffic and animals.
 const streetWalkers=[];for(let i=0;i<8;i++){let g=new T.Group(),side=i%2?1:-1;scene.add(g);let rig=buildCountyCivilian(g,i);g.position.set(side*5.35,0,-32+i*6.2);inkCharacter(g,.002);streetWalkers.push({g,rig,side,dir:i%3===0?-1:1,phase:i*.9,speed:.76+(i%4)*.17,wait:0})}
+// Place story residents at the original reachable porch locations before constructing the new AI.
+townResidents.forEach(n=>{const x=n.home.x+n.home.side*5.9,z=n.home.z;n.g.position.set(x,countyStreetHeight207(x,z),z);clearMotion(n.g);});
 // New persistent NPC brains: the old independent loop logic is retired below.
 const livingNpcAI=createAdvancedNPCBehavior({
  actors:[
