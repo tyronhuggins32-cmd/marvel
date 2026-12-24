@@ -1,0 +1,22 @@
+// Actual integrated movement and presentation checks; no new gameplay logic.
+const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+(async()=>{const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
+ const p=await b.newPage({viewport:{width:830,height:650},deviceScaleFactor:1});const errors=[];
+ p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});p.on('console',m=>{if(m.type()==='error'&&/shader|WebGLProgram/i.test(m.text()))errors.push(m.text())});
+ await p.addInitScript(()=>{localStorage.setItem('ff17.graphics.quality','balanced');localStorage.setItem('ff17.art.style','illustrated');window.pad230=null;Object.defineProperty(navigator,'getGamepads',{value:()=>window.pad230?[window.pad230]:[]});});
+ for(const [u,f] of Object.entries({'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js':'three160.mjs','https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js':'three170.mjs','https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.17.3/+esm':'rapier.mjs'}))await p.route(u,r=>r.fulfill({path:path.join(process.env.CDN_VENDOR,f),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
+ const wait=(f,a=null)=>p.waitForFunction(f,a,{timeout:120000}),set=(axis,btn=[])=>p.evaluate(([axis,btn])=>window.pad230={id:'QA standard',mapping:'standard',connected:true,axes:axis,buttons:Array.from({length:18},(_,i)=>({pressed:btn.includes(i),touched:btn.includes(i),value:btn.includes(i)?1:0}))},[axis,btn]);
+ const capture=async(name,fn,args)=>{const im=await p.evaluate(fn,args);assert(im.startsWith('data:image/png;base64,'));fs.writeFileSync(path.join(process.env.SCREENSHOT_DIR,name+'.png'),Buffer.from(im.split(',')[1],'base64'));};
+ await p.goto(process.env.BASE+'/index.html?qa=1',{waitUntil:'domcontentloaded'});await wait(()=>window.__chapterOneQA?.johnnyFaceCapture);await p.locator('#menuPlay').click({force:true});await wait(()=>document.body.classList.contains('benFreeRoam'));
+ await p.evaluate(()=>{__chapterOneQA.setTorchForm(false);__chapterOneQA.goToObjective(0,-55,0,0)});await wait(()=>!__chapterOneQA.torchHeadState().flameEnabled&&__chapterOneQA.torchHeadState().humanVisible>0);console.log('Human form rendered and initialized');
+ for(const [label,a] of [['front',0],['profile',Math.PI/2],['rear',Math.PI],['threequarter',.65]])await capture('body-'+label,x=>__chapterOneQA.torchPortrait(x),a);
+ await capture('head',x=>__chapterOneQA.johnnyFaceCapture(x),.5);
+ for(const i of [0,1]){const q=await p.evaluate(i=>__chapterOneQA.handLocomotion219(i,.85),i);assert(q.jointAngles.flat().every(Number.isFinite));fs.writeFileSync(path.join(process.env.SCREENSHOT_DIR,'hand-'+i+'.png'),Buffer.from(q.image.split(',')[1],'base64'));}
+ await p.keyboard.down('w');await wait(()=>{const q=__chapterOneQA.sprintReferenceState215();return q.active==='Johnny'&&q.speed>.6&&q.johnny.motion>.4});await capture('walking',a=>__chapterOneQA.gaitCapture(a),.75);
+ await p.keyboard.down('Shift');await wait(()=>{const q=__chapterOneQA.sprintReferenceState215();return q.johnny.run>.70&&q.johnny.motion>.70});await capture('sprinting',a=>__chapterOneQA.gaitCapture(a),.75);
+ await p.keyboard.up('Shift');await p.keyboard.up('w');await wait(()=>__chapterOneQA.snapshot().speed<.20);await capture('stopped',a=>__chapterOneQA.gaitCapture(a),.75);
+ await p.evaluate(()=>__chapterOneQA.setTorchForm(true));await wait(()=>__chapterOneQA.torchHeadState().jBurningHeadVisible&&__chapterOneQA.torchTakeoffState().aura.level>.9);assert(await p.evaluate(()=>__chapterOneQA.torchTakeoffState().aura.burningFace));await capture('flame',a=>__chapterOneQA.torchPortrait(a),.65);
+ await p.keyboard.down('Space');await wait(()=>__chapterOneQA.torchTakeoffState().charge>.1||__chapterOneQA.torchTakeoffState().flying);await p.keyboard.up('Space');await capture('takeoff',a=>__chapterOneQA.torchPortrait(a),.65);
+ await p.evaluate(()=>__chapterOneQA.setTorchForm(false));await wait(()=>!__chapterOneQA.torchHeadState().jBurningHeadVisible);await capture('restored',a=>__chapterOneQA.torchPortrait(a),.65);
+ assert.deepEqual(errors,[]);console.log('PASS Balanced Illustrated actual game: body four angles, both hand rigs, keyboard walk/sprint/stop, flame hookup, takeoff input, human restore.');
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
