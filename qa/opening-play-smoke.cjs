@@ -1,4 +1,4 @@
-const {solveSharonInvestigation}=require('./solve-sharon-investigation.cjs');
+const {solveSharonInvestigation,solveOpeningSurvey224}=require('./solve-sharon-investigation.cjs');
 /* Serve repository root on port 8765, install Playwright Chromium, then run this file. */
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
@@ -16,7 +16,7 @@ const {chromium}=require('playwright');
   for(const name of ['Inspect engine','Check road map','Flag down truck','Collect satchel','Climb farm fence','Examine strange plants','Inspect irrigation','Speak with farmer']){
    await page.waitForFunction(n=>__storyQA.openingTarget()===n,name,{timeout:90000});
    await page.evaluate(()=>__storyQA.moveToOpeningTarget());await page.waitForTimeout(400);
-   await page.locator('#interact').click();if(!['Flag down truck','Climb farm fence'].includes(name))await solveSharonInvestigation(page);
+   await page.locator('#interact').click();if(['Examine strange plants','Inspect irrigation'].includes(name))await solveOpeningSurvey224(page);else if(!['Flag down truck','Collect satchel','Climb farm fence'].includes(name))await solveSharonInvestigation(page);
    await page.waitForFunction(n=>__storyQA.openingTarget()!==n,name,{timeout:40000});
    if(name==='Climb farm fence')await page.waitForFunction(()=>__storyQA.snapshot().stage===4,null,{timeout:40000});
   }

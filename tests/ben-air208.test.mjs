@@ -84,3 +84,19 @@ assert.equal(benAir208Metrics(s).phase,'charge');
 const bypass=stepBenAir208(s,.02,{active:false,grounded:false,vertical:-18});
 assert(!bypass.active);assert.equal(bypass.drop,0);assert.equal(bypass.weight,0);
 console.log('PASS seven ordinary jumping trajectories, five distinct landing styles, charge ramp, continuous physics-velocity presentation and cleared inactive state');
+// Existing fictional action visual phases follow read-only state and settle.
+import {sampleBenGroundArt224} from '../ben-air208.js';
+const display=createBenAir208(),phases=new Set();
+let last=copy(display.pose);
+for(let n=0;n<34;n++){
+ const input={grounded:false,pound:true,vertical:-10,horizontal:0};
+ const p=stepBenAir208(display,1/60,input);assert(p.phase==='comic descent');assert(flatten(p).every(Number.isFinite));assert(p.spread.every(x=>x>=0&&x<=.32));assert(p.depth>=.50&&p.depth<=.74);
+ assert(maxDiff(p,last)<.42);last=copy(p);phases.add(p.phase);
+}
+for(let n=0;n<90;n++){
+ const input={grounded:true,pound:false,poundRecovery:Math.max(0,1.15-n/60),vertical:0,horizontal:0};
+ const p=stepBenAir208(display,1/60,input);phases.add(p.phase);assert(maxDiff(p,last)<.42);last=copy(p);
+}
+assert(phases.has('comic landing')&&phases.has('comic recovery'));assert(display.pose.weight<.005);
+assert.notDeepEqual(sampleBenGroundArt224(0),sampleBenGroundArt224(.75));
+console.log('PASS fictional action read-only display descent, settle, recovery');

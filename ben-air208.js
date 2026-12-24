@@ -15,9 +15,9 @@ const r=(time,lean,head,leftShoulder,rightShoulder,leftElbow,rightElbow,leftSpre
 export const BEN_ORDINARY_AIR_CLIPS=Object.freeze({
  standing:Object.freeze([
   r(0,-.05,.04,-.38,-.33,-.48,-.42,.14,.14,.66,.05,-.04,-.04),
-  r(.14,.11,-.03,-.82,-.65,-.27,-.31,.15,.17,.723,.095,-.10,.10),
+  r(.14,.15,-.07,-1.03,-.68,-.30,-.45,.19,.20,.723,.095,-.10,.10),
   r(.34,.055,-.04,-.47,-.40,-.55,-.46,.19,.17,.67,.11,-.075,.06),
-  r(.52,-.075,.03,-.26,-.29,-.69,-.64,.16,.185,.60,.14,-.10,-.04),
+  r(.52,-.045,.03,-.47,-.34,-.86,-.72,.20,.19,.57,.18,-.12,-.04),
   r(.72,.08,.08,-.29,-.43,-.62,-.52,.18,.16,.645,.08,-.12,-.11),
   r(1,.15,.11,-.63,-.50,-.60,-.47,.20,.20,.715,.11,-.065,-.13)
  ]),
@@ -55,9 +55,9 @@ export const BEN_ORDINARY_AIR_CLIPS=Object.freeze({
  ]),
  'maximum-charge':Object.freeze([
   r(0,-.2,.12,-.49,-.57,-.83,-.79,.23,.21,.545,.035,-.04,-.03),
-  r(.12,.18,-.12,-1.29,-.92,-.16,-.22,.20,.17,.729,.10,-.095,.16),
+  r(.12,.24,-.14,-1.29,-1.19,-.19,-.29,.23,.20,.729,.10,-.095,.16),
   r(.27,.08,-.085,-.90,-.55,-.36,-.64,.21,.16,.693,.12,-.18,.11),
-  r(.47,-.085,.01,-.50,0,-.55,-.39,.23,.195,.545,.18,-.19,-.025),
+  r(.47,-.05,.01,-.72,-.25,-.83,-.76,.23,.21,.545,.19,-.19,-.025),
   r(.64,.015,.07,0,-.46,-.44,-.38,.23,.20,.585,.12,-.15,-.07),
   r(.83,.17,.06,-.54,-.64,-.60,-.63,.21,.22,.655,-.07,.12,-.10),
   r(1,.245,.12,-.76,-.53,-.69,-.65,.25,.23,.705,.13,-.1,-.15)
@@ -77,11 +77,16 @@ const LANDING={
  emergency:{duration:1.04,frames:[[0,.06,.20,.12,-.55,-.48,-.51,-.58,.21,.22],[.17,.235,.31,.17,-.76,-.47,-.76,-.97,.28,.22],[.35,.18,.23,.13,-.66,-.32,-.89,-.65,.26,.20],[.58,.105,.10,.09,-.31,-.52,-.55,-.54,.18,.24],[.81,.035,.035,.03,-.12,-.25,-.29,-.40,.10,.17],[1,0,0,0,-.08,-.08,-.22,-.22,.10,.10]]}
 };
 export const BEN_LANDING_STYLES=Object.freeze(Object.keys(LANDING));
+// Shape-preserving Hermite interpolation keeps moving limbs moving through
+// adjacent keys instead of visibly pausing at each authored panel.
 function sampleRows(rows,p){
- p=clamp(p);
- let i=1;while(i<rows.length-1&&p>rows[i][0])i++;
- const a=rows[i-1],b=rows[i],k=ease((p-a[0])/Math.max(.00001,b[0]-a[0]));
- return a.slice(1).map((v,j)=>mix(v,b[j+1],k));
+ p=clamp(p);let i=1;while(i<rows.length-1&&p>rows[i][0])i++;
+ const a=rows[i-1],b=rows[i],h=Math.max(.00001,b[0]-a[0]),t=clamp((p-a[0])/h),t2=t*t,t3=t2*t;
+ const tangent=(k,j)=>{if(k<=0||k>=rows.length-1)return 0;
+  const l=(rows[k][j]-rows[k-1][j])/(rows[k][0]-rows[k-1][0]),r=(rows[k+1][j]-rows[k][j])/(rows[k+1][0]-rows[k][0]);
+  return l*r<=0?0:2*l*r/(l+r);
+ };
+ return a.slice(1).map((v,n)=>{const j=n+1,w=b[j];return clamp((2*t3-3*t2+1)*v+(t3-2*t2+t)*h*tangent(i-1,j)+(-2*t3+3*t2)*w+(t3-t2)*h*tangent(i,j),Math.min(v,w),Math.max(v,w));});
 }
 export function sampleBenOrdinaryAir208(name,p){
  const [lean,head,sl,sr,el,er,spL,spR,depth,l,r,toe]=sampleRows(BEN_ORDINARY_AIR_CLIPS[name]||BEN_ORDINARY_AIR_CLIPS.standing,p);
@@ -91,11 +96,35 @@ export function sampleBenLanding208(name,p){
  const clip=LANDING[name]||LANDING.low,[drop,lean,head,sl,sr,el,er,spL,spR]=sampleRows(clip.frames,p);
  return {drop,lean,head,shoulder:[sl,sr],elbow:[el,er],spread:[spL,spR],depth:.71,offset:[0,0],toe:0,duration:clip.duration};
 }
+// Comic-style display panels for the already-existing air special. These
+// only describe a silhouette and have no effect on actions, hit tests,
+// timing windows, collider, movement, or game balance.
+const POUND_AIR224=[
+ r(0,.03,.02,-.33,-.38,-.67,-.63,.22,.23,.62,.13,-.11,0),
+ r(.27,-.13,.05,-.97,-.66,-.95,-.86,.31,.27,.55,.13,-.15,.04),
+ r(.61,.22,-.06,-.68,-.86,-.73,-.87,.28,.29,.55,.10,-.13,-.04),
+ r(1,.35,-.12,-.49,-.59,-.44,-.55,.25,.27,.60,.08,-.12,-.07)
+];
+const POUND_RECOVERY224=[
+ [0,.13,.35,-.10,-.49,-.59,-.44,-.55,.25,.27],
+ [.15,.235,.46,-.17,-.56,-.73,-.78,-.70,.26,.25],
+ [.35,.205,.30,-.09,-.34,-.54,-.72,-.66,.22,.23],
+ [.58,.105,.17,-.045,-.28,-.36,-.49,-.39,.17,.16],
+ [.80,.035,.06,0,-.14,-.19,-.34,-.29,.12,.14],
+ [1,0,0,0,-.08,-.08,-.22,-.22,.10,.10]
+];
+export function sampleBenGroundArt224(progress,recovering=false){
+ if(recovering){const [drop,lean,head,sl,sr,el,er,spL,spR]=sampleRows(POUND_RECOVERY224,progress);
+  return {drop,lean,head,shoulder:[sl,sr],elbow:[el,er],spread:[spL,spR],depth:.71,offset:[.06,-.08],toe:0};
+ }
+ const [lean,head,sl,sr,el,er,spL,spR,depth,l,r,toe]=sampleRows(POUND_AIR224,progress);
+ return {lean,head,shoulder:[sl,sr],elbow:[el,er],spread:[spL,spR],depth,offset:[l,r],toe,drop:0};
+}
 function neutral(){
  return {phase:'ground',variant:'standing',active:false,weight:0,drop:0,lean:0,head:0,shoulder:[-.08,-.08],elbow:[-.22,-.22],spread:[.10,.10],depth:.71,offset:[0,0],toe:0,contactPulse:0,impactKind:null};
 }
 export function createBenAir208(){
- return {grounded:true,phase:'ground',age:0,variant:'standing',chargePeak:0,holdAge:0,lastVertical:0,launchReference:7.2,airAge:0,landingStyle:null,landingAge:0,impactSpeed:0,pose:neutral()};
+ return {grounded:true,phase:'ground',age:0,variant:'standing',chargePeak:0,holdAge:0,lastVertical:0,launchReference:7.2,airAge:0,landingStyle:null,landingAge:0,impactSpeed:0,poundAge:0,poundVisual:false,pose:neutral()};
 }
 function jumpStyle(charge,speed,vertical){
  if(vertical<-.1)return 'ledge-fall';
@@ -115,7 +144,7 @@ function landingStyle(s,speed,velocity){
 }
 function chargePose(c,holdAge){
  const q=ease(c),anticipation=ease(holdAge/.19);
- return {drop:anticipation*(.048+.18*q),lean:-.045-.19*q,head:.035+.08*q,shoulder:[-.16-.40*q,-.19-.30*q],elbow:[-.28-.50*q,-.31-.39*q],spread:[.10+.14*q,.13+.11*q],depth:.705,offset:[0,0],toe:0};
+ return {drop:anticipation*(.055+.18*q),lean:.055+.21*q,head:-.025-.105*q,shoulder:[-.11-.12*q,-.15-.29*q],elbow:[-.28-.48*q,-.31-.53*q],spread:[.13+.12*q,.14+.12*q],depth:.705,offset:[.04,-.04],toe:0};
 }
 function blendPose(out,target,dt,speed=18){
  for(const key of ['lean','head','drop','depth','toe'])out[key]=damping(out[key],target[key]??0,speed,dt);
@@ -131,7 +160,14 @@ export function stepBenAir208(s,dt,input={}){
  }
  const out=s.pose;
  let target=neutral(),weight=0,phase='ground',pulse=0,impactKind=null,rate=18;
- if(!grounded){
+ const pounding=!!input.pound&&!grounded,recovering=grounded&&finite(input.poundRecovery)>0;
+ if(pounding||recovering){
+  if(!s.poundVisual)s.poundAge=0;
+  s.poundVisual=true;s.poundAge+=dt;s.landingStyle=null;s.holdAge=0;s.chargePeak=0;
+  if(pounding){phase='comic descent';target=sampleBenGroundArt224(clamp(s.poundAge/.20));weight=1;rate=25;s.lastVertical=vertical;}
+  else {const t=clamp(1-finite(input.poundRecovery)/1.15);phase=t<.30?'comic landing':'comic recovery';target=sampleBenGroundArt224(t,true);weight=1-ease((t-.59)/.41);rate=28;pulse=Math.sin(Math.PI*clamp(t/.3));}
+ }else if(!grounded){
+  s.poundVisual=false;
   if(s.grounded){
    s.variant=jumpStyle(Math.max(charge,s.chargePeak),horizontal,vertical);
    s.airAge=0;
@@ -153,6 +189,7 @@ export function stepBenAir208(s,dt,input={}){
   target.offset[1]=clamp(target.offset[1]-side*.035,-.27,.27);
   s.lastVertical=vertical;
  }else{
+  s.poundVisual=false;
   if(!s.grounded){
    s.impactSpeed=Math.max(Math.abs(Math.min(0,s.lastVertical)),Math.max(0,finite(input.landingSpeed)));
    s.landingStyle=landingStyle(s,horizontal,s.impactSpeed);
@@ -188,4 +225,26 @@ export function stepBenAir208(s,dt,input={}){
 }
 export function benAir208Metrics(s){
  return {phase:s.phase,variant:s.variant,landing:s.pose.impactKind,airAge:s.airAge,weight:s.pose.weight,drop:s.pose.drop,impactSpeed:s.impactSpeed};
+}
+
+// Use the actual skinned lower mesh (not just an ankle marker) when a
+// stationary airborne-recovery pose is planted. The minimum signed
+// distance ensures the silhouette itself does not disappear into the floor.
+// This measures rendering only; the caller corrects a child art group.
+const benSoleGauge224=new WeakMap();
+export function measureBenLowerSkin224(T,mesh,surfaceAt){
+ let data=benSoleGauge224.get(mesh);
+ if(!data){
+  const a=mesh.geometry.attributes.position,ids=[];
+  for(let i=0;i<a.count;i++){const y=a.getY(i);if(y<.20||(y<.65&&i%4===0))ids.push(i);}
+  data={ids,point:new T.Vector3()};benSoleGauge224.set(mesh,data);
+ }
+ mesh.updateMatrixWorld(true);let min=Infinity;const cellHeights=new Map();
+ for(const i of data.ids){
+  mesh.getVertexPosition(i,data.point);data.point.applyMatrix4(mesh.matrixWorld);
+  const x=data.point.x,z=data.point.z,key=Math.floor(x*10)+':'+Math.floor(z*10);
+  if(!cellHeights.has(key))cellHeights.set(key,surfaceAt(x,z).y);
+  min=Math.min(min,data.point.y-cellHeights.get(key));
+ }
+ return min;
 }

@@ -1,5 +1,5 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
-const {solveSharonInvestigation}=require('./solve-sharon-investigation.cjs');
+const {solveSharonInvestigation,solveOpeningSurvey224}=require('./solve-sharon-investigation.cjs');
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM,args:['--no-sandbox','--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{const page=await browser.newPage({viewport:{width:844,height:390},deviceScaleFactor:1,isMobile:true,hasTouch:true});const errors=[];
 page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/shader|WebGLProgram/i.test(m.text()))errors.push(m.text());});
@@ -16,7 +16,7 @@ const forward=await page.locator('[data-move="forward"]').boundingBox();await pa
 for(const name of ['Inspect engine','Check road map','Flag down truck','Collect satchel','Climb farm fence','Examine strange plants','Inspect irrigation','Speak with farmer']){
  await wait(n=>__storyQA.openingTarget()===n,name);await page.evaluate(()=>__storyQA.moveToOpeningTarget());await page.waitForTimeout(350);
  if(name==='Collect satchel'){await page.evaluate(()=>__storyQA.moveToOpeningNote('milepost'));await page.waitForTimeout(250);await wait(()=>document.querySelector('#interactionHint').textContent.includes('milepost'));await page.locator('#interact').click();await wait(()=>__storyQA.openingArtState().notes.includes('milepost'));await page.locator('#fieldNotes').click();assert((await page.locator('#notesList').textContent()).includes('milepost'));await page.locator('#closeNotes').click();await page.evaluate(()=>__storyQA.moveToOpeningTarget());await page.waitForTimeout(350);}
- await page.locator('#interact').click();if(!['Flag down truck','Climb farm fence'].includes(name))await solveSharonInvestigation(page);
+ await page.locator('#interact').click();if(['Examine strange plants','Inspect irrigation'].includes(name))await solveOpeningSurvey224(page);else if(!['Flag down truck','Collect satchel','Climb farm fence'].includes(name))await solveSharonInvestigation(page);
  await wait(n=>__storyQA.openingTarget()!==n,name);
  if(name==='Climb farm fence'){await wait(()=>__storyQA.snapshot().stage===4);await wait(()=>__storyQA.openingArtState().unease>.2);await shot('fence');}
  if(name==='Examine strange plants'){await wait(()=>__storyQA.openingArtState().unease>.39);await shot('crop');}

@@ -27,3 +27,13 @@ async function solveSharonInvestigation(p,{optional=false,expected=null}={}){
  await p.locator('.investResume').click({force:true,timeout:15000});await p.waitForFunction(()=>!__storyQA.investigationState(),null,{timeout:30000});return true;
 }
 module.exports={solveSharonInvestigation};
+// Annual 17 Part One now observes crop and irrigation evidence through physical
+// exploration instead of a modal. Use each real world position checkpoint only
+// to shorten segmented QA; observation still requires the live dwell detector.
+async function solveOpeningSurvey224(page){
+ const s=await page.evaluate(()=>__storyQA.strandedSurveyState224());
+ assert([5,6].includes(s.stage));assert(s.targets.length===3);
+ for(const q of s.targets){await page.evaluate(id=>__storyQA.moveToSurvey224(id),q.id);
+  await page.waitForFunction(v=>__storyQA.snapshot().openingIndex!==v.stage||__storyQA.strandedSurveyState224().found.includes(v.id),{stage:s.stage,id:q.id},{timeout:90000});}
+}
+module.exports.solveOpeningSurvey224=solveOpeningSurvey224;

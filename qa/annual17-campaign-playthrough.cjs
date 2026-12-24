@@ -1,4 +1,4 @@
-const {solveSharonInvestigation}=require('./solve-sharon-investigation.cjs');
+const {solveSharonInvestigation,solveOpeningSurvey224}=require('./solve-sharon-investigation.cjs');
 /* Run local server at 8765; only QA hooks are position/inspection, all objectives use actual UI.
    npm i -D playwright && npx playwright install chromium
    CHROMIUM=/path/to/chromium BASE=http://127.0.0.1:8765 node qa/annual17-campaign-playthrough.cjs
@@ -43,7 +43,7 @@ const BASE=process.env.BASE||'http://127.0.0.1:8765';
  }
  try{
   await page.goto(BASE+'/story.html?qa=1',{waitUntil:'domcontentloaded',timeout:90000});await until(()=>window.__storyQA?.snapshot().state==='ready');
-  for(const name of opening){await until(n=>__storyQA.openingTarget()===n,name);await page.evaluate(()=>__storyQA.moveToOpeningTarget());await page.waitForTimeout(350);await page.locator('#interact').click();if(!['Flag down truck','Climb farm fence'].includes(name))await solveSharonInvestigation(page);await until(n=>__storyQA.openingTarget()!==n,name);if(name==='Climb farm fence')await until(()=>__storyQA.snapshot().stage===4);console.log('OPENING',name,await snap());}
+  for(const name of opening){await until(n=>__storyQA.openingTarget()===n,name);await page.evaluate(()=>__storyQA.moveToOpeningTarget());await page.waitForTimeout(350);await page.locator('#interact').click();if(['Examine strange plants','Inspect irrigation'].includes(name))await solveOpeningSurvey224(page);else if(!['Flag down truck','Collect satchel','Climb farm fence'].includes(name))await solveSharonInvestigation(page);await until(n=>__storyQA.openingTarget()!==n,name);if(name==='Climb farm fence')await until(()=>__storyQA.snapshot().stage===4);console.log('OPENING',name,await snap());}
   await until(()=>__storyQA.snapshot().part===2);
   for(let i=0;i<14;i++){
    await until(()=>!__storyQA.snapshot().talking);const name=await page.evaluate(()=>__storyQA.getTarget());await page.evaluate(()=>__storyQA.moveToTarget());await page.waitForTimeout(400);await page.locator('#interact').click();await until(()=>__storyQA.snapshot().talking);await page.locator('#townDialogue button').first().click();if([1,2,3,5,6,8,9,10,12,13].includes(i))await solveSharonInvestigation(page);await until(i=>__storyQA.snapshot().beat===i+1,i);console.log('TOWN',i+1,name);
