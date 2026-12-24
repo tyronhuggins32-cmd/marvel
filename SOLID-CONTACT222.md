@@ -1,0 +1,6 @@
+# Build 2.22 — Solid Contact
+- Ben's shorts use the existing shared-skeleton garment, but with larger independently draped shell, raised hem and waistband, deeper folds and matte fabric. Original body, hands and face are unchanged. This is a skinned textile shell, not a full cloth simulation.
+- Ordinary walking into solid scenery triggers a brief visual balance reaction and short movement pause. Sliding past a corner or touching a non-scenery character does not trigger it. Holding against a wall does not endlessly restart the reaction. Sprint and special abilities unchanged.
+- Johnny's flame-on horizontal travel into solid scenery gets a distinct recovery pose and one-second movement pause, followed by normal movement. No damage change, no new attack or destruction behavior.
+- Double-tap jump during Flame On flight to enter a free-fall glide. Left stick controls horizontal glide; a fresh jump press resumes flight. Flight remains off on landing. Six distinct authored falling profiles, including skydiving, and a velocity-scaled crouch/recovery landing.
+- Unit tests cover contact trigger and latch, timing and role resets; six falling profiles, double-tap timing, and landing. QA uses an emulated standard controller and actual WebGL; QA fixtures reposition the player near an existing solid wall or open sky, not fabricate contact events.

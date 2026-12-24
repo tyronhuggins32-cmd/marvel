@@ -17,13 +17,15 @@ export function buildBenCloth212(T,body,rig,material,oldOutfit,beltMaterial,trim
  function emit(v){
   const p=v.p,n=v.n,y=p.y,hem=Math.max(0,Math.min(1,(y-hemY(p))/.022));
   const band=Math.max(0,Math.min(1,(y-waist)/.012));
-  const fold=.0018*Math.sin((y-.72)*39+p.x*14)*Math.sin(p.z*17+p.x*13)*(1-band)*hem;
+  const fold=.008*Math.sin((y-.72)*29+p.x*14)*Math.sin(p.z*17+p.x*13)*(1-band)*hem;
+  const drape=.012*Math.sin(Math.PI*Math.max(0,Math.min(1,(y-hemY(p))/(waist-hemY(p)))))*(1-band);
+  const binding=.012*Math.exp(-Math.pow((y-hemY(p)-.008)/.009,2));
   // Narrow binding is slightly raised, but the clearance stays close to
   // the stone surface. The same calculation runs at every material edge.
-  const shell=.012+fold+.0025*(1-hem)+.0015*band;
+  const shell=.026+fold+drape+binding+.007*band;
   const out=p.clone().addScaledVector(n,shell);if(inspectVertex)inspectVertex(pos.length/3,v);pos.push(out.x,out.y,out.z);normal.push(n.x,n.y,n.z);
   uv.push(.5+Math.atan2(p.x,p.z)/6.28318530718,y*2.7);
-  const seam=.96+.04*Math.cos((y-hemY(p))/.03);
+  const seam=.89+.11*Math.cos((y-hemY(p))/.045);
   const shade=1-(1-seam)*(1-band);colors.push(shade,shade,shade);
   const a=[...v.w].sort((a,b)=>b[1]-a[1]).slice(0,4),sum=a.reduce((s,z)=>s+z[1],0)||1;
   for(let i=0;i<4;i++){skin.push(a[i]?.[0]||0);wts.push((a[i]?.[1]||0)/sum);}
@@ -43,10 +45,10 @@ export function buildBenCloth212(T,body,rig,material,oldOutfit,beltMaterial,trim
  }
  const g=new T.BufferGeometry();for(const [key,array,size] of [['position',pos,3],['normal',normal,3],['uv',uv,2],['skinWeight',wts,4],['color',colors,3]])g.setAttribute(key,new T.Float32BufferAttribute(array,size));
  g.setAttribute('skinIndex',new T.Uint16BufferAttribute(skin,4));for(const group of groups)g.addGroup(group.start,group.count,group.materialIndex);g.computeBoundingBox();g.computeBoundingSphere();
- const fabric=material.clone();fabric.vertexColors=true;fabric.name='Ben tailored navy woven fabric';
+ const fabric=material.clone();fabric.vertexColors=true;fabric.roughness=.94;fabric.bumpScale=.0025;fabric.name='Ben tailored navy woven fabric';
  const belt=beltMaterial?beltMaterial.clone():material.clone();belt.color.setHex(0xf6efdc);belt.name='Integrated ivory woven waistband';belt.map=null;belt.bumpMap=null;belt.roughness=.82;belt.vertexColors=true;
  const trim=trimMaterial?trimMaterial.clone():material.clone();trim.color.setHex(0x122e65);trim.name='Integrated dark bound hems';trim.map=null;trim.bumpMap=null;trim.roughness=.78;trim.vertexColors=true;
- const m=new T.SkinnedMesh(g,[fabric,belt,trim]);m.name='Continuous fitted navy trunks and ivory waistband';m.userData.benGarment=true;m.userData.sculptedSurface=true;m.userData.skinnedAsset=true;m.frustumCulled=false;m.castShadow=m.receiveShadow=true;
+ const m=new T.SkinnedMesh(g,[fabric,belt,trim]);m.name='Separate draped navy trunks and ivory waistband';m.userData.benGarment=true;m.userData.sculptedSurface=true;m.userData.skinnedAsset=true;m.frustumCulled=false;m.castShadow=m.receiveShadow=true;
  body.add(m);body.updateWorldMatrix(true,true);m.bind(rig.skeleton,rig.mesh.bindMatrix);m.normalizeSkinWeights();
  for(const item of oldOutfit)item.visible=false;
  return m;

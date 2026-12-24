@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {makeScenicContact222,tickScenicContact222,releaseScenicContact222,reportScenicContact222,scenicPose222} from '../scenic-contact222.js';
+const s=makeScenicContact222();
+const hit={role:'ben',x:2,z:3,requestedX:.04,requestedZ:0,actualX:0,actualZ:0,solid:true,speed:2.7};
+tickScenicContact222(s,'ben',0);
+assert(!reportScenicContact222(s,{...hit,solid:false}));
+assert(!reportScenicContact222(s,{...hit,actualX:.035}));
+assert(reportScenicContact222(s,hit));assert.equal(s.duration,.48);assert(scenicPose222(s)>0);
+for(let i=0;i<30;i++)tickScenicContact222(s,'ben',1/60);
+assert.equal(s.remaining,0);assert(!reportScenicContact222(s,hit),'holding against same wall cannot loop');
+releaseScenicContact222(s,3,3,1);assert(reportScenicContact222(s,hit));
+tickScenicContact222(s,'torch',0);assert.equal(s.remaining,0);
+assert(reportScenicContact222(s,{...hit,role:'torch',speed:22}));assert.equal(s.remaining,1);
+for(let i=0;i<59;i++)tickScenicContact222(s,'torch',1/60);
+assert(s.remaining>0&&s.remaining<.018);tickScenicContact222(s,'torch',1/60);assert(s.remaining<1e-12);
+tickScenicContact222(s,null,0);assert.equal(s.remaining,0);assert.equal(s.origin,null);
+console.log('PASS ordinary contact, glancing rejection, one-second aerial recovery, no repeated contact, switching');

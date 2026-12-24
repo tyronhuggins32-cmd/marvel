@@ -1,4 +1,4 @@
-import {buildBenCloth212} from './ben-cloth212.js?v=221';
+import {buildBenCloth212} from './ben-cloth212.js?v=222';
 import {createBenFace206} from './ben-face206.js?v=206';
 import {createBenHand211} from './ben-hands211.js?v=219';
 import {createBenSkeleton208} from './ben-skeleton208.js?v=219';
