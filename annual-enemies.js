@@ -490,3 +490,125 @@ export function poseAnnualEnemy(T,e,dt,enemyP,enemyS){
 }
 
 export function clearAnnualEnemyEffects(e){if(e.visualRig?.fx)e.visualRig.fx.visible=false;}
+
+// Free-roam art catalog, independent of the mission encounter roster. The
+// two additional silhouettes are interpretations of partially visible
+// Annual 17 page 32/34 panels, not copies of a separate published model.
+export const ANNUAL17_SIGHTINGS256=Object.freeze([
+ {id:'azure',name:'Azure ripple',pages:'32–36',note:'Deep blue folded hide, long arms and an ink-dark oval mouth.'},
+ {id:'violet',name:'Violet rosette',pages:'32, 34, 36',note:'Heavy purple shoulders and a pale, circular facial rosette.'},
+ {id:'olive',name:'Olive crawler',pages:'32–33',note:'Pale scaled hide, long muzzle, fins and a curved tail.'},
+ {id:'crimson',name:'Crimson sail',pages:'32–33',note:'Narrow scarlet silhouette with dark swept membranes.'},
+ {id:'amber',name:'Amber mane',pages:'34',note:'Orange shaggy-crested figure with a pale muzzle and broad face.'},
+ {id:'slate',name:'Slate shell',pages:'32–33',note:'Gray overlapping rounded plates; the obscured face is an artistic interpretation.'}
+]);
+function recolorSighting256(T,body,from,to){
+ const seen=new Set();
+ body.traverse(o=>{const m=o.material;if(!m?.color||seen.has(m))return;seen.add(m);if(m.color.getHex()===from)m.color.setHex(to);});
+}
+function replaceHead256(rig){
+ // Geometries in the removed sculpture are local to this actor; materials
+ // may be shared by its body. Keep those materials alive.
+ for(const o of [...rig.head.children]){o.traverse(q=>q.geometry?.dispose());o.removeFromParent();}
+ rig.features=[];rig.frills=[];return rig.head;
+}
+function amberSighting256(T,body,rig){
+ recolorSighting256(T,body,0x087db4,0xd98a37);recolorSighting256(T,body,0x122436,0x40251b);recolorSighting256(T,body,0x229bd6,0xf0b34f);
+ const head=replaceHead256(rig),skin=comicSkin(T,0xe3a34c),mane=comicSkin(T,0x70392b),ink=solid(T,0x342019),muzzle=solid(T,0xe5b263),eye=solid(T,0xf3e3b0),dark=solid(T,0x1e1718),ivory=solid(T,0xe8ddc1);
+ head.position.set(0,1.59,.065);
+ // One uneven crested scalp, flared sides, broad cheek and muzzle volumes.
+ loft(T,head,[[-.18,.15,.14,0,-.025],[-.07,.24,.20,0,-.04],[.12,.27,.25,0,-.035],[.25,.25,.23,0,-.05],[.36,.17,.17,0,-.05],[.44,.06,.08,0,-.065],[.48,.003,.003]],mane,{detail:44,fold:.075,grain:.032});
+ profile(T,head,skin,[[-.145,.095,.13,0,.035],[-.065,.155,.165,0,.055],[.05,.179,.195,0,.05],[.19,.193,.178,0,.06],[.27,.142,.125,0,.03],[.32,.032,.045,0,.035]],0,42);
+ for(const side of [-1,1]){
+   for(let i=0;i<5;i++){const tuft=joint(T,head,side*(.18+i*.014),.23-i*.072,.055-i*.015);tuft.rotation.z=-side*(.78+i*.14);tuft.rotation.x=-.21;loft(T,tuft,[[0,.065,.059],[.10,.057,.05],[.23,.038,.028,side*.025],[.34,.002,.004,side*.04]],mane,{detail:20,fold:.055,grain:.032});}
+   ell(T,head,ink,side*.078,.176,.219,.056,.025,.024).rotation.z=side*.27;
+   ell(T,head,eye,side*.078,.176,.239,.024,.011,.006);
+   ell(T,head,muzzle,side*.072,.05,.231,.080,.052,.052);
+   line(T,head,ink,[[side*.05,.222,.218],[side*.105,.238,.177],[side*.16,.211,.139]],.009);
+ }
+ ell(T,head,ink,0,.096,.289,.045,.030,.026);
+ const mouth=ell(T,head,dark,0,-.041,.243,.129,.144,.040);rig.features.push(mouth);
+ for(let i=0;i<18;i++){const a=i/18*Math.PI*2;const tooth=ell(T,head,ivory, Math.sin(a)*.103,-.041+Math.cos(a)*.118,.271,.009,.018,.012);tooth.rotation.z=-a;}
+ rig.scale=[1.07,1.13,1.09];rig.color=0xd98a37;rig.light=0xf0b34f;
+}
+function slateSighting256(T,body,rig){
+ recolorSighting256(T,body,0x78117b,0x888d97);recolorSighting256(T,body,0x30112f,0x353942);recolorSighting256(T,body,0x952c9f,0xb0b4c0);
+ const head=replaceHead256(rig),stone=comicSkin(T,0x9297a3),dark=solid(T,0x41434d),pale=solid(T,0xb4b7b4);
+ head.position.set(0,1.42,.11);
+ loft(T,head,[[-.16,.12,.14],[-.08,.18,.20,0,.04],[.075,.215,.23,0,.035],[.21,.235,.20,0,-.02],[.28,.175,.16],[.34,.035,.06],[.36,.005,.006]],stone,{detail:44,fold:.045,grain:.018,scales:true});
+ for(const side of [-1,1]){
+  for(let i=0;i<4;i++){let y=.22-i*.075;line(T,head,dark,[[side*.065,y+.02,.21],[side*.14,y,.18],[side*.195,y-.028,.106]],.012);}
+  ell(T,head,dark,side*.083,.115,.228,.057,.028,.018);
+  ell(T,head,pale,side*.083,.115,.245,.021,.009,.007);
+ }
+ line(T,head,dark,[[-.105,-.046,.212],[-.04,-.063,.249],[.037,-.06,.247],[.105,-.042,.214]],.010);
+ // Rounded relief plates echo the visible gray creature's overlapping
+ // panel silhouettes. They are sculpted fantasy hide, not protective gear.
+ for(const side of [-1,1]){
+  for(let j=0;j<6;j++){let y=1.42-j*.115;const plate=joint(T,body,side*(.135+.035*Math.sin(j)),y,.326+.067*Math.sin(j*.45));plate.rotation.z=side*.25;loft(T,plate,[[-.075,.045,.018],[-.035,.111,.045],[.025,.103,.043],[.075,.003,.004]],stone,{detail:20,fold:.025,scales:true});}
+  for(let j=0;j<4;j++){const arm=rig.arms[side<0?0:1],plate=joint(T,arm,0,-.035-j*.082,.165);loft(T,plate,[[-.055,.045,.020],[-.016,.117,.043],[.035,.107,.04],[.059,.005,.006]],stone,{detail:18,fold:.02,scales:true});}
+ }
+ rig.scale=[1.15,1.08,1.13];rig.color=0x888d97;rig.light=0xb0b4c0;
+}
+function refineSighting256(T,body,rig,kind){
+ const ink=solid(T,[0x123147,0x36122f,0x425a34,0x40121c,0x40251b,0x41434d][kind]);
+ if(kind===4){amberSighting256(T,body,rig);return;}
+ if(kind===5){slateSighting256(T,body,rig);return;}
+ // Reference-led silhouette differences and restrained raised fold accents.
+ // Extra ink follows the original art contours instead of disconnected beads.
+ if(kind===0||kind===1){
+  if(kind===1&&rig.features[0]){rig.features[0].position.z=.207;rig.features[0].scale.z=.63;}
+  const broad=kind===1?.44:.38;
+  for(const side of [-1,1]){
+   for(let j=0;j<5;j++){const y=1.43-j*.098;line(T,body,ink,[[side*.09,y+.05,.25],[side*(broad-.082),y+.015,.257],[side*broad,y-.022,.16]],.008);}
+   rig.arms[side<0?0:1].scale.set(kind===1?1.13:1.09,1,1.06);
+  }
+ }else if(kind===2){
+  // The pale green creature's long neck banding is visible on pp.32–33.
+  const cream=solid(T,0xd9d5a2);
+  for(let j=0;j<5;j++){const a=.85+j*.105;line(T,body,cream,[[-.14,a,.24],[-.075,a-.021,.273],[0,a-.031,.283],[.075,a-.021,.273],[.14,a,.24]],.010);}
+ }else if(kind===3){
+  // Swept red sail rather than generic feathered wings, darker panel edges.
+  rig.wings.forEach((w,i)=>{w.scale.set(1.12,1.08,1);w.rotation.z=(i?1:-1)*-.26;w.traverse(o=>{if(o.isMesh&&o.material?.vertexColors&&o.material.side===T.DoubleSide)o.material.color.setHex(0x8b1727);});});
+  rig.scale=[.96,1.11,1.04];
+ }
+}
+// Pulp-ink surface pass, restricted to the sighting art. Articulated mesh
+// coordinates keep the illustrated grooves on the model as it moves.
+function sightingInk256(T,body,kind){
+ const seen=new Set();
+ body.traverse(o=>{
+  const m=o.material;if(!m?.vertexColors||!m.isMeshStandardMaterial||seen.has(m)||!m.customProgramCacheKey()?.includes('annual17-character-ink'))return;seen.add(m);
+  const compile=m.onBeforeCompile,pattern=kind===5?'plates':kind===2?'scales':kind===4?'mane':kind===3?'crimson':'folds';
+  m.onBeforeCompile=shader=>{
+   compile(shader);
+   const text=pattern==='plates'?`vec3 c=vComicLocal*13.;float a=abs(fract(c.x+.32*sin(c.y*2.7)+.27*c.z)-.5),b=abs(fract(c.y+.26*sin(c.z*3.1)+.22*c.x)-.5);float seam=smoothstep(.40,.47,max(a,b));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.035,.040,.050),seam*.73);`:
+   pattern==='scales'?`vec3 c=vComicLocal*28.;float a=fract(c.y+.45*floor(c.x)),b=fract(c.x+.28*c.z);float ridge=1.-smoothstep(.02,.08,abs(a-.21-.14*sin(b*6.28)));diffuseColor.rgb*=1.-.35*ridge;`:
+   pattern==='crimson'?`float slash=1.-smoothstep(.07,.24,abs(sin(vComicLocal.y*45.+sin(vComicLocal.x*18.)*1.7+vComicLocal.z*20.)));float edge=1.-smoothstep(.025,.11,abs(vComicLocal.x));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.046,.012,.020),clamp(.20*edge+.45*slash,0.,.66));`:
+   pattern==='mane'?`float strand=1.-smoothstep(.12,.35,abs(sin(vComicLocal.x*154.+vComicLocal.z*86.+sin(vComicLocal.y*21.)*2.)));diffuseColor.rgb*=1.-.22*strand;`:
+   `float foldA=1.-smoothstep(.07,.19,abs(sin(vComicLocal.y*39.+sin(vComicLocal.x*17.+vComicLocal.z*21.)*1.55)));float foldB=1.-smoothstep(.08,.20,abs(sin(vComicLocal.y*73.+vComicLocal.z*14.+sin(vComicLocal.x*28.)*.8)));float ink=clamp(foldA*.46+foldB*.19,0.,.58);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.018,.027),ink);`;
+   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+text);
+  };m.customProgramCacheKey=()=> 'annual17-sighting-ink-256-'+pattern;
+ });
+}
+// Draw-call consolidation stays inside the same articulated joint. Skin
+// surfaces and ink outlines retain their separate original local coordinates.
+function batchSightingArt256(T,root){
+ for(const child of [...root.children])if(child.isGroup)batchSightingArt256(T,child);
+ const bins=new Map();
+ for(const m of root.children){if(!m.isMesh||m.children.length||Array.isArray(m.material)||m.material?.vertexColors||m.material?.transparent||!m.geometry.attributes.normal)continue;const key=m.material.uuid;if(!bins.has(key))bins.set(key,[]);bins.get(key).push(m);}
+ for(const list of bins.values()){
+  if(list.length<3)continue;
+  const pos=[],normal=[],uv=[];
+  for(const m of list){m.updateMatrix();const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrix);pos.push(...g.attributes.position.array);normal.push(...g.attributes.normal.array);if(g.attributes.uv)uv.push(...g.attributes.uv.array);else for(let j=0;j<g.attributes.position.count;j++)uv.push(0,0);g.dispose();m.removeFromParent();m.geometry.dispose();}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(normal,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeBoundingSphere();
+  const m=new T.Mesh(g,list[0].material);m.castShadow=list[0].castShadow;m.receiveShadow=list[0].receiveShadow;m.name='Merged static detail within joint';m.userData.sculptedSurface=true;root.add(m);
+ }
+}
+export function createAnnualSighting256(T,index=0){
+ const kind=clamp(index|0,0,ANNUAL17_SIGHTINGS256.length-1),g=new T.Group(),body=new T.Group();
+ g.name='Annual 17 sighting · '+ANNUAL17_SIGHTINGS256[kind].name;g.add(body);
+ const base=kind===4?0:kind===5?1:kind,rig=base===3?makeCrimson(T,body):makeMutant(T,body,base);
+ refineSighting256(T,body,rig,kind);sightingInk256(T,body,kind);batchSightingArt256(T,body);g.scale.set(...rig.scale);
+ return {g,kind,rig:{...rig,body,clock:0},profile:ANNUAL17_SIGHTINGS256[kind]};
+}

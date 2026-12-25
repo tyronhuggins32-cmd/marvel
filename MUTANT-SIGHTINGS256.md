@@ -1,0 +1,7 @@
+# Build 2.56 — Strange Sightings
+
+King County free roam now has an occasional, optional Annual #17 creature sighting system. Genuine exploration advances the encounter timer. Only one creature is present at a time; the actor leaves when its district is left and is cleaned up on story transitions. Observations can be saved in the field notebook. The six original creature models are reference-led interpretations of the transformed residents illustrated in Annual #17, pages 31–36. Blue folded, purple rosette, olive long-muzzled and crimson membrane forms follow the recurring comic silhouettes; amber shaggy and slate plated silhouettes are interpretations of partially obscured panels. No comic scans are distributed.
+
+Sightings are scenic and independent of the campaign enemy roster, existing combat mechanics, health and damage. Animation is bounded, velocity-based ambient movement; no pathfinding. Joint-local decorative meshes are batched for lower draw-call cost.
+
+Verification: both annual-enemies and mutant encounter unit suites passed. Actual desktop WebGL rendered all six forms from front, side and rear (18 views); no shader errors. Actual gameplay triggered a scheduled sighting using normal player travel, recorded the observation in the notebook, rendered five forms, verified unchanged enemy count and HP, and checked cleanup outside free roam. The final art refinements were rendered separately. Physical iPhone and DualSense checks remain outstanding.
