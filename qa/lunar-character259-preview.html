@@ -1,0 +1,13 @@
+<html><head><meta charset=utf-8><style>body{margin:0;overflow:hidden;background:#252e44}</style></head><body><script type=module>
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
+import {createLunarCharacter259} from '../lunar-character259.js';
+const scene=new T.Scene();scene.background=new T.Color(0x27354b);
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(760,640);r.outputColorSpace=T.SRGBColorSpace;document.body.append(r.domElement);
+const cam=new T.PerspectiveCamera(34,760/640,.1,40);
+scene.add(new T.HemisphereLight(0xe7edff,0x51495a,1.5));let d=new T.DirectionalLight(0xffead1,3);d.position.set(-4,5,6);scene.add(d);let fill=new T.DirectionalLight(0x96caff,1.3);fill.position.set(3,2,-4);scene.add(fill);
+const ground=new T.Mesh(new T.CircleGeometry(5,80),new T.MeshStandardMaterial({color:0x38475a,roughness:.92}));ground.rotation.x=-Math.PI/2;ground.position.y=-.025;scene.add(ground);
+const actors={};for(const id of ['watcher','kree','skrull','wolverine']){const a=createLunarCharacter259(T,scene,id);actors[id]=a;a.root.visible=false;}
+function show(id,ang,run=0,close=false){for(const a of Object.values(actors))a.root.visible=false;const a=actors[id];a.root.visible=true;a.root.rotation.y=ang;const h=id==='watcher'?2.32:id==='wolverine'?1.64:1.96;cam.position.set(0,close?h*.9:h*.56,close?1.8:4.6);cam.lookAt(0,close?h*.84:h*.50,0);for(let i=0;i<60;i++)a.update(1/60,{speed:run,mood:run?'walk':'idle',look:0});r.render(scene,cam);return {...a.metrics(),draws:r.info.render.calls,triangles:r.info.render.triangles};}
+window.show=show;window.actors=actors;window.ready=true;
+show('kree',.24);
+</script></body></html>
