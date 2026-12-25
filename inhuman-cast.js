@@ -1,3 +1,4 @@
+import {createRoyalCouture254,ROYAL_COUTURE254} from './royal-couture254.js?v=254';
 import {createBoltCouture255} from './bolt-couture255.js?v=255';
 import {createMedusaCouture254} from './medusa-couture254.js?v=254';
 import {createCrystalCouture253} from './crystal-couture253.js?v=253';
@@ -227,8 +228,9 @@ export function createInhumanCast(T,parent,{anchors=INHUMAN_CAST_ANCHORS,fits=nu
   }
   return {eyes,hair:p.userData.hair};
  }
- function suit(id,p,s){
+ function suit(id,p,s,overlayOnly=false){
   const w=s.w;
+  if(!overlayOnly){
   loft(p,[[-.114,.13*w,.092,0],[-.091,.185*w,.111,0],[.023,.175*w,.111,0],[.075,(s.female?.137:.176)*w,.103,0],[.13,.171*w,.111,0],[.20,.203*w,.143,.008,s.female?.021:0],[.245,.222*w,.137,.007,s.female?.039:s.heavy?.022:0],[.29,.241*w,.134,.007,s.female?.018:s.heavy?.016:0],[.35,.223*w,.113,-.003],[.386,.145*w,.091,0],[.397,.076*w,.069,0],[.405,.052,.054,0]],s.top);
   // Tailored garment seam detail follows each chest and shoulder profile.
   for(const a of [-1,1]) {
@@ -238,37 +240,62 @@ export function createInhumanCast(T,parent,{anchors=INHUMAN_CAST_ANCHORS,fits=nu
   }
   // True volume neck, connected to torso.
   if(id==='gorgon'){const neck=s.skin.clone();neck.color.setHex(0xca9976);neck.roughness=.72;loft(p,[[.385,.064,.058,0],[.412,.059,.054,-.002],[.437,.059,.053,-.002],[.450,.047,.043,-.002]],neck,40);}else if(!['crystal','medusa','karnak','triton','bolt','celebrant'].includes(id))loft(p,[[.385,.064,.058,0],[.445,.058,.055,0],[.465,.053,.047,0]],s.skin);
+  }
   if(id==='crystal'){
    tube(p,[[-.076,.395,.057],[0,.350,.117],[.076,.395,.057]],.016,M.blue);
 
    for(const a of [-1,1])tube(p,[[a*.172,.012,.054],[a*.103,-.035,.116],[0,-.047,.119]],.016,M.blue);
    ring(p,.071,.158*w,.116,.013,M.blue);for(const a of [-1,1]){const buckle=ellipsoid(p,M.blue,a*.030,.071,.128,.030,.018,.013);buckle.rotation.z=-a*.48;}
   }else if(id==='karnak'){
-   ring(p,.085,.202*w,.115,.013,M.ink);
+   if(!overlayOnly)ring(p,.085,.202*w,.115,.013,M.ink);
    tube(p,[[-.075,.392,.06],[0,.338,.122],[.075,.392,.06]],.011,M.green2);
-   loft(p,[[-.39,.174,.115,-.002],[-.36,.182,.12,0],[-.10,.175,.122,0],[.055,.158,.117,0]],M.green,24);
+   const tunic=overlayOnly?M.green.clone():M.green;
+   if(overlayOnly){tunic.onBeforeCompile=shader=>{M.green.onBeforeCompile(shader);shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      float y=vCourtCloth.y,x=abs(vCourtCloth.x);float belt=smoothstep(.007,.016,y)*(1.-smoothstep(.048,.055,y));float welt=1.-smoothstep(.002,.005,abs(mod(x+.016,.055)-.0275));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.011,.027,.030),belt);diffuseColor.rgb*=1.-.15*welt*(1.-belt);`);
+   };tunic.customProgramCacheKey=()=> 'courtTunic254';}
+   loft(p,overlayOnly?[[-.34,.160,.116,-.002],[-.314,.174,.127,0],[-.15,.169,.130,0],[-.025,.165,.134,0],[.055,.171,.139,0]]:[[-.39,.174,.115,-.002],[-.36,.182,.12,0],[-.10,.175,.122,0],[.055,.158,.117,0]],tunic,32);
    // Separate raised seams follow the straight hanging green tunic.
-   for(let i=0;i<4;i++){let x=(i-1.5)*.055;tube(p,[[x,.02,.11],[x*.9,-.13,.124],[x*.85,-.36,.119]],.0035,M.green2,10);}
+   if(!overlayOnly)for(let i=0;i<4;i++){let x=(i-1.5)*.055;tube(p,overlayOnly?[[x,.02,.106],[x*.9,-.13,.114],[x*.85,-.30,.110]]:[[x,.02,.11],[x*.9,-.13,.124],[x*.85,-.36,.119]],.0025,M.green2,12);}
   }else if(id==='gorgon'){
    // Folded olive mantle, red fitted vest, tall red collar and silver belt.
    // Raised red collar is visibly distinct behind the head (Annual 18 p.21).
    const collarP=[],collarI=[],n=mobile?28:44;for(let j=0;j<=9;j++)for(let k=0;k<=n;k++){const v=j/9,a=Math.PI*.29+Math.PI*1.42*k/n,r=.075+.047*v;collarP.push(Math.sin(a)*r,.39+.125*v,Math.cos(a)*r-.006);}
    for(let j=0;j<9;j++)for(let k=0;k<n;k++){const a=j*(n+1)+k;collarI.push(a,a+1,a+n+1,a+1,a+n+2,a+n+1);}const cg=new T.BufferGeometry();cg.setAttribute('position',new T.Float32BufferAttribute(collarP,3));cg.setIndex(collarI);cg.computeVertexNormals();const cm=M.red2.clone();cm.side=T.DoubleSide;obj(p,cg,cm);
 
+   if(overlayOnly){
+    // Separate folded mantle; broaden across the shoulders but fall naturally
+    // toward the sternum. Continuous drape rather than straight rigid bars.
+    const pos=[],idx=[],cols=[],n=64,m=20;
+    for(let j=0;j<=m;j++)for(let k=0;k<=n;k++){
+      const u=j/m,a=k/n*Math.PI*2,front=Math.max(0,Math.cos(a)),back=Math.max(0,-Math.cos(a));
+      const fold=.009*Math.sin(u*5*Math.PI+a*.6)*Math.sin(Math.PI*u);
+      const r=.076+(.327+.010*Math.sin(a*2))*Math.sin(u*Math.PI*.5);
+      const dep=.080+(.172+front*.024)*Math.sin(u*Math.PI*.5);
+      const yy=.425-u*(.088+.104*front+.029*back)+.059*Math.abs(Math.sin(a))*u+fold;
+      pos.push(Math.sin(a)*(r+fold),yy,Math.cos(a)*(dep+fold)-.004);
+      const co=M.olive.color.clone().lerp(M.oliveShade.color,.08+.37*(1-Math.sin(u*5*Math.PI+a*.6))*.5);cols.push(co.r,co.g,co.b);
+    }for(let j=0;j<m;j++)for(let k=0;k<n;k++){const a=j*(n+1)+k;idx.push(a,a+1,a+n+1,a+1,a+n+2,a+n+1);}
+    const mg=new T.BufferGeometry();mg.setAttribute('position',new T.Float32BufferAttribute(pos,3));mg.setAttribute('color',new T.Float32BufferAttribute(cols,3));mg.setIndex(idx);mg.computeVertexNormals();
+    obj(p,mg,new T.MeshStandardMaterial({vertexColors:true,roughness:.83,side:T.DoubleSide}));
+    ellipsoid(p,M.silver,0,.053,.187,.046,.025,.014);
+   }else{
    loft(p,[[.31,.25*w,.14,-.005],[.345,.262*w,.18,-.017],[.39,.218*w,.16,-.008],[.433,.145*w,.132,0],[.47,.073,.074,0]],M.olive);
    for(let i=0;i<5;i++){
     const y=.35+i*.014;
     tube(p,[[-.27*w,y+.04,.019],[-.17*w,y,.103],[0,y-.028,.159],[.17*w,y,.10],[.27*w,y+.04,.019]],.011,i%2?M.olive:M.oliveShade,18);
    }
    ring(p,.071,.193*w,.116,.023,M.silver);ellipsoid(p,M.silver,0,.072,.143,.062,.034,.009);
+   }
 
-   for(let i=0;i<3;i++)tube(p,[[-.115,.15+i*.044,.112],[0,.153+i*.044,.135],[.115,.15+i*.044,.112]],.008,M.red2);
+   if(!overlayOnly)for(let i=0;i<3;i++)tube(p,[[-.115,.15+i*.044,.112],[0,.153+i*.044,.135],[.115,.15+i*.044,.112]],.008,M.red2);
   }else if(id==='triton'){
-   ring(p,.405,.082,.078,.019,M.purple);
+   if(overlayOnly)loft(p,[[.383,.070,.069,0],[.390,.073,.071,0],[.412,.067,.069,0]],M.purple,32);
+   if(!overlayOnly){ring(p,.405,.082,.078,.019,M.purple);
    for(const a of [-1,1])tube(p,[[a*.066,.409,.055],[a*.194,.323,.106],[a*.18,.17,.11],[a*.145,.06,.09]],.018,M.purple);
    ring(p,.055,.17*w,.116,.024,M.purple);
    loft(p,[[-.17,.145*w,.104,0],[-.127,.198*w,.117,0],[-.085,.203*w,.122,0],[.018,.19*w,.115,0]],M.purple);
-   for(let j=0;j<7;j++){const y=.13+j*.032;for(let k=0;k<7;k++){const x=(k-3)*.035+(j%2)*.012;if(Math.abs(x)<.115){const z=.135-.70*x*x;tube(p,[[x-.012,y,z],[x,y-.009,z+.002],[x+.012,y,z]],.0028,M.limeDark,4);}}}
+   }
+   if(!overlayOnly)for(let j=0;j<7;j++){const y=.13+j*.032;for(let k=0;k<7;k++){const x=(k-3)*.035+(j%2)*.012;if(Math.abs(x)<.115){const z=.135-.70*x*x;tube(p,[[x-.012,y,z],[x,y-.009,z+.002],[x+.012,y,z]],.0028,M.limeDark,4);}}}
   }
  }
  // Merge same-material static surface fragments within each articulation. Each
@@ -294,9 +321,9 @@ export function createInhumanCast(T,parent,{anchors=INHUMAN_CAST_ANCHORS,fits=nu
  }
  // Garments cut to character silhouette: layered cloth surfaces with
  // authored folds and metal edging rather than a box/cone costume.
- function clothDrape(parent,{top,bottom,high,low,back=false,material,depth=.68,shift=0}){
+ function clothDrape(parent,{top,bottom,high,low,back=false,material,depth=.68,shift=0,taper=0}){
    const p=[],ix=[],n=mobile?40:64,m=mobile?16:24;for(let j=0;j<=m;j++)for(let k=0;k<=n;k++){const v=j/m,a=back?Math.PI*.29+Math.PI*1.42*k/n:Math.PI*2*k/n;
-     const fold=(.012+.028*v)*Math.sin(a*(back?8:11)+v*1.2),r=top+(bottom-top)*v*v+fold,y=high+(low-high)*v+.020*Math.sin(a*8)*v*v,z=Math.cos(a)*r*depth+(back?-.075*v:shift*v);
+     const fold=(.012+.028*v)*Math.sin(a*(back?8:11)+v*1.2),r=top+(bottom-top)*v*v+fold-taper*Math.exp(-(((v-.43)/.24)**2)),y=high+(low-high)*v+.020*Math.sin(a*8)*v*v,z=Math.cos(a)*r*depth+(back?-.075*v:shift*v);
      p.push(Math.sin(a)*r,y,z);}
    for(let j=0;j<m;j++)for(let k=0;k<n;k++){const a=j*(n+1)+k,b=a+1;ix.push(a,b,a+n+1,b,b+n+1,a+n+1);}
    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();const mat=material.clone();mat.onBeforeCompile=material.onBeforeCompile;mat.customProgramCacheKey=material.customProgramCacheKey;mat.side=T.DoubleSide;return obj(parent,g,mat);
@@ -310,8 +337,9 @@ export function createInhumanCast(T,parent,{anchors=INHUMAN_CAST_ANCHORS,fits=nu
     clothDrape(cape,{top:.251,bottom:.44,high:.365,low:-.74,back:true,material:court.white,depth:.90});
 
    }else if(id==='celebrant'){
-    clothDrape(body,{top:.215,bottom:.37,high:.35,low:-.80,material:court.white,depth:.80});
-    for(const a of [-1,1])tube(body,[[a*.061,.39,.065],[a*.085,.23,.15],[a*.106,.02,.16],[a*.14,-.40,.20],[a*.18,-.74,.23]],.005,court.whiteShade,24);
+    const robe=clothDrape(body,{top:.249,bottom:.37,high:.365,low:-.80,material:court.white,depth:.96,taper:.065});
+    const rm=robe.material;rm.onBeforeCompile=shader=>{court.white.onBeforeCompile(shader);shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      float x=abs(vCourtCloth.x),y=vCourtCloth.y,z=vCourtCloth.z;float front=smoothstep(.07,.19,z);float piping=1.-smoothstep(.004,.008,abs(x-(.065+.115*(.365-y))));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.52,.65),piping*front*.72);`);};rm.customProgramCacheKey=()=> 'courtRobe254';
    }
    return cape;
  }
@@ -319,8 +347,10 @@ export function createInhumanCast(T,parent,{anchors=INHUMAN_CAST_ANCHORS,fits=nu
   const s=specs[id],root=node(group);root.name=info[id].name;root.userData.inhuman=id;
   const q=anchors[id]||INHUMAN_CAST_ANCHORS[id],x=Array.isArray(q)?q[0]:q.x,z=Array.isArray(q)?q[1]:q.z;
   root.position.set(x,0,z);root.rotation.y=ceremonial&&index===2?Math.PI:index%2===0?1.1:-1.1;
-  const connected=id==='crystal'||id==='medusa'||id==='bolt';
+  const upgradedRoyal=Boolean(ROYAL_COUTURE254[id]);
+  const connected=id==='crystal'||id==='medusa'||id==='bolt'||upgradedRoyal;
   const body=connected?new T.Bone():node(root,0,.805,0);if(connected){body.position.set(0,.805,0);root.add(body);}else suit(id,body,s);
+  if(upgradedRoyal)suit(id,body,s,true);
   const head=connected?new T.Bone():node(body,0,.455,0);if(connected){head.position.set(0,.455,0);body.add(head);}const features=face(head,id,s);const cape=ceremonial?ceremonyClothing(id,body):null;
   const arms=[],legs=[];
   for(const a of [-1,1]){
@@ -338,9 +368,9 @@ export function createInhumanCast(T,parent,{anchors=INHUMAN_CAST_ANCHORS,fits=nu
    }
    const thumb=node(hand,-a*.034*s.w,-.016,.006);thumb.rotation.z=-a*.47;thumb.rotation.x=-.32;loft(thumb,[[-.061,.003,.005,.009],[-.046,.012*s.w,.013,.005],[-.019,.017*s.w,.016,0],[.012,.015*s.w,.015,0]],s.glove,16);
    }
-   if(id==='gorgon')ring(elbow,-.18,.052*s.w,.05,.012,M.silver);
-   if(id==='karnak')ring(elbow,-.18,.05,.05,.012,M.green2);
-   if(id==='triton')for(let j=0;j<4;j++)tube(shoulder,[[-.04,-.05-j*.045,.055],[0,-.06-j*.045,.073],[.04,-.05-j*.045,.055]],.003,M.limeDark,6);
+   if(id==='gorgon'&&!upgradedRoyal)ring(elbow,-.18,.052*s.w,.05,.012,M.silver);
+   if(id==='karnak'&&!upgradedRoyal)ring(elbow,-.18,.05,.05,.012,M.green2);
+   if(id==='triton'&&!upgradedRoyal)for(let j=0;j<4;j++)tube(shoulder,[[-.04,-.05-j*.045,.055],[0,-.06-j*.045,.073],[.04,-.05-j*.045,.055]],.003,M.limeDark,6);
    arms.push({side:a,shoulder,elbow,hand});
    const hip=new T.Bone();hip.position.set(a*.094*s.w,-.086,0);body.add(hip);
    const knee=new T.Bone();knee.position.y=-.378;hip.add(knee);
@@ -348,7 +378,7 @@ export function createInhumanCast(T,parent,{anchors=INHUMAN_CAST_ANCHORS,fits=nu
    if(!connected)skinLimb(hip,knee,[[-.679,.045*s.w,.048,0],[-.630,.051*s.w,.057,.003],[-.550,.068*s.w,.076,-.013],[-.463,.070*s.w,.068,-.010],[-.402,.060*s.w,.062,0],[-.356,.058*s.w,.063,.008],[-.287,.070*s.w,.070,.002],[-.183,thighR,.087,.004],[-.075,thighR,.081,-.003],[.018,.078*s.w,.067,-.002],[.05,.041*s.w,.043,0]],booted?[s.bottom,s.boot]:s.bottom,booted?-.375:null);
    const toe=connected?new T.Bone():node(knee,0,-.273,0);if(connected){toe.position.y=-.273;knee.add(toe);}
    if(!connected)loft(toe,[[-.064,.071*s.w,.11,.047],[-.045,.076*s.w,.126,.043],[.01,.060*s.w,.072,.019],[.04,.046*s.w,.049,0]],s.boot);
-   if(id==='gorgon'){
+   if(id==='gorgon'&&!upgradedRoyal){
     for(let k=0;k<4;k++)tube(hip,[[-.056,-.11-k*.056,.074],[0,-.109-k*.056,.088],[.055,-.11-k*.056,.074]],.006,M.oliveShade);
     for(const side of [-1,1]){
      const cloven=node(toe,side*.038*s.w,-.009,.044);
@@ -356,10 +386,10 @@ export function createInhumanCast(T,parent,{anchors=INHUMAN_CAST_ANCHORS,fits=nu
     }
     tube(toe,[[0,-.062,.156],[0,-.019,.151],[0,.007,.124]],.005,M.ink,8);
    }
-   if(id==='triton')ring(knee,-.02,.064*s.w,.064,.016,M.purple);
+   if(id==='triton'&&!upgradedRoyal)ring(knee,-.02,.064*s.w,.064,.016,M.purple);
    legs.push({hip,knee,toe});
   }
-  const couture=id==='crystal'?createCrystalCouture253(T,body,head,arms,legs):id==='medusa'?createMedusaCouture254(T,body,head,arms,legs):id==='bolt'?createBoltCouture255(T,body,head,arms,legs):null;
+  const couture=id==='crystal'?createCrystalCouture253(T,body,head,arms,legs):id==='medusa'?createMedusaCouture254(T,body,head,arms,legs):id==='bolt'?createBoltCouture255(T,body,head,arms,legs):createRoyalCouture254(T,id,body,head,arms,legs);
   // Normalize the standalone sculpt to distinct comic character proportions.
   const heightFactor=s.h/1.52;root.scale.set(1,heightFactor,1);batchStatic(root);
   return {id,name:info[id].name,dialogue:info[id].dialogue,assistance:info[id].assistance,root,x,z,anchor:{x,z},v:{x:0,z:0},body,head,arms,legs,features,cape,couture,index,age:index*.91,step:0,focusWeight:0,radius:s.heavy?.61:.41};
