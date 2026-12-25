@@ -1,0 +1,11 @@
+# Build 2.58 — Something Is Wrong
+
+Reference: user-provided Fantastic Four Annual #17 pages 12–18. This continues the existing King’s Crossing scene: hotel nightmare, failed garage/police/café visits, telephone call, silent nighttime streets, culvert and call to the Baxter Building. No duplicate town or source comic scans.
+
+- Three distinct non-punitive activities replace passive clue completion: compare the mirror's behavior, reconstruct the nightmare memory, and align a fictional rotary exchange dial to the clues. Wrong answers give a useful hint; no life loss or forced restart. D-pad/arrow selection, Triangle/E confirmation and clickable/touch controls.
+- Three optional notes reward inspecting the familiar hotel, café and garage. They are never required to progress.
+- Part 3 interaction radii and approach tolerance are more forgiving; unnecessary single-option prompts are bypassed when no story dialogue is present. Calm recovery/grace and a compact clue-distance/composure readout help exploration.
+- Existing fictional pursuit pressure is visible and warning-led, only applying reduced health attrition after 3.5 seconds of sustained visible pressure. Ordinary exploration and invisible atmosphere do not drain health. Sharon's walking/running physics and Part 1 rules are preserved; her Part 3 speed no longer falls with abstract health. No new attack behaviors, damage sources or pathfinding.
+- Sequential detailed human afterimages replace old flat shapes; wallpaper fractures, moving cloth, stopped alarm clock and subtle mirror shimmer convey the nightmare. The final phone/vine scene and new artwork preserve the Annual 17 story handoff.
+
+Verification: five unit suites passed including optional notes and legacy crossing behavior. Isolated actual Three.js story scene completed nine beats, all eleven physical observations, all three activities (including retries), pursuit grace, and telephone finale/handoff; rendered nightmare, puzzle, street and finale screenshots. Main-game story QA reached the first nightmare through actual movement and observations, then the test harness had a closure error; an updated full story QA is pending. Physical iPhone/DualSense testing not performed.

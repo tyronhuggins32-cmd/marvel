@@ -3,8 +3,8 @@ import {createCrossingPlans225,createCrossingSite225,beginCrossingSite225,stepCr
 import {KINGSCROSSING_LAYOUT,createKingsCrossing} from '../kings-crossing.js';
 const T=await import(process.env.THREE_MODULE_PATH||'three');
 const grad={addColorStop(){}};const ctx=new Proxy({createRadialGradient:()=>grad,createLinearGradient:()=>grad,measureText:s=>({width:String(s).length*10})},{get:(o,k)=>o[k]??(()=>{})});
-function node(tag){return {tag,style:{},children:[],append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x},querySelectorAll(){return this.children.filter(x=>x.tag==='button')},getContext(){return ctx}}}
-globalThis.document={createElement:node,body:node('body')};
+function node(tag){return {tag,style:{},children:[],setAttribute(){},addEventListener(){},removeEventListener(){},append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x},querySelectorAll(){return this.children.filter(x=>x.tag==='button')},getContext(){return ctx}}}
+globalThis.document={createElement:node,createElementNS:(_ns,tag)=>node(tag),body:node('body')};
 const scene=new T.Scene(),player=new T.Group();scene.add(player);
 const crossing=createKingsCrossing(T,scene,{mode:'story',player,mobile:true,deferStart:true});
 const lobby=crossing.indoorBounds225(KINGSCROSSING_LAYOUT.hotel.x-3.4,KINGSCROSSING_LAYOUT.hotel.z);assert(lobby&&lobby.minX>8.8&&lobby.maxX<20.8);assert.equal(crossing.indoorBounds225(0,15),null);

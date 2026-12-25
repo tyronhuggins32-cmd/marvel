@@ -1,6 +1,7 @@
+import {createHorrorFlow258,beginHorrorTrial258,chooseHorrorTrial258,stepHorrorFlow258,resetHorrorGrace258,horrorFlowState258,createHorrorTrialUI258,createOptionalHorrorClues258,stepOptionalHorrorClue258} from './horror-play258.js?v=258';
 import {TOWN_EXCHANGES227,JULIE_CALL227,BAXTER_CALL227,renderExchange227} from './comic-dialogue227.js?v=227';
-import {createHorrorPlans226,createHorrorArt226} from './horror-story226.js?v=226';
-import {createCrossingPlans225,createCrossingSite225,beginCrossingSite225,currentCrossingPoint225,stepCrossingSite225,crossingSiteState225,cancelCrossingSite225,uneasyIdle225,crossingMorph225,createCrossingMorphArt225,createCrossingSiteArt225} from './crossing-sites225.js?v=225';
+import {createHorrorPlans226,createHorrorArt226} from './horror-story226.js?v=258';
+import {createCrossingPlans225,createCrossingSite225,beginCrossingSite225,currentCrossingPoint225,stepCrossingSite225,crossingSiteState225,cancelCrossingSite225,uneasyIdle225,crossingMorph225,createCrossingMorphArt225,createCrossingSiteArt225} from './crossing-sites225.js?v=258';
 import {createHouseAmbient223} from './house-ambient223.js?v=223';
 import {makeCountyLandscape223,createCountyGrounding223} from './county-landscape223.js?v=223';
 import {createCommunityVitals} from './character-vitals213.js?v=213';
@@ -13,7 +14,7 @@ import {createPerformance,stepPerformance,sampleFoot,solveLeg,poseSecondary} fro
 import {buildTrafficVehicle,buildSharonRoadster,PERIOD_TRAFFIC} from './vehicle-models.js?v=255';
 import {steerBody,clearMotion} from './movement-physics.js?v=156';
 import {createHorrorAtmosphere} from './horror-atmosphere.js?v=180';
-import {createSharonDread} from './sharon-dread.js?v=255';
+import {createSharonDread} from './sharon-dread.js?v=258';
 import {createPursuitResident255,createPursuitReadout255,stepPursuitReadout255,residentPose255} from './pursuit-presentation255.js?v=255';
 import {createSharedTownWorld,SHARED_TOWN_WORLD_ID,KINGSCROSSING_GARAGE_SITE} from './shared-town-world.js?v=255';
 import {createAdvancedNPCBehavior} from './advanced-npc-behavior.js?v=157';
@@ -460,6 +461,10 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
   const crossingPlans225=createCrossingPlans225(L,fits),crossingSite225=createCrossingSite225(),crossingArt225=createCrossingSiteArt225(T,town,crossingPlans225,L),crossingMorphArt225=createCrossingMorphArt225(child.root,dog);
   const horrorPlans226=createHorrorPlans226(L,fits),horrorArt226=createHorrorArt226(T,town,L,{mobile});
   let crossingFinish225=null,morphNoted225=false,callStage226=0;
+  const horrorFlow258=createHorrorFlow258(),optionalHorror258=createOptionalHorrorClues258(L,fits);let horrorTrialDone258=null,horrorNav258=0,horrorConfirm258=false;
+  const horrorUI258=createHorrorTrialUI258(document,horrorFlow258,{onChoose:chooseTrial258});
+  function chooseTrial258(i){const result=chooseHorrorTrial258(horrorFlow258,i);horrorUI258.render();if(!result.done)return;onObservation?.(result.note);resetHorrorGrace258(horrorFlow258,3);const done=horrorTrialDone258;horrorTrialDone258=null;done?.();objective();}
+  function openTrial258(id,done){if(!beginHorrorTrial258(horrorFlow258,id))return false;horrorTrialDone258=done;horrorNav258=0;horrorConfirm258=true;sound.cue(id==='baxter-receiver'?'phone':'dream');horrorUI258.render();return true;}
   let investigationOpen=false;let beat=0,responseOpen=false,selected=0,lastNav=0,lastConfirm=false,morph=-1,finish=false,night=false,part3=false;
   let mood='day',transition=null,chase=false,creep=0,lastMoodStamp=0,previousPosition=player.position.clone(),vineTime=0;
   const pursuitReadout255=createPursuitReadout255();let visibleResidents255=[];
@@ -482,7 +487,7 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     transition={left:seconds,action};onAtmosphere?.({mood,chase,transition:true});
   }
   function beginPursuit(){
-    ensurePursuitCrowd255();chase=true;setMood('pursuit');visibleResidents255=[];Object.assign(pursuitReadout255,createPursuitReadout255());
+    ensurePursuitCrowd255();chase=true;resetHorrorGrace258(horrorFlow258,12);setMood('pursuit');visibleResidents255=[];Object.assign(pursuitReadout255,createPursuitReadout255());
     // Reveal behind corners and along the route, but keep them as real actors with
     // momentum and physical collisions. They stop a safe distance from Sharon.
     const positions=[[22.5,10.4],[23.9,13.9],[18.3,16.7],[15.7,16.1],[-2.5,18.9],[0,20.4],[2.6,17.9],[-5.8,19.9],[-5.4,24.9],[4.9,20.1],[5.9,22.4],[-2.1,24.6]];
@@ -512,17 +517,17 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
   const markerGem=place(marker,new T.OctahedronGeometry(.18),new T.MeshBasicMaterial({color:0xffdf9e}),0,1.8,0);
   const dialog=document.createElement('section');dialog.id='townDialogue';dialog.hidden=true;
   dialog.style.cssText='position:fixed;z-index:30;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,81vw);max-height:78dvh;overflow:auto;touch-action:pan-y;background:#172537f5;color:#eee;border:1px solid #e9c88c;border-radius:8px;padding:10px;box-shadow:0 10px 30px #0008';document.body.append(dialog);
-  function objective(){if(!started)return;const e=events[beat],part=beat>=5?3:2,begin=part===3?5:0,total=part===3?events.length-5:5;if(transition&&mood==='dream'){marker.visible=false;onUpdate(0,total,'Something is in the room. Try to wake up.','12',3);return;}if(transition&&mood==='call'){marker.visible=false;onUpdate(total,total,'Stay on the line. Something is moving outside.','18',3);return;}const site=currentCrossingPoint225(crossingSite225);
+  function objective(){if(!started)return;const e=events[beat],part=beat>=5?3:2,begin=part===3?5:0,total=part===3?events.length-5:5;if(horrorFlow258.trial){marker.visible=false;onUpdate(beat-begin,total,horrorFlow258.trial.spec.title+' · Review the evidence.',e?.page||'18',part);return;}if(transition&&mood==='dream'){marker.visible=false;onUpdate(0,total,'Something is in the room. Try to wake up.','12',3);return;}if(transition&&mood==='call'){marker.visible=false;onUpdate(total,total,'Stay on the line. Something is moving outside.','18',3);return;}const site=currentCrossingPoint225(crossingSite225);
     if(site){marker.visible=true;marker.position.set(site.x,0,site.z);onUpdate(beat-begin,total,site.name+(site.mode==='observe'?' · Look closely.':' · Approach and interact.'),e.page,part);return;}
     marker.visible=!!e;if(e)marker.position.set(e.x,0,e.z);onUpdate(Math.min(total,beat-begin),total,e?.objective||'Chapter One · Part 3 complete. The Fantastic Four have received Sharon’s message.',e?.page||'18',part);}
-  function choose(i){if(!responseOpen||investigationOpen)return;const e=events[beat];const c=e?.choices[i];if(!c)return;onDialogueEnd?.();const finishChoice=(alreadyAnswered=false)=>{investigationOpen=false;dialog.hidden=true;responseOpen=false;crossingFinish225=null;beat++;sound.start();e.after?.();if(!alreadyAnswered)onResponse?.(c[1]);if(beat===1&&chief.context)startContext(chief.context,"telephone");if(beat===2)morph=0;objective();};
+  function choose(i){if(!responseOpen||investigationOpen)return;const e=events[beat];const c=e?.choices[i];if(!c)return;onDialogueEnd?.();const finishChoice=(alreadyAnswered=false)=>{investigationOpen=false;dialog.hidden=true;responseOpen=false;crossingFinish225=null;beat++;sound.start();e.after?.();if(!alreadyAnswered)onResponse?.(c[1]);if(beat===1&&chief.context)startContext(chief.context,"telephone");if(beat===2)morph=0;if(beat>=5)resetHorrorGrace258(horrorFlow258,4);objective();};
     if(beat<4&&beginCrossingSite225(crossingSite225,beat,crossingPlans225)){responseOpen=false;dialog.hidden=true;investigationOpen=false;crossingFinish225=()=>finishChoice(true);onResponse?.(c[1]);if(beat===2)crossingArt225.showMeal();objective();return;}
     if(beat>=5&&beginCrossingSite225(crossingSite225,beat,horrorPlans226)){responseOpen=false;dialog.hidden=true;investigationOpen=false;crossingFinish225=()=>finishChoice(true);
-      if(beat===5||beat===9)setMood('dream');
+      if(beat===5||beat===9){setMood('dream');sound.cue('dream');}
       if(beat===8)crossingArt225.showMeal();
       if(beat!==5&&beat!==9&&beat!==13)onResponse?.(c[1]);objective();return;}
     if(beat<5&&onChallenge){investigationOpen=true;dialog.hidden=true;if(onChallenge(e,finishChoice))return;investigationOpen=false;}finishChoice();}
-  function open(){if(responseOpen||finish||transition)return;const e=events[beat];if(!e)return;sound.start();if(e.name.includes('telephone'))sound.cue('phone');responseOpen=true;selected=0;if(e.actor?.context)startContext(e.actor.context,'converse');dialog.replaceChildren();const heading=document.createElement('strong'),p=document.createElement('p');heading.textContent=e.actor.name+' · PAGE '+e.page;p.textContent=e.speech;dialog.append(heading);const lines=TOWN_EXCHANGES227[beat];if(lines?.length){dialog.append(renderExchange227(document,lines));onDialogue?.(lines,{kind:'conversation'});}else dialog.append(p);e.choices.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c[0];b.style.cssText='display:block;width:100%;margin-top:8px;padding:10px';b.onclick=()=>choose(i);dialog.append(b)});dialog.hidden=false;drawChoice();}
+  function open(){if(responseOpen||finish||transition)return;const e=events[beat];if(!e)return;sound.start();if(e.name.includes('telephone'))sound.cue('phone');responseOpen=true;selected=0;if(e.actor?.context)startContext(e.actor.context,'converse');dialog.replaceChildren();const heading=document.createElement('strong'),p=document.createElement('p');heading.textContent=e.actor.name+' · PAGE '+e.page;p.textContent=e.speech;dialog.append(heading);const lines=TOWN_EXCHANGES227[beat];if(lines?.length){dialog.append(renderExchange227(document,lines));onDialogue?.(lines,{kind:'conversation'});}else dialog.append(p);e.choices.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c[0];b.style.cssText='display:block;width:100%;margin-top:8px;padding:10px';b.onclick=()=>choose(i);dialog.append(b)});dialog.hidden=false;drawChoice();if(part3&&!lines?.length&&e.choices.length===1&&[5,6,8,9,10,12,13].includes(beat))choose(0);}
   function drawChoice(){[...dialog.querySelectorAll('button')].forEach((b,i)=>{b.style.borderColor=i===selected?'#f6d287':'#ffffff60';b.style.background=i===selected?'#4b637b':'#253e58'});}
   function update(dt,t,interactEdge,pad,keys){
     if(!started){updateScenery();return '';}
@@ -545,6 +550,7 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     alleyLamp.intensity=night&&Math.hypot(p.x-22.1,p.z-windowZ)<13?9*flicker:0;
     boothLamp.intensity=night?(mood==='call'?3:10)*flicker:0;
     const pace=p.distanceTo(previousPosition)/Math.max(dt,.001);previousPosition.copy(p);
+    if(part3&&beat<11){const side=stepOptionalHorrorClue258(horrorFlow258,optionalHorror258,dt,{x:p.x,z:p.z,speed:pace,paused:responseOpen||!!transition||!!horrorFlow258.trial});if(side){sound.cue('cut');onObservation?.(side.note);}}
     function animateResident(a,speed){a.countyRig?.updateArt?.(dt);const p=stepPerformance(a.performance,dt,speed),b=poseSecondary(p),context=stepContext(a.context,dt,speed<.30),d=(o,k,v)=>{if(o)o.rotation[k]=T.MathUtils.damp(o.rotation[k],v,13,dt)};
       for(let j=0;j<2;j++){const f=sampleFoot(p.phase+j*.5,p.g,p.motion),q=solveLeg(Math.max(-.30,Math.min(.30,f.z)),.73-f.lift,.395,.375);d(a.legs[j],'x',q.hip);d(a.knees[j],'x',q.knee);d(a.feet[j],'x',-q.hip-q.knee+f.roll);d(a.arms[j],'x',f.arm+(night?0:j?p.secondary.right:p.secondary.left)+(j?context.right:context.left));d(a.elbows[j],'x',f.elbow-(night?0:p.secondary.elbow)-context.elbow);}
       const y=night?b.bob*.42:b.bob; a.trunk.position.y=y;d(a.trunk,'z',night?b.roll*.3:b.roll);d(a.trunk,'y',night?b.twist*.3:b.twist);d(a.head,'y',(night?Math.sin(t*.0006+a.baseX)*.12:b.headYaw)+context.look);d(a.head,'x',(night?-.035:b.headPitch)+context.nod);d(a.trunk,'x',context.lean);
@@ -585,7 +591,8 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     const visibleClosest=visibleResidents255.reduce((n,a)=>a.root.visible?Math.min(n,Math.hypot(p.x-a.root.position.x,p.z-a.root.position.z)):n,Infinity);
     const rawPressure=chase&&hotelGrace<=0&&!(p.x>hotel.x+.2&&p.x<hotel.x+hotel.d/2-.25&&Math.abs(p.z-hotel.z)<hotel.w/2-.35)&&!responseOpen&&!transition?T.MathUtils.clamp(1-(visibleClosest-2.4)/6.5,0,1):0;
     stepPursuitReadout255(pursuitReadout255,dt,{active:chase,visible:visibleResidents255.length,existingPressure:rawPressure,paused:responseOpen||!!transition||hotelGrace>0});
-    threatPressure=pursuitReadout255.pressure;
+    stepHorrorFlow258(horrorFlow258,dt,{chase,visible:pursuitReadout255.visible,pressure:pursuitReadout255.pressure,mood,paused:responseOpen||!!transition||!!horrorFlow258.trial});
+    threatPressure=part3?horrorFlow258.damagePressure:pursuitReadout255.pressure;
     sound.update(dt,{pace:Math.min(pace,6.5),crowd:chase?Math.max(0,1-(closest-6.8)/22):0});
     creep=T.MathUtils.damp(creep,Math.max(uncanny.veil,chase?Math.max(.21,Math.min(.46,1-(closest-7)/52)):night?.34:0),1.9,dt);
     if(t-lastMoodStamp>95){lastMoodStamp=t;onAtmosphere?.({mood,chase,creep,transition:!!transition});}
@@ -595,20 +602,29 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     ring.material.color.setHex(mood==='day'?0xf4ca73:0xb8d3e1);ring.material.opacity=mood==='dream'?.45:mood==='pursuit'?.58:1;
     ring.scale.setScalar(mood==='dream'?.78:1);
     markerGem.rotation.y+=dt;markerGem.position.y=1.65+Math.sin(t*.003)*.2;
+    if(horrorFlow258.trial){
+      const q=horrorFlow258.trial,nav=(keys.has('ArrowRight')||keys.has('ArrowDown')||pad?.buttons[15]?.pressed||pad?.buttons[13]?.pressed)?1:(keys.has('ArrowLeft')||keys.has('ArrowUp')||pad?.buttons[14]?.pressed||pad?.buttons[12]?.pressed)?-1:0;
+      if(nav&&!horrorNav258){q.selected=(q.selected+nav+q.spec.choices.length)%q.spec.choices.length;horrorUI258.render();}horrorNav258=nav;
+      if(interactEdge&&!horrorConfirm258)chooseTrial258(q.selected);horrorConfirm258=interactEdge;return '';
+    }
     if(investigationOpen)return '';
     if(responseOpen){const nav=keys.has('ArrowDown')||pad?.buttons[13]?.pressed?1:keys.has('ArrowUp')||pad?.buttons[12]?.pressed?-1:0;if(nav&&!lastNav){selected=(selected+nav+events[beat].choices.length)%events[beat].choices.length;drawChoice();}lastNav=nav;if(interactEdge&&lastConfirm===false)choose(selected);lastConfirm=interactEdge;return '';}
     if(crossingSite225.active){
-      const result=stepCrossingSite225(crossingSite225,dt,{x:p.x,z:p.z,speed:pace,interact:interactEdge});
+      const result=stepCrossingSite225(crossingSite225,dt,{x:p.x,z:p.z,speed:pace,interact:interactEdge,radius:part3?1.48:1.02,maxSpeed:part3?1.9:1.25});
       if(result.recorded){crossingArt225.record(result.recorded);
         if(result.recorded.id==='second-mirror')setMood('night');
         if(result.recorded.id==='julie-phone')onDialogue?.(JULIE_CALL227,{kind:'call'});
-        if(result.recorded.id==='baxter-receiver')onDialogue?.(BAXTER_CALL227,{kind:'call'});
+        if(result.recorded.id==='night-lamp')sound.cue('knock');
         if(result.recorded.id==='repeated-meal')crossingArt225.record({id:'meal'});
-        onObservation?.(result.recorded.note);objective();}
+        onObservation?.(result.recorded.note);
+        const afterTrial=()=>{if(result.recorded.id==='baxter-receiver')onDialogue?.(BAXTER_CALL227,{kind:'call'});if(result.complete){const done=crossingFinish225;done?.();}objective();};
+        if(part3&&openTrial258(result.recorded.id,afterTrial)){objective();return '';}
+        if(result.recorded.id==='baxter-receiver')onDialogue?.(BAXTER_CALL227,{kind:'call'});
+        objective();}
       if(result.complete){const done=crossingFinish225;done?.();return '';}
       return result.near?(result.point.mode==='observe'?'Observing · ':'E / △ · ')+result.point.name:'';
     }
-    lastConfirm=false;const e=events[beat];if(!e)return '';const dist=Math.hypot(player.position.x-e.x,player.position.z-e.z);if(dist<(e.name==='Public telephone'?1.05:1.60)){if(interactEdge)open();return 'E / △ · '+e.name;}return '';
+    lastConfirm=false;const e=events[beat];if(!e)return '';const dist=Math.hypot(player.position.x-e.x,player.position.z-e.z);if(dist<(part3?(e.name==='Public telephone'?1.75:2.10):(e.name==='Public telephone'?1.05:1.60))){if(interactEdge)open();return 'E / △ · '+e.name;}return '';
   }
   // Static architecture is batched by material and nearby block, retaining UVs.
   // Do not batch facade cutaways, signage, cars or articulated actors.
@@ -630,7 +646,7 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     if(!preservePosition){player.position.set(-7.4,0,L.police.z);player.rotation.y=Math.PI/2;}
     clearMotion(player);previousPosition.copy(player.position);objective();
   }
-  function beginPartThree(){beginStory({preservePosition:true});cancelCrossingSite225(crossingSite225);crossingFinish225=null;beat=5;part3=true;onPart3?.();setMood("night");moveTo(17.45,7.65,Math.PI/2);objective();}
+  function beginPartThree(){beginStory({preservePosition:true});cancelCrossingSite225(crossingSite225);crossingFinish225=null;beat=5;part3=true;resetHorrorGrace258(horrorFlow258,9);onPart3?.();setMood("night");moveTo(17.45,7.65,Math.PI/2);objective();}
   function recoverAtHotel(){
     if(!started)beginStory({preservePosition:true});
     investigationOpen=false;responseOpen=false;dialog.hidden=true;onDialogueEnd?.();lastNav=0;lastConfirm=false;
@@ -638,7 +654,7 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     if(beat===6&&mood==='dream'){garageNotice.visible=true;mechanic.root.visible=false;setMood('day');}
     if(beat===11&&!chase)beginPursuit();
     if(beat>=events.length&&interrupted){interrupted.action?.();return {x:player.position.x,z:player.position.z};}
-    hotelGrace=7;threatPressure=0;creep=0;visibleResidents255=[];Object.assign(pursuitReadout255,createPursuitReadout255());for(const a of actors){clearMotion(a.root);a.lastPosition=null;}
+    hotelGrace=12;resetHorrorGrace258(horrorFlow258,12);threatPressure=0;creep=0;visibleResidents255=[];Object.assign(pursuitReadout255,createPursuitReadout255());for(const a of actors){clearMotion(a.root);a.lastPosition=null;}
     let safe={x:17.45,z:7.65};if(!fits(safe.x,safe.z,.3,0))safe={x:16.8,z:9.3};
     // A hotel wake-up preserves the current story beat and all earned clues.
     // The next dialogue stays available; an abstract recovery grace prevents
@@ -647,5 +663,5 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     return {...safe};
   }
   if(!deferStart){started=false;beginStory();}
-  return {fits,update,reportPursuitFrame255,get pursuitReadout255(){return pursuitReadout255},pursuitState255:()=>({...pursuitReadout255,crowd:crowd.filter(a=>a.root.visible).map(a=>({name:a.root.name,design:a.countyRig?.index,position:a.root.position.toArray(),pose:a.root.userData.pursuitPose255||'still',geometry:a.countyRig?.metrics()})),afterimages:dread.visibleFigures}),preparePursuit255(){if(typeof location==='undefined'||!new URLSearchParams(location.search).has('qa'))return false;beginStory({preservePosition:true});cancelCrossingSite225(crossingSite225);crossingFinish225=null;beat=11;part3=true;onPart3?.();moveTo(22.2,9.7,-Math.PI/2);beginPursuit();objective();return true;},npcBehavior,sharonGroundHeight229,updateScenery,houseAmbience223:houseAmbience223.metrics,communityState:()=>storyCommunity.summary("story:"),countyArtState:()=>({actors:actors.filter(a=>Number.isInteger(a.root.userData.countyDesign)).map(a=>({name:a.name,design:a.root.userData.countyDesign,position:a.root.position.toArray(),visible:a.root.visible})),pets:ambientAnimals.map(q=>({species:q.species,visible:q.g.visible,position:q.g.position.toArray(),metrics:q.actor.metrics()}))}),landmarks:L,solids,sharedSolids:baseSolids,sharedWorldId:baseWorld.id,sharedHomes:baseWorld.townHomes.length,encounterSites:events.map(e=>({name:e.name,x:e.x,z:e.z,radius:e.name==='Public telephone'?1.05:1.60})),beginStory,beginPartThree,recoverAtHotel,get started(){return started},get threatPressure(){return threatPressure},get dreadState(){return {visibleFigures:dread.visibleFigures,age:dread.age,...dread.state}},setPaused:sound.setPaused,setMuted:sound.setMuted,get muted(){return sound.muted},get talking(){return responseOpen||!!transition},get dialogueOpen(){return responseOpen},get dialogueActor(){return responseOpen?events[beat]?.actor?.root||null:null},get beat(){return beat},get finished(){return finish},get part(){return beat>=5?3:2},get mood(){return mood},get chase(){return chase},get target(){return currentCrossingPoint225(crossingSite225)||events[beat]},indoorAt225(x,z){return interiors.some(it=>Math.abs(x-it.x)<it.d/2-.13&&Math.abs(z-it.z)<it.w/2-.13);},indoorBounds225(x,z){const it=interiors.find(b=>Math.abs(x-b.x)<b.d/2-.13&&Math.abs(z-b.z)<b.w/2-.13);return it?{minX:it.x-it.d/2+.42,maxX:it.x+it.d/2-.42,minZ:it.z-it.w/2+.42,maxZ:it.z+it.w/2-.42}:null;},crossingState225:()=>({...crossingSiteState225(crossingSite225),art:crossingArt225.metrics(),horror:horrorArt226.metrics(),morph}),town};
+  return {fits,update,reportPursuitFrame255,get pursuitReadout255(){return pursuitReadout255},pursuitState255:()=>({...pursuitReadout255,crowd:crowd.filter(a=>a.root.visible).map(a=>({name:a.root.name,design:a.countyRig?.index,position:a.root.position.toArray(),pose:a.root.userData.pursuitPose255||'still',geometry:a.countyRig?.metrics()})),afterimages:dread.visibleFigures}),preparePursuit255(){if(typeof location==='undefined'||!new URLSearchParams(location.search).has('qa'))return false;beginStory({preservePosition:true});cancelCrossingSite225(crossingSite225);crossingFinish225=null;beat=11;part3=true;onPart3?.();moveTo(22.2,9.7,-Math.PI/2);beginPursuit();objective();return true;},npcBehavior,sharonGroundHeight229,updateScenery,houseAmbience223:houseAmbience223.metrics,communityState:()=>storyCommunity.summary("story:"),countyArtState:()=>({actors:actors.filter(a=>Number.isInteger(a.root.userData.countyDesign)).map(a=>({name:a.name,design:a.root.userData.countyDesign,position:a.root.position.toArray(),visible:a.root.visible})),pets:ambientAnimals.map(q=>({species:q.species,visible:q.g.visible,position:q.g.position.toArray(),metrics:q.actor.metrics()}))}),landmarks:L,solids,sharedSolids:baseSolids,sharedWorldId:baseWorld.id,sharedHomes:baseWorld.townHomes.length,encounterSites:events.map(e=>({name:e.name,x:e.x,z:e.z,radius:e.name==='Public telephone'?1.05:1.60})),beginStory,beginPartThree,recoverAtHotel,get started(){return started},get threatPressure(){return threatPressure},get dreadState(){return {visibleFigures:dread.visibleFigures,age:dread.age,...dread.state}},setPaused:sound.setPaused,setMuted:sound.setMuted,get muted(){return sound.muted},get talking(){return responseOpen||!!transition||!!horrorFlow258.trial},get dialogueOpen(){return responseOpen||!!horrorFlow258.trial},part3Flow258:()=>horrorFlowState258(horrorFlow258),get dialogueActor(){return responseOpen?events[beat]?.actor?.root||null:null},get beat(){return beat},get finished(){return finish},get part(){return beat>=5?3:2},get mood(){return mood},get chase(){return chase},get target(){return currentCrossingPoint225(crossingSite225)||events[beat]},indoorAt225(x,z){return interiors.some(it=>Math.abs(x-it.x)<it.d/2-.13&&Math.abs(z-it.z)<it.w/2-.13);},indoorBounds225(x,z){const it=interiors.find(b=>Math.abs(x-b.x)<b.d/2-.13&&Math.abs(z-b.z)<b.w/2-.13);return it?{minX:it.x-it.d/2+.42,maxX:it.x+it.d/2-.42,minZ:it.z-it.w/2+.42,maxZ:it.z+it.w/2-.42}:null;},crossingState225:()=>({...crossingSiteState225(crossingSite225),art:crossingArt225.metrics(),horror:horrorArt226.metrics(),morph}),town};
 }

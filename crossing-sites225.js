@@ -30,9 +30,9 @@ export function beginCrossingSite225(s,beat,plans){
  s.beat=beat;s.index=0;s.steps=steps;s.dwell=0;s.settled=false;s.active=true;return true;
 }
 export function currentCrossingPoint225(s){return s.active?s.steps[s.index]||null:null;}
-export function stepCrossingSite225(s,dt,{x,z,speed=0,interact=false,paused=false}={}){
+export function stepCrossingSite225(s,dt,{x,z,speed=0,interact=false,paused=false,radius=1.02,maxSpeed=1.25}={}){
  const q=currentCrossingPoint225(s);if(!q)return {active:false,complete:false};
- const distance=Math.hypot(x-q.x,z-q.z),near=distance<1.02&&speed<1.25&&!paused;
+ const distance=Math.hypot(x-q.x,z-q.z),near=distance<radius&&speed<maxSpeed&&!paused;
  if(!near){s.dwell=0;s.settled=false;return {active:true,point:q,near:false,progress:0};}
  s.dwell=Math.min(.48,s.dwell+Math.max(0,Math.min(.06,dt)));s.settled=s.dwell>=.30;
  const done=q.mode==='observe'?s.dwell>=.48:interact;

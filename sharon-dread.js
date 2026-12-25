@@ -21,7 +21,7 @@ export function createSharonDread(T,root,{mobile=false}={}){
  let atmosphere={veil:0,pressure:0},age=0,lastMood='day';
  function update(dt,t,{mood,beat,p,grace=0,talking=false,roomApparitions=true}){
   if(mood!==lastMood){age=0;lastMood=mood;}age+=dt;rim.intensity=mood==='dream'?3.6:mood==='night'&&beat>=9?1.4:0;
-  const visible=landmarks.map(([x,z,scale],i)=>({x,z,scale,i,dist:Math.hypot(p.x-x,p.z-z)})).filter(q=>mood==='dream'&&roomApparitions&&q.i<3||mood==='pursuit'&&q.i>=3&&q.dist<32||mood==='night'&&beat>=9&&roomApparitions&&q.i<3&&q.dist<8).sort((a,b)=>a.dist-b.dist).slice(0,capacity);ensure(visible.length);
+  const visible=landmarks.map(([x,z,scale],i)=>({x,z,scale,i,dist:Math.hypot(p.x-x,p.z-z)})).filter(q=>mood==='dream'&&roomApparitions&&q.i<3&&q.i===Math.min(2,Math.floor(age/3.4))||mood==='pursuit'&&q.i>=3&&q.dist<32||mood==='night'&&beat>=9&&roomApparitions&&q.i===1&&q.dist<8&&Math.floor(age/4)%3===1).sort((a,b)=>a.dist-b.dist).slice(0,capacity);ensure(visible.length);
   // Preserve a pool slot on the same landmark across frames.
   const assigned=new Set();for(const q of figures){q.f.visible=false;if(visible.some(v=>v.i===q.slot)){q.f.visible=true;assigned.add(q.slot);}}
   for(const v of visible){if(assigned.has(v.i))continue;const q=figures.find(f=>!f.f.visible);if(!q)break;q.slot=v.i;q.f.visible=true;assigned.add(v.i);}

@@ -44,7 +44,7 @@ export function createHorrorArt226(T,parent,L,{mobile=false}={}){
  line(room,green,[[18.12,.75,3.96],[18.12,1.14,3.96],[18.9,1.37,3.96],[19.68,1.14,3.96],[19.68,.75,3.96]],.036);
  for(let i=0;i<5;i++)for(let j=0;j<4;j++){
   const x=18.23+i*.335,z=4.89+j*.37;
-  const tile=box(room,quilt,x,.801,z,.255,.019,.29);tile.rotation.y=Math.PI/4;
+  const tile=box(room,quilt,x,.793,z,.255,.009,.29);tile.rotation.y=Math.PI/4;
   const stitch=box(room,brass,x,.813,z,.012,.006,.15);stitch.rotation.y=.76;
  }
  // A wall-mounted washstand and old mirror. No walkable obstacle is introduced.
@@ -55,7 +55,7 @@ export function createHorrorArt226(T,parent,L,{mobile=false}={}){
  box(room,metal,15.14,.96,7.20,.055,.19,.055);
  const darkGlass=new T.MeshBasicMaterial({color:0x182d4c,transparent:true,opacity:0,depthWrite:false});
  const reflection=new T.Group();reflection.position.set(15.16,1.75,7.2);room.add(reflection);
- sphere(reflection,darkGlass,0,.12,0,.014,.14,.105);sphere(reflection,darkGlass,0,-.13,0,.015,.16,.19);
+ const mirrorSmear=mesh(reflection,new T.PlaneGeometry(.51,.64),darkGlass,0,0,0);mirrorSmear.rotation.y=Math.PI/2;
  // Real rotary desk telephone: receiver is visually separate from base.
  function telephone(x,y,z,wall=false){
   const g=new T.Group();g.position.set(x,y,z);root.add(g);
@@ -66,22 +66,36 @@ export function createHorrorArt226(T,parent,L,{mobile=false}={}){
   return {g,receiver};
  }
  const hotelPhone=telephone(19.65,.84,8.25);
+ // Page 12: nightmare artwork stays in the same furnished room. Ink-like
+ // hairline shadows creep across the wallpaper, then disappear on waking.
+ const crackGroup=new T.Group();crackGroup.name='Nightmare wallpaper ink fractures';root.add(crackGroup);crackGroup.visible=false;
+ const fissure=new T.MeshBasicMaterial({color:0x0d1628,transparent:true,opacity:0,depthWrite:false});
+ const crackPaths=[[[15.021,2.66,4.55],[15.021,2.44,4.77],[15.021,2.17,4.64],[15.021,1.93,4.91],[15.021,1.77,4.76]],[[15.023,2.17,4.64],[15.023,2.02,4.34],[15.023,1.83,4.26]],[[15.021,2.81,8.50],[15.021,2.52,8.25],[15.021,2.39,8.41],[15.021,2.07,8.16],[15.021,1.89,8.22]],[[15.023,2.39,8.41],[15.023,2.18,8.80],[15.023,2.04,8.89]]];
+ for(const pts of crackPaths)line(crackGroup,fissure,pts,.012);
+ const curtainMat=mat(0x536981,.94),curtains=[];
+ for(const side of [-1,1]){
+  const pivot=new T.Group();pivot.position.set(L.hotel.x+L.hotel.d/2-.25,2.49,L.hotel.z+2.7+side*.88);room.add(pivot);
+  const geo=new T.PlaneGeometry(.39,1.64,12,22);geo.rotateY(Math.PI/2);geo.translate(0,-.82,0);
+  const arr=geo.attributes.position;for(let i=0;i<arr.count;i++){const z=arr.getZ(i),y=arr.getY(i);arr.setX(i,Math.sin(z*52)*.034+Math.sin(y*5+z*22)*.015);}
+  geo.computeVertexNormals();const m=curtainMat.clone();m.side=T.DoubleSide;const cloth=mesh(pivot,geo,m,0,0,0);curtains.push({pivot,cloth,base:arr.array.slice(),side});
+ }
+ // A period alarm clock with stepped hands; the second hand holds in the
+ // dream and resumes when the room wakes.
+ const clock=new T.Group();clock.position.set(19.55,1.19,4.8);room.add(clock);
+ const clockBody=mesh(clock,new T.CylinderGeometry(.123,.133,.068,32),black,0,0,0);clockBody.rotation.z=Math.PI/2;
+ const clockFace=mesh(clock,new T.CircleGeometry(.116,32),cream,-.036,0,0);clockFace.rotation.y=-Math.PI/2;
+ const clockHand=box(clock,blue,-.040,.038,0,.008,.083,.012);const clockHub=mesh(clock,new T.SphereGeometry(.013,10,6),brass,-.045,0,0);
+
  const booth=new T.Group();booth.position.set(L.phone.x,0,L.phone.z);root.add(booth);
  const receiver=new T.Group();receiver.position.set(-.25,1.48,-.43);booth.add(receiver);
  box(receiver,blue,0,0,0,.075,.36,.08);for(const s of [-1,1])sphere(receiver,blue,0,s*.145,0,.081,.06,.075);
  const cord=mesh(booth,new T.BufferGeometry(),black,0,0,0);
- // Dark cyan wall shadows and an authored double reflection: purely visual.
- const dream=new T.Group();dream.name='Nightmare shadows on the wallpaper';root.add(dream);dream.visible=false;
- const shadowMat=new T.MeshBasicMaterial({color:0x0b142b,side:T.DoubleSide,transparent:true,opacity:.38,depthWrite:false});
- for(let i=0;i<6;i++){
-  const z=4.5+i*.72;const sh=box(dream,shadowMat,14.96,1.62,z,.013,2.0,.045);sh.rotation.x=(i-2.5)*.19;
- }
- // Uneven ink-cut shadows mounted against the partition: they never stand in
- // front of the actual character or interfere with camera or collision.
- const shape=new T.Shape();shape.moveTo(-.18,-.65);shape.quadraticCurveTo(-.36,-.18,-.21,.30);shape.quadraticCurveTo(-.05,.44,-.12,.62);shape.quadraticCurveTo(-.16,.86,.02,.94);shape.quadraticCurveTo(.21,.86,.18,.63);shape.quadraticCurveTo(.17,.48,.32,.35);shape.lineTo(.29,-.60);shape.closePath();
- for(let i=0;i<2;i++){const o=mesh(dream,new T.ShapeGeometry(shape),shadowMat,15.01,1.56,5.35+i*3.05);o.rotation.y=Math.PI/2;o.scale.set(1.05,1.14+i*.18,1);}
- const ripple=new T.MeshBasicMaterial({color:0x8095ba,transparent:true,opacity:.18,depthWrite:false,side:T.DoubleSide});
- for(let i=0;i<3;i++){const o=mesh(dream,new T.RingGeometry(.24+i*.23,.256+i*.23,36),ripple,17.05,.126,7.5);o.rotation.x=-Math.PI/2;}
+ // Understated mirror shimmer and wall shadow remain strictly theatrical.
+ // The detailed civilian apparition rigs in sharon-dread supply the figures.
+ const dream=new T.Group();dream.name='Nightmare light across the wallpaper';root.add(dream);dream.visible=false;
+ const shadowMat=new T.MeshBasicMaterial({color:0x14253a,side:T.DoubleSide,transparent:true,opacity:.0,depthWrite:false});
+ const shadow=mesh(dream,new T.PlaneGeometry(1.6,2.12),shadowMat,15.017,1.61,6.0);shadow.rotation.y=Math.PI/2;
+ const ripple=new T.MeshBasicMaterial({color:0x8095ba,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide});
  // Surreal botanical framing from p18. Leave entrance and colliders unchanged.
  const growth=new T.Group();growth.position.copy(booth.position);root.add(growth);growth.visible=false;
  const vine=mat(0x1e553b),leaf=mat(0x60966b),rim=new T.MeshBasicMaterial({color:0x609db0});
@@ -96,12 +110,16 @@ export function createHorrorArt226(T,parent,L,{mobile=false}={}){
  function update(dt,mood,beat,callAge){
   if(mood!==lastMood){age=0;lastMood=mood;}age+=Math.max(0,dt);
   const q=dreamArtState226(mood,age,beat,callAge);
-  dream.visible=q.dream;reflection.visible=q.dream;darkGlass.opacity=q.dreamAlpha;reflection.position.z=7.2+q.drift;shadowMat.opacity=q.dreamAlpha;dream.position.z=q.shadowShift;ripple.opacity=q.dreamAlpha*.48;
+  dream.visible=q.dream;reflection.visible=q.dream;darkGlass.opacity=q.dreamAlpha*.38;reflection.position.z=7.2+q.drift;shadowMat.opacity=q.dreamAlpha*.12;dream.position.z=q.shadowShift;ripple.opacity=0;
+  crackGroup.visible=q.dream;fissure.opacity=q.dream?Math.min(.75,Math.max(0,(age-.4)*.16)):0;
+  const sweep=q.dream?.9:Math.sin(age*.7)*.08;
+  if(q.dream||mood==='night')for(const c of curtains){const a=c.cloth.geometry.attributes.position,base=c.base;for(let i=0;i<a.count;i++){const y=base[i*3+1],z=base[i*3+2],drop=Math.min(1,-y/1.64);a.setX(i,base[i*3]+drop*drop*(.025*Math.sin(age*1.8+z*8)+.012*sweep));}a.needsUpdate=true;c.pivot.rotation.x=Math.sin(age*.65+c.side)*.026*(q.dream?2:1);}
+  clockHand.rotation.x=q.dream?.67:Math.floor(age)*Math.PI/30;
   glassMat.emissiveIntensity=q.glassAlpha;hotelPhone.receiver.rotation.z=(beat===9&&mood==='dream')?.08:0;
   growth.visible=q.call;growth.scale.set(.72+q.verge*.45,.10+q.verge*.90,.72+q.verge*.45);
   receiver.position.y=1.48-q.telephoneDrop*.48;receiver.rotation.z=q.telephoneDrop*(.55+Math.sin(callAge*2)*.13);
   if(Math.abs(lastDrop-q.telephoneDrop)>.025){lastDrop=q.telephoneDrop;cord.geometry.dispose();const path=new T.CatmullRomCurve3([new T.Vector3(-.25,1.14,-.45),new T.Vector3(-.39,.83,-.43),new T.Vector3(-.36,.86-q.telephoneDrop*.26,-.35),new T.Vector3(-.25,receiver.position.y-.17,-.43)]);cord.geometry=new T.TubeGeometry(path,14,.013,6,false);}
   return q;
  }
- return {root,update,metrics:()=>({dream:dream.visible,reflection:reflection.visible,growth:growth.visible,receiverY:receiver.position.y})};
+ return {root,update,metrics:()=>({dream:dream.visible,reflection:reflection.visible,growth:growth.visible,receiverY:receiver.position.y,cracks:crackGroup.visible,curtains:curtains.length})};
 }
