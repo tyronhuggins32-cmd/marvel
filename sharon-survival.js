@@ -3,7 +3,7 @@
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 export const MAX_HEALTH=100;
 export function createSurvival(){return {health:MAX_HEALTH,phase:'alive',fade:0,grace:0,pressure:0,hit:0,deaths:0,reason:'',contactHeld:false};}
-export function stepSurvival(s,dt,{pressure=0,contact=false,reason='The strange presence overwhelmed Sharon.',paused=false}={}){
+export function stepSurvival(s,dt,{pressure=0,contact=false,reason='The strange presence overwhelmed Sharon.',paused=false,pressureActive=true}={}){
  const delta=clamp(Number.isFinite(dt)?dt:0,0,.25);
  if(paused)return {recover:false,failed:false};
  s.hit=Math.max(0,s.hit-delta*1.7);s.grace=Math.max(0,s.grace-delta);
@@ -13,7 +13,7 @@ export function stepSurvival(s,dt,{pressure=0,contact=false,reason='The strange 
   return {recover:false,failed:false};
  }
  if(s.phase==='recover')return {recover:false,failed:false};
- s.pressure+= (clamp(pressure)-s.pressure)*(1-Math.exp(-delta*4));
+ if(!pressureActive)s.pressure=0;else s.pressure+= (clamp(pressure)-s.pressure)*(1-Math.exp(-delta*4));
  const contactEdge=contact&&!s.contactHeld;s.contactHeld=contact;
  if(s.grace<=0){
   const before=s.health;

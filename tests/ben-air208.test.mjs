@@ -7,7 +7,7 @@ const copy=p=>structuredClone(p);
 function checkPose(p){
  assert(flatten(p).every(Number.isFinite),'finite visual pose');
  assert(p.depth>=.50&&p.depth<=.74,'reachable airborne depth');
- assert(p.shoulder.every(a=>a>=-1.30&&a<=0),'safe shoulder range');
+ assert(p.shoulder.every(a=>a>=-1.68&&a<=.33),'safe shoulder range');
  assert(p.elbow.every(a=>a<=0&&a>=-1.0),'safe elbow range');
  assert(p.spread.every(a=>a>=0&&a<=.29),'bounded shoulder spread');
  assert(p.offset.every(a=>Math.abs(a)<=.28),'reachable fore/aft offset');
@@ -91,12 +91,24 @@ let last=copy(display.pose);
 for(let n=0;n<34;n++){
  const input={grounded:false,pound:true,vertical:-10,horizontal:0};
  const p=stepBenAir208(display,1/60,input);assert(p.phase==='comic descent');assert(flatten(p).every(Number.isFinite));assert(p.spread.every(x=>x>=0&&x<=.32));assert(p.depth>=.50&&p.depth<=.74);
- assert(maxDiff(p,last)<.42);last=copy(p);phases.add(p.phase);
+ assert(maxDiff(p,last)<.46);last=copy(p);phases.add(p.phase);
 }
 for(let n=0;n<90;n++){
  const input={grounded:true,pound:false,poundRecovery:Math.max(0,1.15-n/60),vertical:0,horizontal:0};
- const p=stepBenAir208(display,1/60,input);phases.add(p.phase);assert(maxDiff(p,last)<.42);last=copy(p);
+ const p=stepBenAir208(display,1/60,input);phases.add(p.phase);assert(maxDiff(p,last)<.46);last=copy(p);
 }
 assert(phases.has('comic landing')&&phases.has('comic recovery'));assert(display.pose.weight<.005);
 assert.notDeepEqual(sampleBenGroundArt224(0),sampleBenGroundArt224(.75));
 console.log('PASS fictional action read-only display descent, settle, recovery');
+
+import {applyBenAirArt255} from '../ben-air208.js';
+const bone=()=>({rotation:{x:0,y:0,z:0}});
+const rig={abdomen:bone(),chest:bone(),clavicles:[bone(),bone()],wrists:[bone(),bone()]};
+const loaded=createBenAir208();for(let i=0;i<70;i++)stepBenAir208(loaded,1/60,{grounded:true,charging:true,charge:1});
+assert(loaded.pose.secondary.chest<0&&loaded.pose.secondary.clavicle>0);
+applyBenAirArt255(rig,loaded.pose);
+assert(rig.chest.rotation.x<0&&rig.clavicles[0].rotation.x<0);
+assert(Math.abs(rig.chest.rotation.x)<.10&&Math.abs(rig.clavicles[0].rotation.z)<.03);
+const a=sampleBenOrdinaryAir208('maximum-charge',.14),b=sampleBenOrdinaryAir208('maximum-charge',.49);
+assert(a.shoulder[0]<-1.6&&a.depth>.71&&b.depth<.54,'charged leap distinct stretch and tuck');
+console.log('PASS connected secondary joints and distinct heroically extended takeoff/tucked apex');

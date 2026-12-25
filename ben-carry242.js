@@ -6,14 +6,14 @@ const smooth=(t)=>{t=clamp(t);return t*t*(3-2*t)};
 const curves={
  crate:[[0,0,0,0],[.18,.31,.23,.25],[.36,.35,.30,.30],[.70,.13,.10,.12],[1,.018,.015,.015]],
  barrel:[[0,0,0,0],[.22,.33,.28,.27],[.39,.37,.29,.32],[.76,.10,.05,.08],[1,.026,.01,.025]],
- car:[[0,0,0,0],[.20,.39,.19,.22],[.38,.45,.16,.25],[.65,.19,.06,.10],[1,.02,-.035,.02]],
+ car:[[0,0,0,0],[.17,.40,.10,.16],[.28,.68,.15,.27],[.43,.55,.14,.19],[.59,.38,.12,.07],[.74,.29,.055,-.04],[.90,.07,-.025,-.12],[1,.018,-.025,-.045]],
  cargo:[[0,0,0,0],[.22,.37,.22,.23],[.40,.41,.27,.29],[.77,.10,.06,.06],[1,.025,.02,.027]]
 };
 export const carryKind242=prop=>prop?.car?'car':prop?.challengeCrate||prop?.cargo?'cargo':prop?.m?.geometry?.type==='CylinderGeometry'?'barrel':'crate';
 export function sampleCarry242(kind,progress,speed=0,phase=0){
  const t=clamp(progress),key=curves[kind]||curves.crate;let q=key[0];for(let i=1;i<key.length;i++){const a=key[i-1],b=key[i];if(t<=b[0]){const w=smooth((t-a[0])/(b[0]-a[0]));q=a.map((v,n)=>mix(v,b[n],w));break}}
- const contact=smooth((t-.045)/.40),support=smooth((t-.16)/.64),settle=smooth((t-.78)/.22),stride=clamp(speed/4),wave=Math.sin(phase*2*Math.PI);
- return {kind,t,drop:q[1],lean:q[2],head:q[3],contact,support,grip:smooth((t-.15)/.42),shoulderFollow:.035*stride*settle*wave,breath:.008*settle*Math.cos(phase*2*Math.PI),label:t<.2?'anticipation':t<.46?'contact':t<.84?'raise':'carry'};
+ const contact=kind==='car'?smooth((t-.035)/.22):smooth((t-.045)/.40),support=smooth((t-.16)/.64),settle=smooth((t-.78)/.22),stride=clamp(speed/4),wave=Math.sin(phase*2*Math.PI);
+ return {kind,t,drop:q[1],lean:q[2],head:q[3],contact,support,grip:kind==='car'?smooth((t-.12)/.19):smooth((t-.15)/.42),shoulderFollow:.035*stride*settle*wave,breath:.008*settle*Math.cos(phase*2*Math.PI),label:kind==='car'?(t<.17?'reach':t<.31?'chassis-contact':t<.54?'raise':t<.77?'duck-under':t<.94?'overhead-extension':'carry'):t<.2?'anticipation':t<.46?'contact':t<.84?'raise':'carry'};
 }
 export const createCarry242=()=>({prop:null,kind:'crate',release:0,last:null,pose:null});
 export function stepCarry242(state,dt,{prop=null,progress=1,eligible=true,speed=0,phase=0}={}){

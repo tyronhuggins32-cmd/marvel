@@ -1,6 +1,6 @@
 // Read-only presentation adapter; none of these values control gameplay.
 const PROFILES={
- ben:{title:'THE THING',name:'BEN GRIMM',crest:'B',guard:'STONE GUARD',special:'CLOBBER'},
+ ben:{title:'THE THING',name:'BEN GRIMM',crest:'B',guard:'STONE GUARD',special:'POWER PANEL'},
  torch:{title:'HUMAN TORCH',name:'JOHNNY STORM',crest:'J',guard:'GUARD',special:'NOVA FLAME'},
  reed:{title:'MR. FANTASTIC',name:'REED RICHARDS',crest:'R',guard:'GUARD',special:'ELASTIC SPECIAL'},
  sue:{title:'INVISIBLE WOMAN',name:'SUE STORM',crest:'S',guard:'GUARD',special:''}
@@ -14,7 +14,7 @@ export function heroHudView(role,s){
  const status=!torch?'':s.flying?'AIRBORNE':s.gliding?'GLIDING':s.flameEnabled?'FLAME ON':'HUMAN FORM';
  return {...p,role,status,guardVisible:!torch||!!s.guarding||s.guardEnergy<99.5,thermalVisible:torch&&!!s.flameEnabled&&!s.part4,thermal,
  specialAvailable,specialValue:cooldown>0?cooldown.toFixed(1)+'s':torch&&thermal<35?'LOW HEAT':'READY',
- specialPercent:100*(1-Math.min(1,cooldown/(torch?5:3.5))),buttonText:role==='torch'?'BURST':role==='reed'?'SPECIAL':'CLOBBER'};
+ specialPercent:100*(1-Math.min(1,cooldown/(torch?5:3.5))),buttonText:role==='torch'?'BURST':role==='reed'?'SPECIAL':'POWER PANEL'};
 }
 export function createHeroHud(doc){
  const $=id=>doc.getElementById(id),panel=$('statusPanel');

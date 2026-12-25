@@ -1,3 +1,4 @@
+import {sweptVirtualContact} from './residence-breakaway.js?v=179';
 import {streetMaterial223,countyStreetRects223,planStreetDetails223,CORE_ROADS223,OUTER_ROADS223} from './street-surface223.js?v=223';
 import {appendOuterResidence237} from './residence-art237.js?v=240';
 import {OUTER_MASSES240,roofSpec240,normalizedOuterRoof240,normalizedOuterWall240} from './residence-shape240.js?v=240';
@@ -32,13 +33,14 @@ export function countyChunkPlan(){
    add('tree'+style+'_'+variant,px,0,pz,h,h,h,0xffffff,angle);
   };
   const cottage=(px,pz,style)=>{
+   const objectStart=objects.length,solidStart=solids.length;let panelIndex=0;
    const barn=style===3,preset=OUTER_MASSES240[style],w=preset.w,d=preset.d,h=preset.h;
    const wall=[0xc8c2ac,0xa16e5b,0xd8cfba,0xb45b49][style],roof=[0x5a5352,0x545c65,0x666f6f,0x665855][style];
-   const homeId=ix+':'+iz+':'+homes.length,home={id:homeId,x:px,z:pz,w,d,h,style,roof:[],interior:[],mass240:preset.name,roofSpec240:roofSpec240({x:px,z:pz,w:w+.70,d:d+.70,base:h,rise:preset.rise,mode:preset.mode,filled:true})};homes.push(home);
+   const homeId=ix+':'+iz+':'+homes.length,home={id:homeId,x:px,z:pz,w,d,h,style,wallColor:wall,roofColor:roof,roof:[],interior:[],mass240:preset.name,roofSpec240:roofSpec240({x:px,z:pz,w:w+.70,d:d+.70,base:h,rise:preset.rise,mode:preset.mode,filled:true})};homes.push(home);
    // Open doorway, separately modeled walls and cutaway roof. No solid box across the entrance.
    const t=.22,doorW=2.05,doorH=barn?3.15:2.85,siding=['siding','brick','plaster','timber'][style];
    const finish=(type)=>{objects.at(-1).surface=type;};
-   const wallPiece=(X,Z,W,D,H=h)=>{b(X,H/2,Z,W,H,D,wall);finish(siding);solids.push({x:X,z:Z,w:W,d:D,h:H,fixed:true,countyScenery:true,damage:0});};
+   const wallPiece=(X,Z,W,D,H=h)=>{b(X,H/2,Z,W,H,D,wall);finish(siding);const virtualSection='panel-'+panelIndex++;objects.at(-1).virtualSection=virtualSection;solids.push({x:X,z:Z,w:W,d:D,h:H,fixed:true,countyScenery:true,damage:0,virtualSection});};
    wallPiece(px-w/2+t/2,pz,t,d);objects.at(-1).type='masswall240_'+style+'_side';
    wallPiece(px+w/2-t/2,pz,t,d);objects.at(-1).type='masswall240_'+style+'_side';
    wallPiece(px,pz-d/2+t/2,w,t);objects.at(-1).type='masswall240_'+style+'_back';
@@ -114,6 +116,9 @@ export function countyChunkPlan(){
     roofPart('shade',0,h-.18,0,.39,.21,.39,0xe7cda2);
     roofPart('cyl',0,h-.015,0,.065,.15,.065,0xc4b5a2);
    }
+   const ownedSolids=solids.slice(solidStart),ownedPanels=ownedSolids.filter(q=>q.virtualSection);
+   for(const q of objects.slice(objectStart)){q.virtualHomeId=homeId;if(!q.virtualSection&&!q.roofHome&&!q.insideHome&&q.y+q.h*.5>.45){let match=null,best=.52;for(const r of ownedPanels){const d=Math.hypot(Math.max(0,Math.abs(q.x-r.x)-r.w/2),Math.max(0,Math.abs(q.z-r.z)-r.d/2));if(d<best){best=d;match=r;}}if(match)q.virtualSection=match.virtualSection;}}
+   for(const q of ownedSolids)q.virtualHomeId=homeId;home.virtualSectionCount=panelIndex;
   };
   for(const sx of [-1,1])for(const sz of [-1,1]){
    const px=x+sx*12,pz=z+sz*12;
@@ -149,6 +154,7 @@ export function countyChunkPlan(){
  }
  return chunks;
 }
+export function virtualOuterVisible255(home,object){return !home||!home.collapsed&&!(object.virtualSection&&home.virtualBroken255?.has(object.virtualSection));}
 export function visibleCountyChunks(chunks,p,{mobile=false}={}){
  const reach=mobile?43:64;
  return chunks.filter(c=>Math.hypot(Math.max(0,Math.abs(c.x-p.x)-22),Math.max(0,Math.abs(c.z-p.z)-22))<reach+(p.y>13?Math.min(20,p.y*.55):0));
@@ -173,7 +179,7 @@ export function createCountyStream(T,scene,{mobile=false}={}){
  const descriptions={orchards:'Rows of old fruit trees lead to a red packing barn. A quiet detour north of town.',"east village":'A residential extension with a covered meeting pavilion.',woodlands:'A winding tree line and a small picnic pond.',farmlands:'Open fields and long farm roads beyond the original town.',lookout:'The east village pavilion offers an open view of the county.',pond:'A secluded pond beside a pair of weathered picnic benches.',"north barn":'An old storage barn at the edge of the northern orchards.',"south crossroads":'The long south road connects to the farmland grid.'};
  const roomNotes=['A well-used radio and books suggest someone was here recently.','Kitchen tins, small dishes and a neatly kept work surface.','Notebooks and a picture turn this cottage into a quiet study.','Folded linens and a bedside lamp give this room a lived-in feeling.'];
  let latest=null;try{for(const q of JSON.parse(globalThis.localStorage?.getItem('ff.county.exploration213')||'[]'))discoveries.add(q)}catch{}
- const allHomes=plan.flatMap(c=>c.homes);let currentHome=null;let region='';
+ const allHomes=plan.flatMap(c=>c.homes),homeById=new Map(allHomes.map(h=>[h.id,h]));let currentHome=null;let region='';
  function discover(id){if(discoveries.has(id))return;discoveries.add(id);latest=id;try{globalThis.localStorage?.setItem('ff.county.exploration213',JSON.stringify([...discoveries]));}catch{}}
 
  const color=new T.Color();let lastWindTime=globalThis.performance?.now?.()||0;
@@ -188,14 +194,21 @@ export function createCountyStream(T,scene,{mobile=false}={}){
   }return [...bins.values()];
  }
  const plannedBins=new Map(plan.map(c=>[c.id,describeBins(c.objects)]));
+ const active=o=>virtualOuterVisible255(homeById.get(o.virtualHomeId),o);
+ // No physical fracture or load model: instance visibility follows an
+ // authored virtual prop state. It survives stream unload/reload.
+ function hideOwned(home,section=null){for(const g of cache.values())for(const m of g.children){const list=m.userData?.virtualObjects255;if(!list)continue;let changed=false;for(let i=0;i<list.length;i++){const o=list[i];if(o.virtualHomeId!==home.id||section!==null&&o.virtualSection!==section)continue;dummy.position.set(o.x,-1000,o.z);dummy.scale.set(.001,.001,.001);dummy.rotation.set(0,0,0);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);changed=true;}if(changed)m.instanceMatrix.needsUpdate=true;}}
+ function collapseVirtualHome255(id){const h=homeById.get(id);if(!h||h.collapsed)return null;h.collapsed=true;hideOwned(h);for(const f of h.virtualFragments255||[])f.removeFromParent?.();return h;}
+ function breakVirtualOuterSection255(step){let best=null;for(const r of solidsNear(step.x,step.z,2)){if(!r.virtualSection||!sweptVirtualContact(r,step))continue;const h=homeById.get(r.virtualHomeId);if(!h||h.collapsed)continue;const d=Math.hypot(r.x-step.x,r.z-step.z);if(!best||d<best.d)best={h,r,d};}if(!best)return null;const {h,r}=best;(h.virtualBroken255??=new Set()).add(r.virtualSection);hideOwned(h,r.virtualSection);return {home:h,record:r,section:{id:r.virtualSection},ready:h.virtualBroken255.size>=h.virtualSectionCount};}
+
  function createBatch(list,group){
-  const a=list[0],tree=a.type.startsWith('tree'),mesh=new T.InstancedMesh(geos[a.type],tree?treeMaterial:material(inferredSurface(a)),list.length);
+  list=list.filter(active);if(!list.length)return null;const a=list[0],tree=a.type.startsWith('tree'),mesh=new T.InstancedMesh(geos[a.type],tree?treeMaterial:material(inferredSurface(a)),list.length);
   for(let i=0;i<list.length;i++){
    const o=list[i];dummy.position.set(o.x,o.y,o.z);dummy.scale.set(o.w,o.h,o.d);dummy.rotation.set(0,o.rotation,0);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
    if(!tree)mesh.setColorAt(i,color.setHex(inferredSurface(o).startsWith('street-')?0xffffff:o.color));
   }
   mesh.computeBoundingSphere();if(tree&&mesh.boundingSphere)mesh.boundingSphere.radius+=.45;
-  mesh.receiveShadow=true;mesh.castShadow=!mobile&&!tree&&list.some(o=>o.h>1.2);mesh.userData.roofHome=a.roofHome;mesh.userData.insideHome=a.insideHome;mesh.userData.frontHome=a.frontHome;group.add(mesh);return mesh;
+  mesh.receiveShadow=true;mesh.castShadow=!mobile&&!tree&&list.some(o=>o.h>1.2);mesh.userData.roofHome=a.roofHome;mesh.userData.insideHome=a.insideHome;mesh.userData.frontHome=a.frontHome;mesh.userData.virtualObjects255=list;group.add(mesh);return mesh;
  }
  function make(c){
   const group=new T.Group();group.name='County '+c.kind+' '+c.id;
@@ -203,7 +216,7 @@ export function createCountyStream(T,scene,{mobile=false}={}){
   for(const list of plannedBins.get(c.id)){
    const a=list[0];
    if(a.insideHome){records.get(a.insideHome).insideBins.push(list);continue;}
-   const mesh=createBatch(list,group),id=a.roofHome||a.frontHome;if(id)records.get(id)?.cutaway.push(mesh);
+   const mesh=createBatch(list,group),id=a.roofHome||a.frontHome;if(id&&mesh)records.get(id)?.cutaway.push(mesh);
   }
   group.userData.homes=c.homes;group.userData.records=records;root.add(group);cache.set(c.id,group);loaded++;
  }
@@ -221,13 +234,13 @@ export function createCountyStream(T,scene,{mobile=false}={}){
   }
   currentHome=null;
   for(const g of cache.values())for(const r of g.userData.records.values()){
-   const h=r.home,inside=Math.abs(p.x-h.x)<h.w/2-.12&&Math.abs(p.z-h.z)<h.d/2-.12&&p.y<h.h-.10;
+   const h=r.home;if(h.collapsed)continue;const inside=Math.abs(p.x-h.x)<h.w/2-.12&&Math.abs(p.z-h.z)<h.d/2-.12&&p.y<h.h-.10;
    const nearby=Math.hypot(p.x-h.x,p.z-h.z)<17&&p.y<9;
    if(inside){currentHome=h.id;discover('home:'+h.id);if(Math.hypot(p.x-(h.x+(h.style===3?3.4:-h.w/2+.85)),p.z-(h.z-h.d/2+1.15))<2.3)discover('detail:'+h.id);}
    for(const m of r.cutaway)m.visible=!inside;
    // Furnishings become real meshes on first approach; aerial travel never
    // allocates every villa's interior. Existing colliders remain continuously available.
-   if(nearby&&!r.interiors)r.interiors=r.insideBins.map(list=>createBatch(list,g));
+   if(nearby&&!r.interiors)r.interiors=r.insideBins.map(list=>createBatch(list,g)).filter(Boolean);
    if(r.interiors)for(const m of r.interiors)m.visible=nearby;
   }
   region=Math.max(Math.abs(p.x),Math.abs(p.z))<=72?'':p.z<-74?'orchards':p.x>74?'east village':p.x<-74?'woodlands':'farmlands';
@@ -237,6 +250,6 @@ export function createCountyStream(T,scene,{mobile=false}={}){
  }
  function journal(){return [...discoveries].map(id=>{const type=id.split(':')[0],value=id.slice(type.length+1),h=allHomes.find(q=>q.id===value);return {id,type,title:type==='home'?'House '+(allHomes.indexOf(h)+1):type==='detail'?'House '+(allHomes.indexOf(h)+1)+' · detail':value,description:type==='detail'&&h?roomNotes[h.style]:type==='home'?'An explored county residence.':descriptions[value]||''};});}
  function metrics(){return {total:plan.length,loaded:cache.size,loadedIds:[...cache.keys()],created:loaded,unloaded,areaRatio:COUNTY_AREA_RATIO,bounds:COUNTY_LIMIT,scenery:allScenery,treeModels:plannedTreeCount,skylineMeshes:skyline.children.length,streamMeshes:[...cache.values()].reduce((sum,g)=>sum+g.children.length,0),streamInstances:[...cache.values()].reduce((sum,g)=>sum+g.children.reduce((n,m)=>n+m.count,0),0),wind:wind.value,buildings:allHomes.length,currentHome,region,homesVisited:[...discoveries].filter(x=>x.startsWith("home:")).length,districtsVisited:[...discoveries].filter(x=>x.startsWith("district:")).length,landmarksVisited:[...discoveries].filter(x=>x.startsWith("landmark:")).length,detailsVisited:[...discoveries].filter(x=>x.startsWith("detail:")).length,latest}}
- function solidsNear(x,z,r=1){const result=[];for(const c of plan)if(Math.abs(c.x-x)<22+r+5&&Math.abs(c.z-z)<22+r+5)result.push(...c.solids);return result;}
- return {root,update,metrics,journal,solids:plan.flatMap(c=>c.solids),solidsNear,homes:allHomes};
+ function solidsNear(x,z,r=1){const result=[];for(const c of plan)if(Math.abs(c.x-x)<22+r+5&&Math.abs(c.z-z)<22+r+5)result.push(...c.solids.filter(active));return result;}
+ return {root,update,metrics,journal,solids:plan.flatMap(c=>c.solids),solidsNear,homes:allHomes,breakVirtualOuterSection255,collapseVirtualHome255};
 }

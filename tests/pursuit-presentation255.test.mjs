@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import {createPursuitReadout255,stepPursuitReadout255,residentPose255,poseSharonPursuit255} from '../pursuit-presentation255.js';
+import {dreadState} from '../sharon-dread.js';
+import {createSurvival,stepSurvival} from '../sharon-survival.js';
+const s=createPursuitReadout255();
+for(let i=0;i<120;i++)stepPursuitReadout255(s,1/60,{active:true,visible:0,existingPressure:.7});
+assert.equal(s.pressure,0);assert.match(s.text,/LOOK BACK/);
+for(let i=0;i<10;i++)stepPursuitReadout255(s,1/60,{active:true,visible:1,existingPressure:.7});
+assert(s.warning);assert.equal(s.pressure,0);
+for(let i=0;i<60;i++)stepPursuitReadout255(s,1/60,{active:true,visible:1,existingPressure:.7});
+assert.equal(s.pressure,.7);assert.equal(s.visible,1);
+const hp=createSurvival();
+for(let i=0;i<60;i++)stepSurvival(hp,1/60,{pressure:s.pressure});
+assert(hp.health<100);
+const before=hp.health;stepPursuitReadout255(s,.03,{active:true,visible:0,existingPressure:.7});
+for(let i=0;i<60;i++)stepSurvival(hp,1/60,{pressure:s.pressure,pressureActive:false});
+assert.equal(hp.health,before);assert.equal(hp.pressure,0);
+stepPursuitReadout255(s,.03,{active:true,visible:2,existingPressure:.7,paused:true});assert.equal(s.pressure,0);
+assert.equal(dreadState({mood:'pursuit',nearest:0}).pressure,0);
+assert.equal(dreadState({mood:'dream',nearest:0}).pressure,0);
+const poseSet=new Set();for(let i=0;i<4;i++){for(let t=0;t<360;t++){const q=residentPose255(t/60,i,1.8);assert(Object.values(q).filter(v=>typeof v==='number').every(Number.isFinite));poseSet.add(q.pose);}}
+assert.equal(poseSet.size,4);
+assert.equal(poseSharonPursuit255(5,{active:true,looking:true}).pose,'look back');
+console.log('PASS invisible and supernatural pressure disabled, warning precedes existing displayed effect, no residual drain, four uncanny acting poses.');

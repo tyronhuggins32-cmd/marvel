@@ -303,7 +303,7 @@ export function buildTrafficVehicle(T,specOrIndex=0,color=0x60778b){
  // Wipers etched above the belt and sun-glint strips on windshield.
  for(const s of [-1,1])A.bar([s*W*.09,top+.035,cabFront+.012],[s*W*.30,top+.095,cabFront-.042],.009,M.black);
  batch(T,crumple);batch(T,g);
- g.userData={...g.userData,vehicleType:spec.name,vehicleArtVersion:223,paint:M.paint,crumple,wheels,length:L,width:W};
+ g.userData={...g.userData,vehicleType:spec.name,vehicleArtVersion:223,paint:M.paint,crumple,wheels,length:L,width:W,chassisSole:base-.008};
  return g;
 }
 // Sharon's very small yellow vintage British roadster, pages 2, 3 and 11.

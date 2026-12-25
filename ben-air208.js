@@ -38,29 +38,29 @@ export const BEN_ORDINARY_AIR_CLIPS=Object.freeze({
   r(1,.20,.08,-.86,-.26,-.41,-.79,.21,.16,.705,-.08,.23,-.13)
  ]),
  'short-charge':Object.freeze([
-  r(0,-.12,.09,-.53,-.39,-.63,-.56,.20,.16,.60,.05,-.09,-.03),
-  r(.16,.17,-.055,-1.02,-.72,-.22,-.31,.15,.18,.725,.08,-.05,.125),
-  r(.35,.035,-.03,-.64,-.47,-.60,-.43,.16,.20,.66,.17,-.08,.055),
-  r(.54,-.045,.06,-.31,-.32,-.77,-.69,.19,.18,.585,.15,-.12,-.04),
-  r(.79,.115,.04,-.44,-.55,-.70,-.47,.20,.17,.655,-.05,.18,-.10),
-  r(1,.14,.10,-.62,-.44,-.57,-.63,.21,.19,.705,.12,-.13,-.12)
+  r(0,.12,-.07,.25,.18,-.53,-.48,.17,.16,.60,.04,-.08,-.03),
+  r(.13,-.12,-.07,-1.16,-.92,-.17,-.24,.18,.20,.728,-.05,-.10,.15),
+  r(.29,-.04,-.02,-.78,-.47,-.46,-.52,.20,.23,.65,.17,-.08,.055),
+  r(.52,.08,.055,-.37,-.22,-.91,-.68,.22,.20,.55,.21,-.14,-.06),
+  r(.76,.16,.04,-.14,-.64,-.63,-.48,.21,.25,.65,-.05,.18,-.10),
+  r(1,.22,.10,-.62,-.44,-.70,-.64,.23,.23,.705,.12,-.13,-.12)
  ]),
  'medium-charge':Object.freeze([
-  r(0,-.18,.07,-.51,-.56,-.75,-.61,.22,.20,.58,-.08,.09,-.04),
-  r(.12,.16,-.11,-1.28,-.69,-.17,-.35,.16,.21,.728,.13,-.10,.15),
-  r(.29,.07,-.055,-.73,-.20,-.33,-.44,.19,.23,.685,.18,-.20,.065),
-  r(.51,-.075,.015,-.54,0,-.46,-.32,.24,.18,.565,.18,-.18,-.05),
-  r(.80,.12,.07,-.23,-.58,-.37,-.53,.19,.23,.655,.12,-.17,-.11),
-  r(1,.22,.095,-.60,-.58,-.71,-.53,.23,.19,.709,.09,-.075,-.11)
+  r(0,.22,-.12,.28,.22,-.57,-.64,.22,.20,.58,-.08,.09,-.04),
+  r(.15,-.15,-.12,-1.52,-1.20,-.14,-.19,.22,.24,.729,.13,-.11,.16),
+  r(.32,-.03,-.04,-.93,-.40,-.43,-.68,.21,.25,.67,.20,-.20,.075),
+  r(.51,.10,.03,-.54,-.16,-.86,-.74,.24,.25,.535,.22,-.20,-.05),
+  r(.72,.19,.06,-.18,-.44,-.46,-.78,.22,.25,.61,.12,-.17,-.11),
+  r(1,.265,.115,-.60,-.58,-.81,-.68,.25,.23,.709,.09,-.075,-.11)
  ]),
  'maximum-charge':Object.freeze([
-  r(0,-.2,.12,-.49,-.57,-.83,-.79,.23,.21,.545,.035,-.04,-.03),
-  r(.12,.24,-.14,-1.29,-1.19,-.19,-.29,.23,.20,.729,.10,-.095,.16),
-  r(.27,.08,-.085,-.90,-.55,-.36,-.64,.21,.16,.693,.12,-.18,.11),
-  r(.47,-.05,.01,-.72,-.25,-.83,-.76,.23,.21,.545,.19,-.19,-.025),
-  r(.64,.015,.07,0,-.46,-.44,-.38,.23,.20,.585,.12,-.15,-.07),
-  r(.83,.17,.06,-.54,-.64,-.60,-.63,.21,.22,.655,-.07,.12,-.10),
-  r(1,.245,.12,-.76,-.53,-.69,-.65,.25,.23,.705,.13,-.1,-.15)
+  r(0,.24,-.14,.32,.26,-.68,-.73,.22,.21,.545,.035,-.04,-.03),
+  r(.14,-.17,-.14,-1.67,-1.52,-.16,-.19,.24,.22,.729,-.04,-.10,.17),
+  r(.30,-.045,-.085,-1.22,-.69,-.34,-.58,.23,.20,.685,.15,-.19,.11),
+  r(.49,.11,.015,-.62,-.28,-.89,-.82,.25,.23,.515,.23,-.22,-.035),
+  r(.64,.055,.07,-.20,-.48,-.81,-.58,.25,.24,.55,.19,-.16,-.07),
+  r(.83,.21,.085,-.43,-.66,-.65,-.74,.23,.24,.645,-.07,.16,-.10),
+  r(1,.29,.12,-.82,-.62,-.81,-.74,.26,.25,.705,.13,-.10,-.15)
  ]),
  'ledge-fall':Object.freeze([
   r(0,.10,.04,-.21,-.35,-.45,-.40,.15,.19,.70,-.07,.08,-.02),
@@ -100,17 +100,19 @@ export function sampleBenLanding208(name,p){
 // only describe a silhouette and have no effect on actions, hit tests,
 // timing windows, collider, movement, or game balance.
 const POUND_AIR224=[
- r(0,.03,.02,-.33,-.38,-.67,-.63,.22,.23,.62,.13,-.11,0),
- r(.27,-.13,.05,-.97,-.66,-.95,-.86,.31,.27,.55,.13,-.15,.04),
- r(.61,.22,-.06,-.68,-.86,-.73,-.87,.28,.29,.55,.10,-.13,-.04),
- r(1,.35,-.12,-.49,-.59,-.44,-.55,.25,.27,.60,.08,-.12,-.07)
+ r(0,.025,.01,-.42,-.51,-.72,-.65,.22,.23,.62,.13,-.11,0),
+ r(.23,-.13,-.08,-1.42,-1.18,-.58,-.69,.28,.26,.525,.17,-.19,.04),
+ r(.54,.11,.025,-1.02,-.81,-.86,-.79,.29,.29,.53,.16,-.17,-.06),
+ r(.79,.27,.08,-.73,-.57,-.83,-.70,.25,.28,.57,.10,-.13,-.08),
+ r(1,.32,.12,-.51,-.62,-.68,-.59,.25,.26,.65,.08,-.12,-.10)
 ];
 const POUND_RECOVERY224=[
- [0,.13,.35,-.10,-.49,-.59,-.44,-.55,.25,.27],
- [.15,.235,.46,-.17,-.56,-.73,-.78,-.70,.26,.25],
- [.35,.205,.30,-.09,-.34,-.54,-.72,-.66,.22,.23],
- [.58,.105,.17,-.045,-.28,-.36,-.49,-.39,.17,.16],
- [.80,.035,.06,0,-.14,-.19,-.34,-.29,.12,.14],
+ [0,.105,.33,.08,-.51,-.62,-.68,-.59,.25,.26],
+ [.13,.245,.44,.15,-.73,-.64,-.97,-.88,.29,.26],
+ [.30,.23,.34,.10,-.63,-.49,-.84,-.81,.28,.24],
+ [.49,.15,.22,.07,-.36,-.32,-.70,-.54,.21,.19],
+ [.68,.07,.09,.02,-.19,-.23,-.48,-.36,.17,.15],
+ [.87,.018,.025,0,-.08,-.10,-.29,-.23,.12,.12],
  [1,0,0,0,-.08,-.08,-.22,-.22,.10,.10]
 ];
 export function sampleBenGroundArt224(progress,recovering=false){
@@ -121,7 +123,7 @@ export function sampleBenGroundArt224(progress,recovering=false){
  return {lean,head,shoulder:[sl,sr],elbow:[el,er],spread:[spL,spR],depth,offset:[l,r],toe,drop:0};
 }
 function neutral(){
- return {phase:'ground',variant:'standing',active:false,weight:0,drop:0,lean:0,head:0,shoulder:[-.08,-.08],elbow:[-.22,-.22],spread:[.10,.10],depth:.71,offset:[0,0],toe:0,contactPulse:0,impactKind:null};
+ return {phase:'ground',variant:'standing',active:false,weight:0,drop:0,lean:0,head:0,shoulder:[-.08,-.08],elbow:[-.22,-.22],spread:[.10,.10],depth:.71,offset:[0,0],toe:0,contactPulse:0,impactKind:null,secondary:{abdomen:0,chest:0,twist:0,clavicle:0,wrist:0}};
 }
 export function createBenAir208(){
  return {grounded:true,phase:'ground',age:0,variant:'standing',chargePeak:0,holdAge:0,lastVertical:0,launchReference:7.2,airAge:0,landingStyle:null,landingAge:0,impactSpeed:0,poundAge:0,poundVisual:false,pose:neutral()};
@@ -144,7 +146,8 @@ function landingStyle(s,speed,velocity){
 }
 function chargePose(c,holdAge){
  const q=ease(c),anticipation=ease(holdAge/.19);
- return {drop:anticipation*(.055+.18*q),lean:.055+.21*q,head:-.025-.105*q,shoulder:[-.11-.12*q,-.15-.29*q],elbow:[-.28-.48*q,-.31-.53*q],spread:[.13+.12*q,.14+.12*q],depth:.705,offset:[.04,-.04],toe:0};
+ const load=ease((c-.18)/.82);
+ return {drop:anticipation*(.055+.19*q),lean:.07+.26*q,head:-.025-.115*q,shoulder:[-.14+.46*load,-.16+.41*load],elbow:[-.31-.40*q,-.34-.44*q],spread:[.145+.13*q,.15+.12*q],depth:.705,offset:[.05,-.06],toe:0};
 }
 function blendPose(out,target,dt,speed=18){
  for(const key of ['lean','head','drop','depth','toe'])out[key]=damping(out[key],target[key]??0,speed,dt);
@@ -164,8 +167,8 @@ export function stepBenAir208(s,dt,input={}){
  if(pounding||recovering){
   if(!s.poundVisual)s.poundAge=0;
   s.poundVisual=true;s.poundAge+=dt;s.landingStyle=null;s.holdAge=0;s.chargePeak=0;
-  if(pounding){phase='comic descent';target=sampleBenGroundArt224(clamp(s.poundAge/.20));weight=1;rate=25;s.lastVertical=vertical;}
-  else {const t=clamp(1-finite(input.poundRecovery)/1.15);phase=t<.30?'comic landing':'comic recovery';target=sampleBenGroundArt224(t,true);weight=1-ease((t-.59)/.41);rate=28;pulse=Math.sin(Math.PI*clamp(t/.3));}
+  if(pounding){phase='comic descent';const drawn=clamp(.68*ease(s.poundAge/.35)+.32*ease(Math.max(0,-vertical)/32));target=sampleBenGroundArt224(drawn);weight=1;rate=18;s.lastVertical=vertical;}
+  else {const t=clamp(1-finite(input.poundRecovery)/1.15);phase=t<.30?'comic landing':'comic recovery';target=sampleBenGroundArt224(t,true);weight=1-ease((t-.66)/.34);rate=22;pulse=Math.sin(Math.PI*clamp(t/.3));}
  }else if(!grounded){
   s.poundVisual=false;
   if(s.grounded){
@@ -179,12 +182,13 @@ export function stepBenAir208(s,dt,input={}){
   const norm=clamp(vertical/Math.max(5,s.launchReference),-1,1);
   // Directly follows physics velocity, so a changed jump height never desyncs
   // with pose phases. A short time window makes the initial extension flow.
-  const u=norm>=0?.08+.42*(1-norm):.50+.50*(-norm);
-  phase=s.airAge<.16&&vertical>.1?'takeoff':norm>.14?'ascent':norm>-.16?'apex':'descent';
+  const flightU=norm>=0?.14+.36*(1-norm):.50+.50*(-norm);
+  const u=s.airAge<.18&&norm>0?mix(.06,flightU,ease(s.airAge/.18)):flightU;
+  phase=s.airAge<.18&&vertical>.1?'takeoff':norm>.14?'ascent':norm>-.16?'apex':'descent';
   target=sampleBenOrdinaryAir208(s.variant,u);weight=1;rate=25;
   // Bounded direction adjustments express the actual airborne drift.
   const forward=clamp(finite(input.localZ),-1,1),side=clamp(finite(input.localX),-1,1);
-  target.lean=clamp(target.lean+forward*.032,-.25,.31);
+  target.lean=clamp(target.lean+forward*.032,-.25,.34);
   target.offset[0]=clamp(target.offset[0]+side*.035,-.27,.27);
   target.offset[1]=clamp(target.offset[1]-side*.035,-.27,.27);
   s.lastVertical=vertical;
@@ -221,10 +225,76 @@ export function stepBenAir208(s,dt,input={}){
  out.weight=damping(out.weight,weight,phase==='ground'?20:26,dt);
  if(phase==='ground'&&out.weight<.001)out.weight=0;
  out.active=true;out.phase=phase;out.variant=s.variant;out.impactKind=impactKind;out.contactPulse=pulse;
+ // Exaggerated, non-colliding comic silhouettes on the actual upper-body
+ // rig. These channels extend the existing authored pelvis/limb tracks.
+ const asym=out.shoulder[0]-out.shoulder[1],lift=clamp(-(.5*(out.shoulder[0]+out.shoulder[1]))/1.65);
+ out.secondary={abdomen:clamp(-out.lean*.15,-.055,.055),chest:clamp(-out.lean*.22-lift*.025,-.09,.06),twist:clamp(asym*.16,-.095,.095),clavicle:clamp(lift*.07+out.drop*.09,0,.075),wrist:clamp((out.toe*.30)-out.drop*.12,-.07,.07)};
  return out;
+}
+export function applyBenAirArt255(rig,pose){
+ const a=pose?.secondary,w=pose?.active?clamp(pose.weight):0;if(!a||w<.001)return;
+ rig.abdomen.rotation.x=mix(rig.abdomen.rotation.x,a.abdomen,w);
+ rig.chest.rotation.x=mix(rig.chest.rotation.x,a.chest,w);
+ rig.chest.rotation.y=mix(rig.chest.rotation.y,a.twist,w);
+ for(let i=0;i<2;i++){
+  const side=i?1:-1;
+  rig.clavicles[i].rotation.x=mix(rig.clavicles[i].rotation.x,-a.clavicle,w);
+  rig.clavicles[i].rotation.z=mix(rig.clavicles[i].rotation.z,side*a.clavicle*.34,w);
+  rig.wrists[i].rotation.x=mix(rig.wrists[i].rotation.x,a.wrist,w);
+ }
 }
 export function benAir208Metrics(s){
  return {phase:s.phase,variant:s.variant,landing:s.pose.impactKind,airAge:s.airAge,weight:s.pose.weight,drop:s.pose.drop,impactSpeed:s.impactSpeed};
+}
+
+// Small fixed-pool comic panel marks. These are decorative overlays only;
+// they cannot participate in physics, collision, or any gameplay decision.
+export function createBenLeapArt255(T,scene){
+ const root=new T.Group();root.name='Ben leap presentation marks';scene.add(root);
+ const palette=[0xffe9a9,0xf4b661,0x4b3023];
+ const rings=palette.map((color,i)=>{
+  const geometry=new T.RingGeometry(.92-i*.022,1+i*.018,48,1);
+  const material=new T.MeshBasicMaterial({color,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide});
+  const mesh=new T.Mesh(geometry,material);mesh.rotation.x=-Math.PI/2;mesh.renderOrder=4+i;mesh.visible=false;root.add(mesh);return mesh;
+ });
+ const streaks=[];
+ for(let i=0;i<6;i++){
+  const mesh=new T.Mesh(new T.PlaneGeometry(.027,.49),new T.MeshBasicMaterial({color:i%2?0xf7b65f:0xffecd7,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false}));
+  mesh.visible=false;mesh.renderOrder=6;root.add(mesh);streaks.push(mesh);
+ }
+ let phase='ground',ringAge=2,ringKind='takeoff',ringScale=1,where=new T.Vector3(),lastGround=new T.Vector3(),hasGround=false;
+ function clear(){for(const m of [...rings,...streaks])m.visible=false;phase='ground';ringAge=2;hasGround=false;}
+ function update(dt,{active=false,position=null,pose=null,reduced=false}={}){
+  if(!active||!position||!pose?.active||reduced){clear();return;}
+  dt=clamp(finite(dt),0,.075);ringAge+=dt;
+  const next=pose.phase,landing=next==='landing'||next==='comic landing',wasLand=phase==='landing'||phase==='comic landing';
+  const onGround=['ground','charge','anticipation','landing','recovery','comic landing','comic recovery'].includes(next);
+  if(onGround){lastGround.copy(position);hasGround=true;}
+  if((next==='takeoff'&&phase!=='takeoff')||(landing&&!wasLand)){
+   ringAge=0;ringKind=next==='takeoff'?'takeoff':next==='comic landing'?'comic':'land';
+   where.copy(next==='takeoff'&&hasGround?lastGround:position);
+   ringScale=ringKind==='comic'?1.34:ringKind==='land'?1.04:1.0;
+  }
+  phase=next;
+  for(let i=0;i<rings.length;i++){
+   const m=rings[i],u=clamp((ringAge-.07*i)/(.45+.05*i));
+   m.visible=ringAge>=.07*i&&u<1;
+   if(m.visible){const growth=(.4+2.15*ease(u))*ringScale*(1+i*.13);m.position.set(where.x,where.y+.035+.012*i,where.z);m.scale.setScalar(growth);m.material.opacity=.50*(1-ease(u))*(i===2?.55:1);}
+  }
+  const streak=next==='takeoff'||next==='ascent'||next==='comic descent';
+  const amount=next==='comic descent'?.40:next==='takeoff'?.45:.17;
+  for(let i=0;i<streaks.length;i++){
+   const m=streaks[i],a=i*Math.PI/3+.28;
+   m.visible=streak&&pose.weight>.28;
+   if(m.visible){
+    const wide=1.02+.12*(i%2);
+    m.position.set(position.x+Math.cos(a)*wide,position.y+(next==='comic descent'?1.45:1.05)+.34*(i%3),position.z+Math.sin(a)*wide);
+    m.rotation.set(0,a+Math.PI*.5,Math.sin(a)*.17);
+    m.scale.y=1+.75*(i%3);m.material.opacity=amount*pose.weight;
+   }
+  }
+ }
+ return {update,clear,metrics:()=>({rings:rings.filter(m=>m.visible).length,streaks:streaks.filter(m=>m.visible).length,phase,kind:ringKind})};
 }
 
 // Use the actual skinned lower mesh (not just an ankle marker) when a

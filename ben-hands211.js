@@ -51,7 +51,8 @@ export function createBenHand211(T,elbow,side,{stone}){
   // pose as pace increases. The thumb settles toward the palm and each
   // digit takes a slightly different resting curl.
   const ordinary=gesture==="relaxed"&&!holding;
-  let target=holding?bounds(Number.isFinite(grip?.curl)?grip.curl:.78,.45,.88):comicFist?.98:comicSweep?.085:pet?.035:bounds(.24+.030*moving+.020*Math.sin(time*1.15+side*.65)+(Number.isFinite(relax)?relax*.16:0)+travelCurl*.155,.12,.34+.10*travelCurl);
+  const chassis=holding&&grip?.name==="chassis-support";
+  let target=holding?bounds(Number.isFinite(grip?.curl)?grip.curl:.78,chassis?.12:.45,.88):comicFist?.98:comicSweep?.085:pet?.035:bounds(.24+.030*moving+.020*Math.sin(time*1.15+side*.65)+(Number.isFinite(relax)?relax*.16:0)+travelCurl*.155,.12,.34+.10*travelCurl);
   const guard=ordinary?bounds(guardRest,0,1):0;target=target+(0.99-target)*guard;
   gripName=holding?(grip?.name||'carry'):pet?'pet':comicFist?'comic-fist':comicSweep?'comic-sweep':'relaxed';
   curl=T.MathUtils.damp(curl,active?target:.17,comicFist?18:guard>0?9+17*guard:9,dt);

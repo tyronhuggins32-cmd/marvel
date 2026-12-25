@@ -14,7 +14,7 @@ export const ACTION_NAMES={forward:'Move forward',back:'Move back',left:'Move le
 // Presentation names describe the existing context actions in each profile.
 const HERO_ACTION_LABELS={
  torch:{jump:'Jump / ascend',interact:'Descend / interact',ability:'Comet cast',special:'Solar bloom',flame:'Flame On / Off',aim:'View / aim',trigger:'Solar ribbon',contextL:'View / aim',contextR:'Solar ribbon',dpadDown:'Flame On / Off',dpadLeft:'Slower flight tier',dpadRight:'Faster flight tier',run:'Sprint / Nova flight'},
- ben:{interact:'Lift / release prop',ability:'Primary action',special:'Clobber',shoulderL:'Left granite sweep',shoulderR:'Right granite sweep',contextL:'Guard / carry view',bulldoze:'Bulldoze'},
+ ben:{interact:'Lift / release prop',ability:'Primary action',special:'Power panel (rising / cross)',shoulderL:'Left granite sweep',shoulderR:'Right granite sweep',contextL:'Guard / carry view',bulldoze:'Bulldoze'},
  reed:{interact:'Interact / probe',ability:'Stretch',special:'Context special',contextL:'Scientific view',dpadLeft:'Previous wavelength',dpadRight:'Next wavelength'},
  sue:{interact:'Interact / construct',ability:'Explore / force construct',special:'Context special',auxI:'Raise construct',auxK:'Lower construct',auxJ:'Move construct left',auxL:'Move construct right'}
 };

@@ -1,6 +1,6 @@
 import {buildBenCloth242} from './ben-cloth242.js?v=242';
 import {createBenFace206} from './ben-face206.js?v=206';
-import {createBenHand211} from './ben-hands211.js?v=219';
+import {createBenHand211} from './ben-hands211.js?v=255';
 import {createBenSkeleton208} from './ben-skeleton208.js?v=242';
 // Restore the reference-led silhouette the player preferred in 1.90.
 // Geometry and appearance intentionally use that original art direction;

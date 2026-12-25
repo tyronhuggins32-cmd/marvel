@@ -1,0 +1,12 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+(async()=>{const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
+ const p=await b.newPage({viewport:{width:800,height:500},deviceScaleFactor:1}),errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+ await p.route(process.env.BASE+'/fixture255',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><canvas></canvas>'}));await p.route(process.env.BASE+'/qa/vendor255-three.mjs',r=>r.fulfill({path:path.join(process.env.CDN_VENDOR,'three170.mjs'),contentType:'application/javascript'}));await p.goto(process.env.BASE+'/fixture255');
+ const q=await p.evaluate(async()=>{const T=await import('/qa/vendor255-three.mjs'),{createResidenceCollapse255}=await import('/residence-stage255.js'),scene=new T.Scene();scene.background=new T.Color(0xbad2e3);scene.add(new T.HemisphereLight(0xffffff,0x595c57,2));const light=new T.DirectionalLight(0xfff1d8,2.4);light.position.set(6,8,4);scene.add(light);const floor=new T.Mesh(new T.PlaneGeometry(25,25),new T.MeshStandardMaterial({color:0x8d9e64}));floor.rotation.x=-Math.PI/2;scene.add(floor);
+ const photo=new T.WebGLRenderer({canvas:document.querySelector('canvas'),preserveDrawingBuffer:true,antialias:true});photo.setSize(800,500);const camera=new T.PerspectiveCamera(39,1.6,.1,40);camera.position.set(9,7,9);camera.lookAt(0,.7,0);
+ const h={id:'outer-preview',x:0,z:0,w:8.3,d:7.4,wallColor:0xb58572,roofColor:0x526473};
+ const art=createResidenceCollapse255(T,scene,h),captures={};
+ for(const [label,n] of [['start',0],['falling',12],['settled',48]]){for(let i=0;i<n;i++)art.update(1/60);photo.render(scene,camera);captures[label]=photo.domElement.toDataURL('image/png');}
+ return {captures,metrics:art.metrics()};});
+ assert(q.metrics.settled&&q.metrics.pieces===16);assert.deepEqual(errors,[]);fs.mkdirSync(process.env.SCREENSHOT_DIR,{recursive:true});for(const [n,v] of Object.entries(q.captures))fs.writeFileSync(path.join(process.env.SCREENSHOT_DIR,n+'.png'),Buffer.from(v.split(',')[1],'base64'));console.log('PASS authored 16-piece stylized scene transition, actual WebGL');
+ }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {heroHudView} from '../hero-hud246.js';
 const state={thermalEnergy:60,flameEnabled:true,torchBurstCooldown:2,smashCooldown:1,part4:false,guardEnergy:100};
 const ben=heroHudView('ben',state),torch=heroHudView('torch',state),reed=heroHudView('reed',state),sue=heroHudView('sue',state);
-assert.equal(ben.special,'CLOBBER');
+assert.equal(ben.special,'POWER PANEL');
 assert.equal(torch.special,'NOVA FLAME');
 assert.equal(torch.specialPercent,60);
 assert.equal(torch.specialValue,'2.0s');

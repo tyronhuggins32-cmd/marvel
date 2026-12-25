@@ -10,7 +10,7 @@ export function makeTownRoofs224({core=[],outer=[],shops=[],civic=[],plant=[]}={
   if(h.roofSpec240){out.push({...h.roofSpec240,id:h.id,kind:'sculpted240',home:h});for(const [i,q] of (h.extraRoofSpecs240||[]).entries())out.push({...q,id:h.id+':extension:'+i,kind:'sculpted240',home:h});}
   else out.push({id:h.id,x:h.x,z:h.z,w:7.24,d:6.88,kind:'core',base:3.4,barn:h.decor?.userData?.residentialCraft221===4,home:h});
  }
- for(const h of outer){if(h.roofSpec240)out.push({...h.roofSpec240,id:h.id,kind:'sculpted240'});else out.push({id:h.id,x:h.x,z:h.z,w:h.w+.63,d:h.d+.63,kind:'outer',base:h.h,style:h.style});}
+ for(const h of outer){if(h.roofSpec240)out.push({...h.roofSpec240,id:h.id,kind:'sculpted240',outerHome:h});else out.push({id:h.id,x:h.x,z:h.z,w:h.w+.63,d:h.d+.63,kind:'outer',base:h.h,style:h.style,outerHome:h});}
  for(const h of shops)out.push({id:h.name,x:h.x,z:h.z,w:h.w+.36,d:h.d+.34,kind:'flat',base:3.35,top:3.735});
  for(const h of civic)if(h.w&&h.d&&h.height)out.push({id:'civic:'+h.x+':'+h.z,x:h.x,z:h.z,w:h.d+.45,d:h.w+.45,kind:'flat',base:3.10,top:h.height+.24});
  for(const h of plant)out.push({id:'plant:'+h.x,x:h.x,z:h.z,w:7.22,d:13.10,kind:'plant',base:5.375});

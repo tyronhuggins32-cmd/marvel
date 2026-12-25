@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createCarry242,stepCarry242,sampleCarry242,poseCarry242} from '../ben-carry242.js';
 const T=await import(process.env.THREE_MODULE_PATH||'three');
 for(const kind of ['crate','barrel','cargo','car']){
- let last=null;for(let n=0;n<=100;n++){const p=sampleCarry242(kind,n/100,2.7,.35);for(const k of ['drop','head','lean','contact','grip'])assert(Number.isFinite(p[k]));assert(p.drop<=.46);if(last)assert(Math.abs(last.drop-p.drop)<.05);last=p;}assert.equal(last.label,'carry');assert.equal(last.contact,1);assert.equal(last.grip,1);
+ let last=null;for(let n=0;n<=100;n++){const p=sampleCarry242(kind,n/100,2.7,.35);for(const k of ['drop','head','lean','contact','grip'])assert(Number.isFinite(p[k]));assert(p.drop<=(kind==='car'?.69:.46));if(last)assert(Math.abs(last.drop-p.drop)<.06);last=p;}assert.equal(last.label,'carry');assert.equal(last.contact,1);assert.equal(last.grip,1);
 }
 const body=new T.Group(),arms=[],elbows=[],wrists=[];
 for(const s of [-1,1]){const a=new T.Bone(),e=new T.Bone(),w=new T.Bone();a.position.set(s*.49,1.56,0);e.position.set(s*.10,-.38,0);w.position.set(0,-.326,0);body.add(a);a.add(e);e.add(w);arms.push(a);elbows.push(e);wrists.push(w);}

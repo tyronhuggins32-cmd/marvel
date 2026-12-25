@@ -10,11 +10,12 @@ import {createCountyAmbient207,stepCountyAmbient207,countyStreetHeight207} from 
 import {createInkArchitecture} from './ink-architecture200.js?v=200';
 import {createContextPresentation,startContext,stepContext} from './cinematic-motion.js?v=161';
 import {createPerformance,stepPerformance,sampleFoot,solveLeg,poseSecondary} from './motion-quality.js?v=215';
-import {buildTrafficVehicle,buildSharonRoadster,PERIOD_TRAFFIC} from './vehicle-models.js?v=223';
+import {buildTrafficVehicle,buildSharonRoadster,PERIOD_TRAFFIC} from './vehicle-models.js?v=255';
 import {steerBody,clearMotion} from './movement-physics.js?v=156';
 import {createHorrorAtmosphere} from './horror-atmosphere.js?v=180';
-import {createSharonDread} from './sharon-dread.js?v=226';
-import {createSharedTownWorld,SHARED_TOWN_WORLD_ID,KINGSCROSSING_GARAGE_SITE} from './shared-town-world.js?v=240';
+import {createSharonDread} from './sharon-dread.js?v=255';
+import {createPursuitResident255,createPursuitReadout255,stepPursuitReadout255,residentPose255} from './pursuit-presentation255.js?v=255';
+import {createSharedTownWorld,SHARED_TOWN_WORLD_ID,KINGSCROSSING_GARAGE_SITE} from './shared-town-world.js?v=255';
 import {createAdvancedNPCBehavior} from './advanced-npc-behavior.js?v=157';
 // Annual 17, pp. 7–18. Both Sharon's chapters and the hero world use these anchors.
 // All dimensions are in world metres, X is east/west, negative Z heads toward the outskirts.
@@ -289,9 +290,10 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
     // The named civic figures use the actual Annual 17 silhouettes and
     // the five individually modeled County residents. Keep child and
     // cook-specific costumes, and the scripted crowd, as separate art.
+    const silent=name==='Silent resident';
     const design=name==='Emmett'?1:name==='Chief Rollins'?2:name==='Barney White'?3:name==='Garage mechanic'?4:name==='Resident'?[0,1,5][actors.length%3]:null;
-    if(design!==null){
-      const rig=createCountyPerson207(T,root,design);root.userData.countyDesign=design;
+    if(design!==null||silent){
+      const rig=silent?createPursuitResident255(T,root,actors.length):createCountyPerson207(T,root,design);if(!silent)root.userData.countyDesign=design;else{root.userData.pursuit255=true;root.name='Silent resident '+actors.length;}
       const a={name,root,trunk:rig.root,head:rig.head,arms:rig.arms.map(v=>v.arm),elbows:rig.arms.map(v=>v.elbow),legs:rig.legs.map(v=>v.leg),knees:rig.legs.map(v=>v.knee),feet:rig.legs.map(v=>v.foot),baseX:x,baseZ:z,performance:createPerformance("Civilian",Math.abs(x+z)%5),context:createContextPresentation(),lastPosition:null,countyRig:rig};
       actors.push(a);return a;
     }
@@ -430,7 +432,7 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
    const strand=new T.Mesh(new T.TubeGeometry(curve,18,.026,7,false),vineGreen);vines.add(strand);
    for(let k=1;k<=4;k++){const at=curve.getPoint(k/5);ell(vines,at.x+.05,at.y,at.z,.065,.045,.11,tips);}
   }
-  const crowd=[];for(let i=0;i<(heroes?0:mobile?8:12);i++){const person=npc('Silent resident',-5+(i%5)*2.3,43+Math.floor(i/5)*2.0,[0x786f63,0x546f70,0x6e6476,0x416577][i%4]);person.root.visible=false;crowd.push(person);}
+  const crowd=[];function ensurePursuitCrowd255(){if(crowd.length)return;for(let i=0;i<(heroes?0:mobile?8:12);i++){const person=npc('Silent resident',-5+(i%5)*2.3,43+Math.floor(i/5)*2.0,[0x786f63,0x546f70,0x6e6476,0x416577][i%4]);person.root.visible=false;crowd.push(person);}}
   function updateScenery(p=player,dt=.016){
     baseWorld.stepTreeWind?.(dt);
     const pos=p.position||p;grounding223?.update(pos,dt);houseAmbience223.update(pos,dt);
@@ -460,6 +462,18 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
   let crossingFinish225=null,morphNoted225=false,callStage226=0;
   let investigationOpen=false;let beat=0,responseOpen=false,selected=0,lastNav=0,lastConfirm=false,morph=-1,finish=false,night=false,part3=false;
   let mood='day',transition=null,chase=false,creep=0,lastMoodStamp=0,previousPosition=player.position.clone(),vineTime=0;
+  const pursuitReadout255=createPursuitReadout255();let visibleResidents255=[];
+  function reportPursuitFrame255(camera){
+    // The render camera is used only to suppress invisible pressure. No
+    // actor steering, navigation or collision decision depends on it.
+    visibleResidents255=[];if(!chase||!camera)return;camera.updateMatrixWorld(true);
+    for(const a of crowd){if(!a.root.visible)continue;const point=a.root.position.clone().add(new T.Vector3(0,1.25,0)),p=point.clone().project(camera);
+      if(!Number.isFinite(p.x)||p.z<-1||p.z>1||Math.abs(p.x)>.91||Math.abs(p.y)>.88)continue;
+      const start=camera.position,offset=point.clone().sub(start),distance=offset.length();if(distance>24)continue;
+      let clear=true;for(let j=1,n=Math.min(12,Math.max(2,Math.ceil(distance/.75)));j<n;j++){const test=start.clone().addScaledVector(offset,j/n);if(!fits(test.x,test.z,.025,test.y)){clear=false;break;}}
+      if(clear)visibleResidents255.push(a);
+    }
+  }
   const reducedMotion=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   function moveTo(x,z,angle=0){player.position.set(x,0,z);player.rotation.y=angle;clearMotion(player);previousPosition.copy(player.position);onTransition?.({x,z,angle});}
   function setMood(value){mood=value;night=value!=='day';sound.setMode(value);onMood?.(value);onAtmosphere?.({mood,chase,transition:!!transition});}
@@ -468,7 +482,7 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     transition={left:seconds,action};onAtmosphere?.({mood,chase,transition:true});
   }
   function beginPursuit(){
-    chase=true;setMood('pursuit');
+    ensurePursuitCrowd255();chase=true;setMood('pursuit');visibleResidents255=[];Object.assign(pursuitReadout255,createPursuitReadout255());
     // Reveal behind corners and along the route, but keep them as real actors with
     // momentum and physical collisions. They stop a safe distance from Sharon.
     const positions=[[22.5,10.4],[23.9,13.9],[18.3,16.7],[15.7,16.1],[-2.5,18.9],[0,20.4],[2.6,17.9],[-5.8,19.9],[-5.4,24.9],[4.9,20.1],[5.9,22.4],[-2.1,24.6]];
@@ -518,7 +532,7 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     // Bounded two nearest streetlights, ambient lamps for the same room and booth,
     // and a gentle faltering glow. No fast flashes.
     const p=player.position;
-    const uncanny=dread.update(dt,t,{mood,beat,p,grace:hotelGrace,talking:responseOpen||!!transition,roomApparitions:false});
+    const uncanny=dread.update(dt,t,{mood,beat,p,grace:hotelGrace,talking:responseOpen||!!transition,roomApparitions:true});
     horrorArt226.update(dt,mood,beat,vineTime);
     if(mood==='call'&&transition){const next=vineTime>=4.5?3:vineTime>=2.5?2:vineTime>=.6?1:0;
       if(next>callStage226){callStage226=next;onResponse?.(['','The Baxter operator is listening.','The telephone crackles. The line fades.','There is no answer from inside the booth.'][next]);}}
@@ -559,11 +573,21 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
       const allowed=(x,z)=>fits(x,z,.24)&&!crowd.some(b=>b!==a&&Math.hypot(x-b.root.position.x,z-b.root.position.z)<.47);
       const motion=steerBody(a.root,dt,p.x,p.z,1.55+(i%3)*.08,6.8,allowed,{acceleration:2.2,braking:5.1,turnRate:1.8,maxSpeed:1.9});
       animateResident(a,motion.speed);
+      // Uncanny actor-specific expressions and restrained body accents.
+      const q=residentPose255(t*.001,i,motion.speed),poseDamp=(o,k,v)=>o.rotation[k]=T.MathUtils.damp(o.rotation[k],v,8,dt);
+      poseDamp(a.head,'x',q.headPitch);poseDamp(a.head,'y',q.headYaw);poseDamp(a.head,'z',q.headRoll);poseDamp(a.trunk,'x',q.torsoPitch);poseDamp(a.trunk,'z',q.torsoRoll);
+      for(let j=0;j<2;j++)poseDamp(a.arms[j],'z',(j?1:-1)*(.09+q.armSway));
+      a.root.userData.pursuitPose255=q.pose;
     }}
-    threatPressure=chase&&hotelGrace<=0&&!(p.x>hotel.x+.2&&p.x<hotel.x+hotel.d/2-.25&&Math.abs(p.z-hotel.z)<hotel.w/2-.35)&&!responseOpen&&!transition?T.MathUtils.clamp(1-(closest-2.4)/6.5,0,1):0;
-    threatPressure=Math.max(threatPressure,uncanny.pressure);
+    // Existing abstract resident pressure only, and only while there is
+    // an actual readable figure on-screen. The old afterimage pressure
+    // was invisible damage; afterimages now contribute atmosphere alone.
+    const visibleClosest=visibleResidents255.reduce((n,a)=>a.root.visible?Math.min(n,Math.hypot(p.x-a.root.position.x,p.z-a.root.position.z)):n,Infinity);
+    const rawPressure=chase&&hotelGrace<=0&&!(p.x>hotel.x+.2&&p.x<hotel.x+hotel.d/2-.25&&Math.abs(p.z-hotel.z)<hotel.w/2-.35)&&!responseOpen&&!transition?T.MathUtils.clamp(1-(visibleClosest-2.4)/6.5,0,1):0;
+    stepPursuitReadout255(pursuitReadout255,dt,{active:chase,visible:visibleResidents255.length,existingPressure:rawPressure,paused:responseOpen||!!transition||hotelGrace>0});
+    threatPressure=pursuitReadout255.pressure;
     sound.update(dt,{pace:Math.min(pace,6.5),crowd:chase?Math.max(0,1-(closest-6.8)/22):0});
-    creep=T.MathUtils.damp(creep,Math.max(uncanny.veil,chase?Math.max(.36,Math.min(.85,1-(closest-7)/52)):night?.34:0),1.9,dt);
+    creep=T.MathUtils.damp(creep,Math.max(uncanny.veil,chase?Math.max(.21,Math.min(.46,1-(closest-7)/52)):night?.34:0),1.9,dt);
     if(t-lastMoodStamp>95){lastMoodStamp=t;onAtmosphere?.({mood,chase,creep,transition:!!transition});}
     if(vines.visible){vineTime+=dt;vines.scale.setScalar(Math.min(1.35,.07+vineTime*.64));vines.rotation.z=reducedMotion?0:Math.sin(t*.0016)*.028;}
     if(transition){transition.left-=dt;if(transition.left<=0){const q=transition;transition=null;q.action?.();onAtmosphere?.({mood,chase,creep,transition:false});objective();}return '';}
@@ -614,7 +638,7 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     if(beat===6&&mood==='dream'){garageNotice.visible=true;mechanic.root.visible=false;setMood('day');}
     if(beat===11&&!chase)beginPursuit();
     if(beat>=events.length&&interrupted){interrupted.action?.();return {x:player.position.x,z:player.position.z};}
-    hotelGrace=7;threatPressure=0;creep=0;for(const a of actors){clearMotion(a.root);a.lastPosition=null;}
+    hotelGrace=7;threatPressure=0;creep=0;visibleResidents255=[];Object.assign(pursuitReadout255,createPursuitReadout255());for(const a of actors){clearMotion(a.root);a.lastPosition=null;}
     let safe={x:17.45,z:7.65};if(!fits(safe.x,safe.z,.3,0))safe={x:16.8,z:9.3};
     // A hotel wake-up preserves the current story beat and all earned clues.
     // The next dialogue stays available; an abstract recovery grace prevents
@@ -623,5 +647,5 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     return {...safe};
   }
   if(!deferStart){started=false;beginStory();}
-  return {fits,update,npcBehavior,sharonGroundHeight229,updateScenery,houseAmbience223:houseAmbience223.metrics,communityState:()=>storyCommunity.summary("story:"),countyArtState:()=>({actors:actors.filter(a=>Number.isInteger(a.root.userData.countyDesign)).map(a=>({name:a.name,design:a.root.userData.countyDesign,position:a.root.position.toArray(),visible:a.root.visible})),pets:ambientAnimals.map(q=>({species:q.species,visible:q.g.visible,position:q.g.position.toArray(),metrics:q.actor.metrics()}))}),landmarks:L,solids,sharedSolids:baseSolids,sharedWorldId:baseWorld.id,sharedHomes:baseWorld.townHomes.length,encounterSites:events.map(e=>({name:e.name,x:e.x,z:e.z,radius:e.name==='Public telephone'?1.05:1.60})),beginStory,beginPartThree,recoverAtHotel,get started(){return started},get threatPressure(){return threatPressure},get dreadState(){return {visibleFigures:dread.visibleFigures,age:dread.age,...dread.state}},setPaused:sound.setPaused,setMuted:sound.setMuted,get muted(){return sound.muted},get talking(){return responseOpen||!!transition},get dialogueOpen(){return responseOpen},get dialogueActor(){return responseOpen?events[beat]?.actor?.root||null:null},get beat(){return beat},get finished(){return finish},get part(){return beat>=5?3:2},get mood(){return mood},get chase(){return chase},get target(){return currentCrossingPoint225(crossingSite225)||events[beat]},indoorAt225(x,z){return interiors.some(it=>Math.abs(x-it.x)<it.d/2-.13&&Math.abs(z-it.z)<it.w/2-.13);},indoorBounds225(x,z){const it=interiors.find(b=>Math.abs(x-b.x)<b.d/2-.13&&Math.abs(z-b.z)<b.w/2-.13);return it?{minX:it.x-it.d/2+.42,maxX:it.x+it.d/2-.42,minZ:it.z-it.w/2+.42,maxZ:it.z+it.w/2-.42}:null;},crossingState225:()=>({...crossingSiteState225(crossingSite225),art:crossingArt225.metrics(),horror:horrorArt226.metrics(),morph}),town};
+  return {fits,update,reportPursuitFrame255,get pursuitReadout255(){return pursuitReadout255},pursuitState255:()=>({...pursuitReadout255,crowd:crowd.filter(a=>a.root.visible).map(a=>({name:a.root.name,design:a.countyRig?.index,position:a.root.position.toArray(),pose:a.root.userData.pursuitPose255||'still',geometry:a.countyRig?.metrics()})),afterimages:dread.visibleFigures}),preparePursuit255(){if(typeof location==='undefined'||!new URLSearchParams(location.search).has('qa'))return false;beginStory({preservePosition:true});cancelCrossingSite225(crossingSite225);crossingFinish225=null;beat=11;part3=true;onPart3?.();moveTo(22.2,9.7,-Math.PI/2);beginPursuit();objective();return true;},npcBehavior,sharonGroundHeight229,updateScenery,houseAmbience223:houseAmbience223.metrics,communityState:()=>storyCommunity.summary("story:"),countyArtState:()=>({actors:actors.filter(a=>Number.isInteger(a.root.userData.countyDesign)).map(a=>({name:a.name,design:a.root.userData.countyDesign,position:a.root.position.toArray(),visible:a.root.visible})),pets:ambientAnimals.map(q=>({species:q.species,visible:q.g.visible,position:q.g.position.toArray(),metrics:q.actor.metrics()}))}),landmarks:L,solids,sharedSolids:baseSolids,sharedWorldId:baseWorld.id,sharedHomes:baseWorld.townHomes.length,encounterSites:events.map(e=>({name:e.name,x:e.x,z:e.z,radius:e.name==='Public telephone'?1.05:1.60})),beginStory,beginPartThree,recoverAtHotel,get started(){return started},get threatPressure(){return threatPressure},get dreadState(){return {visibleFigures:dread.visibleFigures,age:dread.age,...dread.state}},setPaused:sound.setPaused,setMuted:sound.setMuted,get muted(){return sound.muted},get talking(){return responseOpen||!!transition},get dialogueOpen(){return responseOpen},get dialogueActor(){return responseOpen?events[beat]?.actor?.root||null:null},get beat(){return beat},get finished(){return finish},get part(){return beat>=5?3:2},get mood(){return mood},get chase(){return chase},get target(){return currentCrossingPoint225(crossingSite225)||events[beat]},indoorAt225(x,z){return interiors.some(it=>Math.abs(x-it.x)<it.d/2-.13&&Math.abs(z-it.z)<it.w/2-.13);},indoorBounds225(x,z){const it=interiors.find(b=>Math.abs(x-b.x)<b.d/2-.13&&Math.abs(z-b.z)<b.w/2-.13);return it?{minX:it.x-it.d/2+.42,maxX:it.x+it.d/2-.42,minZ:it.z-it.w/2+.42,maxZ:it.z+it.w/2-.42}:null;},crossingState225:()=>({...crossingSiteState225(crossingSite225),art:crossingArt225.metrics(),horror:horrorArt226.metrics(),morph}),town};
 }
