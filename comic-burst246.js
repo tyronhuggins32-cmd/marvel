@@ -14,6 +14,8 @@ const artVertex=`
  varying vec2 vUV;varying vec4 vArt;
  void main(){
   vUV=uv;vArt=artData;
+  // Expired transparent quads never reach the fragment shader.
+  if(artData.w<.004){gl_Position=vec4(2.,2.,2.,1.);return;}
   vec4 center=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
   vec2 q=position.xy*vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz));
   float cs=cos(artData.z),sn=sin(artData.z);
@@ -91,11 +93,23 @@ export function createComicBurst246(T,scene,{mobile=false}={}){
   const work=()=>{
    if(warmStatus!=='queued')return;
    const a=pool[0];if(!a){warmStatus='deferred';return;}
-   const temp=new T.Scene();temp.add(a.group);
-   const finish=()=>{if(a.group.parent===temp)a.group.removeFromParent();warmStatus='ready';};
-   // Shader compilation happens during menu idle, without drawing or changing
-   // camera, scene lights, or allocating resources at event activation.
-   try{if(typeof renderer.compileAsync==='function'){const promise=renderer.compileAsync(temp,camera);Promise.resolve(promise).then(finish,finish);}else{renderer.compile(temp,camera);finish();}}catch{finish();}
+   const temp=new T.Scene(),target=new T.WebGLRenderTarget(8,8,{depthBuffer:false});
+   const oldTarget=renderer.getRenderTarget(),oldShadow=renderer.shadowMap.enabled;
+   const view=new T.PerspectiveCamera(50,1,.1,12);view.position.set(0,0,4);view.lookAt(0,0,0);
+   try{
+    renderer.shadowMap.enabled=false;renderer.setRenderTarget(target);
+    for(const entry of pool){
+     temp.add(entry.group);entry.group.visible=true;entry.mark.visible=true;
+     for(const m of [entry.art,entry.panels,entry.wheels]){for(let i=0;i<m.count;i++)m.setMatrixAt(i,new T.Matrix4());m.instanceMatrix.needsUpdate=true;}
+     const attrs=entry.art.geometry.attributes.artData;attrs.setXYZW(0,0,1,0,.01);attrs.needsUpdate=true;
+     entry.panels.material.opacity=entry.wheels.material.opacity=.01;
+     renderer.render(temp,view);
+     temp.remove(entry.group);entry.group.visible=false;entry.panels.material.opacity=entry.wheels.material.opacity=0;
+    }
+    warmStatus='ready';
+   }catch{warmStatus='deferred';}
+   finally{for(const entry of pool){if(entry.group.parent===temp)temp.remove(entry.group);entry.group.visible=false;}renderer.setRenderTarget(oldTarget);renderer.shadowMap.enabled=oldShadow;renderer.shadowMap.needsUpdate=true;target.dispose();}
+
   };
   if(typeof requestIdleCallback==='function')requestIdleCallback(work,{timeout:1800});else if(typeof setTimeout==='function')setTimeout(work,100);
  }
@@ -106,7 +120,7 @@ export function createComicBurst246(T,scene,{mobile=false}={}){
   const a=pool.pop();if(!a)return null;
   model.updateWorldMatrix(true,true);box.setFromObject(model);
   if(box.isEmpty()){model.getWorldPosition(center);size.set(2,1,3);}else{box.getCenter(center);box.getSize(size);}
-  a.group.position.copy(center);a.group.visible=true;a.age=0;a.active=true;a.seed=++serial*31;a.scale=clamp(Math.max(size.x,size.y,size.z)*.53,1,2.4);
+  a.group.position.copy(center);a.group.visible=true;a.panels.visible=a.wheels.visible=true;a.age=0;a.active=true;a.seed=++serial*31;a.scale=clamp(Math.max(size.x,size.y,size.z)*.53,1,2.4);
   a.ground=box.isEmpty()?0:box.min.y-center.y;a.mark.visible=box.isEmpty()||box.min.y<1.25;a.mark.position.y=a.ground+.09;
   const paint=model.userData?.paint?.color||model.material?.color;a.paint.copy(paint?.isColor?paint:new T.Color(0x8c6358));
   for(let i=0;i<panelCount;i++){col.copy(a.paint);if(i%5===0)col.setHex(0x9cbac7);else if(i%4===0)col.setHex(0x3b333c);else col.lerp(warmCol,random(i+a.seed)*.27);a.panels.setColorAt(i,col);}
@@ -149,7 +163,7 @@ export function createComicBurst246(T,scene,{mobile=false}={}){
     set(a.wheels,i,Math.cos(angle)*r,h,Math.sin(angle)*r,k,k,k,angle+t*1.7,angle,t*2.0);
    }
    a.panels.instanceMatrix.needsUpdate=true;a.wheels.instanceMatrix.needsUpdate=true;
-   a.panels.material.opacity=op;a.wheels.material.opacity=op;
+   a.panels.material.opacity=op;a.wheels.material.opacity=op;a.panels.visible=a.wheels.visible=op>.006;
    a.mark.scale.set(s*1.14,s*.82,1);a.mark.material.uniforms.opacity.value=.75*f.mark;
   }
  }

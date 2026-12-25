@@ -14,20 +14,54 @@ export function ultraTarget(width,height,maxDimension=4096){
 export function spec(p,mobile,dpr=1,viewport=null){
  if(p==='ultra4k'){
   const {ratio}=ultraTarget(viewport?.width||globalThis.innerWidth||1920,viewport?.height||globalThis.innerHeight||1080,viewport?.maxDimension||4096);
-  return {min:Math.min(ratio,Math.max(.72,Math.min(dpr,mobile?1.25:1.50))),max:ratio,shadow:true,size:mobile?1024:2048,budget:ULTRA_PIXELS,adaptive:true};
+  return {min:Math.min(ratio,mobile?.68:.80),max:ratio,shadow:true,size:mobile?768:2048,budget:ULTRA_PIXELS,adaptive:true};
  }
- let q=p==='performance'?{min:.72,max:mobile?1:1.1,shadow:false,size:512}:p==='cinematic'?{min:.95,max:mobile?1.60:1.85,shadow:true,size:mobile?768:1536}:{min:.85,max:mobile?1.25:1.5,shadow:!mobile,size:mobile?512:1024};
+ let q=p==='performance'?{min:.58,max:mobile?1:1.1,shadow:false,size:512}:p==='cinematic'?{min:.62,max:mobile?1.60:1.85,shadow:true,size:mobile?768:1536}:{min:.60,max:mobile?1.25:1.5,shadow:!mobile,size:mobile?512:1024};
  return {...q,min:Math.min(q.min,dpr),max:Math.min(q.max,dpr),budget:2450000};
 }
-export function adaptableQuality(p,mobile,dpr=1,viewport=null){const config=spec(p,mobile,dpr,viewport);return {config,mode:p,avg:1/60,timer:0,ratio:p==='ultra4k'&&mobile?Math.min(config.max,Math.max(1.5,Math.min(3,dpr))):config.max};}
+// Conservative mobile boot, rapid load shedding and slow, hysteretic recovery.
+export function adaptableQuality(p,mobile,dpr=1,viewport=null){
+ const config=spec(p,mobile,dpr,viewport);
+ const ratio=mobile?Math.max(config.min,Math.min(config.max,p==='ultra4k'?1.45:p==='cinematic'?1.20:1.06)):config.max;
+ return {config,mode:p,mobile,avg:1/60,timer:0,good:0,ratio,shadowTime:0};
+}
 export function adjustQuality(state,rawDt){
- const ultra=state.mode==='ultra4k';if(!Number.isFinite(rawDt)||rawDt<=0||(!ultra&&rawDt>1.50))return null;rawDt=Math.min(.15,rawDt);state.avg=state.avg*.94+rawDt*.06;state.timer+=rawDt;
- if(state.timer<(ultra?1.8:2.5))return null;state.timer=0;const q=state.config;let next=state.ratio;
- if(state.avg>.029)next=Math.max(q.min,ultra&&state.avg>.042?state.ratio*.80:state.ratio-(ultra?.18:.12));else if(state.avg<.019)next=Math.min(q.max,state.ratio+(ultra?.10:.06));
- if(Math.abs(next-state.ratio)<.01)return null;state.ratio=next;return next;
+ if(!Number.isFinite(rawDt)||rawDt<=0||rawDt>1.5)return null;
+ const elapsed=Math.min(.25,rawDt),q=state.config;
+ state.avg+=(elapsed-state.avg)*(1-Math.exp(-elapsed*4));
+ state.timer+=elapsed;
+ state.good=state.avg<.020?state.good+elapsed:0;
+ let next=state.ratio;
+ if(state.avg>.026&&state.timer>=.55){
+  const factor=state.avg>.055?.69:state.avg>.038?.81:.90;
+  next=Math.max(q.min,state.ratio*factor);state.timer=0;state.good=0;
+ }else if(state.good>=2.8&&state.timer>=2.8){
+  next=Math.min(q.max,state.ratio+Math.max(.12,(q.max-state.ratio)*.22));state.timer=0;state.good=0;
+ }
+ if(Math.abs(next-state.ratio)<.015)return null;
+ // Avoid reallocation for fractional DPI noise.
+ state.ratio=next;return next;
+}
+export function qualityFrame262(state,rawDt,renderer,comicRenderer){
+ const stalled=rawDt>1.5;
+ state.longFrames=stalled?(state.longFrames||0)+1:0;
+ const ratio=adjustQuality(state,stalled&&state.longFrames>=2?.25:rawDt);
+ if(ratio!==null)renderer.setPixelRatio(ratio);
+ // Preserve depth ink when there is headroom, use the cheaper illustrated
+ // contour pass only during sustained pressure. Hysteresis avoids flicker.
+ const stressed=state.avg>.043&&state.ratio<=state.config.min+.07;
+ if(stressed&&!state.lightInk){state.lightInk=true;comicRenderer.setDetail(false);}
+ else if(state.lightInk&&state.avg<.022){state.lightInk=false;comicRenderer.setDetail(state.mode!=='performance');}
+ // Cached shadow maps still follow the current scene; update more frequently
+ // on fast hardware. No simulation or physics is skipped.
+ renderer.shadowMap.autoUpdate=false;
+ state.shadowTime+=Math.min(.25,Math.max(0,rawDt||0));
+ const interval=state.mobile?(state.avg>.033?.14:.067):(state.avg>.033?.085:.033);
+ if(state.shadowTime>=interval){renderer.shadowMap.needsUpdate=true;state.shadowTime=0;}
+ return ratio;
 }
 export function applyVisualQuality(renderer,sun,mode,mobile,dpr=1){
  const target={width:globalThis.innerWidth||renderer.domElement?.clientWidth||1920,height:globalThis.innerHeight||renderer.domElement?.clientHeight||1080,maxDimension:Math.min(4096,renderer.capabilities?.maxTextureSize||4096)};
- const q=adaptableQuality(mode,mobile,dpr,target);renderer.setPixelRatio(q.ratio);renderer.shadowMap.enabled=q.config.shadow;sun.castShadow=q.config.shadow;
+ const q=adaptableQuality(mode,mobile,dpr,target);renderer.setPixelRatio(q.ratio);renderer.shadowMap.enabled=q.config.shadow;renderer.shadowMap.needsUpdate=true;sun.castShadow=q.config.shadow;
  if(sun.shadow.mapSize.x!==q.config.size){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(q.config.size,q.config.size)}return q;
 }

@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#dedfd7}canvas{display:block}</style>
+<script type=module>
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import {buildSharonRoadster} from '../vehicle-models.js';
+const root=new T.Scene();root.background=new T.Color(0xd0ded1);
+const car=buildSharonRoadster(T,0xf0cd52,{hoodOpen:false});root.add(car);
+const ground=new T.Mesh(new T.PlaneGeometry(50,50),new T.MeshStandardMaterial({color:0x979b8b}));ground.rotation.x=-Math.PI/2;root.add(ground);
+root.add(new T.HemisphereLight(0xfff3e5,0x849eaf,2.1));const sun=new T.DirectionalLight(0xffedcc,3);sun.position.set(-5,9,4);root.add(sun);
+const camera=new T.PerspectiveCamera(50,innerWidth/innerHeight,.05,50);camera.position.set(1.43,2.45,2.38);camera.lookAt(0,1.21,1.27);
+const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(innerWidth,innerHeight);document.body.append(renderer.domElement);
+window.pose=(open)=>{car.userData.hoodHinge.rotation.x=open?-1.31:0;renderer.render(root,camera)};pose(false);window.reviewReady=true;
+</script>

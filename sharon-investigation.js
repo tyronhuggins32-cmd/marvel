@@ -9,9 +9,9 @@ export function recordObservation(s,id){
 }
 export function createInvestigationDirector(T,{camera,canvas,root=document.body}={}){
  const panel=document.createElement('section');panel.className='investigation';panel.hidden=true;
- panel.innerHTML='<header><small>SHARON · FIELD INVESTIGATION</small><strong></strong><span class="investProgress"></span></header><div class="investPaper" hidden></div><div class="investReadout" aria-live="polite"></div><div class="investButtons"><button class="investFocus">EXAMINE</button><button class="investHint">HINT</button><button class="investResume" hidden>CONTINUE</button></div><div class="investReticle" aria-hidden="true">⊕</div><div class="investMarkers"></div>';
+ panel.innerHTML='<header><small>SHARON · FIELD INVESTIGATION</small><strong></strong><span class="investProgress"></span></header><div class="investPaper" hidden></div><div class="investReadout" aria-live="polite"></div><div class="investButtons"><button class="investFocus">EXAMINE</button><button class="investHint">HINT</button><button class="investResume" hidden>CONTINUE</button><button class="investBack" hidden>STEP BACK</button></div><div class="investReticle" aria-hidden="true">⊕</div><div class="investMarkers"></div>';
  root.append(panel);
- const title=panel.querySelector('strong'),progress=panel.querySelector('.investProgress'),readout=panel.querySelector('.investReadout'),paper=panel.querySelector('.investPaper'),reticle=panel.querySelector('.investReticle'),markers=panel.querySelector('.investMarkers'),focusBtn=panel.querySelector('.investFocus'),hint=panel.querySelector('.investHint'),resume=panel.querySelector('.investResume');
+ const title=panel.querySelector('strong'),progress=panel.querySelector('.investProgress'),readout=panel.querySelector('.investReadout'),paper=panel.querySelector('.investPaper'),reticle=panel.querySelector('.investReticle'),markers=panel.querySelector('.investMarkers'),focusBtn=panel.querySelector('.investFocus'),hint=panel.querySelector('.investHint'),resume=panel.querySelector('.investResume'),back=panel.querySelector('.investBack');
  let active=null,drag=null,padHeld=false,navHeld=false;
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
  function refresh(){const q=active;if(!q)return;progress.textContent=q.spec.kind==='scan'?q.state.found.size+' / '+q.state.required.size+' observations':q.index+' / '+q.spec.questions.length+' resolved';
@@ -19,7 +19,7 @@ export function createInvestigationDirector(T,{camera,canvas,root=document.body}
   if(done){readout.textContent=(q.spec.kind==='scan'&&q.state.last?q.spec.targets.find(t=>t.id===q.state.last)?.message+' ':'')+(q.spec.completeText||'The evidence is clear. Continue when ready.');reticle.hidden=true;markers.replaceChildren();}
  }
  function end(){if(!active)return;const q=active;if(q.spec.kind==='scan'?!q.state.complete:q.index<q.spec.questions.length)return;active=null;panel.hidden=true;panel.dataset.phase='';root.classList.remove('investigating');drag=null;padHeld=false;q.spec.onEnd?.([...q.state?.found||[]]);}
- function observe(id){const q=active;if(!q||q.spec.kind!=='scan'||q.phase!=='scan')return;const target=q.spec.targets.find(t=>t.id===id);if(!target||!recordObservation(q.state,id))return;readout.textContent=target.message;target.onObserve?.();q.selected=null;q.screen=q.screen.filter(v=>v.id!==id);[...markers.children].find(n=>n.dataset.id===id)?.remove();refresh();}
+ function observe(id){const q=active;if(!q||q.spec.kind!=='scan'||q.phase!=='scan')return;const target=q.spec.targets.find(t=>t.id===id);if(!target||target.requires&&!target.requires.every(v=>q.state.found.has(v))||!recordObservation(q.state,id))return;readout.textContent=target.message;target.onObserve?.();q.selected=null;q.screen=q.screen.filter(v=>v.id!==id);[...markers.children].find(n=>n.dataset.id===id)?.remove();refresh();}
  function choose(index){const q=active;if(!q||q.spec.kind!=='paper'||q.phase!=='paper')return;const item=q.spec.questions[q.index];if(!item)return;if(item.dial){const digit=String(index);q.dial=(q.dial||'')+digit;readout.textContent='Dialing '+q.dial.replace(/./g,'●');if(q.dial.length<item.dial.length){drawPaper();return;}if(q.dial!==item.dial){q.dial='';readout.textContent='No connection. Match the exchange code in the directory.';drawPaper();return;}q.dial='';}else if(!(Array.isArray(item.answer)?item.answer.includes(index):index===item.answer)){readout.textContent=item.retry||'That does not match the clue. Look again.';return;}q.index++;q.selectedPaper=0;readout.textContent=item.success||'Evidence recorded.';drawPaper();refresh();}
  function drawPaper(){const q=active;paper.replaceChildren();if(!q||q.index>=q.spec.questions.length){paper.hidden=true;return;}const item=q.spec.questions[q.index];paper.hidden=false;
   const over=document.createElement('small');over.textContent=item.heading||'FIELD NOTE';paper.append(over);
@@ -34,7 +34,7 @@ export function createInvestigationDirector(T,{camera,canvas,root=document.body}
   if(active)return false;
   const isScan=spec.kind==='scan', state=isScan?makeObservationState(spec.targets.map(t=>t.id)):null;
   active={spec,state,phase:'intro',age:0,index:0,selectedPaper:0,panX:0,panY:0,desiredX:0,desiredY:0,selected:null,screen:[],from:camera.position.clone(),fromLook:camera.getWorldDirection(new T.Vector3()).multiplyScalar(3).add(camera.position),lastFocus:null};
-  panel.hidden=false;panel.dataset.phase='intro';paper.hidden=true;reticle.hidden=true;markers.replaceChildren();root.classList.add('investigating');title.textContent=spec.title;readout.textContent=spec.intro;padHeld=true;navHeld=false;refresh();focusBtn.hidden=true;hint.hidden=true;
+  panel.hidden=false;panel.dataset.phase='intro';paper.hidden=true;reticle.hidden=true;markers.replaceChildren();root.classList.add('investigating');title.textContent=spec.title;back.hidden=!spec.onCancel;readout.textContent=spec.intro;padHeld=true;navHeld=false;refresh();focusBtn.hidden=true;hint.hidden=true;
   return true;
  }
  function getPose(dt){
@@ -46,13 +46,14 @@ export function createInvestigationDirector(T,{camera,canvas,root=document.body}
  }
  function project(){const q=active;if(!q||q.spec.kind!=='scan'||q.phase!=='scan'||q.state.complete)return;
   camera.updateMatrixWorld();const rect=canvas.getBoundingClientRect();q.screen=[];
-  for(const target of q.spec.targets){if(q.state.found.has(target.id))continue;const v=new T.Vector3(...target.point).project(camera);if(v.z>=-1&&v.z<=1&&Math.abs(v.x)<=.99&&Math.abs(v.y)<=.99){q.screen.push({id:target.id,x:rect.left+(v.x+1)*rect.width/2,y:rect.top+(1-v.y)*rect.height/2,score:Math.hypot(v.x,v.y)});}}
+  for(const target of q.spec.targets){if(q.state.found.has(target.id)||target.requires&&!target.requires.every(v=>q.state.found.has(v)))continue;const v=new T.Vector3(...target.point).project(camera);if(v.z>=-1&&v.z<=1&&Math.abs(v.x)<=.99&&Math.abs(v.y)<=.99){q.screen.push({id:target.id,x:rect.left+(v.x+1)*rect.width/2,y:rect.top+(1-v.y)*rect.height/2,score:Math.hypot(v.x,v.y)});}}
   const best=[...q.screen].sort((a,b)=>a.score-b.score)[0];q.selected=best&&best.score<.38?best.id:null;
   focusBtn.disabled=!q.selected;reticle.classList.toggle('locked',!!q.selected);
   for(const b of [...markers.children])if(!q.screen.some(v=>v.id===b.dataset.id))b.remove();for(const v of q.screen){let b=[...markers.children].find(n=>n.dataset.id===v.id);if(!b){b=document.createElement('button');b.dataset.id=v.id;b.setAttribute('aria-label','Examine visible detail');b.onclick=()=>observe(v.id);markers.append(b);}b.className='investGlint'+(v.id===q.selected?' selected':'');b.style.left=v.x+'px';b.style.top=v.y+'px';}
  }
  function update(dt,{pad,keys,confirm=false}={}){
   const q=active;if(!q)return;
+  if(q.spec.onCancel&&(keys?.has('Escape')||pad?.buttons[1]?.pressed)){cancel();return;}
   q.age+=Math.max(0,Math.min(.15,dt));
   if(q.phase==='intro'&&q.age>=(q.spec.introSeconds||1.25)){q.phase=q.spec.kind==='scan'?'scan':'paper';panel.dataset.phase=q.phase;readout.textContent=q.spec.prompt||'Look around. Examine the unusual details.';reticle.hidden=q.phase!=='scan';if(q.phase==='paper')drawPaper();refresh();}
   if(q.phase==='scan'){
@@ -69,8 +70,10 @@ export function createInvestigationDirector(T,{camera,canvas,root=document.body}
   if(pressed&&!padHeld){if(!resume.hidden)end();else if(q.phase==='scan'&&q.selected)observe(q.selected);else if(q.phase==='paper')choose(q.selectedPaper);}
   padHeld=pressed;
  }
+ function cancel(){if(!active?.spec.onCancel)return;const q=active;active=null;panel.hidden=true;panel.dataset.phase='';root.classList.remove('investigating');drag=null;padHeld=false;q.spec.onCancel();}
+ back.onclick=cancel;
  focusBtn.onclick=()=>{if(active?.selected)observe(active.selected)};resume.onclick=end;
- hint.onclick=()=>{const q=active;if(!q)return;if(q.spec.kind==='scan'){const t=q.spec.targets.find(t=>!q.state.found.has(t.id));readout.textContent=t?.hint||'Slowly scan the area. Examine one detail at a time.';}else readout.textContent=q.spec.questions[q.index]?.hint||'Read the evidence again.';};
+ hint.onclick=()=>{const q=active;if(!q)return;if(q.spec.kind==='scan'){const t=q.spec.targets.find(t=>!q.state.found.has(t.id)&&(!t.requires||t.requires.every(v=>q.state.found.has(v))));readout.textContent=t?.hint||'Slowly scan the area. Examine one detail at a time.';}else readout.textContent=q.spec.questions[q.index]?.hint||'Read the evidence again.';};
  // Pointer input is normal camera input only while the lens is active.
  canvas.addEventListener('pointerdown',e=>{if(active?.phase!=='scan')return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,total:0};});
  canvas.addEventListener('pointermove',e=>{const q=active;if(!q||!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.total+=Math.hypot(dx,dy);drag.x=e.clientX;drag.y=e.clientY;const span=q.spec.span||1,scale=span/Math.max(150,canvas.clientWidth*.5);q.desiredX=clamp(q.desiredX+dx*scale,-span,span);q.desiredY=clamp(q.desiredY-dy*scale,-span,span);});

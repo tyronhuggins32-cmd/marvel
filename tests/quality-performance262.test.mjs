@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {adaptableQuality,qualityFrame262,adjustQuality} from '../visual-quality.js';
+const ratios=[],details=[],r={setPixelRatio:x=>ratios.push(x),shadowMap:{enabled:true,autoUpdate:true,needsUpdate:false}},c={setDetail:x=>details.push(x)};
+const state=adaptableQuality('cinematic',true,3,{width:844,height:390});assert.equal(state.ratio,1.2);
+for(let i=0;i<30;i++)qualityFrame262(state,1/20,r,c);
+assert(state.ratio<1.05);assert(r.shadowMap.autoUpdate===false);assert(r.shadowMap.needsUpdate);
+for(let i=0;i<200;i++)qualityFrame262(state,1/15,r,c);
+assert(state.ratio<=state.config.min+.015);assert(details.includes(false));
+for(let i=0;i<60*40;i++)qualityFrame262(state,1/60,r,c);
+assert(state.ratio>=state.config.max-.015);assert.equal(details.at(-1),true);
+const desktop=adaptableQuality('ultra4k',false,1,{width:1920,height:1080});assert.equal(desktop.ratio,2);
+assert.equal(adjustQuality(desktop,6),null);assert.equal(desktop.ratio,2);
+console.log('PASS quick mobile load shedding, pressure-triggered ink detail, shadow cadence and gradual 4K recovery');

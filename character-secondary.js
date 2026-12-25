@@ -54,7 +54,7 @@ export function bindSecondarySurface(T,mesh,{kind='cloth',max,...config}={}){
  const main=prepareGeometry(T,mesh,options);if(!main)return null;
  const outlines=mesh.children.filter(c=>c.isMesh&&c.name==='comic ink').map(c=>prepareGeometry(T,c,options)).filter(Boolean);
  const tracker=createMotionTracker(T,mesh.parent||mesh),num=settings.groom?8:4,springs=Array.from({length:num},(_,i)=>makeSecondarySpring({...settings,stiffness:settings.stiffness*(settings.groom?(.82+.29*Math.abs(Math.sin(i*Math.PI/4))):1+(i-1.5)*.075),damping:settings.damping*(1+(i%2)*.055)}));
- let peak=0,minDot=0,changed=0,energy=0,lastMode=null,lastEnabled=null,age=0;const last=Array.from({length:num},()=>[Infinity,Infinity,Infinity]);
+ let peak=0,minDot=0,changed=0,energy=0,lastMode=null,lastEnabled=null,age=0,deformAge=0;const last=Array.from({length:num},()=>[Infinity,Infinity,Infinity]);
  function deform(g,mode){
   const {p,rest,normal,weights,zone,zoneNext,zoneBlend,pattern,variants}=g,mask=variants?.[mode]||weights,a=p.array;
   for(let i=0;i<p.count;i++){
@@ -75,7 +75,8 @@ export function bindSecondarySurface(T,mesh,{kind='cloth',max,...config}={}){
   }p.needsUpdate=true;
   if(settings.groom)g.geo.computeVertexNormals();
  }
- return {mesh,kind,step(dt,{enabled=true,mode=null}={}){
+ return {mesh,kind,step(dt,{enabled=true,mode=null,renderInterval=0}={}){
+  deformAge+=Math.max(0,dt||0);
   const m=tracker.sample(dt),vel=m.velocity,acc=m.acceleration,ang=m.angular;age+=clamp(dt||0,0,.1);energy=0;let modified=mode!==lastMode||enabled!==lastEnabled;
   for(let i=0;i<num;i++){
    const s=springs[i],region=i%2?-1:1,top=i>=2?1:.72,A=settings.max;
@@ -91,7 +92,7 @@ export function bindSecondarySurface(T,mesh,{kind='cloth',max,...config}={}){
    }else stepSecondarySpring(s,dt,enabled?[sx,sy,sz]:[0,0,0]);energy+=mag(s.x)+mag(s.v)*.04;
    if(s.x.some((n,k)=>Math.abs(n-last[i][k])>2e-5))modified=true;
   }
-  if(modified){peak=0;minDot=0;changed=0;deform(main,mode);for(const o of outlines)deform(o,mode);springs.forEach((s,i)=>last[i]=s.x.slice());lastMode=mode;lastEnabled=enabled;}
+  if(modified&&(deformAge>=renderInterval||mode!==lastMode||enabled!==lastEnabled)){deformAge=0;peak=0;minDot=0;changed=0;deform(main,mode);for(const o of outlines)deform(o,mode);springs.forEach((s,i)=>last[i]=s.x.slice());lastMode=mode;lastEnabled=enabled;}
  },metrics(){return {name:mesh.name,kind,vertices:main.p.count,peak:+peak.toFixed(6),changed,minDot:+minDot.toFixed(7),energy:+energy.toFixed(6),max:settings.max}}};
 }
 function shown(o){for(let p=o;p;p=p.parent)if(!p.visible)return false;return true;}
@@ -122,7 +123,7 @@ export function createHeroSecondaryPhysics(T,{ben,benCompanion,johnny,reed,sue,b
      const badge=/continuous fitted suit/.test(o.name)?smooth(.06,.12,z)*(1-smooth(.08,.14,Math.abs(x)))*Math.exp(-Math.pow((y-(name==='Reed'?1.352:1.303))/.12,2)):0;return Math.sin(Math.PI*t)**2*(1-badge);
    }});
  }
- return {step(dt,{flame=false}={}){for(const [name,list] of Object.entries(sets))for(const s of list)s.step(dt,{enabled:shown(s.mesh)&&(name!=='Johnny'||!flame)});},metrics(){return Object.fromEntries(Object.entries(sets).map(([name,list])=>[name,list.map(s=>s.metrics())]));}};
+ return {step(dt,{flame=false,renderInterval=0}={}){for(const [name,list] of Object.entries(sets))for(const s of list)s.step(dt,{enabled:shown(s.mesh)&&(name!=='Johnny'||!flame),renderInterval});},metrics(){return Object.fromEntries(Object.entries(sets).map(([name,list])=>[name,list.map(s=>s.metrics())]));}};
 }
 function sharonMasks(){
  function armWeight({skin,indices,i}){if(!skin||!indices)return 0;let n=0;for(let k=0;k<4;k++){const bone=indices.array[i*4+k];if(bone>=2&&bone<=7)n+=skin.array[i*4+k];}return smooth(.14,.72,n);}

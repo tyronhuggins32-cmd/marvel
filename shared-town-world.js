@@ -5,7 +5,7 @@ import {rebuildResidenceMass240} from './residence-model240.js?v=240';
 import {createInkArchitecture} from './ink-architecture200.js?v=200';
 import {addPlantCourtyard209,buildFactoryRoof209,createPlantOverhead209} from './factory-art209.js?v=209';
 import {createTownTree,stepTownWind214} from './environment-polish.js?v=214';
-import {buildTrafficVehicle,PERIOD_TRAFFIC} from './vehicle-models.js?v=255';
+import {buildTrafficVehicle,PERIOD_TRAFFIC} from './vehicle-models.js?v=262';
 
 // Source of truth for the actual full free-roam King’s Crossing geometry.
 // Extracted from the original hero world; no second simplified map.
@@ -648,19 +648,33 @@ const hillMaterial=envMat(0x788760);if(!heroFeatures)for(const side of [-1,1])fo
 // decoration of the same material within a small spatial cell.
 function batchStatic(parent,excluded=new Set(),cell=18){
  const bins=new Map();let count=0;
+ // Exact standard-material compatibility: keep all texture/lighting/render
+ // state, only move diffuse tint into a vertex attribute. Never combine
+ // transparent, shader-customized, animated, or independently owned meshes.
+ const colored=m=>parent!==scene&&m.isMeshStandardMaterial&&!m.isMeshPhysicalMaterial&&!m.vertexColors&&!m.transparent&&m.onBeforeCompile===T.Material.prototype.onBeforeCompile&&!m.alphaHash;
+ const keyOf=m=>colored(m)?['tint',m.type,m.map?.uuid,m.bumpMap?.uuid,m.normalMap?.uuid,m.roughnessMap?.uuid,m.metalnessMap?.uuid,m.aoMap?.uuid,m.emissiveMap?.uuid,m.lightMap?.uuid,m.displacementMap?.uuid,m.alphaMap?.uuid,m.envMap?.uuid,m.roughness,m.metalness,m.bumpScale,m.normalScale?.x,m.normalScale?.y,m.normalMapType,m.aoMapIntensity,m.lightMapIntensity,m.displacementScale,m.displacementBias,m.emissive?.getHex(),m.emissiveIntensity,m.envMapIntensity,m.side,m.depthTest,m.depthWrite,m.depthFunc,m.colorWrite,m.opacity,m.alphaTest,m.polygonOffset,m.polygonOffsetFactor,m.polygonOffsetUnits,m.toneMapped,m.fog,m.flatShading,m.blending,m.premultipliedAlpha,m.dithering,m.wireframe].join(':'):m.uuid;
  for(const o of [...parent.children]){
   if(!o.isMesh||o.isInstancedMesh||!o.visible||excluded.has(o)||o.userData.publicInfrastructure||o.children.length||Array.isArray(o.material)||o.material.transparent||o.geometry.attributes.color||!o.geometry.attributes.position)continue;
-  count++;const key=o.material.uuid+':'+o.castShadow+':'+o.receiveShadow+':'+Math.floor(o.position.x/cell)+':'+Math.floor(o.position.z/cell);
+  count++;const key=keyOf(o.material)+':'+o.castShadow+':'+o.receiveShadow+':'+o.renderOrder+':'+Math.floor(o.position.x/cell)+':'+Math.floor(o.position.z/cell);
   if(!bins.has(key))bins.set(key,[]);bins.get(key).push(o);
  }
  parent.userData.unbatchedMeshCount=Math.max(parent.userData.unbatchedMeshCount||0,parent.children.length);
  for(const list of bins.values()){
-  if(list.length<3)continue;
-  const pp=[],nn=[],uu=[];
-  for(const mesh of list){mesh.updateMatrix();const g=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry.clone();g.applyMatrix4(mesh.matrix);if(!g.attributes.normal)g.computeVertexNormals();
-   const p=g.attributes.position.array,n=g.attributes.normal.array,uv=g.attributes.uv?.array;for(const v of p)pp.push(v);for(const v of n)nn.push(v);if(uv){for(const v of uv)uu.push(v)}else for(let j=0;j<p.length/3;j++)uu.push(0,0);g.dispose();parent.remove(mesh);}
-  const merged=new T.BufferGeometry();merged.setAttribute('position',new T.Float32BufferAttribute(pp,3));merged.setAttribute('normal',new T.Float32BufferAttribute(nn,3));merged.setAttribute('uv',new T.Float32BufferAttribute(uu,2));merged.computeBoundingSphere();
-  const mesh=new T.Mesh(merged,list[0].material);mesh.castShadow=list[0].castShadow;mesh.receiveShadow=list[0].receiveShadow;mesh.userData.staticTownBatch=true;parent.add(mesh);
+  const useTint=colored(list[0].material);
+  if(list.length<(useTint?2:3))continue;
+  const nverts=list.reduce((n,m)=>n+(m.geometry.index?.count||m.geometry.attributes.position.count),0);
+  const pp=new Float32Array(nverts*3),nn=new Float32Array(nverts*3),uu=new Float32Array(nverts*2),cc=useTint?new Float32Array(nverts*3):null;
+  let off=0;
+  for(const mesh of list){
+   mesh.updateMatrix();const g=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry.clone();g.applyMatrix4(mesh.matrix);if(!g.attributes.normal)g.computeVertexNormals();
+   const p=g.attributes.position.array,n=g.attributes.normal.array,uv=g.attributes.uv?.array;
+   pp.set(p,off*3);nn.set(n,off*3);if(uv)uu.set(uv,off*2);
+   if(cc){const c=mesh.material.color;for(let i=off*3;i<(off+g.attributes.position.count)*3;i+=3){cc[i]=c.r;cc[i+1]=c.g;cc[i+2]=c.b;}}
+   off+=g.attributes.position.count;g.dispose();parent.remove(mesh);
+  }
+  const merged=new T.BufferGeometry();merged.setAttribute('position',new T.BufferAttribute(pp,3));merged.setAttribute('normal',new T.BufferAttribute(nn,3));merged.setAttribute('uv',new T.BufferAttribute(uu,2));if(cc)merged.setAttribute('color',new T.BufferAttribute(cc,3));merged.computeBoundingSphere();
+  const base=list[0].material,material=useTint?base.clone():base;if(useTint){material.color.set(0xffffff);material.vertexColors=true;}
+  const mesh=new T.Mesh(merged,material);mesh.castShadow=list[0].castShadow;mesh.receiveShadow=list[0].receiveShadow;mesh.renderOrder=list[0].renderOrder;mesh.userData.staticTownBatch=true;parent.add(mesh);
  }
 }
 const streetFinishRoot=new T.Group();streetFinishRoot.name='Original town · continuous curbs and paving';streetFinishRoot.userData.publicInfrastructure=true;scene.add(streetFinishRoot);
@@ -678,6 +692,7 @@ function updateCivilianHomes(pos,dt=.016){
   const entranceX=home.x+home.side*3.2,dist=Math.hypot(pos.x-entranceX,pos.z-home.z),inside=Math.abs(pos.x-home.x)<3.3&&Math.abs(pos.z-home.z)<2.9*(home.houseMass240?.zScale||1)&&pos.y<(home.houseMass240?.wallHeight||3.4)-.17;
   home.door.rotation.y=T.MathUtils.damp(home.door.rotation.y,dist<2.1||inside?-home.side*Math.PI/2:0,8,dt);
   home.roof.visible=!inside;
+  if(home.indoor)home.indoor.visible=inside||Math.hypot(pos.x-home.x,pos.z-home.z)<26&&Math.max(0,pos.y??0)<12;
  }
 }
 return {stepTreeWind:stepTownWind214,id:SHARED_TOWN_WORLD_ID,mat,ground,grid,obstacles,box,envMat,prop,slab,road,roadPaint,houseFinish,architectureMat,detailMesh,architecturalBox,townHomes,townResidents,houseLots,shopSites,streetSurfaces,streetFinishPlan,roadSurfaces:streetSurfaces,garageApron,recreationPad,trainingYard:{x:37,z:36},plantSite,tree,ROAD_CAR_TYPES,buildRoadCar,streetCars,shop,roadLinks,explorationItems,rooftopChecks,explorationStats,attilanMeshes,attilanObstacles,showAttilan,surfaceTexture,cityGround,updateCivilianHomes,updatePlantVisibility};

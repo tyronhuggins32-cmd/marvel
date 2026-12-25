@@ -159,7 +159,7 @@ export function visibleCountyChunks(chunks,p,{mobile=false}={}){
  const reach=mobile?43:64;
  return chunks.filter(c=>Math.hypot(Math.max(0,Math.abs(c.x-p.x)-22),Math.max(0,Math.abs(c.z-p.z)-22))<reach+(p.y>13?Math.min(20,p.y*.55):0));
 }
-export function createCountyStream(T,scene,{mobile=false}={}){
+export function createCountyStream(T,scene,{mobile=false,budgeted=false}={}){
  const plan=countyChunkPlan(), root=new T.Group();root.name='Outer King County · streamed districts';scene.add(root);
  const mats=new Map(),geos={box:new T.BoxGeometry(1,1,1),round:buildRoundCountyBox(T),leaf:new T.IcosahedronGeometry(.5,1),cone:new T.ConeGeometry(.5,1,7),cyl:new T.CylinderGeometry(.5,.5,1,12),shade:new T.CylinderGeometry(.35,.5,1,14),roof:buildCountyRoof(T,'gable'),barnroof:buildCountyRoof(T,'barn'),hiproof:buildCountyRoof(T,'hip')};
  for(let i=0;i<4;i++){geos['massroof240_'+i]=normalizedOuterRoof240(T,i,'roof');geos['massgable240_'+i]=normalizedOuterRoof240(T,i,'gable');for(const f of ['side','back','left','right'])geos['masswall240_'+i+'_'+f]=normalizedOuterWall240(T,i,f);}
@@ -227,11 +227,25 @@ export function createCountyStream(T,scene,{mobile=false}={}){
   advanceCountyWind(wind,Number.isFinite(dt)?dt:(now-lastWindTime)/1000);lastWindTime=now;
   windUniforms.time.value=wind.time;windUniforms.value.value=wind.value;
   const near=visibleCountyChunks(plan,p,{mobile}),next=near.map(c=>c.id).join('|');
-  if(signature!==next){
-   signature=next;const wanted=new Set(near.map(c=>c.id));
-   for(const [id,g] of cache)if(!wanted.has(id)){removeChunk(g);cache.delete(id);unloaded++;}
-   for(const c of near)if(!cache.has(c.id))make(c);
+  const wanted=new Set(near.map(c=>c.id));
+  if(signature!==next||budgeted){
+   signature=next;
+   // A short outer hysteresis avoids recycling whole batches when crossing the
+   // same boundary. Gameplay collision records are never streamed.
+   for(const [id,g] of cache)if(!wanted.has(id)){
+    const c=plan.find(c=>c.id===id),distance=c?Math.hypot(Math.max(0,Math.abs(c.x-p.x)-22),Math.max(0,Math.abs(c.z-p.z)-22)):Infinity;
+    if(!budgeted||distance>(mobile?43:64)+(p.y>13?Math.min(20,p.y*.55):0)+9){removeChunk(g);cache.delete(id);unloaded++;}
+   }
   }
+  const pending=near.filter(c=>!cache.has(c.id));
+  if(budgeted){
+   const distance=c=>Math.hypot(Math.max(0,Math.abs(c.x-p.x)-22),Math.max(0,Math.abs(c.z-p.z)-22));
+   pending.sort((a,b)=>distance(a)-distance(b));
+   // The immediate surroundings are synchronous so a fast moving character
+   // cannot arrive at invisible architecture. Distant batches enter gradually.
+   let background=0;
+   for(const c of pending){if(distance(c)<=16||background<1){if(distance(c)>16)background++;make(c);}else break;}
+  }else for(const c of pending)make(c);
   currentHome=null;
   for(const g of cache.values())for(const r of g.userData.records.values()){
    const h=r.home;if(h.collapsed)continue;const inside=Math.abs(p.x-h.x)<h.w/2-.12&&Math.abs(p.z-h.z)<h.d/2-.12&&p.y<h.h-.10;

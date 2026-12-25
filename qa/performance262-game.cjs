@@ -1,0 +1,17 @@
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
+(async()=>{const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
+ const p=await b.newPage({viewport:{width:720,height:390},deviceScaleFactor:2,isMobile:true,hasTouch:true});p.setDefaultTimeout(180000);
+ const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});p.on('console',m=>{if(m.type()==='error'&&/shader|WebGLProgram/i.test(m.text()))errors.push(m.text())});
+ await p.addInitScript(()=>{localStorage.setItem('ff17.graphics.quality','cinematic');localStorage.setItem('ff17.art.style','illustrated');window.pad262=null;Object.defineProperty(navigator,'getGamepads',{value:()=>window.pad262?[window.pad262]:[]})});
+ for(const [u,f] of Object.entries({'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js':'three160.mjs','https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js':'three170.mjs','https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.17.3/+esm':'rapier.mjs'}))await p.route(u,r=>r.fulfill({path:path.join(process.env.CDN_VENDOR,f),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
+ const wait=(f,a=null)=>p.waitForFunction(f,a,{timeout:180000}),out=process.env.SCREENSHOT_DIR;fs.mkdirSync(out,{recursive:true});
+ const emit=(data,name)=>fs.writeFileSync(path.join(out,name+'.png'),Buffer.from(data.split(',')[1],'base64'));
+ const shot=async name=>{const q=await p.evaluate(()=>{const image=__chapterOneQA.gameplayFrame230();return {image,stats:__chapterOneQA.performance262(),state:__chapterOneQA.snapshot()}});emit(q.image,name);console.log(name,q.stats,q.state.position);assert(q.stats.draws.calls>0&&q.stats.draws.pixels>0);return q;};
+ await p.goto(process.env.BASE+'/index.html?qa=1&sampleRender=1',{waitUntil:'domcontentloaded',timeout:180000});console.log('DOM');await wait(()=>!!__chapterOneQA?.performance262);console.log('READY');
+ await p.evaluate(()=>document.querySelector('#menuPlay').click());await wait(()=>document.body.classList.contains('benFreeRoam'));
+ await p.evaluate(()=>__chapterOneQA.goToObjective(0,5,0,0));await p.keyboard.down('Shift');await p.keyboard.down('w');await wait(()=>__chapterOneQA.snapshot().speed>3);await shot('ben-running');await p.keyboard.up('w');await p.keyboard.up('Shift');
+ await p.evaluate(()=>{__chapterOneQA.startFlight(3);__chapterOneQA.goToObjective(0,60,24,Math.PI);window.pad262={id:'QA standard',mapping:'standard',connected:true,axes:[0,-1,0,0],buttons:Array.from({length:18},()=>({pressed:false,value:0}))}});await wait(()=>__chapterOneQA.snapshot().speed>25);await shot('johnny-flight');await p.evaluate(()=>window.pad262=null);
+ await p.evaluate(()=>__chapterOneQA.previewComicBurst244());await p.waitForTimeout(180);
+ const burst=await p.evaluate(()=>{const q=__chapterOneQA.comicBurstCapture244(.6);return {image:q?.image,stats:q?.metrics,render:__chapterOneQA.performance262()}});assert(burst.image);emit(burst.image,'comic-burst');assert(burst.stats.maxDrawCallsPerEffect===4);console.log('burst',burst.stats,burst.render);
+ await p.evaluate(()=>__chapterOneQA.restoreComicBurst244());assert.deepEqual(errors,[]);console.log('PASS actual game movement, flight and existing explosion visual render budget; sample render, not FPS benchmark');
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1})

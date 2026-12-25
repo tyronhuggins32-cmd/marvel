@@ -18,12 +18,12 @@ export function surveyRoute224(s,stage,x,z){
  return (STRANDED_SURVEYS224[stage]||[]).filter(p=>s.stage!==stage||!s.found.has(p.id))
   .map(p=>({...p,distance:Math.hypot(x-p.x,z-p.z)})).sort((a,b)=>a.distance-b.distance)[0]||null;
 }
-export function advanceSurvey224(s,stage,x,z,dt,{speed=0,grounded=true,paused=false}={}){
+export function advanceSurvey224(s,stage,x,z,dt,{speed=0,grounded=true,paused=false,focused=true}={}){
  const survey=STRANDED_SURVEYS224[stage];if(!survey)return null;
  if(s.stage!==stage){s.stage=stage;s.found.clear();s.target=null;s.dwell=0;s.completed=false;}
  if(s.completed)return {complete:true,remaining:0,near:null,progress:1};
  const near=surveyRoute224(s,stage,x,z);
- const eligible=near&&near.distance<1.12&&speed<1.1&&grounded&&!paused;
+ const eligible=near&&near.distance<1.12&&speed<1.1&&grounded&&!paused&&focused;
  if(!eligible){s.target=null;s.dwell=0;return {near,remaining:survey.length-s.found.size,progress:0};}
  if(s.target!==near.id){s.target=near.id;s.dwell=0;}
  s.dwell=Math.min(.65,s.dwell+Math.max(0,Math.min(.12,dt)));

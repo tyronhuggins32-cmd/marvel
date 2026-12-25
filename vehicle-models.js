@@ -314,7 +314,7 @@ export function buildSharonRoadster(T,color=0xf0cd52,{hoodOpen=true,showPlate=tr
  const L=4.30,W=2.30,r=.47,ax=1.39,wheels=[];
  // Central chassis tapered independently from the wings, with lowered cockpit cutout.
  const bodyShape=[[-1.99,.46,.74],[-1.83,.55,.82],[-1.56,.58,.85],[-.90,.61,.79],[-.38,.56,.74],[.27,.59,.72],[.72,.72,.66],[1.24,.75,.61],[1.72,.72,.53],[1.98,.62,.44]];
- const rings=bodyShape.map(([z,half,high])=>[[-half*.83,.36,z],[-half,.55,z],[-half*.95,high+.24,z],[-half*.78,high+.32,z],[0,high+.35,z],[half*.78,high+.32,z],[half*.95,high+.24,z],[half,.55,z],[half*.83,.36,z],[0,.33,z]]);
+ const rings=bodyShape.map(([z,half,high])=>{const recessed=z>=-.9&&z<=1.72,top=recessed?(z>.3?.94:.93):high+.35;return [[-half*.83,.36,z],[-half,.55,z],[-half*.95,high+.24,z],[-half*.78,recessed?top:high+.32,z],[0,recessed?.87:top,z],[half*.78,recessed?top:high+.32,z],[half*.95,high+.24,z],[half,.55,z],[half*.83,.36,z],[0,.33,z]]});
  loft(rings,M.paint);
  // Sculpted separate fenders wrap over the whole arc, sharing the same side-stepped silhouette.
  function wing(s,z,rear){
@@ -371,11 +371,37 @@ export function buildSharonRoadster(T,color=0xf0cd52,{hoodOpen=true,showPlate=tr
  const hoodHinge=new T.Group();g.add(hoodHinge);hoodHinge.position.set(0,1.14,.57);hoodHinge.rotation.x=hoodOpen?-.91:0;
  const hoodRings=[];for(let i=0;i<=10;i++){let t=i/10,z=t*1.33,w=lerp(.57,.40,t);hoodRings.push([[-w,.00,z],[-w*.96,.072,z],[-w*.62,.12,z],[0,.14,z],[w*.62,.12,z],[w*.96,.072,z],[w,.00,z],[0,-.025,z]]);}
  loft(hoodRings,M.paint,hoodHinge);tube([[0,.143,.02],[0,.143,1.31]],.011,M.black,hoodHinge);
- // Engine bay components sit recessed within the central hood.
- rounded(.95,.10,1.26,.025,0,1.115,1.235,M.black);
- rounded(.53,.18,.72,.045,0,1.18,1.24,M.darkMetal);
- for(let j=0;j<4;j++)rounded(.42,.026,.065,.010,0,1.283,.99+j*.14,M.chrome);
- for(const s of [-1,1]){A.bar([s*.34,1.22,.80],[s*.35,1.21,1.67],.021,M.black);rounded(.12,.15,.23,.025,s*.36,1.19,1.73,M.darkMetal);}
+ // True recessed bay, separate silver cast cover, cooler, hoses and inner wings.
+ // Decorative fiction: no operational repair simulation.
+ const beforeBay=new Set(g.children);
+ rounded(.97,.065,1.24,.025,0,.98,1.235,M.black);
+ for(const side of [-1,1]){
+  rounded(.045,.28,1.23,.016,side*.49,1.10,1.22,M.darkMetal);
+  rounded(.10,.035,1.20,.014,side*.47,1.24,1.24,M.paint);
+  tube([[side*.36,1.13,.82],[side*.40,1.19,1.0],[side*.40,1.15,1.47],[side*.28,1.13,1.74]],.028,M.black);
+ }
+ rounded(.49,.20,.73,.055,0,1.09,1.20,M.darkMetal);
+ rounded(.40,.075,.64,.022,0,1.235,1.20,M.chrome);
+ for(let j=0;j<6;j++)rounded(.36,.025,.037,.009,0,1.285,.95+j*.095,M.darkMetal);
+ rounded(.60,.29,.11,.035,0,1.05,1.80,M.darkMetal);
+ for(let k=0;k<9;k++)rounded(.025,.22,.03,.008,-.24+k*.06,1.07,1.74,M.chrome);
+ rounded(.11,.035,.11,.014,.04,1.23,1.79,M.chrome);
+ rounded(.22,.17,.29,.027,-.33,1.14,.84,M.black);
+ rounded(.20,.03,.27,.018,-.33,1.245,.84,M.darkMetal);
+ for(const d of [-1,1])cylinder(.025,.025,.035,-.33,1.26,.84+d*.08,d===1?M.red:M.chrome);
+ tube([[.21,1.16,1.63],[.30,1.29,1.62],[.34,1.31,1.51],[.31,1.18,1.35]],.042,M.rubber);
+ tube([[-.25,1.17,1.47],[-.33,1.26,1.46],[-.35,1.29,1.25]],.024,M.black);
+ // Lower the recessed assembly so no vent, hose or rib can poke through the closed bonnet.
+ const bay=new T.Group();for(const item of [...g.children])if(!beforeBay.has(item))bay.add(item);g.add(bay);bay.position.y=-.12;batch(T,bay);
+ // Thin hood reinforcement and clearly visible hand-lift tab at the nose.
+ for(const d of [-1,1])tube([[d*.44,.008,.12],[d*.35,.005,1.18]],.019,M.darkMetal,hoodHinge);
+ rounded(.22,.055,.12,.016,0,.02,1.31,M.chrome,hoodHinge);
+ // Stitched cockpit, gauge faces and windshield wipers.
+ for(const d of [-1,1]){
+  tube([[d*.53,1.015,-.58],[d*.53,1.015,-.1]],.010,M.chrome);
+  A.bar([d*.39,1.13,.445],[d*.22,1.43,.37],.013,M.black);
+ }
+ for(let k=0;k<3;k++){cylinder(.062,.062,.024,-.18+k*.16,1.15,.324,M.chrome,'z');cylinder(.049,.049,.027,-.18+k*.16,1.15,.309,M.black,'z');}
  // Optional text texture stays outside static material batch because it has UVs.
  rounded(.55,.18,.02,.018,0,.39,2.14,M.plate);rounded(.55,.18,.02,.018,0,.39,-2.15,M.plate);
  batch(T,hoodHinge);batch(T,g);
