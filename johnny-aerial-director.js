@@ -1,3 +1,4 @@
+import {FLIGHT_PHRASES263,samplePhrase263,stuntSpin263} from './johnny-flight263.js?v=263';
 import {COMIC_CASTS,sampleComicCast,blendComicPanel} from './johnny-cast197.js?v=197';
 // Original fantasy superhero animation presentation. No modification of
 // projectiles, targeting, damage, world collision, or input authority.
@@ -6,7 +7,7 @@ const arrayKeys=['hip','knee','shoulder','elbow','spread','ankle'];
 const scalarKeys=['bodyPitch','bodyRoll','chestPitch','chestTwist','chestRoll','headPitch','headYaw','headRoll','hoverBob'];
 const pose=(hip,knee,shoulder,elbow,spread,ankle,bodyPitch,chestPitch,headPitch)=>({hip,knee,shoulder,elbow,spread,ankle,bodyPitch,chestPitch,headPitch});
 const clip=(name,family,period,amplitude,body)=>Object.freeze({name,family,period,amplitude,...body});
-// Thirty independently authored full-body silhouettes. Each is sampled as a
+// Original 36 full-body silhouettes, plus 44 authored phrases. Each original is sampled as a
 // continuous loop: limbs, face orientation, torso and balance all move.
 export const AERIAL_CLIPS=Object.freeze([
  clip('Balanced sentinel','hover',3.8,.050,pose([-.16,-.14],[.30,.29],[-.22,-.22],[-.54,-.54],[.22,.22],[.12,.12],.02,.025,-.035)),
@@ -45,17 +46,20 @@ export const AERIAL_CLIPS=Object.freeze([
  clip('Arrowhead bank','swift',2.70,.035,pose([-.08,-.02],[.07,.14],[-2.28,-2.16],[-.14,-.13],[.12,.12],[.31,.29],1.37,-.07,-.46)),
  clip('Rocket streamline','nova',2.35,.030,pose([-.015,-.02],[.055,.065],[.72,.86],[-.04,-.05],[.052,.052],[.32,.31],1.43,-.14,-.56)),
  clip('Nova overdrive','nova',2.22,.036,pose([.0,-.04],[.06,.07],[-2.33,.87],[-.08,-.09],[.07,.08],[.32,.30],1.42,-.11,-.51))
+,
+ ...FLIGHT_PHRASES263
 ]);
-export function createAerialDirector(random=Math.random){return {random,selected:-1,family:'',pending:'',pendingAge:0,age:0,clock:0,nextAt:0,elapsed:0,pose:null,active:false,changes:0,override:null,transition:0};}
+export function createAerialDirector(random=Math.random){return {random,selected:-1,family:'',pending:'',pendingAge:0,age:0,clock:0,nextAt:0,elapsed:0,pose:null,active:false,changes:0,override:null,transition:0,clipAge:0,deck:Object.create(null),lastSpeed:0,accel:0,stunt:null,stuntAge:0,stuntCursor:[0,0,0]};}
 function familyFor(mode){if(mode==='hover')return 'hover';if(mode==='cruise')return 'travel';if(mode==='swift')return 'swift';return mode;}
 function sampleClip(c,clock,bank=0){
  const t=clock*Math.PI*2/c.period,beat=Math.sin(t),cross=Math.cos(t*.77);
  const id=AERIAL_CLIPS.indexOf(c),hover=c.family==='hover',fast=['nova','swift','dive'].includes(c.family);
  const a=c.amplitude*(hover?2.35:fast?1.85:2.6),phase=id*.73;
+ const phrase=c.keys?samplePhrase263(c,clock):c;
  const p={};
  for(const k of arrayKeys){
   const j=arrayKeys.indexOf(k);
-  p[k]=c[k].map((x,i)=>{
+  p[k]=phrase[k].map((x,i)=>{
    const side=i?1:-1,lag=t+phase+i*(1.15+(id%3)*.38)+j*.68;
    const wave=.72*Math.sin(lag)+.28*Math.sin(lag*2+.8);
    const accent=Math.pow(.5+.5*Math.sin(t+phase),3);
@@ -67,12 +71,12 @@ function sampleClip(c,clock,bank=0){
    return v;
   });
  }
- p.bodyPitch=c.bodyPitch+a*.65*Math.sin(t+phase);
+ p.bodyPitch=phrase.bodyPitch+a*.65*Math.sin(t+phase);
  p.bodyRoll=clamp(bank,-1.12,1.12)+a*.75*Math.sin(t+phase);
- p.chestPitch=c.chestPitch+a*.55*cross;
+ p.chestPitch=phrase.chestPitch+a*.55*cross;
  p.chestTwist=clamp(bank*.18,-.23,.23)+a*.8*Math.sin(t+phase+.5);
  p.chestRoll=-bank*.16+a*.55*Math.cos(t+phase);
- p.headPitch=c.headPitch+a*.65*Math.sin(t+.8);
+ p.headPitch=phrase.headPitch+a*.65*Math.sin(t+.8);
  p.headYaw=a*1.25*Math.sin(t*.5+phase)+bank*.20;
  p.headRoll=-bank*.18+a*.6*cross;
  p.hoverBob=hover?.095*beat+.028*Math.sin(t*2+phase):.025*beat;
@@ -99,32 +103,56 @@ function refineBraceOpenBloom(target,clock,speed,bank,vertical){
  target.hoverBob=.018*Math.sin(clock*2.2);
  return target;
 }
+const familyIds=Object.fromEntries([...new Set(AERIAL_CLIPS.map(c=>c.family))].map(f=>[f,AERIAL_CLIPS.flatMap((c,i)=>c.family===f?[i]:[])]));
 function pick(state,family){
- let ids=AERIAL_CLIPS.flatMap((c,i)=>c.family===family?[i]:[]);
- if(family==='nova')ids=ids.concat([12,13,16,21]); // compatible streamlined fantasy silhouettes
+ const ids=familyIds[family]||[];
  if(!ids.length)return state.selected;
- const rest=ids.filter(i=>i!==state.selected);
- const candidates=rest.length?rest:ids;
- return candidates[Math.min(candidates.length-1,Math.floor(state.random()*candidates.length))];
+ // Round-robin per context. Repeated turns and acceleration entries use
+ // different authored motion; persistent hover/travel can still rotate.
+ const next=(state.deck[family]??Math.floor(state.random()*ids.length))%ids.length;
+ state.deck[family]=(next+1)%ids.length;
+ return ids[next]===state.selected&&ids.length>1?ids[(next+1)%ids.length]:ids[next];
+}
+export function transitionFlightPose263(family,ordinal,age){
+ const ids=familyIds[family],index=ids[Math.abs(ordinal)%ids.length],clip=AERIAL_CLIPS[index];
+ return {index,label:clip.name,...samplePhrase263(clip,age)};
+}
+export function requestFlightTrick263(state,lateral,forward){
+ if(state.stunt!==null)return false;
+ const ids=familyIds.trick;let i;
+ if(Math.abs(lateral)>.25){
+  const side=lateral<0?0:1; i=side+(state.stuntCursor[side]++%2)*2;
+ }else if(Math.abs(forward)>.25)i=forward<0?4:5;
+ else i=6;
+ state.stunt=ids[i];state.stuntAge=0;return true;
 }
 function setSelection(s,id){
  if(!Number.isInteger(id)||id<0||id>=AERIAL_CLIPS.length)return;
- if(s.selected!==id){s.selected=id;s.changes++;}
+ if(s.selected!==id){s.selected=id;s.changes++;s.clipAge=0;}
  s.nextAt=60+clamp(s.random(),0,.999999)*60;s.elapsed=0;
 }
-export function selectAerialPreview(s,id){s.override=Number.isInteger(id)&&id>=0&&id<AERIAL_CLIPS.length?id:null;if(s.override!==null)setSelection(s,s.override);return s.override;}
-export function advanceAerialDirector(s,dt,wallDt,base,{flying=false,bank=0,vertical=0,speed=0}={}){
+export function selectAerialPreview(s,id){s.override=Number.isInteger(id)&&id>=0&&id<AERIAL_CLIPS.length?id:null;if(s.override!==null)setSelection(s,s.override);else{s.active=false;s.selected=-1;s.pose=null;}return s.override;}
+export function advanceAerialDirector(s,dt,wallDt,base,{flying=false,bank=0,vertical=0,speed=0,braking=false,allowTrick=true}={}){
  dt=clamp(dt,0,.06);wallDt=clamp(wallDt??dt,0,.25);
- if(!flying){s.active=false;s.pendingAge=0;s.pending='';s.pose=null;return {...base,clipIndex:-1,scheduledSeconds:s.nextAt};}
- const first=!s.active;s.active=true;s.clock+=dt;s.elapsed+=wallDt;
- let family=familyFor(base.mode);if(family==='launch')family='ascend';
+ if(!flying){s.active=false;s.pendingAge=0;s.pending='';s.pose=null;s.stunt=null;s.stuntAge=0;s.lastSpeed=0;s.accel=0;return {...base,clipIndex:-1,scheduledSeconds:s.nextAt};}
+ const first=!s.active;s.active=true;s.clock+=dt;s.elapsed+=wallDt;s.clipAge+=dt;
+ s.accel=lerp(s.accel,clamp((speed-s.lastSpeed)/Math.max(dt,.001),-100,100),1-Math.exp(-dt*8));s.lastSpeed=speed;
+ let family=familyFor(base.mode);
+ if(braking)family='brake';
+ else if(['travel','swift','nova','hover'].includes(family)&&s.accel>12&&speed>2)family='accel';
+ if(!allowTrick){s.stunt=null;s.stuntAge=0;}
+ if(s.stunt!==null){const trick=AERIAL_CLIPS[s.stunt];s.stuntAge+=dt;if(s.stuntAge>=trick.period){s.stunt=null;s.stuntAge=0;}else family='trick';}
+
  if(first){s.transition=.52;s.family=family;const id=s.override??pick(s,family);setSelection(s,id<0?0:id);}
  if(s.override!==null){if(s.selected!==s.override)setSelection(s,s.override);}
+ else if(s.stunt!==null){s.family='trick';if(s.selected!==s.stunt)setSelection(s,s.stunt);}
  else if(family!==s.family){
   if(s.pending!==family){s.pending=family;s.pendingAge=0;}s.pendingAge+=dt;
   if(s.pendingAge>.085){s.transition=.48;s.family=family;s.pending='';s.pendingAge=0;const id=pick(s,family);if(id>=0)setSelection(s,id);}
  }else{s.pending='';s.pendingAge=0;if(s.elapsed>=s.nextAt){const id=pick(s,s.family);if(id>=0)setSelection(s,id);}}
- const c=AERIAL_CLIPS[s.selected]??AERIAL_CLIPS[0],target=sampleClip(c,s.clock,bank);if(base.mode==='brake')refineBraceOpenBloom(target,s.clock,speed,bank,vertical);
+ const c=AERIAL_CLIPS[s.selected]??AERIAL_CLIPS[0],target=sampleClip(c,c.keys?(s.stunt===s.selected?s.stuntAge:s.clipAge):s.clock,bank);
+ if(c.name==='Brace-open bloom')refineBraceOpenBloom(target,s.clock,speed,bank,vertical);
+ const spin=stuntSpin263(c,s.stunt===s.selected?s.stuntAge:0);
  // The timed pose remains recognizable, but steering, ascent and braking
  // have priority in the render layer. No physical position is commanded.
  const contextual=['launch','ascend','descent','dive','bankLeft','bankRight','brake'].includes(base.mode);
@@ -141,7 +169,7 @@ export function advanceAerialDirector(s,dt,wallDt,base,{flying=false,bank=0,vert
  s.transition=Math.max(0,s.transition-dt);const p=s.pose,b=1-Math.exp(-dt*(s.transition>0?7.0:6.0)),fast=1-Math.exp(-dt*8.0);
  for(const k of arrayKeys)for(let i=0;i<2;i++)p[k][i]=lerp(p[k][i],target[k][i],b);
  for(const k of scalarKeys)p[k]=lerp(p[k],target[k],k==='bodyRoll'?fast:b);
- return {...base,...Object.fromEntries(arrayKeys.map(k=>[k,p[k].slice()])),...Object.fromEntries(scalarKeys.map(k=>[k,p[k]])),label:c.name,clipIndex:s.selected,scheduledSeconds:Math.max(0,s.nextAt-s.elapsed)};
+ return {...base,...Object.fromEntries(arrayKeys.map(k=>[k,p[k].slice()])),...Object.fromEntries(scalarKeys.map(k=>[k,p[k]])),label:c.name,clipIndex:s.selected,stuntRoll:spin.roll,stuntPitch:spin.pitch,scheduledSeconds:Math.max(0,s.nextAt-s.elapsed)};
 }
 // Visual-only performance of Johnny conjuring imaginary comic fire. The existing
 // game decides whether an effect was emitted; these keyframes never command it.

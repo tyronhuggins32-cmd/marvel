@@ -30,9 +30,9 @@ export function advanceFlight(state,dt,{flying=false,speed=0,vertical=0,bank=0,p
  else if(state.airAge<.45&&altitude<4.5&&vertical>0)mode='launch';
  else if(vertical<-3.5&&speed>11)mode='dive';
  else if(vertical<-3.0)mode='descent';
- else if(state.brake>.22&&speed>4&&!nova)mode='brake';
  else if(vertical>3.5)mode='ascend';
  else if(Math.abs(state.bank)>.21&&speed>3)mode=state.bank<0?'bankLeft':'bankRight';
+ else if(state.brake>.22&&speed>4&&!nova)mode='brake';
  else if(nova&&speed>8)mode='nova';
  else if(speed>23)mode='swift';
  else if(speed>3)mode='cruise';
