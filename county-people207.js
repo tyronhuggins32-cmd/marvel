@@ -1,5 +1,6 @@
 // V214 reference-led King County cast: closed anatomy, true local garment relief, distinct hair and eyes.
 import {COUNTY_PEOPLE_DATA as DATA} from './county-people-data207.js?v=214';
+import {createCountyBody251} from './county-body251.js?v=251';
 import {createCountyPortrait250} from './county-anatomy250.js?v=250';
 import {detailHumanSurface249,fitDetailCoordinates249} from './human-surface249.js?v=249';
 import {createCountyWardrobe214} from './county-wardrobe214.js?v=214';
@@ -274,10 +275,10 @@ function eyeGeo(T,headGeo,d,i,side){
 const caches=new WeakMap();
 function template(T,i){
  let c=caches.get(T);if(!c)caches.set(T,c=new Map());if(c.has(i))return c.get(i);
- const d=DATA[i],style=STYLES[i],shape=d.shape,body=decode(T,d.body),portrait=createCountyPortrait250(T,i,shape,style),head=portrait.head;
- const bpos=body.attributes.position;for(let k=0;k<bpos.count;k++){const y=bpos.getY(k);if(y>1.49){const f=clamp01((y-1.49)/.055);bpos.setXYZ(k,bpos.getX(k)*(1-.23*f),1.49+(y-1.49)*.32,bpos.getZ(k)*(1-.23*f));}}bpos.needsUpdate=true;body.computeVertexNormals();body.computeBoundingBox();body.computeBoundingSphere();
+ const d=DATA[i],style=STYLES[i],shape=d.shape,tailored=createCountyBody251(T,i,style),body=tailored?.body||decode(T,d.body),portrait=createCountyPortrait250(T,i,shape,style),head=portrait.head;
+ const bpos=body.attributes.position;for(let k=0;k<bpos.count;k++){const y=bpos.getY(k);if(!tailored&&y>1.49){const f=clamp01((y-1.49)/.055);bpos.setXYZ(k,bpos.getX(k)*(1-.23*f),1.49+(y-1.49)*.32,bpos.getZ(k)*(1-.23*f));}}bpos.needsUpdate=true;body.computeVertexNormals();body.computeBoundingBox();body.computeBoundingSphere();
  const wardrobe=createCountyWardrobe214(T,body,i,shape,style),wardrobeMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.88});wardrobeMat.onBeforeCompile=s=>{detailHumanSurface249(s,fitDetailCoordinates249(s),'cloth');commonFragment(s);};wardrobeMat.customProgramCacheKey=()=> 'countyWardrobe249';
- const out={shape,style,body,head,wardrobe,wardrobeMat,bodyMat:bodyMaterial(T,i,shape),faceMat:portrait.mat,hair:scalpGeo(T,i,shape,head),hairMat:hairMaterial(T,i),skinInk:ink(T,true),headInk:ink(T,false),eyeMat:eyeMaterial249(T,i,shape),eyes:portrait.eyes};
+ const out={shape,style,body,tailored,head,wardrobe,wardrobeMat,bodyMat:bodyMaterial(T,i,shape),faceMat:portrait.mat,hair:scalpGeo(T,i,shape,head),hairMat:hairMaterial(T,i),skinInk:ink(T,true),headInk:ink(T,false),eyeMat:eyeMaterial249(T,i,shape),eyes:portrait.eyes};
  if(i===1){out.hat=hatGeo(T,i);out.hatMat=new T.MeshStandardMaterial({color:i===1?0x9b6d32:0x4a5135,side:T.DoubleSide,roughness:.95});if(i===4)out.visor=visorGeo(T);}
  c.set(i,out);return out;
 }
@@ -293,6 +294,7 @@ export function createCountyPerson207(T,parent,index=0){
  const mesh=mark(new T.SkinnedMesh(t.body,t.bodyMat),'Connected period body');mesh.frustumCulled=true;mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.89,0),1.35);root.add(mesh);root.updateWorldMatrix(true,true);const skeleton=new T.Skeleton(bones);mesh.bind(skeleton);
  const outline=mark(new T.SkinnedMesh(t.body,t.skinInk),'Articulated ink silhouette');outline.frustumCulled=true;outline.boundingSphere=new T.Sphere(new T.Vector3(0,.89,0),1.35);outline.castShadow=outline.receiveShadow=false;root.add(outline);root.updateWorldMatrix(true,true);outline.bind(skeleton,mesh.bindMatrix);
  const wardrobe=mark(new T.SkinnedMesh(t.wardrobe,t.wardrobeMat),'Fitted relief collar, tunic and pocket layers');wardrobe.boundingSphere=new T.Sphere(new T.Vector3(0,.89,0),1.35);wardrobe.castShadow=false;root.add(wardrobe);root.updateWorldMatrix(true,true);wardrobe.bind(skeleton,mesh.bindMatrix);
+ const garments=[];if(t.tailored){mesh.visible=false;mesh.castShadow=false;outline.visible=false;for(const item of t.tailored.pieces){const g=mark(new T.SkinnedMesh(item.geometry,item.material),'County 251 '+item.kind);g.boundingSphere=new T.Sphere(new T.Vector3(0,.89,0),1.38);root.add(g);root.updateWorldMatrix(true,true);g.bind(skeleton,mesh.bindMatrix);garments.push(g);}}
  for(const a of arms)a.arm.rotation.z=0;for(const l of legs)l.leg.rotation.z=0;
  head.scale.set(i===0?.96:.93,.94,i===0?.97:.94);
  const face=mark(new T.Mesh(t.head,t.faceMat),'Individual face sculpt');head.add(face);
@@ -304,5 +306,5 @@ export function createCountyPerson207(T,parent,index=0){
  root.updateWorldMatrix(true,true);skeleton.update();
  let phase=(i+1)*.27,until=2.8+i*.21;
  function updateArt(dt=0){phase+=Math.min(.10,Math.max(0,dt));let q=Math.abs(phase-until);if(phase>until+.20)until=phase+3.5+.8*Math.sin(phase*1.17);let f=1-.91*Math.max(0,1-q/.115);for(const eye of eyes)eye.scale.y=f;face.morphTargetInfluences[0]=1-f;}
- return {root,head,arms,legs,mesh,wardrobe,skeleton,face,hair,eyes,index:i,role:style[0],updateArt,metrics:()=>({role:style[0],bodyVertices:t.body.attributes.position.count,faceVertices:t.head.attributes.position.count,wardrobeVertices:t.wardrobe.attributes.position.count,bones:bones.length,connected:true,cached:true})};
+ return {root,head,arms,legs,mesh,wardrobe,garments,skeleton,face,hair,eyes,index:i,role:style[0],updateArt,metrics:()=>({role:style[0],bodyVertices:t.body.attributes.position.count,faceVertices:t.head.attributes.position.count,wardrobeVertices:t.wardrobe.attributes.position.count,bones:bones.length,garments:garments.length,connected:true,cached:true})};
 }

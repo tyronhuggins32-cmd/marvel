@@ -1,0 +1,32 @@
+// Two reference-specific County men's garments and actual exposed anatomical
+// hands retargeted to the existing 12-bone skeleton. Render assets only.
+import {COUNTY_BODY251 as DATA} from './county-body251-data.js?v=251';
+import {detailHumanSurface249,fitDetailCoordinates249} from './human-surface249.js?v=249';
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function decode(T,d){
+ const g=new T.BufferGeometry(),p=Float32Array.from(new Int16Array(bytes(d.p).buffer),v=>v/16000);
+ g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('skinIndex',new T.Uint16BufferAttribute(bytes(d.j),4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(Float32Array.from(bytes(d.w),v=>v/255),4));g.setIndex(new T.BufferAttribute(new Uint16Array(bytes(d.i).buffer),1));g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();return g;
+}
+function union(T,geos){
+ const position=[],ji=[],w=[],indices=[];let base=0;
+ for(const g of geos){position.push(...g.attributes.position.array);ji.push(...g.attributes.skinIndex.array);w.push(...g.attributes.skinWeight.array);for(const i of g.index.array)indices.push(i+base);base+=g.attributes.position.count;}
+ const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(position,3));q.setAttribute('skinIndex',new T.Uint16BufferAttribute(ji,4));q.setAttribute('skinWeight',new T.Float32BufferAttribute(w,4));q.setIndex(indices);q.computeVertexNormals();q.computeBoundingBox();q.computeBoundingSphere();return q;
+}
+function material(T,role,style,kind){
+ const color=kind==='skin'?style[1]:kind==='shirt'?style[3]:kind==='pants'?style[4]:style[5],m=new T.MeshStandardMaterial({color,roughness:kind==='skin'?.63:kind==='boots'?.76:.88,metalness:0});
+ m.name=kind+' separately skinned material';
+ m.onBeforeCompile=s=>{
+ const c=fitDetailCoordinates249(s,'countyGarment251');
+ if(kind==='pants'||kind==='boots'){
+ s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',[
+ '#include <color_fragment>','vec3 cg251='+c+';',
+ kind==='pants'?'float pleat251=exp(-pow((abs(cg251.x)-.120)/.007,2.))*smoothstep(.20,.40,cg251.y)*(1.-smoothstep(.6,.78,cg251.y))*smoothstep(.025,.11,cg251.z);diffuseColor.rgb*=1.-pleat251*.15;':'float sole251=1.-smoothstep(.022,.045,cg251.y);float toe251=smoothstep(.08,.15,cg251.z)*(1.-smoothstep(.07,.11,cg251.y));diffuseColor.rgb*=1.-.53*sole251+.095*toe251;'
+ ].join('\n'));}
+ detailHumanSurface249(s,c,kind==='skin'?'face':'cloth');
+ };m.customProgramCacheKey=()=> 'county-body251-'+role+'-'+kind;return m;
+}
+export function createCountyBody251(T,role,style){
+ const d=DATA[role];if(!d)return null;
+ const pieces=Object.entries(d).map(([kind,data])=>({kind,geometry:decode(T,data),material:material(T,role,style,kind)}));
+ return {body:union(T,pieces.map(p=>p.geometry)),pieces,triangles:pieces.reduce((n,p)=>n+p.geometry.index.count/3,0)};
+}

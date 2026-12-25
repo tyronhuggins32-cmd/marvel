@@ -1,4 +1,4 @@
-import {createCourtHead251} from './inhuman-head251.js?v=251';
+import {createCourtHead251} from './inhuman-head251.js?v=252';
 // Original in-game anatomy, costumes and peaceful performances from Annual 18 (1984),
 // pp.15–18, 21, 28, 33, 36 and 40. The printed artwork is not embedded.
 // All actors share the actual Attilan scene. No pathfinding or scripted translation.
@@ -78,7 +78,7 @@ export function createInhumanCast(T,parent,{anchors=INHUMAN_CAST_ANCHORS,fits=nu
   triton:{h:1.81,w:1.04,top:M.lime,bottom:M.lime,arm:M.lime,glove:M.lime,boot:M.purple,skin:M.lime,aquatic:true}
  };
  function face(p,id,s){
-  if(id==='crystal'||id==='gorgon')return createCourtHead251(T,p,id,{mobile});
+  if(['crystal','gorgon','karnak','triton','medusa','bolt','celebrant'].includes(id))return createCourtHead251(T,p,id,{mobile});
   // Authored individual cranial silhouettes; nose bridge, cheekbones,
   // orbital recess and mouth/chin relief all belong to this single head.
   const config={crystal:{width:.96,jaw:.83,eye:.043,eyeH:.0105,nose:.026,chin:.006,cheek:.010,iris:0x47768c},
@@ -234,7 +234,7 @@ export function createInhumanCast(T,parent,{anchors=INHUMAN_CAST_ANCHORS,fits=nu
     tube(p,[[a*.14*w,.325,-.094],[a*.17*w,.24,-.128],[a*.138*w,.12,-.104]],.0026,thread,20);
   }
   // True volume neck, connected to torso.
-  if(id==='gorgon'){const neck=s.skin.clone();neck.color.setHex(0xca9976);neck.roughness=.72;loft(p,[[.385,.064,.058,0],[.412,.059,.054,-.002],[.437,.059,.053,-.002],[.450,.047,.043,-.002]],neck,40);}else if(id!=='crystal')loft(p,[[.385,.064,.058,0],[.445,.058,.055,0],[.465,.053,.047,0]],s.skin);
+  if(id==='gorgon'){const neck=s.skin.clone();neck.color.setHex(0xca9976);neck.roughness=.72;loft(p,[[.385,.064,.058,0],[.412,.059,.054,-.002],[.437,.059,.053,-.002],[.450,.047,.043,-.002]],neck,40);}else if(!['crystal','medusa','karnak','triton','bolt','celebrant'].includes(id))loft(p,[[.385,.064,.058,0],[.445,.058,.055,0],[.465,.053,.047,0]],s.skin);
   if(id==='crystal'){
    tube(p,[[-.076,.395,.057],[0,.350,.117],[.076,.395,.057]],.016,M.blue);
 
