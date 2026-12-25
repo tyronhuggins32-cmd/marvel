@@ -121,7 +121,7 @@ import {createTownTree,createRoadsideMeadow} from './environment-polish.js?v=178
 import {readQuality,QUALITY_PRESETS,applyVisualQuality,adjustQuality} from './visual-quality.js?v=160';
 import {createInkArchitecture} from './ink-architecture200.js?v=200';
 import {VoiceDirector} from './voice-director.js?v=227';
-import {RECORDED_VOICES227} from './recorded-voices227.js?v=227';
+import {RECORDED_VOICES227} from './recorded-voices227.js?v=257';
 import {OPENING_LINES227,FARM_EXCHANGE227,JULIE_CALL227,BAXTER_CALL227,renderExchange227} from './comic-dialogue227.js?v=227';
 import {createKingsCrossing,FF17_PART3_SAVE_KEY,FF17_PART3_MESSAGE} from './kings-crossing.js?v=255';
 import {poseSharonPursuit255} from './pursuit-presentation255.js?v=255';
@@ -533,19 +533,18 @@ const PANEL_DIRECTOR=[
 {id:'A17-P06-03',name:'NOT ALONE',text:'A hand reaches into her path. Someone has been watching.'},
 {id:'A17-P06-04',name:'THE FARMER',text:'A huge local farmer blocks Sharon’s escape and demands to know why she crossed the fence.'}
 ];
-const sharonVoices227=new VoiceDirector({manifest:RECORDED_VOICES227});
+const sharonVoices227=new VoiceDirector({manifest:RECORDED_VOICES227});sharonVoices227.setEnabled(localStorage.getItem("ff17.voice.enabled")!=="false");
 const callCaptions227=document.createElement('section');callCaptions227.id='comicCall227';callCaptions227.hidden=true;callCaptions227.style.cssText='position:fixed;z-index:29;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(440px,58vw);max-height:45dvh;background:#162536ed;color:#f8ebcf;border:1px solid #dbbd87;box-shadow:0 5px 22px #0006;border-radius:6px;padding:7px;overflow:auto;touch-action:pan-y;';document.body.append(callCaptions227);
 let callCaptionTimer227=0,callLineTimer227=0;
 function hideDialogue227(){clearTimeout(callCaptionTimer227);clearTimeout(callLineTimer227);callCaptions227.hidden=true;sharonVoices227.stop();}
-function showDialogue227(lines,{kind='conversation'}={}){hideDialogue227();for(const q of lines){const note=q.speaker+': '+q.text;if(!investigationNotes.includes(note))investigationNotes.push(note);sharonVoices227.play(q.speaker,q.text,{caption:false});}if(kind!=='call')return;
+function showDialogue227(lines,{kind='conversation'}={}){hideDialogue227();for(const q of lines){const note=q.speaker+': '+q.text;if(!investigationNotes.includes(note))investigationNotes.push(note);if(kind!=='call')sharonVoices227.play(q.speaker,q.text,{caption:false});}if(kind!=='call')return;
  callCaptions227.replaceChildren();const h=document.createElement('strong');h.textContent='TELEPHONE';h.style.cssText='font-size:10px;color:#efc886;';
- const dismiss=document.createElement('button');dismiss.textContent='×';dismiss.setAttribute('aria-label','Close dialogue');dismiss.style.cssText='float:right;padding:0 7px;font-size:12px';dismiss.onclick=()=>{callCaptions227.hidden=true;};
+ const dismiss=document.createElement('button');dismiss.textContent='×';dismiss.setAttribute('aria-label','Close dialogue');dismiss.style.cssText='float:right;padding:0 7px;font-size:12px';dismiss.onclick=()=>hideDialogue227();
  const full=document.createElement('button');full.textContent='Transcript';full.style.cssText='float:right;margin-right:5px;padding:0 6px;font-size:10px';
  const line=document.createElement('p');line.style.cssText='clear:both;margin:4px 0 0;line-height:1.25;font-size:clamp(11px,1.8vw,14px);';const transcript=renderExchange227(document,lines);transcript.hidden=true;
  full.onclick=()=>{transcript.hidden=!transcript.hidden;line.hidden=!transcript.hidden;full.textContent=transcript.hidden?'Transcript':'Collapse';};
  callCaptions227.append(h,dismiss,full,line,transcript);callCaptions227.hidden=false;let i=0;
- const next=()=>{const q=lines[i++];if(!q)return;line.textContent=q.speaker+': '+q.text;callLineTimer227=setTimeout(next,Math.min(4200,Math.max(2100,1300+q.text.length*25)));};next();
- callCaptionTimer227=setTimeout(()=>{callCaptions227.hidden=true;},14000);
+ const next=()=>{const q=lines[i++];if(!q){callCaptionTimer227=setTimeout(()=>{callCaptions227.hidden=true;},900);return;}line.textContent=q.speaker+': '+q.text;const take=sharonVoices227.chooseTake(q.speaker,q.text);sharonVoices227.play(q.speaker,q.text,{caption:false});callLineTimer227=setTimeout(next,Math.max(Math.min(4200,Math.max(2100,1300+q.text.length*25)),(take?.duration||0)*1000+150));};next();
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hideDialogue227();});
 let panelCursor=0,panelTimers=[],townChapter=null,sharedTown=null,townFinished=false;
@@ -557,7 +556,7 @@ function presentPanel(index,hold=1500){
  setTimeout(()=>{if(panelCursor===index)caption.classList.remove('show')},hold);
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){flash.classList.remove('pop');void flash.offsetWidth;flash.classList.add('pop');}
 }
-function playPanels(indices,spacing=1150){panelTimers.forEach(clearTimeout);panelTimers=[];let offset=0;for(const id of indices){const line=OPENING_LINES227[id],hold=Math.max(spacing,line?Math.min(7000,1900+line[1].length*39):spacing);panelTimers.push(setTimeout(()=>presentPanel(id,hold),offset));offset+=hold;}}
+function playPanels(indices,spacing=1150){panelTimers.forEach(clearTimeout);panelTimers=[];let offset=0;for(const id of indices){const line=OPENING_LINES227[id],hold=Math.max(spacing,line?Math.min(7000,1900+line[1].length*39):spacing,line?(sharonVoices227.chooseTake(line[0],line[1])?.duration||0)*1000+150:0);panelTimers.push(setTimeout(()=>presentPanel(id,hold),offset));offset+=hold;}}
 function setBeat(next,text,captionText='',panels=[]){stage=next;objective.textContent=text;if(panels.length)playPanels(panels);else if(captionText){caption.textContent=captionText;caption.classList.add('show');setTimeout(()=>caption.classList.remove('show'),2200)}}
 function initializeSharedTown(){
  return createKingsCrossing(THREE,scene,{player:bean,mobile:mobileGPU,deferStart:true,onUpdate(index,total,objectiveText,page,part=2){
