@@ -20,3 +20,7 @@ The manifest lists only individually rendered OGG files, with exact character an
 Both the main game and Sharon story import the updated manifest with a new cache key. Voices default to on (and can be disabled in the menu), independent of captions. Free-roam dialogue selects available exact recorded lines; the Inhuman meeting and Medusa's wedding now call the existing recording director. Opening panel and telephone caption holds respect the audio file duration.
 
 Actual rendered main-game browser QA opened King County free roam and confirmed an OGG pedestrian voice reached the media playing event with no browser speech synthesis calls or page errors. The separate Sharon story smoke test timed out loading the 3D page; complete story playback and physical iPhone/controller checks are not claimed. The independent director tests exercise mapped playback and browser decoding for the full voice pack.
+
+## Build 2.61 complete Annual 17 voice coverage
+
+All 194 existing Annual 17 story cues plus 35 existing resident, pedestrian and named royal cues are now present: 229 mapped OGG clips, 36 speaking identities, 1123.13 seconds and 7,061,643 bytes. Waveform verification passed all clips (mono 24 kHz, finite, no clipping or silence, matching duration). Real Chromium playback and decode succeeded for all 229; missing cues remain silent with subtitles. Black Bolt remains silent. These are original offline neural speech performances, not human voice actors. Annual 18 is not fully voiced. Neither browser TTS nor protected actor clips are used.
