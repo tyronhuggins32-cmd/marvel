@@ -59,8 +59,8 @@ const fragment=`
   #include <colorspace_fragment>
  }
 `;
-export function createAnnualComicRenderer(T,renderer,{style=readComicStyle(),detail=true}={}){
- let current=style,renderTarget=null,broken=false,lastWidth=0,lastHeight=0;
+export function createAnnualComicRenderer(T,renderer,{style=readComicStyle(),detail=true,pixelBudget=2450000,mobile=false}={}){
+ let current=style,renderTarget=null,broken=false,lastWidth=0,lastHeight=0,budget=Math.max(2450000,Math.min(8294400,pixelBudget));
  const output=new T.Vector2(),postScene=new T.Scene(),postCamera=new T.Camera();
  const u={tScene:{value:null},tDepth:{value:null},uTexel:{value:new T.Vector2(1,1)},uOutput:{value:new T.Vector2(1,1)},uNear:{value:.1},uFar:{value:200},uDepthEnabled:{value:1},uStrength:{value:1}};
  const material=new T.ShaderMaterial({name:'Annual 17 illustrated ink and halftone',uniforms:u,vertexShader:vertex,fragmentShader:fragment,depthTest:false,depthWrite:false,toneMapped:true});
@@ -68,7 +68,7 @@ export function createAnnualComicRenderer(T,renderer,{style=readComicStyle(),det
  function allocate(w,h){
   if(renderTarget&&w===lastWidth&&h===lastHeight)return;
   renderTarget?.dispose();lastWidth=w;lastHeight=h;
-  const hdr=renderer.extensions?.has?.('EXT_color_buffer_float');
+  const hdr=renderer.extensions?.has?.('EXT_color_buffer_float')&&!(mobile&&w*h>3500000);
   renderTarget=new T.WebGLRenderTarget(w,h,{type:hdr?T.HalfFloatType:T.UnsignedByteType,format:T.RGBAFormat,depthBuffer:true,stencilBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter});
   renderTarget.texture.colorSpace=T.LinearSRGBColorSpace;renderTarget.texture.generateMipmaps=false;
   renderTarget.depthTexture=new T.DepthTexture(w,h,T.UnsignedIntType);renderTarget.depthTexture.minFilter=renderTarget.depthTexture.magFilter=T.NearestFilter;
@@ -79,7 +79,7 @@ export function createAnnualComicRenderer(T,renderer,{style=readComicStyle(),det
   if(broken||current!=='illustrated'||renderer.getRenderTarget()!==null){renderer.render(scene,camera);return;}
   try{
    renderer.getDrawingBufferSize(output);
-   const dims=comicTargetSize(output.x,output.y);allocate(dims.width,dims.height);
+   const dims=comicTargetSize(output.x,output.y,budget);allocate(dims.width,dims.height);
    u.uOutput.value.copy(output);u.uNear.value=camera.near||.1;u.uFar.value=camera.far||200;u.uDepthEnabled.value=detail?1:0;u.uStrength.value=1;
    renderer.setRenderTarget(renderTarget);renderer.render(scene,camera);
    renderer.setRenderTarget(null);renderer.render(postScene,postCamera);
@@ -87,5 +87,5 @@ export function createAnnualComicRenderer(T,renderer,{style=readComicStyle(),det
    renderer.setRenderTarget(null);broken=true;console.warn('Illustrated mode unavailable; continuing with clean rendering.',err);renderer.render(scene,camera);
   }
  }
- return {render,setStyle(v){current=COMIC_STYLES.includes(v)?v:'illustrated';if(current==='clean'&&renderTarget){renderTarget.dispose();renderTarget=null;u.tScene.value=u.tDepth.value=null;lastWidth=lastHeight=0;}return current;},setDetail(v){detail=!!v;},get style(){return current;},get enabled(){return current==='illustrated'&&!broken;},dispose(){renderTarget?.dispose();material.dispose();quad.geometry.dispose();}};
+ return {render,setStyle(v){current=COMIC_STYLES.includes(v)?v:'illustrated';if(current==='clean'&&renderTarget){renderTarget.dispose();renderTarget=null;u.tScene.value=u.tDepth.value=null;lastWidth=lastHeight=0;}return current;},setDetail(v){detail=!!v;},setPixelBudget(v){budget=Math.max(2450000,Math.min(8294400,Number(v)||2450000));},get targetSize(){return {width:lastWidth,height:lastHeight,budget};},get style(){return current;},get enabled(){return current==='illustrated'&&!broken;},dispose(){renderTarget?.dispose();material.dispose();quad.geometry.dispose();}};
 }

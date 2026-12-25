@@ -9,7 +9,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
  const init=await state();await p.keyboard.down('w');try{await wait(z=>__chapterOneQA.lunarState().position[2]<z-.40,init.position[2]);}finally{await p.keyboard.up('w');}await shot('lunar-walk');
  for(const [id,x,z] of [['skrull',7,0],['kree',-7,5],['watcher',0,-8]]){
   await p.evaluate(([x,z])=>__chapterOneQA.lunarPlace(x,z),[x,z]);await wait(()=>document.querySelector('#lunarHint259')?.textContent.includes('EXAMINE'));
-  await p.evaluate(()=>document.querySelector('#lift').click());await wait(id=>__chapterOneQA.lunarState()?.activity?.id===id,id);await shot(id+'-activity');
+  await p.keyboard.down('g');await p.waitForTimeout(120);await p.keyboard.up('g');await wait(id=>__chapterOneQA.lunarState()?.activity?.id===id,id);await shot(id+'-activity');
   for(let i=0;i<3;i++){let q=(await state()).activity;assert.equal(q.step,i);
    if(q.kind==='match'){await p.evaluate(i=>[...document.querySelectorAll('#lunarActivity259 button')].filter(x=>x.textContent!=='Return to exploration')[i].click(),(q.target+1)%6);q=(await state()).activity;assert.equal(q.step,i);await p.evaluate(i=>{const b=[...document.querySelectorAll('#lunarActivity259 button')].filter(x=>x.textContent!=='Return to exploration');b[i].click()},q.target);}
    else{if(q.selected===q.target)await p.evaluate(()=>[...document.querySelectorAll('#lunarActivity259 button')].find(b=>b.textContent==='Turn ↷').click());await p.evaluate(()=>[...document.querySelectorAll('#lunarActivity259 button')].find(b=>b.textContent==='Confirm').click());assert.equal((await state()).activity.step,i);

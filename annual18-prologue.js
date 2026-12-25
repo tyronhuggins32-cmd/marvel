@@ -1,3 +1,4 @@
+import {createSceneryVFX260} from './scenery-vfx260.js?v=260';
 // Annual #18 pp. 2–12: playable lunar memory. Original reconstruction of
 // Bel-Dann, Raksor and the Watcher; no changes to later campaign mechanics.
 import {createLunarCharacter259} from './lunar-character259.js?v=259';
@@ -16,7 +17,7 @@ export function createLunarPrologue(T,{mobile=false,onComplete=()=>{}}={}){
  const scene=new T.Scene();scene.background=new T.Color(0x080f24);scene.fog=new T.Fog(0x17223c,37,125);
  const camera=new T.PerspectiveCamera(56,1,.1,220);camera.position.set(2.4,4.7,21.2);
  const ambient=new T.HemisphereLight(0xbfdcff,0x515c91,1.9);scene.add(ambient);const key=new T.DirectionalLight(0xffe6bd,2.8);key.position.set(-10,24,12);scene.add(key);const blue=new T.DirectionalLight(0x75a8d4,.85);blue.position.set(8,8,-14);scene.add(blue);
- const stage=createLunarEnvironment259(T,scene,{mobile}),root=stage.root;const ownedEnvironment=[];scene.traverse(o=>{if(o.isMesh||o.isPoints)ownedEnvironment.push(o)});
+ const stage=createLunarEnvironment259(T,scene,{mobile}),root=stage.root;const ownedEnvironment=[];scene.traverse(o=>{if(o.isMesh||o.isPoints)ownedEnvironment.push(o)});const lunarFX260=createSceneryVFX260(T,scene,{mobile}),lunarLamps260=stage.stations.map(s=>({x:s.x,y:2.79,z:s.z-.7}));
  // The protagonist is Uatu, the neutral archive witness, not a geometric pawn.
  const witness=createLunarCharacter259(T,root,'watcher',{mobile});witness.root.position.set(0,0,13);
  const kree=createLunarCharacter259(T,root,'kree',{mobile});kree.root.position.set(-9.6,0,2.9);kree.root.rotation.y=.37;
@@ -41,7 +42,7 @@ export function createLunarPrologue(T,{mobile=false,onComplete=()=>{}}={}){
  }
  refresh();
  function clear(x,z){return Math.abs(x)<14.7&&Math.abs(z)<18.8&&!stage.solids.some(o=>Math.abs(x-o.x)<o.w/2+.34&&Math.abs(z-o.z)<o.d/2+.34);}
- function update(dt,{rawDt=dt,keys={},pad=null,joy={x:0,y:0},interact=false,aspect=1}={}){
+ function update(dt,{rawDt=dt,keys={},pad=null,joy={x:0,y:0},interact=false,aspect=1,quality='balanced'}={}){
   if(finished)return;dt=clamp(dt,0,.06);time+=dt;intro+=Math.min(.12,rawDt);camera.aspect=aspect;camera.updateProjectionMatrix();
   const px=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+(joy.x||0)+(Math.abs(pad?.axes[0]||0)>.18?pad.axes[0]:0),pz=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+(joy.y||0)+(Math.abs(pad?.axes[1]||0)>.18?pad.axes[1]:0);
   const cameraInput=(keys.KeyL?1:0)-(keys.KeyJ?1:0)+(Math.abs(pad?.axes[2]||0)>.18?pad.axes[2]:0);if(!active)orbit+=dt*cameraInput*1.65;
@@ -67,7 +68,7 @@ export function createLunarPrologue(T,{mobile=false,onComplete=()=>{}}={}){
   else if(state.phase==='accord'){if(nav&&!navLatch){selected=(selected+nav+3)%3;refresh();}navLatch=!!nav;if(edge)options.children[selected]?.click();}
   else if(edge)complete();
   confirmLatch=pressed;refresh();
-  const radius=active?4.9:5.3, camYaw=orbit+(active?.57:.17),target=new T.Vector3(witness.root.position.x+Math.sin(camYaw)*radius,active?2.95:3.15,witness.root.position.z+Math.cos(camYaw)*radius);camera.position.lerp(target,1-Math.exp(-dt*5));const at=witness.root.position.clone().add(new T.Vector3(0,active?1.25:1.25,-.6));if(focusAt)at.lerp(new T.Vector3(focusAt.x,1.5,focusAt.z-.35),.35);camera.lookAt(at);
+  const radius=active?4.9:5.3, camYaw=orbit+(active?.57:.17),target=new T.Vector3(witness.root.position.x+Math.sin(camYaw)*radius,active?2.95:3.15,witness.root.position.z+Math.cos(camYaw)*radius);camera.position.lerp(target,1-Math.exp(-dt*5));const at=witness.root.position.clone().add(new T.Vector3(0,active?1.25:1.25,-.6));if(focusAt)at.lerp(new T.Vector3(focusAt.x,1.5,focusAt.z-.35),.35);camera.lookAt(at);lunarFX260.update(dt,{zone:'lunar',position:witness.root.position,camera,quality,anchors:{lamps:lunarLamps260,obstacles:stage.solids},motion:{grounded:true,speed:vel.length(),vx:vel.x,vz:vel.z,weight:.95}});
  }
- return {scene,camera,state,update,position:()=>witness.root.position.toArray(),activityState:()=>visualLunarActivity259(active),metrics:()=>({restored:completedActivityCount,discoveries:[...observed],cast:[witness,kree,skrull,cameo].map(a=>a.metrics()),phase:state.phase}),placeForQA(x,z){if(clear(x,z)){witness.root.position.set(x,0,z);vel.set(0,0,0);}return witness.root.position.toArray();},dispose(){panel.remove();hint.remove();activityUI.dispose();const geometries=new Set(),materials=new Set(),textures=new Set();for(const o of ownedEnvironment){if(o.geometry)geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m){materials.add(m);if(m.map)textures.add(m.map);}}}geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());scene.clear();},get finished(){return finished;}};
+ return {scene,camera,state,update,position:()=>witness.root.position.toArray(),activityState:()=>visualLunarActivity259(active),metrics:()=>({restored:completedActivityCount,scenery:lunarFX260.metrics(),discoveries:[...observed],cast:[witness,kree,skrull,cameo].map(a=>a.metrics()),phase:state.phase}),placeForQA(x,z){if(clear(x,z)){witness.root.position.set(x,0,z);vel.set(0,0,0);}return witness.root.position.toArray();},dispose(){panel.remove();hint.remove();activityUI.dispose();lunarFX260.dispose();const geometries=new Set(),materials=new Set(),textures=new Set();for(const o of ownedEnvironment){if(o.geometry)geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m){materials.add(m);if(m.map)textures.add(m.map);}}}geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());scene.clear();},get finished(){return finished;}};
 }

@@ -1,0 +1,11 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path');
+(async()=>{const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
+ const p=await b.newPage({viewport:{width:1920,height:1080},deviceScaleFactor:1});p.setDefaultTimeout(240000);
+ await p.route('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js',r=>r.fulfill({path:path.join(process.env.CDN_VENDOR,'three160.mjs'),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
+ await p.goto(process.env.BASE+'/visual-quality.js',{waitUntil:'commit'});
+ const result=await p.evaluate(async()=>{
+  document.body.innerHTML='';const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js'),{applyVisualQuality,qualityPixelBudget}=await import('/visual-quality.js'),{createAnnualComicRenderer}=await import('/annual-comic-render.js');
+  const r=new T.WebGLRenderer({antialias:false});r.setSize(innerWidth,innerHeight,false);document.body.append(r.domElement);const scene=new T.Scene();scene.background=new T.Color(0x25324c);const sun=new T.DirectionalLight(0xf4dfb1,2.5);sun.position.set(2,5,3);scene.add(sun,new T.HemisphereLight(0xd2e0ee,0x525563,1.5));const g=new T.Mesh(new T.TorusKnotGeometry(.9,.28,80,16),new T.MeshStandardMaterial({color:0x5795c8}));scene.add(g);const c=new T.PerspectiveCamera(55,innerWidth/innerHeight,.1,80);c.position.set(2.7,2.4,4.5);c.lookAt(0,0,0);
+  const q=applyVisualQuality(r,sun,'ultra4k',false,1);const comic=createAnnualComicRenderer(T,r,{style:'illustrated',detail:true,pixelBudget:qualityPixelBudget('ultra4k')});comic.render(scene,c);const out={canvas:[r.domElement.width,r.domElement.height],target:comic.targetSize,pixelRatio:q.ratio,enabled:comic.enabled};window.__quality260=out;return out;
+ });assert.deepEqual(result.canvas,[3840,2160]);assert.equal(result.target.width,3840);assert.equal(result.target.height,2160);assert(result.enabled);console.log('PASS actual 4K WebGL drawing buffer AND illustrated render target',result);
+ }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1})

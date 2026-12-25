@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden;background:#101a28}canvas{display:block}</style>
+<script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
+import {createSceneryVFX260} from '../scenery-vfx260.js';
+const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(1);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.outputColorSpace=T.SRGBColorSpace;document.body.append(renderer.domElement);
+let scene,camera,effect;
+function mesh(geo,mat,x,y,z){const o=new T.Mesh(geo,new T.MeshStandardMaterial({color:mat,roughness:.9}));o.position.set(x,y,z);scene.add(o);return o;}
+function box(w,h,d,c,x,y,z){return mesh(new T.BoxGeometry(w,h,d),c,x,y,z);}
+function start(zone,night=false,quality='cinematic'){
+ if(effect)effect.dispose();
+ scene=new T.Scene();scene.background=new T.Color(night?0x131d2c:zone==='lunar'?0x101a32:0x9bb5cb);scene.fog=new T.Fog(scene.background,30,62);
+ camera=new T.PerspectiveCamera(56,innerWidth/innerHeight,.1,120);scene.add(new T.HemisphereLight(night?0x849cc9:0xd5e5fd,0x556043,night?.8:1.55));const sun=new T.DirectionalLight(night?0x86a9d7:0xffdfb3,night?.4:2.1);sun.position.set(-9,20,7);scene.add(sun);
+ const pos={x:0,y:0,z:0},roads=[],vents=[],lamps=[],obstacles=[];
+ if(zone==='manhattan'){
+  box(60,.1,60,0x777e86,0,-.05,0);
+  for(const x of [-10,10])for(let z=-12;z<=12;z+=12){
+   const h=8+(z+12)/6;box(8,h,9,0x6a7b90,x,h/2,z);obstacles.push({x,z,w:8,d:9,h});
+   box(2,.65,1.3,0x3a4b62,x,h+.325,z);vents.push({x,y:h+.65,z});for(let j=0;j<5;j++)for(let k=0;k<4;k++)box(.05,.74,.9,0xb3cadb,x+(x<0?4.02:-4.02),1.3+j*1.35,z-2.6+k*1.65);
+  }
+  pos.x=-9;pos.y=10;pos.z=4;camera.position.set(-4,13,11);camera.lookAt(-10,9,0);
+ }else if(zone==='lunar'){
+  box(50,.18,50,0x8194af,0,-.12,0);for(let i=0;i<12;i++){box(.8,2.6,.7,0x4f6b88,(i%2?-1:1)*(5+i%3),1.3,-12+i*2);}
+  const planet=mesh(new T.SphereGeometry(4,28,16),0x4c821c,13,10,-30);
+  camera.position.set(4,3.4,8);camera.lookAt(0,.65,-4);
+ }else if(zone==='baxter'){
+  box(7,.2,8,0x917f62,0,-.1,0);box(7,3,.15,0x6a7580,0,1.5,-4);box(.15,3,8,0x73878f,-3.5,1.5,0);
+  box(2.2,.08,1.25,0xc3ab7e,0,.98,-1);for(const x of [-.8,.8])for(const z of [-1.45,-.55])box(.09,1,.09,0x685c4d,x,.5,z);
+  camera.position.set(2.8,2.6,3.2);camera.lookAt(0,1.2,-1.6);
+ }else{
+  box(60,.1,60,0x73824f,0,-.05,0);box(6,.025,60,0x62676b,0,.01,0);roads.push({x:0,z:0,w:6,d:60,y:.023});
+  for(let z=-15;z<=6;z+=7){box(.08,3,.08,0x565551,3.5,1.5,z);box(.42,.35,.42,0xe5b36b,3.5,3,z);lamps.push({x:3.5,y:2.95,z});}
+  for(let z=-15;z<=6;z+=5)for(const x of [-7,7]){box(.25,2.7,.25,0x574c39,x,1.35,z);mesh(new T.IcosahedronGeometry(1.7,1),0x4a6a3f,x,3,z);}
+  camera.position.set(4,3.2,9);camera.lookAt(0,1,-5);
+ }
+ effect=createSceneryVFX260(T,scene);const args={position:pos,camera,zone,quality,night,wetness:.65,anchors:{roads,vents,lamps,obstacles},motion:{grounded:zone!=='manhattan'&&zone!=='baxter',speed:3.8,vx:0,vz:3.8}};
+ for(let i=0;i<190;i++)effect.update(1/60,args);
+ renderer.render(scene,camera);return {metrics:effect.metrics(),render:renderer.info.render};
+}
+window.drawVFX260=start;window.ready=true;
+</script>

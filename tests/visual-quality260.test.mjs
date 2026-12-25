@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {ultraTarget,qualityPixelBudget,spec,adaptableQuality,adjustQuality} from '../visual-quality.js';
+import {comicTargetSize} from '../annual-comic-render.js';
+assert.deepEqual(ultraTarget(1920,1080),{ratio:2,width:3840,height:2160,pixels:8294400});
+assert.deepEqual(ultraTarget(1080,1920),{ratio:2,width:2160,height:3840,pixels:8294400});
+const wide=ultraTarget(1920,800);assert.equal(wide.width,3840);assert.equal(wide.height,1600);
+const capped=ultraTarget(1920,1080,2048);assert(capped.width<=2048&&capped.height<=2048);
+const q=adaptableQuality('ultra4k',true,3,{width:390,height:844});assert(q.ratio>=3&&q.config.max>3&&q.config.budget===8294400);
+for(let i=0;i<600;i++)adjustQuality(q,1/20);assert(q.ratio<q.config.max&&q.ratio>=q.config.min);
+for(let i=0;i<5000;i++)adjustQuality(q,1/60);assert(q.ratio>=q.config.max-.01);
+assert.deepEqual(comicTargetSize(3840,2160,qualityPixelBudget('ultra4k')),{width:3840,height:2160});assert(comicTargetSize(3840,2160).width<3840);
+assert(spec('cinematic',false,2).max<spec('ultra4k',false,1,{width:1920,height:1080}).max);
+console.log('PASS actual 3840×2160/2160×3840 target, GPU cap, aspect, adaptive fallback/recovery, full-res illustrated budget');
