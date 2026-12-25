@@ -9,3 +9,6 @@ MakeHuman CC0 core mesh and proxy (helper-tights), male morphology targets and d
 ## Render checks
 
 `qa/county-body251-render.cjs` renders both roles from front/profile/rear and closer head angles, including walking poses and finite-skeleton checks. Use the standard Chromium/vendor environment variables and optional `MOBILE=1` for 390×844. Physical mobile device testing has not been performed.
+
+## 2.52 extended male roles
+The farmer (role 1), hotel clerk (role 3), and mechanic (role 4) now use role-specific male source morphology, distinct sleeve lengths and garment palettes, proportioned wrists and individually shaped fingers. Role 1 and 3 use a continuous skinned shirt with rear clothing material details aligned to the front bib/waistcoat relief. A fitted collar bridge is generated from actual shirt-boundary edges and blends torso/neck pose weights. The redundant old neck patch is removed for these three roles to reveal the existing anatomical neck; roles 0/2 are retained bit-for-bit. No female body change. Minor asset stylization and static finger curl remain limitations. These are character art improvements, not parity with GTA V.

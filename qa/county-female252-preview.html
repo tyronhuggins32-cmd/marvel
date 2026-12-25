@@ -1,0 +1,16 @@
+<!DOCTYPE html><meta charset=utf-8><style>html,body{margin:0;overflow:hidden;background:#242d36}</style><script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import {createCountyPerson207 as after} from '../county-people207.js?v=252';
+import {createPerformance,poseCivilian} from '../motion-quality.js?v=250';
+const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(1);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;document.body.append(renderer.domElement);
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,innerWidth/innerHeight,.1,40);scene.background=new T.Color(0x97a9ad);
+scene.add(new T.HemisphereLight(0xfff5ed,0x5c6167,2));const key=new T.DirectionalLight(0xffead8,2.7);key.position.set(-3,6,5);scene.add(key);const light=new T.DirectionalLight(0xa0b6da,1.0);light.position.set(3,4,-5);scene.add(light);
+const floor=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshStandardMaterial({color:0x99958b,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.006;scene.add(floor);
+const make=v=>{const owner=new T.Group();scene.add(owner);const rig=after(T,owner,5);return {owner,rig,state:createPerformance('Civilian',5),velocity:0}};
+const models={after:make('after')};
+function render(v,angle,walk=false,close=false){for(const m of Object.values(models))m.owner.visible=false;const actor=models[v];actor.owner.visible=true;
+ for(let i=0;i<46;i++){actor.velocity+=((walk?1.6:0)-actor.velocity)*(1-Math.exp(-8/60));actor.owner.position.z+=actor.velocity/60;poseCivilian(T,actor.rig,actor.state,1/60,actor.velocity);actor.rig.updateArt(1/60);}
+ const {owner,rig,state,velocity}=actor,y=close?1.55:.87,r=close?.75:3.25;camera.position.set(owner.position.x+Math.sin(angle)*r,y+.08,owner.position.z+Math.cos(angle)*r);camera.lookAt(owner.position.x,y,owner.position.z);renderer.render(scene,camera);return {image:renderer.domElement.toDataURL('image/png'),metrics:rig.metrics(),velocity,finite:rig.skeleton.bones.every(b=>b.matrixWorld.elements.every(Number.isFinite))};
+}
+window.countyFemale252={render};
+</script>

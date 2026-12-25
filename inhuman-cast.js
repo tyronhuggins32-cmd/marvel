@@ -1,4 +1,5 @@
-import {createCourtHead251} from './inhuman-head251.js?v=252';
+import {createCrystalCouture253} from './crystal-couture253.js?v=253';
+import {createCourtHead251} from './inhuman-head251.js?v=253';
 // Original in-game anatomy, costumes and peaceful performances from Annual 18 (1984),
 // pp.15–18, 21, 28, 33, 36 and 40. The printed artwork is not embedded.
 // All actors share the actual Attilan scene. No pathfinding or scripted translation.
@@ -318,14 +319,14 @@ export function createInhumanCast(T,parent,{anchors=INHUMAN_CAST_ANCHORS,fits=nu
   const s=specs[id],root=node(group);root.name=info[id].name;root.userData.inhuman=id;
   const q=anchors[id]||INHUMAN_CAST_ANCHORS[id],x=Array.isArray(q)?q[0]:q.x,z=Array.isArray(q)?q[1]:q.z;
   root.position.set(x,0,z);root.rotation.y=ceremonial&&index===2?Math.PI:index%2===0?1.1:-1.1;
-  const body=node(root,0,.805,0);suit(id,body,s);
-  const head=node(body,0,.455,0),features=face(head,id,s);const cape=ceremonial?ceremonyClothing(id,body):null;
+  const body=id==='crystal'?new T.Bone():node(root,0,.805,0);if(id==='crystal'){body.position.set(0,.805,0);root.add(body);}else suit(id,body,s);
+  const head=id==='crystal'?new T.Bone():node(body,0,.455,0);if(id==='crystal'){head.position.set(0,.455,0);body.add(head);}const features=face(head,id,s);const cape=ceremonial?ceremonyClothing(id,body):null;
   const arms=[],legs=[];
   for(const a of [-1,1]){
    const shoulder=new T.Bone();shoulder.position.set(a*.205*s.w,.315,0);body.add(shoulder);
    const elbow=new T.Bone();elbow.position.set(0,-.256,0);shoulder.add(elbow);
-   skinLimb(shoulder,elbow,[[-.478,.028*s.w,.031,0],[-.450,.038*s.w,.043,0],[-.382,.048*s.w,.053,.002],[-.317,.059*s.w,.054,-.001],[-.267,.053*s.w,.054,.007],[-.226,.061*s.w,.061,.007],[-.156,.071*s.w,.076,.007],[-.090,.078*s.w,.077,0],[-.028,.086*s.w,.081,-.002],[.027,.072*s.w,.071,-.001],[.053,.022*s.w,.029,0]],id==='crystal'?[s.arm,s.glove]:s.arm,id==='crystal'?-.249:null);
-   const hand=node(elbow,0,-.205,0);
+   if(id!=='crystal')skinLimb(shoulder,elbow,[[-.478,.028*s.w,.031,0],[-.450,.038*s.w,.043,0],[-.382,.048*s.w,.053,.002],[-.317,.059*s.w,.054,-.001],[-.267,.053*s.w,.054,.007],[-.226,.061*s.w,.061,.007],[-.156,.071*s.w,.076,.007],[-.090,.078*s.w,.077,0],[-.028,.086*s.w,.081,-.002],[.027,.072*s.w,.071,-.001],[.053,.022*s.w,.029,0]],id==='crystal'?[s.arm,s.glove]:s.arm,id==='crystal'?-.249:null);
+   const hand=id==='crystal'?new T.Bone():node(elbow,0,-.205,0);if(id==='crystal'){hand.position.y=-.205;elbow.add(hand);}if(id!=='crystal'){
    // Contoured palm and five individuated tapered digits (four fingers and
    // thumb); wrist is flush with the weighted forearm.
    loft(hand,[[-.075,.039*s.w,.021,.004],[-.052,.045*s.w,.031,0],[-.015,.038*s.w,.030,0],[.012,.029*s.w,.028,0]],s.glove);
@@ -335,7 +336,7 @@ export function createInhumanCast(T,parent,{anchors=INHUMAN_CAST_ANCHORS,fits=nu
     if(id==='gorgon')ellipsoid(base,M.pale,0,-len*.70,.016,.007*s.w,.013,.0025);
    }
    const thumb=node(hand,-a*.034*s.w,-.016,.006);thumb.rotation.z=-a*.47;thumb.rotation.x=-.32;loft(thumb,[[-.061,.003,.005,.009],[-.046,.012*s.w,.013,.005],[-.019,.017*s.w,.016,0],[.012,.015*s.w,.015,0]],s.glove,16);
-   if(id==='crystal')ring(elbow,.008,.053*s.w,.056,.006,M.blue);
+   }
    if(id==='gorgon')ring(elbow,-.18,.052*s.w,.05,.012,M.silver);
    if(id==='karnak')ring(elbow,-.18,.05,.05,.012,M.green2);
    if(id==='triton')for(let j=0;j<4;j++)tube(shoulder,[[-.04,-.05-j*.045,.055],[0,-.06-j*.045,.073],[.04,-.05-j*.045,.055]],.003,M.limeDark,6);
@@ -343,9 +344,9 @@ export function createInhumanCast(T,parent,{anchors=INHUMAN_CAST_ANCHORS,fits=nu
    const hip=new T.Bone();hip.position.set(a*.094*s.w,-.086,0);body.add(hip);
    const knee=new T.Bone();knee.position.y=-.378;hip.add(knee);
    const thighR=(s.heavy?.100:.082)*s.w,booted=['crystal','triton','gorgon'].includes(id);
-   skinLimb(hip,knee,[[-.679,.045*s.w,.048,0],[-.630,.051*s.w,.057,.003],[-.550,.068*s.w,.076,-.013],[-.463,.070*s.w,.068,-.010],[-.402,.060*s.w,.062,0],[-.356,.058*s.w,.063,.008],[-.287,.070*s.w,.070,.002],[-.183,thighR,.087,.004],[-.075,thighR,.081,-.003],[.018,.078*s.w,.067,-.002],[.05,.041*s.w,.043,0]],booted?[s.bottom,s.boot]:s.bottom,booted?-.375:null);
-   const toe=node(knee,0,-.273,0);
-   loft(toe,[[-.064,.071*s.w,.11,.047],[-.045,.076*s.w,.126,.043],[.01,.060*s.w,.072,.019],[.04,.046*s.w,.049,0]],s.boot);
+   if(id!=='crystal')skinLimb(hip,knee,[[-.679,.045*s.w,.048,0],[-.630,.051*s.w,.057,.003],[-.550,.068*s.w,.076,-.013],[-.463,.070*s.w,.068,-.010],[-.402,.060*s.w,.062,0],[-.356,.058*s.w,.063,.008],[-.287,.070*s.w,.070,.002],[-.183,thighR,.087,.004],[-.075,thighR,.081,-.003],[.018,.078*s.w,.067,-.002],[.05,.041*s.w,.043,0]],booted?[s.bottom,s.boot]:s.bottom,booted?-.375:null);
+   const toe=id==='crystal'?new T.Bone():node(knee,0,-.273,0);if(id==='crystal'){toe.position.y=-.273;knee.add(toe);}
+   if(id!=='crystal')loft(toe,[[-.064,.071*s.w,.11,.047],[-.045,.076*s.w,.126,.043],[.01,.060*s.w,.072,.019],[.04,.046*s.w,.049,0]],s.boot);
    if(id==='gorgon'){
     for(let k=0;k<4;k++)tube(hip,[[-.056,-.11-k*.056,.074],[0,-.109-k*.056,.088],[.055,-.11-k*.056,.074]],.006,M.oliveShade);
     for(const side of [-1,1]){
@@ -357,9 +358,10 @@ export function createInhumanCast(T,parent,{anchors=INHUMAN_CAST_ANCHORS,fits=nu
    if(id==='triton')ring(knee,-.02,.064*s.w,.064,.016,M.purple);
    legs.push({hip,knee,toe});
   }
+  const couture=id==='crystal'?createCrystalCouture253(T,body,head,arms,legs):null;
   // Normalize the standalone sculpt to distinct comic character proportions.
   const heightFactor=s.h/1.52;root.scale.set(1,heightFactor,1);batchStatic(root);
-  return {id,name:info[id].name,dialogue:info[id].dialogue,assistance:info[id].assistance,root,x,z,anchor:{x,z},v:{x:0,z:0},body,head,arms,legs,features,cape,index,age:index*.91,step:0,focusWeight:0,radius:s.heavy?.61:.41};
+  return {id,name:info[id].name,dialogue:info[id].dialogue,assistance:info[id].assistance,root,x,z,anchor:{x,z},v:{x:0,z:0},body,head,arms,legs,features,cape,couture,index,age:index*.91,step:0,focusWeight:0,radius:s.heavy?.61:.41};
  }
  const actors=Object.keys(specs).map(createActor);
  const length=(x,z)=>Math.hypot(x,z);

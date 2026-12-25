@@ -25,3 +25,10 @@ Do not mark this goal complete just because files were changed or a static rende
 - Generic later civilians receive an independent anatomical face pass, keeping their distinct palettes and fitted garments.
 - Crystal and Gorgon receive the anatomical face pass first; additional royal face and full-body refinements are still required.
 - Ordinary connected NPC gait uses the physics-authoritative velocity and distance, bounded stance anchors, tuned rate-independent start/stop blending, and secondary head/upper-body motion. Hero and hostile locomotion and gameplay are unchanged.
+
+## Checkpoints 2.51–2.52
+- All seven named Inhumans now have individually shaped anatomy-based head meshes. Crystal also has a separate skinned suit, gloves, boots and collar; the other six still use the earlier body rigs.
+- The six County role bodies now use independent garment/visible skin meshes with source anatomical hands. Two original male pilots have an angular upper-neck seam at close view; subsequent roles use a revised fitted neck opening. Female boot/cuff seams were checked and adjusted.
+- The two generic female archetypes have distinct body morphology with skinned clothing and shoe rim corrections. The three generic male bodies remain the earlier connected base.
+- Distant anatomical male faces can use the verified original-quad mesh (8,748 vs 34,992 face triangles), with the original face, textures and expression weights retained at close range. Actual near/far WebGL validation confirms the count reduction; no physical device frame rate claim.
+- Remaining: full-body improvements for all other named royal and generic male archetypes, finer hair and garment texture details, and individualized variations for repeated civilian identities.

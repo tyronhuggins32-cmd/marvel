@@ -1,6 +1,6 @@
-// Two reference-specific County men's garments and actual exposed anatomical
+// Five reference-specific County men's garments and actual exposed anatomical
 // hands retargeted to the existing 12-bone skeleton. Render assets only.
-import {COUNTY_BODY251 as DATA} from './county-body251-data.js?v=251';
+import {COUNTY_BODY251 as DATA} from './county-body251-data.js?v=252';
 import {detailHumanSurface249,fitDetailCoordinates249} from './human-surface249.js?v=249';
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 function decode(T,d){
@@ -22,6 +22,12 @@ function material(T,role,style,kind){
  '#include <color_fragment>','vec3 cg251='+c+';',
  kind==='pants'?'float pleat251=exp(-pow((abs(cg251.x)-.120)/.007,2.))*smoothstep(.20,.40,cg251.y)*(1.-smoothstep(.6,.78,cg251.y))*smoothstep(.025,.11,cg251.z);diffuseColor.rgb*=1.-pleat251*.15;':'float sole251=1.-smoothstep(.022,.045,cg251.y);float toe251=smoothstep(.08,.15,cg251.z)*(1.-smoothstep(.07,.11,cg251.y));diffuseColor.rgb*=1.-.53*sole251+.095*toe251;'
  ].join('\n'));}
+ if(kind==='shirt'&&(role===1||role===3)){
+  const tone=new T.Color(role===1?style[4]:0x48434b),rgb=`vec3(${tone.r.toFixed(5)},${tone.g.toFixed(5)},${tone.b.toFixed(5)})`;
+  s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',['#include <color_fragment>',`vec3 cg252=${c};`,
+   role===1?`float back252=(1.-smoothstep(-.045,.005,cg252.z))*smoothstep(.96,.985,cg252.y)*(1.-smoothstep(1.40,1.43,cg252.y));float strap252=1.-smoothstep(.019,.026,abs(abs(cg252.x)-mix(.035,.135,smoothstep(1.01,1.42,cg252.y))));float bib252=(1.-smoothstep(.14,.157,abs(cg252.x)))*(1.-smoothstep(1.10,1.13,cg252.y));diffuseColor.rgb=mix(diffuseColor.rgb,${rgb},back252*max(strap252,bib252));`:`float back252=(1.-smoothstep(-.018,.018,cg252.z))*smoothstep(.955,.982,cg252.y)*(1.-smoothstep(1.395,1.429,cg252.y));float vest252=1.-smoothstep(.137,.174,abs(cg252.x));diffuseColor.rgb=mix(diffuseColor.rgb,${rgb},back252*vest252);`
+  ].join('\n'));
+ }
  detailHumanSurface249(s,c,kind==='skin'?'face':'cloth');
  };m.customProgramCacheKey=()=> 'county-body251-'+role+'-'+kind;return m;
 }

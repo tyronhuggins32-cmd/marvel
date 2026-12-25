@@ -4,7 +4,8 @@
 import {COUNTY_PEOPLE_DATA as DATA} from './county-people-data207.js?v=214';
 import {createCivilianRelief249} from './civilian-relief249.js?v=249';
 import {createCivilianHeadGeometry250,createCivilianSkin250,createCivilianEyeGeometry250,createCivilianEyeMaterial250} from './civilian-face250.js?v=250';
-import {createCivilianBody251,civilianGarmentMaterial251,CIVILIAN_BODY251_RIG} from './civilian-body251.js?v=251';
+import {attachNpcHeadLod252} from './npc-head-lod252.js?v=252';
+import {createCivilianBody251,civilianGarmentMaterial251,CIVILIAN_BODY251_RIG} from './civilian-body251.js?v=252';
 const MAP=[0,3,5,1,5],HAIR=[0,3,5,2,5];
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 function rgb(T,x){const c=new T.Color(x);return 'vec3('+[c.r,c.g,c.b].map(q=>q.toFixed(6)).join(',')+')';}
@@ -111,13 +112,13 @@ function bodyMaterial(T,i,d,style,attilan){
 const caches=new WeakMap();
 function template(T,d,attilan){
  const i=((Math.floor(Number(d.style)||0)%5)+5)%5,key=JSON.stringify([i,d.skin,d.shirt,d.pants,d.hair,attilan]),k=MAP[i];let c=caches.get(T);if(!c)caches.set(T,c=new Map());if(c.has(key))return c.get(key);
- const raw=DATA[k],pilot=i===4,anatomy=pilot?createCivilianBody251(T):null,shape=pilot?{...raw.shape,shoulder:CIVILIAN_BODY251_RIG.shoulder,hip:CIVILIAN_BODY251_RIG.hip/.57,chest:.166,belly:.149}:raw.shape,body=anatomy?.body||decode(T,raw.body),head=createCivilianHeadGeometry250(T,i),role=['Broad collared worker','Blue formal jacket','Red tailored blouse','Olive older resident','Gold tailored blouse'][i];
+ const raw=DATA[k],pilot=i===2||i===4,anatomy=pilot?createCivilianBody251(T,i):null,shape=pilot?{...raw.shape,shoulder:CIVILIAN_BODY251_RIG.shoulder,hip:CIVILIAN_BODY251_RIG.hip/.57,chest:i===2?.162:.166,belly:i===2?.147:.149}:raw.shape,body=anatomy?.body||decode(T,raw.body),head=createCivilianHeadGeometry250(T,i),role=['Broad collared worker','Blue formal jacket','Red tailored blouse','Olive older resident','Gold tailored blouse'][i];
  // Maintain the clothing, skin and hair palette from the replaced models.
  // Attilan ceremonial contrast is confined to narrow trim and fasteners.
  const trim=new T.Color(d.shirt).lerp(new T.Color(attilan?0xd5be83:0xb5a592),.31).getHex(),dark=new T.Color(d.shirt).multiplyScalar(.62).getHex();
  const style=[role,d.skin,d.hair,d.shirt,d.pants,0x302b2b,[0x59412d,0x697988,0x544234,0x716a5f,0x5d7982][i],null,trim,dark];
  const wardrobe=createCivilianRelief249(T,anatomy?.proxy||body,i,shape,style,attilan),wardrobeMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.83});wardrobeMat.onBeforeCompile=commonFragment;wardrobeMat.customProgramCacheKey=()=> 'civilian-relief249';
- const out={i,pilot,shape,style,body,head,wardrobe,wardrobeMat,garments:anatomy?.layers.map((g,k)=>({g,mat:civilianGarmentMaterial251(T,k,style,attilan)}))||[],bodyMat:bodyMaterial(T,i,shape,style,attilan),faceMat:createCivilianSkin250(T,i,style),hair:i===3?null:scalpGeo(T,HAIR[i],shape,head,i===4),hairMat:hairMaterial(T,i,style),skinInk:ink(T,true),headInk:ink(T,false),eyeMat:createCivilianEyeMaterial250(T,i,style),eyes:[-1,1].map(s=>createCivilianEyeGeometry250(T,i,s))};c.set(key,out);return out;
+ const out={i,pilot,shape,style,body,head,wardrobe,wardrobeMat,garments:anatomy?.layers.map((g,k)=>({g,mat:civilianGarmentMaterial251(T,k,style,attilan,i)}))||[],bodyMat:bodyMaterial(T,i,shape,style,attilan),faceMat:createCivilianSkin250(T,i,style),hair:i===3?null:scalpGeo(T,HAIR[i],shape,head,i===4),hairMat:hairMaterial(T,i,style),skinInk:ink(T,true),headInk:ink(T,false),eyeMat:createCivilianEyeMaterial250(T,i,style),eyes:[-1,1].map(s=>createCivilianEyeGeometry250(T,i,s))};c.set(key,out);return out;
 }
 function mark(o,name){o.name=name;o.userData.sculptedSurface=true;o.userData.annualCharacter=true;o.castShadow=true;o.receiveShadow=true;return o;}
 export function createCivilian249(T,parent,d,attilan=false){
@@ -135,6 +136,7 @@ export function createCivilian249(T,parent,d,attilan=false){
  for(const a of arms)a.arm.rotation.z=0;for(const l of legs)l.leg.rotation.z=0;
  head.scale.set(i===0?.96:.93,.94,i===0?.97:.94);
  const face=mark(new T.Mesh(t.head,t.faceMat),'Textured individualized anatomical face with eyelids and ears');head.add(face);
+ attachNpcHeadLod252(T,head,face,{mobile:typeof window!=='undefined'&&Math.min(window.innerWidth,window.innerHeight)<520});
  const hair=t.hair?mark(new T.Mesh(t.hair,t.hairMat),'Surface-fitted sculpted hair'):null;if(hair){head.add(hair);const hairInk=mark(new T.Mesh(t.hair,t.headInk),'Hair contour');hairInk.castShadow=hairInk.receiveShadow=false;head.add(hairInk);}
  const eyes=t.eyes.map(({geometry,pivot})=>{const eye=mark(new T.Mesh(geometry,t.eyeMat),'Seated ocular globe and iris');eye.position.set(...pivot);head.add(eye);eye.castShadow=false;return eye;});
  root.updateWorldMatrix(true,true);skeleton.update();

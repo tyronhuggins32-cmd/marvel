@@ -1,0 +1,7 @@
+# County female role 5 — independent garment checkpoint
+
+Martha, Ruth, Nora and other role-5 residents retain the existing County portrait (2.50 anatomical head and hair), green dotted blouse, cream fold collar, magenta scarf, purple trousers, brown footwear and actor scale. The connected 9,201-vertex human surface reuses the documented MakeHuman CC0-derived visual source in Julie's anatomy module (see JULIE-ART249.md and SHARON-ART229.md). The source is re-fit to County's exact existing shoulder/elbow/hip bind pose and collapsed to the existing 12 moving bones. Head pose, character locomotion and gameplay/AI are unchanged.
+
+Four independent compact skinned parts provide restricted exposed neck/hand/forearm skin, woven printed blouse, draped full-length trousers and separately fitted brown shoes. A tucked waistband, scarf/collar buttons and footwear lining overlap the cut garment edges; actual hands have individual digit contours, no new gameplay or finger controller required. The separate existing relief is fit to the outer garment proxy.
+
+`tests/county-female252.test.mjs`: 97,200 finite deformed samples, all 12-bone weights normalized, no uncovered body skin outside the neck/forearms/hands. `qa/county-female252-preview.cjs`: actual WebGL close-up, front, rear, profile, three-quarter, moving front/profile and stop rendered no page or shader errors. Original and revised model were visually reviewed. Physical hardware is not verified.

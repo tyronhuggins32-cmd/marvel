@@ -84,6 +84,23 @@ def clip_mesh(p,w,tri,margins):
    for i in range(1,len(poly)-1):
     if len({poly[0],poly[i],poly[i+1]})==3:F.append((poly[0],poly[i],poly[i+1]))
  return compact(np.array(pos),np.array(skin),np.array(F,int))
+def fit_collar(data,shape):
+ p=np.frombuffer(base64.b64decode(data['p']),dtype='<i2').reshape((-1,3)).astype(float)/16000
+ f=np.frombuffer(base64.b64decode(data['i']),dtype='<u2').reshape((-1,3)).astype(int)
+ j=np.frombuffer(base64.b64decode(data['j']),dtype='u1').reshape((-1,4));v=np.frombuffer(base64.b64decode(data['w']),dtype='u1').reshape((-1,4)).astype(float)/255
+ w=np.zeros((len(p),12));np.add.at(w,(np.arange(len(p))[:,None],j),v)
+ edges={}
+ for a,b,c in f:
+  for x,y in ((a,b),(b,c),(c,a)):
+   k=tuple(sorted((x,y)));edges.setdefault(k,[]).append((x,y))
+ rim=[e[0] for e in edges.values() if len(e)==1 and min(p[e[0][0],1],p[e[0][1],1])>1.43]
+ ids=np.unique(rim);new={};pp=list(p);ww=list(w);ff=list(f)
+ for i in ids:
+  x,y,z=p[i];phi=np.arctan2(z-.004,x)
+  new[i]=len(pp);pp.append([shape['neck']*.68*np.cos(phi),1.467,.004+.034*np.sin(phi)]);q=np.zeros(12);q[0]=.30;q[1]=.70;ww.append(q)
+ for a,b in rim:ff.extend([(b,a,new[a]),(b,new[a],new[b])])
+ print('collar rim',len(rim))
+ return compact(np.array(pp),np.array(ww),np.array(ff,dtype=int))
 def relaxed_hands(P):
  # Pose-only curl from actual source finger pivots/weights, collapsed into the
  # existing forearm bone after fitting; no extra simulation bones.
@@ -103,29 +120,32 @@ def relaxed_hands(P):
 # Role shapes match existing bone centers. Source muscle/mass deliberately
 # differs between broad foreman and older official.
 def generate(role,shape,oldbody):
- em=role==0;P=shaped(.72 if em else .30);P=relaxed_hands(P)
+ em=role==0;P=shaped({0:.72,1:.12,2:.30,3:.06,4:.52}[role]);P=relaxed_hands(P)
+ # Distinct body proportions preserve the existing County identities.
+ ratio={0:1.,1:.85,2:1.,3:.76,4:.94}[role]
+ sleeveEnd={0:.11,1:.92,2:.92,3:.92,4:.38}[role]
  bottom=P[np.unique(rawbody)][:,1].min();S=np.zeros((N,12,3))
  # Torso nonuniform longitudinal mapping from real source pelvis/shoulder.
  y=P[:,1];knots=[bottom,-7.457,-3.109,1.152,2.085,3.404,4.779,5.815,7.827,9.300];ty=[0,.055,.43,.82,.948,1.09,1.23,1.36,1.58,1.77]
  targetY=np.interp(y,knots,ty)
  # Garment silhouette uses broad foreman mass or the less massive officer.
  # Make neckline narrower and fit source abdomen/chest by authored data.
- depth=.124 if em else .112
- sx=(.133 if em else .123)*(1+.04*np.exp(-((y-3.2)/1.5)**2))
+ depth=(.124 if em else .112)*ratio
+ sx=(.133 if em else .123)*ratio*(1+.04*np.exp(-((y-3.2)/1.5)**2))
  neck=smooth(y,6.1,7.8);sx*=1-.20*neck
  S[:,0]=np.stack([P[:,0]*sx,targetY,(P[:,2]-.16)*depth],1);S[:,1]=S[:,0]
  arm_t=np.zeros(N);arm_w=W[:,2]+W[:,3]+W[:,4]+W[:,5]
  for k,s in enumerate([-1,1]):
   side='r' if s<0 else 'l';A=joint(P,side+'-shoulder');B=joint(P,side+'-elbow');C=joint(P,side+'-hand')
   a=np.array([s*shape['shoulder'],1.36,0.]);u=np.array([s*np.sin(.49),-np.cos(.49),0.]);b=a+u*.266;c=b+u*.248
-  S[:,2+2*k],_=seg(P,A,B,a,b,.134 if em else .119)
-  S[:,3+2*k],t=seg(P,B,C,b,c,.115 if em else .106)
+  S[:,2+2*k],_=seg(P,A,B,a,b,(.134 if em else .119)*ratio)
+  S[:,3+2*k],t=seg(P,B,C,b,c,(.115 if em else .106)*ratio)
   if k==0:arm_t=np.where(P[:,0]<0,t,arm_t)
   else:arm_t=np.where(P[:,0]>=0,t,arm_t)
   H=joint(P,side+'-upper-leg');K=joint(P,side+'-knee');F=joint(P,side+'-ankle')
   h=np.array([s*shape['hip']*.57,.82,0.]);q=np.array([s*np.sin(.07),-np.cos(.07),0.]);knee=h+q*.39;ank=knee+q*.38
-  legIdx=6+3*k;S[:,legIdx],_=seg(P,H,K,h,knee,.119 if em else .108);S[:,legIdx+1],_=seg(P,K,F,knee,ank,.111 if em else .103)
-  off=P-F;S[:,legIdx+2]=ank+off*np.array([.103 if em else .098,.082,.106])
+  legIdx=6+3*k;S[:,legIdx],_=seg(P,H,K,h,knee,(.119 if em else .108)*ratio);S[:,legIdx+1],_=seg(P,K,F,knee,ank,(.111 if em else .103)*ratio)
+  off=P-F;S[:,legIdx+2]=ank+off*np.array([(.103 if em else .098)*ratio,.082,.106*ratio])
  out=(S*W[:,:,None]).sum(1);out[:,1]=np.maximum(.007,out[:,1])
  # Existing helper-tights is a separate clothing proxy, not raw skin. Add
  # drape as normal-space ease, stronger around muscular foreman waist and
@@ -146,12 +166,13 @@ def generate(role,shape,oldbody):
  cloth[:,2]+=z*(.24 if em else .13)*trouser
  # Shirt and trousers are independently skinned source garments. Cuff is
  # shaped at the physical sleeve opening rather than painted onto skin.
- sleeves=(.11-arm_t) if em else (.92-arm_t)
+ sleeves=sleeveEnd-arm_t
  armMask=smooth(arm_w,.23,.64)
  topmargin=(y-.965)*(1-armMask)+(sleeves*.20)*armMask
  # Remove all uncovered head/neck and avoid helper material over hands.
  neckOpening=1.455+.014*smooth(abs(x),.075,.18);topmargin=np.minimum(topmargin,neckOpening-y)
  shirt=clip_mesh(cloth,W,helper,topmargin)
+ if role in (1,3,4):shirt=fit_collar(shirt,shape)
  trousermargin=np.minimum(1.005-y,y-.088)*(1-armMask)-armMask
  clothPants=cloth+n*(.003+.004*np.exp(-((y-.98)/.075)**2))[:,None]
  # Smooth baggy crotch and hips of work trousers, avoid skin-tight anatomy.
@@ -167,7 +188,7 @@ def generate(role,shape,oldbody):
  # dark pinching in the overalls fabric. Keep all vertices fully clothed.
  front=(clothPants[:,2]>0)*smooth(legW,.1,.5)
  fork=np.exp(-((y-.765)/.085)**2)*np.exp(-(x/.105)**2)*front
- desired=(.120 if em else .115)-.020*(abs(x)/.17)**2
+ desired=((.120 if em else .115)-.020*(abs(x)/.17)**2)*ratio
  clothPants[:,2]+=np.maximum(0.,desired-clothPants[:,2])*fork*.83
  pants=clip_mesh(clothPants,W,helper,trousermargin)
  shoe=cloth.copy();shoe[:,1]=np.maximum(.004,shoe[:,1]);shoe[:,2]*=.91;shoe[:,2]=np.where(shoe[:,2]>.154,.154+(shoe[:,2]-.154)*.58,shoe[:,2]);shoe[:,1]+=np.exp(-((shoe[:,2]-.175)/.045)**2)*.006
@@ -175,7 +196,7 @@ def generate(role,shape,oldbody):
  boots=clip_mesh(shoe,W,helper,bootmargin)
  # Only exposed anatomical arms/hands + neck are included in the skin asset.
  # No unclothed torso, pelvic or legs triangles are exported.
- foreMargin=(arm_t-(.00 if em else .80))*armMask-(1-armMask)*2
+ foreMargin=(arm_t-(max(0.,sleeveEnd-.12)))*armMask-(1-armMask)*2
  # Preserve the approved County 2.50 neck attachment. The male raw
  # exposed skin export contains arms/hands only (never a lower face crop).
  skin=clip_mesh(out,W,rawbody,foreMargin)
@@ -192,9 +213,9 @@ def generate(role,shape,oldbody):
   u=np.frombuffer(base64.b64decode(a[k]),dtype=dt);v=np.frombuffer(base64.b64decode(b[k]),dtype=dt)
   if k=='i':v=v.astype(np.int64)+a['vertices']
   return b64(np.concatenate((u,v)),dt)
- skin=dict(vertices=skin['vertices']+neck['vertices'],triangles=skin['triangles']+neck['triangles'],**{k:concat_blob(skin,neck,k,dt) for k,dt in [('p','<i2'),('i','<u2'),('j','u1'),('w','u1')]})
+ if role in (0,2):skin=dict(vertices=skin['vertices']+neck['vertices'],triangles=skin['triangles']+neck['triangles'],**{k:concat_blob(skin,neck,k,dt) for k,dt in [('p','<i2'),('i','<u2'),('j','u1'),('w','u1')]})
  print(role,'garments',[(k,v['vertices'],v['triangles']) for k,v in [('shirt',shirt),('pants',pants),('boots',boots),('skin',skin)]])
  return dict(shirt=shirt,pants=pants,boots=boots,skin=skin)
 county=(Path('county-people-data207.js').read_text());d=json.loads(re.search(r'export const COUNTY_PEOPLE_DATA\s*=\s*(\[.*\])\s*;',county,re.S).group(1))
-out={str(i):generate(i,d[i]['shape'],d[i]['body']) for i in (0,2)}
+out={str(i):generate(i,d[i]['shape'],d[i]['body']) for i in (0,1,2,3,4)}
 Path('county-body251-data.js').write_text('// Derived fully clothed County garment shells and visible skin from licensed CC0 MakeHuman. See COUNTY-BODY251.md.\nexport const COUNTY_BODY251='+json.dumps(out,separators=(',',':'))+';\n')

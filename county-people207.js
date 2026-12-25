@@ -1,6 +1,7 @@
 // V214 reference-led King County cast: closed anatomy, true local garment relief, distinct hair and eyes.
 import {COUNTY_PEOPLE_DATA as DATA} from './county-people-data207.js?v=214';
-import {createCountyBody251} from './county-body251.js?v=251';
+import {createCountyBody251} from './county-body251.js?v=252';
+import {createCountyFemale252} from './county-female252.js?v=252';
 import {createCountyPortrait250} from './county-anatomy250.js?v=250';
 import {detailHumanSurface249,fitDetailCoordinates249} from './human-surface249.js?v=249';
 import {createCountyWardrobe214} from './county-wardrobe214.js?v=214';
@@ -275,7 +276,7 @@ function eyeGeo(T,headGeo,d,i,side){
 const caches=new WeakMap();
 function template(T,i){
  let c=caches.get(T);if(!c)caches.set(T,c=new Map());if(c.has(i))return c.get(i);
- const d=DATA[i],style=STYLES[i],shape=d.shape,tailored=createCountyBody251(T,i,style),body=tailored?.body||decode(T,d.body),portrait=createCountyPortrait250(T,i,shape,style),head=portrait.head;
+ const d=DATA[i],style=STYLES[i],shape=d.shape,tailored=i===5?createCountyFemale252(T,style):createCountyBody251(T,i,style),body=tailored?.body||decode(T,d.body),portrait=createCountyPortrait250(T,i,shape,style),head=portrait.head;
  const bpos=body.attributes.position;for(let k=0;k<bpos.count;k++){const y=bpos.getY(k);if(!tailored&&y>1.49){const f=clamp01((y-1.49)/.055);bpos.setXYZ(k,bpos.getX(k)*(1-.23*f),1.49+(y-1.49)*.32,bpos.getZ(k)*(1-.23*f));}}bpos.needsUpdate=true;body.computeVertexNormals();body.computeBoundingBox();body.computeBoundingSphere();
  const wardrobe=createCountyWardrobe214(T,body,i,shape,style),wardrobeMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.88});wardrobeMat.onBeforeCompile=s=>{detailHumanSurface249(s,fitDetailCoordinates249(s),'cloth');commonFragment(s);};wardrobeMat.customProgramCacheKey=()=> 'countyWardrobe249';
  const out={shape,style,body,tailored,head,wardrobe,wardrobeMat,bodyMat:bodyMaterial(T,i,shape),faceMat:portrait.mat,hair:scalpGeo(T,i,shape,head),hairMat:hairMaterial(T,i),skinInk:ink(T,true),headInk:ink(T,false),eyeMat:eyeMaterial249(T,i,shape),eyes:portrait.eyes};
@@ -302,7 +303,7 @@ export function createCountyPerson207(T,parent,index=0){
  const hair=mark(new T.Mesh(t.hair,t.hairMat),'Sculpted period hair');head.add(hair);if(i===2){hair.visible=false;hair.castShadow=false;}
  const hairInk=mark(new T.Mesh(t.hair,t.headInk),'Hair contour');hairInk.castShadow=hairInk.receiveShadow=false;head.add(hairInk);if(i===2)hairInk.visible=false;
  const eyes=t.eyes.map(({geometry,pivot,material})=>{const eye=mark(new T.Mesh(geometry,material),'Inset anatomical eye');eye.position.set(...pivot);head.add(eye);eye.castShadow=false;return eye;});
- if(t.hat){const hat=mark(new T.Mesh(t.hat,t.hatMat),'Period work hat');head.add(hat);if(t.visor)head.add(mark(new T.Mesh(t.visor,t.hatMat),'Curved cap visor'));}
+ if(t.hat){const hat=mark(new T.Mesh(t.hat,t.hatMat),'Period work hat');head.add(hat);if(i===1)hat.scale.set(1.10,1,1.10);if(t.visor)head.add(mark(new T.Mesh(t.visor,t.hatMat),'Curved cap visor'));}
  root.updateWorldMatrix(true,true);skeleton.update();
  let phase=(i+1)*.27,until=2.8+i*.21;
  function updateArt(dt=0){phase+=Math.min(.10,Math.max(0,dt));let q=Math.abs(phase-until);if(phase>until+.20)until=phase+3.5+.8*Math.sin(phase*1.17);let f=1-.91*Math.max(0,1-q/.115);for(const eye of eyes)eye.scale.y=f;face.morphTargetInfluences[0]=1-f;}

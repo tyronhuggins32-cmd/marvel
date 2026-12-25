@@ -3,6 +3,7 @@
 // trims are distinct original interpretations of Annual 18 pp.15/21.
 import {JOHNNY_ANATOMY229 as MALE} from './johnny-anatomy229-data.js?v=229';
 import {SHARON_HEAD229 as FEMALE} from './sharon-head229.js?v=229';
+import {attachNpcHeadLod252} from './npc-head-lod252.js?v=252';
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),bell=(x,m,w)=>Math.exp(-(((x-m)/w)**2)),smooth=(x,a,b)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
 const textures=new WeakMap();
@@ -267,6 +268,7 @@ function anatomicalEyeMaterial(T,id){
 }
 export function createCourtHead251(T,p,id,{mobile=false}={}){
  const female=id==='crystal'||id==='medusa',a=atlas(T,female),g=geo(T,female?FEMALE:MALE.face,female?10000:16000,id),face=mesh(T,p,g,skinMaterial(T,id,a),id+' individual licensed anatomical sculpture');
+ if(!female)attachNpcHeadLod252(T,p,face,{mobile});
  const eyes=[];
  if(female){for(const side of [-1,1]){
   const eg=new T.SphereGeometry(1,mobile?24:32,mobile?14:20),pos=eg.attributes.position,uv=eg.attributes.uv;
