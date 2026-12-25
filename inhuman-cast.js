@@ -1,3 +1,5 @@
+import {createBoltCouture255} from './bolt-couture255.js?v=255';
+import {createMedusaCouture254} from './medusa-couture254.js?v=254';
 import {createCrystalCouture253} from './crystal-couture253.js?v=253';
 import {createCourtHead251} from './inhuman-head251.js?v=253';
 // Original in-game anatomy, costumes and peaceful performances from Annual 18 (1984),
@@ -303,12 +305,10 @@ export function createInhumanCast(T,parent,{anchors=INHUMAN_CAST_ANCHORS,fits=nu
    const cape=node(body);
    if(id==='medusa'){
     clothDrape(cape,{top:.242,bottom:.51,high:.36,low:-.72,back:true,material:court.white,depth:.88});
-    clothDrape(body,{top:.155,bottom:.31,high:.095,low:-.80,material:court.violetDark});
-    clothDrape(body,{top:.170,bottom:.29,high:.075,low:-.50,material:court.white,back:true,depth:.91});
-    ring(body,.08,.158,.116,.009,M.silver);for(const a of [-1,1])tube(body,[[a*.075,.387,.063],[a*.153,.34,.125],[a*.19,.31,.101]],.011,M.silver,20);
+
    }else if(id==='bolt'){
     clothDrape(cape,{top:.251,bottom:.44,high:.365,low:-.74,back:true,material:court.white,depth:.90});
-    for(const a of [-1,1]){tube(body,[[a*.056,.39,.071],[a*.112,.31,.137],[a*.165,.26,.138],[a*.117,.19,.144],[a*.061,.128,.117]],.008,M.silver,24);tube(body,[[a*.14,.37,-.085],[a*.19,.26,-.12],[a*.14,.13,-.10]],.007,court.whiteShade,20);}
+
    }else if(id==='celebrant'){
     clothDrape(body,{top:.215,bottom:.37,high:.35,low:-.80,material:court.white,depth:.80});
     for(const a of [-1,1])tube(body,[[a*.061,.39,.065],[a*.085,.23,.15],[a*.106,.02,.16],[a*.14,-.40,.20],[a*.18,-.74,.23]],.005,court.whiteShade,24);
@@ -319,14 +319,15 @@ export function createInhumanCast(T,parent,{anchors=INHUMAN_CAST_ANCHORS,fits=nu
   const s=specs[id],root=node(group);root.name=info[id].name;root.userData.inhuman=id;
   const q=anchors[id]||INHUMAN_CAST_ANCHORS[id],x=Array.isArray(q)?q[0]:q.x,z=Array.isArray(q)?q[1]:q.z;
   root.position.set(x,0,z);root.rotation.y=ceremonial&&index===2?Math.PI:index%2===0?1.1:-1.1;
-  const body=id==='crystal'?new T.Bone():node(root,0,.805,0);if(id==='crystal'){body.position.set(0,.805,0);root.add(body);}else suit(id,body,s);
-  const head=id==='crystal'?new T.Bone():node(body,0,.455,0);if(id==='crystal'){head.position.set(0,.455,0);body.add(head);}const features=face(head,id,s);const cape=ceremonial?ceremonyClothing(id,body):null;
+  const connected=id==='crystal'||id==='medusa'||id==='bolt';
+  const body=connected?new T.Bone():node(root,0,.805,0);if(connected){body.position.set(0,.805,0);root.add(body);}else suit(id,body,s);
+  const head=connected?new T.Bone():node(body,0,.455,0);if(connected){head.position.set(0,.455,0);body.add(head);}const features=face(head,id,s);const cape=ceremonial?ceremonyClothing(id,body):null;
   const arms=[],legs=[];
   for(const a of [-1,1]){
    const shoulder=new T.Bone();shoulder.position.set(a*.205*s.w,.315,0);body.add(shoulder);
    const elbow=new T.Bone();elbow.position.set(0,-.256,0);shoulder.add(elbow);
-   if(id!=='crystal')skinLimb(shoulder,elbow,[[-.478,.028*s.w,.031,0],[-.450,.038*s.w,.043,0],[-.382,.048*s.w,.053,.002],[-.317,.059*s.w,.054,-.001],[-.267,.053*s.w,.054,.007],[-.226,.061*s.w,.061,.007],[-.156,.071*s.w,.076,.007],[-.090,.078*s.w,.077,0],[-.028,.086*s.w,.081,-.002],[.027,.072*s.w,.071,-.001],[.053,.022*s.w,.029,0]],id==='crystal'?[s.arm,s.glove]:s.arm,id==='crystal'?-.249:null);
-   const hand=id==='crystal'?new T.Bone():node(elbow,0,-.205,0);if(id==='crystal'){hand.position.y=-.205;elbow.add(hand);}if(id!=='crystal'){
+   if(!connected)skinLimb(shoulder,elbow,[[-.478,.028*s.w,.031,0],[-.450,.038*s.w,.043,0],[-.382,.048*s.w,.053,.002],[-.317,.059*s.w,.054,-.001],[-.267,.053*s.w,.054,.007],[-.226,.061*s.w,.061,.007],[-.156,.071*s.w,.076,.007],[-.090,.078*s.w,.077,0],[-.028,.086*s.w,.081,-.002],[.027,.072*s.w,.071,-.001],[.053,.022*s.w,.029,0]],id==='crystal'?[s.arm,s.glove]:s.arm,id==='crystal'?-.249:null);
+   const hand=connected?new T.Bone():node(elbow,0,-.205,0);if(connected){hand.position.y=-.205;elbow.add(hand);}if(!connected){
    // Contoured palm and five individuated tapered digits (four fingers and
    // thumb); wrist is flush with the weighted forearm.
    loft(hand,[[-.075,.039*s.w,.021,.004],[-.052,.045*s.w,.031,0],[-.015,.038*s.w,.030,0],[.012,.029*s.w,.028,0]],s.glove);
@@ -344,9 +345,9 @@ export function createInhumanCast(T,parent,{anchors=INHUMAN_CAST_ANCHORS,fits=nu
    const hip=new T.Bone();hip.position.set(a*.094*s.w,-.086,0);body.add(hip);
    const knee=new T.Bone();knee.position.y=-.378;hip.add(knee);
    const thighR=(s.heavy?.100:.082)*s.w,booted=['crystal','triton','gorgon'].includes(id);
-   if(id!=='crystal')skinLimb(hip,knee,[[-.679,.045*s.w,.048,0],[-.630,.051*s.w,.057,.003],[-.550,.068*s.w,.076,-.013],[-.463,.070*s.w,.068,-.010],[-.402,.060*s.w,.062,0],[-.356,.058*s.w,.063,.008],[-.287,.070*s.w,.070,.002],[-.183,thighR,.087,.004],[-.075,thighR,.081,-.003],[.018,.078*s.w,.067,-.002],[.05,.041*s.w,.043,0]],booted?[s.bottom,s.boot]:s.bottom,booted?-.375:null);
-   const toe=id==='crystal'?new T.Bone():node(knee,0,-.273,0);if(id==='crystal'){toe.position.y=-.273;knee.add(toe);}
-   if(id!=='crystal')loft(toe,[[-.064,.071*s.w,.11,.047],[-.045,.076*s.w,.126,.043],[.01,.060*s.w,.072,.019],[.04,.046*s.w,.049,0]],s.boot);
+   if(!connected)skinLimb(hip,knee,[[-.679,.045*s.w,.048,0],[-.630,.051*s.w,.057,.003],[-.550,.068*s.w,.076,-.013],[-.463,.070*s.w,.068,-.010],[-.402,.060*s.w,.062,0],[-.356,.058*s.w,.063,.008],[-.287,.070*s.w,.070,.002],[-.183,thighR,.087,.004],[-.075,thighR,.081,-.003],[.018,.078*s.w,.067,-.002],[.05,.041*s.w,.043,0]],booted?[s.bottom,s.boot]:s.bottom,booted?-.375:null);
+   const toe=connected?new T.Bone():node(knee,0,-.273,0);if(connected){toe.position.y=-.273;knee.add(toe);}
+   if(!connected)loft(toe,[[-.064,.071*s.w,.11,.047],[-.045,.076*s.w,.126,.043],[.01,.060*s.w,.072,.019],[.04,.046*s.w,.049,0]],s.boot);
    if(id==='gorgon'){
     for(let k=0;k<4;k++)tube(hip,[[-.056,-.11-k*.056,.074],[0,-.109-k*.056,.088],[.055,-.11-k*.056,.074]],.006,M.oliveShade);
     for(const side of [-1,1]){
@@ -358,7 +359,7 @@ export function createInhumanCast(T,parent,{anchors=INHUMAN_CAST_ANCHORS,fits=nu
    if(id==='triton')ring(knee,-.02,.064*s.w,.064,.016,M.purple);
    legs.push({hip,knee,toe});
   }
-  const couture=id==='crystal'?createCrystalCouture253(T,body,head,arms,legs):null;
+  const couture=id==='crystal'?createCrystalCouture253(T,body,head,arms,legs):id==='medusa'?createMedusaCouture254(T,body,head,arms,legs):id==='bolt'?createBoltCouture255(T,body,head,arms,legs):null;
   // Normalize the standalone sculpt to distinct comic character proportions.
   const heightFactor=s.h/1.52;root.scale.set(1,heightFactor,1);batchStatic(root);
   return {id,name:info[id].name,dialogue:info[id].dialogue,assistance:info[id].assistance,root,x,z,anchor:{x,z},v:{x:0,z:0},body,head,arms,legs,features,cape,couture,index,age:index*.91,step:0,focusWeight:0,radius:s.heavy?.61:.41};

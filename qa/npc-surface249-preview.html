@@ -1,6 +1,6 @@
 <!DOCTYPE html><meta charset=utf-8><style>html,body{margin:0;overflow:hidden;background:#222}</style><script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {createCountyPerson207} from '../county-people207.js?v=252';
+import {createCountyPerson207} from '../county-people207.js?v=253';
 const renderer=new T.WebGLRenderer({antialias:true});window.render249=renderer;renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(1);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;document.body.append(renderer.domElement);
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(31,innerWidth/innerHeight,.1,40),root=new T.Group();scene.background=new T.Color(0x8ca4b1);scene.add(root);
 scene.add(new T.HemisphereLight(0xfff5e3,0x4b5267,2.0));const key=new T.DirectionalLight(0xfff0df,3.2);key.position.set(-3,6,5);scene.add(key);const fill=new T.DirectionalLight(0x9fbce5,1.15);fill.position.set(2,2,-3);scene.add(fill);

@@ -172,7 +172,7 @@ def generate(role,shape,oldbody):
  # Remove all uncovered head/neck and avoid helper material over hands.
  neckOpening=1.455+.014*smooth(abs(x),.075,.18);topmargin=np.minimum(topmargin,neckOpening-y)
  shirt=clip_mesh(cloth,W,helper,topmargin)
- if role in (1,3,4):shirt=fit_collar(shirt,shape)
+ if role in (0,1,2,3,4):shirt=fit_collar(shirt,shape)
  trousermargin=np.minimum(1.005-y,y-.088)*(1-armMask)-armMask
  clothPants=cloth+n*(.003+.004*np.exp(-((y-.98)/.075)**2))[:,None]
  # Smooth baggy crotch and hips of work trousers, avoid skin-tight anatomy.
@@ -213,7 +213,6 @@ def generate(role,shape,oldbody):
   u=np.frombuffer(base64.b64decode(a[k]),dtype=dt);v=np.frombuffer(base64.b64decode(b[k]),dtype=dt)
   if k=='i':v=v.astype(np.int64)+a['vertices']
   return b64(np.concatenate((u,v)),dt)
- if role in (0,2):skin=dict(vertices=skin['vertices']+neck['vertices'],triangles=skin['triangles']+neck['triangles'],**{k:concat_blob(skin,neck,k,dt) for k,dt in [('p','<i2'),('i','<u2'),('j','u1'),('w','u1')]})
  print(role,'garments',[(k,v['vertices'],v['triangles']) for k,v in [('shirt',shirt),('pants',pants),('boots',boots),('skin',skin)]])
  return dict(shirt=shirt,pants=pants,boots=boots,skin=skin)
 county=(Path('county-people-data207.js').read_text());d=json.loads(re.search(r'export const COUNTY_PEOPLE_DATA\s*=\s*(\[.*\])\s*;',county,re.S).group(1))
