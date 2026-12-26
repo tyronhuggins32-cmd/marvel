@@ -29,7 +29,7 @@ function morph(i,d,x,y,z){
  else if(y<.020)yy=mix(-.111,.022,(y+.102)/.122);else yy=mix(.022,.174,(y-.020)/(top-.020));
  const sag=bell(Math.abs(x),.056,.029)*bell(y,-.065,.040)*front;
  const posterior=(1-smooth(z,-.014,.042))*smooth(-y,.061,.152),nape=bell(y,-.126,.065);
- return [x*mix(width*(1+jawMass*jaw+.035*temple+.025*age*sag),d.neck/.061*.88,neck)*(1-.125*posterior*nape),yy-age*.006*sag,mix(z*depth,(z+.012)*1.18,neck)+bridge*nose+brow*browDepth+cheek*cheekMass*front+chin*chinMass-socket*.0015*age+age*.0035*sag+.016*posterior*nape];
+ return [x*mix(width*(1+jawMass*jaw+.035*temple+.025*age*sag),d.neck/.061*.88,neck)*(1-.125*posterior*nape),yy-age*.006*sag-.007*smooth(-y,.125,.174),mix(z*depth,(z+.012)*1.18,neck)+bridge*nose+brow*browDepth+cheek*cheekMass*front+chin*chinMass-socket*.0015*age+age*.0035*sag+.016*posterior*nape];
 }
 function weldNormals(T,g){
  const p=g.attributes.position,n=g.attributes.normal,groups=new Map();

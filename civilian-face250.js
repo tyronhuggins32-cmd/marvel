@@ -39,6 +39,8 @@ export function civilianFacePoint250(i,x,y,z){
  // same crown height and neck base as the existing skinned torso.
  if(fem){yy=yy*.99;if(yy>.074)yy=.074+(yy-.074)*1.048;const neck=1-smooth(-.139,-.106,y);xx*=1-neck*.025;zz*=1-neck*.025;yy-=neck*.021;}
  else{if(yy<-.128)yy=-.128+(yy+.128)*.56;else if(yy>.072)yy=.072+(yy-.072)*1.18;const neck=1-smooth(-.17,-.13,y),rear=(1-smooth(-.035,.040,z))*(1-smooth(-.172,-.106,y));xx*=1-neck*.055-rear*.075;zz*=1-neck*.065-rear*.24;}
+ // Deepen the neck overlap beneath the collar; preserve the jaw and eyes.
+ yy-=.008*(1-smooth(-.151,-.121,y));
  return [xx,yy,zz];
 }
 function normalsWeld(T,g){

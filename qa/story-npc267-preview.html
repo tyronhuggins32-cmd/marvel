@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;overflow:hidden}</style><script type=module>
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import {createStoryNpc267} from '../story-npc267.js?v=267';
+import {createPerformance,poseCivilian} from '../motion-quality.js';
+const scene=new T.Scene();scene.background=new T.Color(0x8ca4b1);
+const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(1);renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;document.body.append(renderer.domElement);
+scene.add(new T.HemisphereLight(0xfff5e3,0x4b5267,2));const key=new T.DirectionalLight(0xfff0df,3.2);key.position.set(-3,6,5);scene.add(key);const fill=new T.DirectionalLight(0x9fbce5,1.15);fill.position.set(2,2,-3);scene.add(fill);
+const camera=new T.PerspectiveCamera(31,innerWidth/innerHeight,.1,40);
+const models=['cook','child'].map((kind,i)=>{const outer=new T.Group();scene.add(outer);if(i)outer.scale.setScalar(.62);return {outer,n:createStoryNpc267(T,outer,kind),p:createPerformance('Civilian',i)};});
+window.special267=(i,angle,walking,close)=>{for(const m of models)m.outer.visible=m===models[i];const {n,p}=models[i];for(let k=0;k<60;k++){poseCivilian(T,n,p,1/60,walking?1.1:0);n.updateArt(1/60);}const h=i?1.15:1.91,y=close?h*.82:h*.49,r=close?h*.68:h*2.2;camera.position.set(Math.sin(angle)*r,y+.06,Math.cos(angle)*r);camera.lookAt(0,y,0);renderer.render(scene,camera);return {metrics:n.metrics(),triangles:renderer.info.render.triangles};}
+</script>

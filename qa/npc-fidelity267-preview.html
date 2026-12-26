@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;overflow:hidden}</style><script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import {createCountyPerson207} from '../county-people207.js?v=267';
+import {createCivilian249} from '../civilian-cast249.js?v=267';
+import {CIVILIAN_DESIGNS266} from '../civilian-designs266.js?v=266';
+import {createPerformance,poseCivilian} from '../motion-quality.js';
+import {createInhumanCast} from '../inhuman-cast.js?v=267';
+import {createJulieAngel214} from '../julie-angel214.js?v=267';
+import {createLunarCharacter259} from '../lunar-character259.js?v=267';
+import {createAnnualEnemy,createAnnualSighting256} from '../annual-enemies.js?v=267';
+import {createCountyAmbient207} from '../county-ambient207.js?v=267';
+const scene=new T.Scene(),parent=new T.Group(),models=[];
+scene.add(parent);scene.background=new T.Color(0x8ca4b1);const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(1);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;document.body.append(renderer.domElement);
+const camera=new T.PerspectiveCamera(31,innerWidth/innerHeight,.08,50);
+scene.add(new T.HemisphereLight(0xfff5e3,0x4b5267,2.0));const key=new T.DirectionalLight(0xfff0df,3.2);key.position.set(-3,6,5);scene.add(key);const fill=new T.DirectionalLight(0x9fbce5,1.15);fill.position.set(2,2,-3);scene.add(fill);
+const floor=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshStandardMaterial({color:0x89988a,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.02;scene.add(floor);
+function add(id,root,step,metrics){root.removeFromParent();parent.add(root);root.position.set(0,0,0);root.visible=false;models.push({id,root,step,metrics});}
+function human(id,n){const performance=createPerformance('Civilian',models.length);add(id,n.root,walk=>{for(let j=0;j<45;j++){poseCivilian(T,n,performance,1/60,walk?1.2:0);n.updateArt(1/60);}},n.metrics);}
+for(let i=0;i<15;i++)human('county-'+i,createCountyPerson207(T,new T.Group(),i));
+for(const [i,d] of CIVILIAN_DESIGNS266.entries())human('attilan-civilian-'+i,createCivilian249(T,new T.Group(),d,true));
+const julie=createJulieAngel214(T,new T.Group());add('julie',julie.actor,w=>{for(let i=0;i<45;i++)julie.poseJulie({dt:1/60,walk:w?1:0,talking:false});},julie.metrics);
+for(const ceremonial of [false,true]){const cast=createInhumanCast(T,new T.Group(),{ceremonial,...(ceremonial?{anchors:{medusa:[0,0],bolt:[0,0],celebrant:[0,0]}}:{})});for(const a of cast.actors){add('royal-'+a.id,a.root,()=>{a.head.rotation.x=.035;},()=>a.root.userData.npcFidelity267);}}
+for(const id of ['watcher','kree','skrull','wolverine']){const a=createLunarCharacter259(T,new T.Group(),id);add('lunar-'+id,a.root,w=>{for(let j=0;j<45;j++)a.update(1/60,{speed:w?1.2:0,mood:w?'walk':'idle'});},a.metrics);}
+for(const mutant of [true,false])for(let i=0;i<(mutant?4:3);i++){const a=createAnnualEnemy(T,{mutant,kind:i});add((mutant?'mutant-':'skrull-')+i,a.g,()=>{},()=>a.visualRig.body.userData.npcFidelity267);}
+for(let i=0;i<6;i++){const a=createAnnualSighting256(T,i);add('sighting-'+i,a.g,()=>{},()=>a.rig.body.userData.npcFidelity267);}
+for(const species of ['cat','dog']){const a=createCountyAmbient207(T,new T.Group(),species);add('pet-'+species,a.g,w=>{for(let i=0;i<30;i++)a.actor.update(1/60,{speed:w?.7:0,alert:.25,look:.1});},a.actor.metrics);}
+function render(i,angle,walk,close){
+ const o=models[i];for(const m of models)m.root.visible=m===o;
+ o.root.rotation.set(0,0,0);o.step(walk);o.root.updateWorldMatrix(true,true);
+ let bb=new T.Box3().setFromObject(o.root),size=bb.getSize(new T.Vector3()),center=bb.getCenter(new T.Vector3());
+ // Skip decorative bounding around child VFX: measured height gates.
+ let height=Math.max(.35,Math.min(size.y,3.2)),y=center.y+(close?height*.32:0);
+ const dist=close?height*.67:height*2.10;
+ camera.position.set(Math.sin(angle)*dist,y+height*.07,Math.cos(angle)*dist);camera.lookAt(0,y,0);renderer.render(scene,camera);
+ let finite=true,surfaces=0;o.root.traverse(q=>{finite&&=q.matrixWorld.elements.every(Number.isFinite);if(q.isMesh&&q.visible)surfaces++;});
+ return {id:o.id,finite,surfaces,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,metrics:o.metrics?.()};
+}
+window.npc267={ids:models.map(m=>m.id),render};
+</script>

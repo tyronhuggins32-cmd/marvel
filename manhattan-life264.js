@@ -1,6 +1,6 @@
 // Ambient period Midtown residents and an optional flight-only river circuit.
 // The citizens have gentle velocity-driven locomotion; no attack AI.
-import {createCountyPerson207} from './county-people207.js?v=266';
+import {createCountyPerson207} from './county-people207.js?v=267';
 import {createPerformance,poseCivilian} from './motion-quality.js?v=250';
 import {steerBody} from './movement-physics.js?v=156';
 import {createAuraGestures266} from './living-county266.js?v=266';

@@ -1,3 +1,4 @@
+import {refineNpcSurfaces267,applyNpcMaterial267} from './npc-fidelity267.js?v=267';
 // Annual 17 pp. 29–30 (Skrulls), 31–36 (transformed residents).
 // Original comic-inspired, articulated visual assets; no comic scans are bundled.
 // Effects are presentation only. No physics, movement, target or health mutations.
@@ -384,7 +385,7 @@ export function createAnnualEnemy(T,{mutant=true,kind=0}={}){
  const g=new T.Group();g.name=mutant?['Azure transformed resident','Violet transformed resident','Olive transformed resident','Crimson winged transformed resident'][kind]:['Violet Skrull','Amber Skrull','Azure Skrull'][kind];
  const body=new T.Group();g.add(body);
  const rig=mutant?(kind===3?makeCrimson(T,body):makeMutant(T,body,kind)):makeSkrull(T,body,kind);
- g.scale.set(...rig.scale);
+ g.scale.set(...rig.scale);refineNpcSurfaces267(body,'surface');
  const fx=createFX(T,g,rig.light);
  const {arms,forearms,legs,knees}=rig;
  return {g,arms,forearms,legs,knees,mutant,kind,visualRig:{...rig,...fx,body,clock:0}};
@@ -609,6 +610,6 @@ export function createAnnualSighting256(T,index=0){
  const kind=clamp(index|0,0,ANNUAL17_SIGHTINGS256.length-1),g=new T.Group(),body=new T.Group();
  g.name='Annual 17 sighting · '+ANNUAL17_SIGHTINGS256[kind].name;g.add(body);
  const base=kind===4?0:kind===5?1:kind,rig=base===3?makeCrimson(T,body):makeMutant(T,body,base);
- refineSighting256(T,body,rig,kind);sightingInk256(T,body,kind);batchSightingArt256(T,body);g.scale.set(...rig.scale);
+ refineSighting256(T,body,rig,kind);sightingInk256(T,body,kind);batchSightingArt256(T,body);g.scale.set(...rig.scale);refineNpcSurfaces267(body,'surface');
  return {g,kind,rig:{...rig,body,clock:0},profile:ANNUAL17_SIGHTINGS256[kind]};
 }

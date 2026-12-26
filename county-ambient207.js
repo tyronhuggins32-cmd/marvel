@@ -1,3 +1,4 @@
+import {refineNpcSurfaces267,applyNpcMaterial267} from './npc-fidelity267.js?v=267';
 // Local civilian animal motion. Desired walking speed is integrated by the
 // same collision-swept velocity system as other town residents. No routes,
 // scripted teleports, pursuit or interaction damage are added.
@@ -13,7 +14,7 @@ export function countyStreetHeight207(x,z){
  return 0;
 }
 export function createCountyAmbient207(T,parent,species,{x=0,z=0,phase=0,radius=species==='cat'?.19:.32,heading=phase}={}){
- const actor=createCountyPet207(T,species,{phase});const g=actor.root;parent.add(g);g.position.set(x,0,z);g.rotation.y=heading;
+ const actor=createCountyPet207(T,species,{phase});const g=actor.root;refineNpcSurfaces267(g,'surface');parent.add(g);g.position.set(x,0,z);g.rotation.y=heading;
  g.name=species==='cat'?'King County tabby cat':'King County farm dog';g.userData.countyAmbientSpecies=species;
  const record={g,actor,species,baseX:x,baseZ:z,radius,heading,phase,wait:.5+phase%2,time:0,blocked:0,speed:0,visible:true};
  return record;

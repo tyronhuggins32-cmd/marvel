@@ -1,7 +1,8 @@
+import {refineNpcSurfaces267,applyNpcMaterial267} from './npc-fidelity267.js?v=267';
 // Annual 18 prologue cast. Reference-led original apparel and alien morphs,
 // using the existing project-licensed connected MakeHuman anatomical rigs.
 // No behavior, damage, weapon, target or movement physics logic.
-import {createCivilian249} from './civilian-cast249.js?v=266';
+import {createCivilian249} from './civilian-cast249.js?v=267';
 import {createPerformance,poseCivilian} from './motion-quality.js?v=215';
 import {reducedHeadGeometry252} from './npc-head-lod252.js?v=252';
 
@@ -228,5 +229,5 @@ export function createLunarCharacter259(T,parent,id,{mobile=false}={}){
   rig.root.updateWorldMatrix(true,true);rig.skeleton.update();return p;
  }
  function metrics(){const r=rig.metrics();let triangles=0,meshes=0;root.traverse(o=>{if(o.isMesh&&o.visible){meshes++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});return {...r,id,name:d.name,bones:rig.skeleton.bones.length,triangles,meshes,cloth:cl.cloth.length,costumePieces:pieces.length+detail.length+cl.parts.length,headVertices:headGeometry.attributes.position.count,connected:true};}
- update(0);return {root,rig,update,metrics};
+ refineNpcSurfaces267(root,'surface');update(0);return {root,rig,update,metrics};
 }

@@ -1,3 +1,4 @@
+import {refineNpcSurfaces267,applyNpcMaterial267} from './npc-fidelity267.js?v=267';
 import {createRoyalCouture254,ROYAL_COUTURE254} from './royal-couture254.js?v=254';
 import {createBoltCouture255} from './bolt-couture255.js?v=255';
 import {createMedusaCouture254} from './medusa-couture254.js?v=254';
@@ -391,7 +392,7 @@ export function createInhumanCast(T,parent,{anchors=INHUMAN_CAST_ANCHORS,fits=nu
   }
   const couture=id==='crystal'?createCrystalCouture253(T,body,head,arms,legs):id==='medusa'?createMedusaCouture254(T,body,head,arms,legs):id==='bolt'?createBoltCouture255(T,body,head,arms,legs):createRoyalCouture254(T,id,body,head,arms,legs);
   // Normalize the standalone sculpt to distinct comic character proportions.
-  const heightFactor=s.h/1.52;root.scale.set(1,heightFactor,1);batchStatic(root);
+  const heightFactor=s.h/1.52;root.scale.set(1,heightFactor,1);batchStatic(root);refineNpcSurfaces267(root,'surface');
   return {id,name:info[id].name,dialogue:info[id].dialogue,assistance:info[id].assistance,root,x,z,anchor:{x,z},v:{x:0,z:0},body,head,arms,legs,features,cape,couture,index,age:index*.91,step:0,focusWeight:0,radius:s.heavy?.61:.41};
  }
  const actors=Object.keys(specs).map(createActor);

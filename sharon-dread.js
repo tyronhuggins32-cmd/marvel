@@ -1,6 +1,6 @@
 // Authored supernatural staging. Figures use connected civilian anatomy;
 // they remain nonphysical afterimages and can never affect health.
-import {createPursuitResident255,residentPose255} from './pursuit-presentation255.js?v=255';
+import {createPursuitResident255,residentPose255} from './pursuit-presentation255.js?v=267';
 export function dreadState({mood,beat=0,elapsed=0,nearest=Infinity,grace=0,talking=false}){
  const dream=mood==='dream',pursuit=mood==='pursuit',call=mood==='call',night=mood==='night';
  const exposure=pursuit?Math.max(0,Math.min(1,1-nearest/12)):0;

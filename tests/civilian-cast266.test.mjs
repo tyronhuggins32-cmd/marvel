@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {CIVILIAN_DESIGNS266,COMIC_TROUBLEMAKER_DESIGNS266,extraCivilianDesign266} from '../civilian-designs266.js';
 import {createCountyPerson207,COUNTY_PEOPLE207_ROLES} from '../county-people207.js';
-import {createCivilian249} from '../civilian-cast249.js?v=266';
+import {createCivilian249} from '../civilian-cast249.js?v=267';
 import {createPerformance,poseCivilian} from '../motion-quality.js';
 const T=await import(process.env.THREE_MODULE_PATH||'three');
 assert(CIVILIAN_DESIGNS266.length>=10);

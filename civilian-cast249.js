@@ -3,11 +3,12 @@
 // collision, AI, animation controller or prop/gameplay behaviour.
 import {COUNTY_PEOPLE_DATA as DATA} from './county-people-data207.js?v=214';
 import {createCivilianRelief249} from './civilian-relief249.js?v=266';
-import {createCivilianHeadGeometry250,createCivilianSkin250,createCivilianEyeGeometry250,createCivilianEyeMaterial250} from './civilian-face250.js?v=266';
+import {createCivilianHeadGeometry250,createCivilianSkin250,createCivilianEyeGeometry250,createCivilianEyeMaterial250} from './civilian-face250.js?v=267';
 import {attachNpcHeadLod252} from './npc-head-lod252.js?v=252';
 import {createCivilianBody251,civilianGarmentMaterial251,CIVILIAN_BODY251_RIG} from './civilian-body251.js?v=252';
 import {extraCivilianDesign266} from './civilian-designs266.js?v=266';
 import {createGenericMale253} from './civilian-male253.js?v=253';
+import {refineNpcGeometry267,npcShoulderFit267,npcShoulderDrop267,applyNpcMaterial267,refineNpcSurfaces267} from './npc-fidelity267.js?v=267';
 const MAP=[0,3,5,1,5],HAIR=[0,3,5,2,5];
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 function rgb(T,x){const c=new T.Color(x);return 'vec3('+[c.r,c.g,c.b].map(q=>q.toFixed(6)).join(',')+')';}
@@ -60,6 +61,7 @@ function scalpGeo(T,i,d,g,shortBob=false,variant=null){
   if(i===4)bottom=.022+.070*front-.062*rear;
   if(i===5)bottom=.012+.082*front-(shortBob?.093:.171)*rear-(shortBob?.053:.092)*side*(1-front*.75);
   if(variant?.bun)bottom=.022+.087*front-.035*rear-.021*side;
+  if(i!==2)bottom+=front*(.0034*Math.sin(t*13+.72)+.0025*Math.sin(t*21-1.10))+side*.0018*Math.cos(t*17);
   const f=j/rows,y=top+(bottom-top)*f;
   let r=radius(Math.min(.173,y),si,co);
   let rise=i===0?.016:i===5?.016:i===3?.012:i===2?.0042:.007;
@@ -177,29 +179,30 @@ function attachPortraitDetails266(T,head,t){
 }
 function mark(o,name){o.name=name;o.userData.sculptedSurface=true;o.userData.annualCharacter=true;o.castShadow=true;o.receiveShadow=true;return o;}
 export function createCivilian249(T,parent,d,attilan=false){
- const t=template(T,d,attilan),i=t.i,shape=t.shape,style=t.style;d=t.d;
- const root=new T.Group();root.name=style[0];parent.add(root);root.scale.set(d.w,d.h,d.w);root.userData.castStyle266=t.faceId;root.userData.castRole266=t.variant?.label||style[0];
+ const t=template(T,d,attilan),i=t.i,style=t.style;d=t.d;const fit=npcShoulderFit267(t.shape.shoulder,t.pilot),shape={...t.shape,shoulder:t.shape.shoulder-fit};
+ const corrected=(g,kind='body')=>refineNpcGeometry267(T,g,{kind,shoulder:t.shape.shoulder,fit});const bodyGeometry=corrected(t.body);
+ const root=new T.Group();root.name=style[0];parent.add(root);root.scale.set(d.w,d.h,d.w);root.userData.castStyle266=t.faceId;root.userData.castRole266=t.variant?.label||style[0];root.userData.fittedShoulder267=fit;
  const pivot=new T.Bone();pivot.name='Civilian pelvis and torso';root.add(pivot);
  const head=new T.Bone();head.name='Civilian articulated head';head.position.set(0,1.61,0);pivot.add(head);
  const arms=[],legs=[],bones=[pivot,head];
- for(let s of [-1,1]){const arm=new T.Bone();arm.position.set(s*shape.shoulder,1.36,0);pivot.add(arm);arm.rotation.z=s*.49;const elbow=new T.Bone();elbow.position.y=-(t.pilot?CIVILIAN_BODY251_RIG.upper:.266);arm.add(elbow);arms.push({arm,elbow});bones.push(arm,elbow);}
+ for(let s of [-1,1]){const arm=new T.Bone();arm.position.set(s*shape.shoulder,1.36-npcShoulderDrop267(fit),0);pivot.add(arm);arm.rotation.z=s*.49;const elbow=new T.Bone();elbow.position.y=-(t.pilot?CIVILIAN_BODY251_RIG.upper:.266);arm.add(elbow);arms.push({arm,elbow});bones.push(arm,elbow);}
  for(let s of [-1,1]){const leg=new T.Bone();leg.position.set(s*shape.hip*.57,.82,0);pivot.add(leg);leg.rotation.z=s*.07;const knee=new T.Bone();knee.position.y=-.39;leg.add(knee);const foot=new T.Bone();foot.position.y=-.38;knee.add(foot);legs.push({leg,knee,foot});bones.push(leg,knee,foot);}
- const mesh=mark(new T.SkinnedMesh(t.body,t.bodyMat),'Connected civilian sculpt');mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),1.35);root.add(mesh);root.updateWorldMatrix(true,true);const skeleton=new T.Skeleton(bones);mesh.bind(skeleton);
- const outline=mark(new T.SkinnedMesh(t.body,t.skinInk),'Articulated silhouette');outline.boundingSphere=new T.Sphere(new T.Vector3(0,.90,0),1.35);outline.castShadow=outline.receiveShadow=false;root.add(outline);root.updateWorldMatrix(true,true);outline.bind(skeleton,mesh.bindMatrix);
+ const mesh=mark(new T.SkinnedMesh(bodyGeometry,applyNpcMaterial267(t.bodyMat,'surface')),'Connected civilian sculpt');mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),1.35);root.add(mesh);root.updateWorldMatrix(true,true);const skeleton=new T.Skeleton(bones);mesh.bind(skeleton);
+ const outline=mark(new T.SkinnedMesh(bodyGeometry,t.skinInk),'Articulated silhouette');outline.boundingSphere=new T.Sphere(new T.Vector3(0,.90,0),1.35);outline.castShadow=outline.receiveShadow=false;root.add(outline);root.updateWorldMatrix(true,true);outline.bind(skeleton,mesh.bindMatrix);
  if(t.male){mesh.visible=false;mesh.castShadow=false;outline.visible=false;}
- const garments=t.garments.map(({g,mat,kind})=>{const m=mark(new T.SkinnedMesh(g,mat),g.userData.layer||mat.name||kind);m.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),1.40);m.castShadow=!!t.male;root.add(m);root.updateWorldMatrix(true,true);m.bind(skeleton,mesh.bindMatrix);return m;});
- const wardrobe=mark(new T.SkinnedMesh(t.wardrobe,t.wardrobeMat),'Fitted collar and cloth relief');wardrobe.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),1.35);wardrobe.castShadow=false;root.add(wardrobe);root.updateWorldMatrix(true,true);wardrobe.bind(skeleton,mesh.bindMatrix);
+ const garments=t.garments.map(({g,mat,kind})=>{const m=mark(new T.SkinnedMesh(corrected(g,kind==='boots'?'shoe':kind),applyNpcMaterial267(mat,kind==='skin'?'skin':kind==='boots'?'shoe':'cloth')),g.userData.layer||mat.name||kind);m.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),1.40);m.castShadow=!!t.male;root.add(m);root.updateWorldMatrix(true,true);m.bind(skeleton,mesh.bindMatrix);return m;});
+ const wardrobe=mark(new T.SkinnedMesh(corrected(t.wardrobe),applyNpcMaterial267(t.wardrobeMat,'cloth')),'Fitted collar and cloth relief');wardrobe.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),1.35);wardrobe.castShadow=false;root.add(wardrobe);root.updateWorldMatrix(true,true);wardrobe.bind(skeleton,mesh.bindMatrix);
  for(const a of arms)a.arm.rotation.z=0;for(const l of legs)l.leg.rotation.z=0;
  head.scale.set(i===0?.96:.93,.94,i===0?.97:.94);
- const face=mark(new T.Mesh(t.head,t.faceMat),'Textured individualized anatomical face with eyelids and ears');head.add(face);
+ const face=mark(new T.Mesh(t.head,applyNpcMaterial267(t.faceMat,'skin')),'Textured individualized anatomical face with eyelids and ears');head.add(face);
  attachNpcHeadLod252(T,head,face,{mobile:typeof window!=='undefined'&&Math.min(window.innerWidth,window.innerHeight)<520});
- const hair=t.hair?mark(new T.Mesh(t.hair,t.hairMat),'Surface-fitted sculpted hair'):null;if(hair){head.add(hair);const hairInk=mark(new T.Mesh(t.hair,t.headInk),'Hair contour');hairInk.castShadow=hairInk.receiveShadow=false;head.add(hairInk);}
+ const hair=t.hair?mark(new T.Mesh(t.hair,applyNpcMaterial267(t.hairMat,'hair')),'Surface-fitted sculpted hair'):null;if(hair){head.add(hair);const hairInk=mark(new T.Mesh(t.hair,t.headInk),'Hair contour');hairInk.castShadow=hairInk.receiveShadow=false;head.add(hairInk);}
  const eyes=t.eyes.map(({geometry,pivot})=>{const eye=mark(new T.Mesh(geometry,t.eyeMat),'Seated ocular globe and iris');eye.position.set(...pivot);head.add(eye);eye.castShadow=false;return eye;});
- const accessories=attachPortraitDetails266(T,head,t);
+ const accessories=attachPortraitDetails266(T,head,t);refineNpcSurfaces267(root,null);
  root.updateWorldMatrix(true,true);skeleton.update();
  let age=(i+1)*.27,next=2.8+i*.21;
  function updateArt(dt=0){age+=Math.min(.10,Math.max(0,dt));const q=Math.abs(age-next);if(age>next+.20)next=age+3.5+.8*Math.sin(age*1.17);const blink=Math.max(0,1-q/.115),f=1-.91*blink;face.morphTargetInfluences[0]=blink;face.morphTargetInfluences[1]=.12+.14*Math.sin(age*.42+i);face.morphTargetInfluences[2]=.16+.13*Math.cos(age*.56+i*.4);for(const eye of eyes){eye.scale.y=f;eye.rotation.y=.075*Math.sin(age*.53+i);eye.rotation.x=.035*Math.cos(age*.63+i);}}
- return {root,head,arms,legs,mesh,wardrobe,garments,skeleton,face,hair,eyes,index:t.faceId,role:style[0],updateArt,metrics:()=>({role:style[0],style:t.faceId,baseStyle:i,wardrobe266:t.variant?.wardrobe||'legacy',portraitAccessories:accessories.length,attilan,palette:[d.shirt,d.pants,d.hair,d.skin],bodyVertices:t.body.attributes.position.count,anatomy251:t.pilot,anatomy253:!!t.male,sourceRole253:t.male?.sourceRole??null,garmentVertices:garments.map(m=>m.geometry.attributes.position.count),faceVertices:t.head.attributes.position.count,wardrobeVertices:t.wardrobe.attributes.position.count,bones:bones.length,connected:true,finite:bones.every(b=>b.matrixWorld.elements.every(Number.isFinite)),eyes:eyes.map(e=>e.scale.y)})};
+ return {root,head,arms,legs,mesh,wardrobe,garments,skeleton,face,hair,eyes,index:t.faceId,role:style[0],updateArt,metrics:()=>({role:style[0],style:t.faceId,baseStyle:i,wardrobe266:t.variant?.wardrobe||'legacy',portraitAccessories:accessories.length,shoulderFit267:fit,fidelity267:root.userData.npcFidelity267,attilan,palette:[d.shirt,d.pants,d.hair,d.skin],bodyVertices:t.body.attributes.position.count,anatomy251:t.pilot,anatomy253:!!t.male,sourceRole253:t.male?.sourceRole??null,garmentVertices:garments.map(m=>m.geometry.attributes.position.count),faceVertices:t.head.attributes.position.count,wardrobeVertices:t.wardrobe.attributes.position.count,bones:bones.length,connected:true,finite:bones.every(b=>b.matrixWorld.elements.every(Number.isFinite)),eyes:eyes.map(e=>e.scale.y)})};
 }
 
 // Art-only mount for the three existing wedding rescue guests. Their owner

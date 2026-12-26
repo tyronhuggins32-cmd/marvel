@@ -1,3 +1,4 @@
+import {refineNpcSurfaces267,applyNpcMaterial267} from './npc-fidelity267.js?v=267';
 // Reference-led Julie Angel, Annual 17 pp. 19–21. Original continuous
 // authored anatomy, fitted period clothing, curl sculpture and expressive eyes.
 import {JULIE_SCULPT as DATA} from './julie-sculpt214.js?v=214';
@@ -143,6 +144,6 @@ export function createJulieAngel214(T,parent,{mobile=false}={}){
   if(t>blinkAt+.2)blinkAt=t+3.6+.5*Math.sin(t*.6);
   const eyeF=1-.94*Math.max(0,1-Math.abs(t-blinkAt)/.105);for(const eye of eyes)eye.scale.y=eye.userData.originalScale.y*eyeF;face.morphTargetInfluences[0]=talking?(Math.sin(t*8)*.5+.5)*.65:.06*Math.sin(t*2.2)**2;face.morphTargetInfluences[1]=talking?.32+.18*Math.sin(t*2.1):.06;
  }
- poseJulie({dt:.03});
+ refineNpcSurfaces267(actor,'surface');applyNpcMaterial267(hair.material,'hair');poseJulie({dt:.03});
  return {actor,body,skin,head,hair,eyes,skeleton,bones,arms,legs,poseJulie,metrics:()=>({bodyVertices:bodyGeo.attributes.position.count,faceVertices:faceGeo.attributes.position.count,hairVertices:afro.attributes.position.count,bones:bones.length,garments:wardrobe.length,carryBlend})};
 }

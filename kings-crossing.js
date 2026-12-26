@@ -1,3 +1,5 @@
+import {createStoryNpc267} from './story-npc267.js?v=267';
+import {refineNpcSurfaces267} from './npc-fidelity267.js?v=267';
 import {createHorrorFlow258,beginHorrorTrial258,chooseHorrorTrial258,stepHorrorFlow258,resetHorrorGrace258,horrorFlowState258,createHorrorTrialUI258,createOptionalHorrorClues258,stepOptionalHorrorClue258} from './horror-play258.js?v=258';
 import {TOWN_EXCHANGES227,JULIE_CALL227,BAXTER_CALL227,renderExchange227} from './comic-dialogue227.js?v=227';
 import {createHorrorPlans226,createHorrorArt226} from './horror-story226.js?v=258';
@@ -5,9 +7,9 @@ import {createCrossingPlans225,createCrossingSite225,beginCrossingSite225,curren
 import {createHouseAmbient223} from './house-ambient223.js?v=223';
 import {makeCountyLandscape223,createCountyGrounding223} from './county-landscape223.js?v=223';
 import {createCommunityVitals} from './character-vitals213.js?v=213';
-import {createCountyPerson207} from './county-people207.js?v=266';
+import {createCountyPerson207} from './county-people207.js?v=267';
 import {createCountyPet207} from './county-pets207.js?v=207';
-import {createCountyAmbient207,stepCountyAmbient207,countyStreetHeight207} from './county-ambient207.js?v=207';
+import {createCountyAmbient207,stepCountyAmbient207,countyStreetHeight207} from './county-ambient207.js?v=267';
 import {createInkArchitecture} from './ink-architecture200.js?v=266';
 import {createContextPresentation,startContext,stepContext} from './cinematic-motion.js?v=161';
 import {createPerformance,stepPerformance,sampleFoot,solveLeg,poseSecondary} from './motion-quality.js?v=215';
@@ -15,7 +17,7 @@ import {buildTrafficVehicle,buildSharonRoadster,PERIOD_TRAFFIC} from './vehicle-
 import {steerBody,clearMotion} from './movement-physics.js?v=156';
 import {createHorrorAtmosphere} from './horror-atmosphere.js?v=180';
 import {createSharonDread} from './sharon-dread.js?v=258';
-import {createPursuitResident255,createPursuitReadout255,stepPursuitReadout255,residentPose255} from './pursuit-presentation255.js?v=255';
+import {createPursuitResident255,createPursuitReadout255,stepPursuitReadout255,residentPose255} from './pursuit-presentation255.js?v=267';
 import {createSharedTownWorld,SHARED_TOWN_WORLD_ID,KINGSCROSSING_GARAGE_SITE} from './shared-town-world.js?v=265';
 import {createAdvancedNPCBehavior} from './advanced-npc-behavior.js?v=157';
 // Annual 17, pp. 7–18. Both Sharon's chapters and the hero world use these anchors.
@@ -293,8 +295,9 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
     // cook-specific costumes, and the scripted crowd, as separate art.
     const silent=name==='Silent resident';
     const design=name==='Emmett'?1:name==='Chief Rollins'?2:name==='Barney White'?3:name==='Garage mechanic'?4:name==='Resident'?[0,1,5][actors.length%3]:null;
-    if(design!==null||silent){
-      const rig=silent?createPursuitResident255(T,root,actors.length):createCountyPerson207(T,root,design);if(!silent)root.userData.countyDesign=design;else{root.userData.pursuit255=true;root.name='Silent resident '+actors.length;}
+    const special=name==='Café cook'?'cook':name==='Watching child'?'child':null;
+    if(design!==null||silent||special){
+      const rig=special?createStoryNpc267(T,root,special):silent?createPursuitResident255(T,root,actors.length):createCountyPerson207(T,root,design);if(!silent&&!special)root.userData.countyDesign=design;else if(special)root.userData.storyNpc267=special;else{root.userData.pursuit255=true;root.name='Silent resident '+actors.length;}
       const a={name,root,trunk:rig.root,head:rig.head,arms:rig.arms.map(v=>v.arm),elbows:rig.arms.map(v=>v.elbow),legs:rig.legs.map(v=>v.leg),knees:rig.legs.map(v=>v.knee),feet:rig.legs.map(v=>v.foot),baseX:x,baseZ:z,performance:createPerformance("Civilian",Math.abs(x+z)%5),context:createContextPresentation(),lastPosition:null,countyRig:rig};
       actors.push(a);return a;
     }
@@ -346,7 +349,7 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
   // The existing comic transformation keeps exactly the same story timing
   // and movement; only its displayed dog model is replaced. Old art was -Z.
   const dogArt=heroes?null:createCountyPet207(T,'dog',{phase:2.5});
-  if(dogArt){dog.add(dogArt.root);dogArt.root.rotation.y=Math.PI;}
+  if(dogArt){dog.add(dogArt.root);dogArt.root.rotation.y=Math.PI;refineNpcSurfaces267(dogArt.root,'surface');}
   const ambientAnimals=[];
   if(!heroes){
     for(const [species,phase,candidates] of [['cat',1.7,[[9.1,-9.3],[7.4,-4],[7.4,-13],[6.3,-12]]],['dog',3.5,[[-12.1,-23.2],[-7.4,-20],[-7.4,-12],[-6.3,-25]]]]){

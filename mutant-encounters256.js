@@ -1,7 +1,7 @@
 // Occasional fictional creature observations in free roam. No entries in
 // the mission enemy roster, damage, pursuit or attack logic. Travel-time
 // chance, one visible actor, bounded ambient motion, and a field notebook.
-import {ANNUAL17_SIGHTINGS256,createAnnualSighting256} from './annual-enemies.js?v=256';
+import {ANNUAL17_SIGHTINGS256,createAnnualSighting256} from './annual-enemies.js?v=267';
 export const MUTANT_NOTE_KEY256='ff.county.mutationNotes256';
 const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
 const safeRand=r=>clamp(Number(r())||0,0,.999999);

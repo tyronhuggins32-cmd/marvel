@@ -3,9 +3,9 @@
 // are informed by the comic; all geometry and textures here are newly authored.
 // This module constructs only virtual scenery, landmarks and static collision.
 import {buildTrafficVehicle,PERIOD_TRAFFIC} from './vehicle-models.js?v=223';
-import {createJulieAngel214} from './julie-angel214.js?v=249';
+import {createJulieAngel214} from './julie-angel214.js?v=267';
 import {createManhattanArchitecture237} from './manhattan-architecture237.js?v=237';
-import {createManhattanLife264} from './manhattan-life264.js?v=266';
+import {createManhattanLife264} from './manhattan-life264.js?v=267';
 import {CITY_STREETS264,cityPlan264,createCityKit264} from './manhattan-district264.js?v=264';
 import {createBaxterInterior214} from './baxter-interior214.js?v=248';
 export const PART4_MANHATTAN_ANCHORS=Object.freeze({

@@ -1,7 +1,7 @@
 import {createSceneryVFX260} from './scenery-vfx260.js?v=260';
 // Annual #18 pp. 2–12: playable lunar memory. Original reconstruction of
 // Bel-Dann, Raksor and the Watcher; no changes to later campaign mechanics.
-import {createLunarCharacter259} from './lunar-character259.js?v=259';
+import {createLunarCharacter259} from './lunar-character259.js?v=267';
 import {createLunarEnvironment259} from './lunar-environment259.js?v=259';
 import {lunarActivity259,moveLunarChoice259,confirmLunarActivity259,visualLunarActivity259,createLunarActivityPanel259} from './lunar-activities259.js?v=259';
 export const LUNAR_MEMORIES=Object.freeze([
