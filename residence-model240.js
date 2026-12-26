@@ -1,4 +1,4 @@
-import {CORE_MASSES240,OUTER_MASSES240,roofSpec240,roofShell240,roofGables240,roofHeight240} from './residence-shape240.js?v=240';
+import {CORE_MASSES240,OUTER_MASSES240,roofSpec240,roofShell240,roofGables240,roofHeight240} from './residence-shape240.js?v=265';
 // Model and ownership are rebuilt in the existing lot, without changing
 // the door's interaction point on the avenue or replacing the room layout.
 export function rebuildResidenceMass240(T,home,style,i,{scene,oldChildren,records,box,architectureMat,detailMesh,architecturalBox,residenceArt,roads=[]}){

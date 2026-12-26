@@ -1,0 +1,9 @@
+#torchSettings265{position:fixed;z-index:110;inset:50% auto auto 50%;transform:translate(-50%,-50%);max-height:92dvh;width:min(560px,94vw);background:linear-gradient(145deg,#182b3a,#142130);border:1px solid #e9a457;box-shadow:0 14px 90px #000d;border-radius:8px;color:#f4efdf;overflow:auto;touch-action:pan-y;padding:13px;font:600 14px system-ui}
+#torchSettings265 header{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#ffd594}#torchSettings265 h2{font:800 clamp(15px,4vw,23px) system-ui;letter-spacing:.03em;margin:4px 0 10px}
+#torchSettings265 nav{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}#torchSettings265 main{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+#torchSettings265 button{border-radius:5px;min-height:36px;height:auto;width:auto;min-width:0;padding:8px 10px;background:#25445b;color:#f8efd5;font:700 12px system-ui;touch-action:manipulation}
+#torchSettings265 button[data-selected="true"],#torchSettings265 button[aria-pressed="true"]{border:2px solid #ffe39b;background:#4d4738}#torchSettings265 button:focus-visible{outline:2px solid #f0c36e}
+#torchSettings265 p,#torchSettings265 small{margin:0;color:#d2dce3;line-height:1.35}#torchSettings265 h3{margin:2px 0;color:#ffd08b}
+.torchOptionRow265{display:flex;gap:12px;align-items:center;justify-content:space-between;background:#0e1c29a8;padding:7px 9px;border-radius:5px}.torchOptionRow265 button{width:120px!important}
+#torchSettings265 progress{width:100%;accent-color:#ffad51;height:12px}#torchSettings265 footer{font-size:10px;color:#a7bccb;margin-top:12px}
+.torchUnlocks265{background:#142434;padding:8px;border-radius:5px;display:grid;gap:4px;font-size:11px}

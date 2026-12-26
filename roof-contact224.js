@@ -1,4 +1,4 @@
-import {roofHeight240} from './residence-shape240.js?v=240';
+import {roofHeight240} from './residence-shape240.js?v=265';
 // Solid roof presentation geometry is mapped to the existing physics sweep.
 // Roofs are static level surfaces: no damage, demolition, attack or vehicle
 // behavior changes. Render cutaways never turn collision off.

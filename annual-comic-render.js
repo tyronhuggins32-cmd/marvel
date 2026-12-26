@@ -18,12 +18,27 @@ const fragment=`
  uniform float uFar;
  uniform float uDepthEnabled;
  uniform float uStrength;
+ uniform float uMotionBlur;
+ uniform float uArtEnabled;
  varying vec2 vUv;
  float luma(vec3 c){return dot(max(c,vec3(0.0)),vec3(.2126,.7152,.0722));}
  float softLum(vec3 c){float l=luma(c);return l/(1.0+l);}
  float distanceAt(vec2 uv){float d=texture2D(tDepth,uv).r;return (uNear*uFar)/max(.0001,uFar-d*(uFar-uNear));}
  void main(){
   vec3 c=texture2D(tScene,vUv).rgb;
+  // Optional low-cost radial speed impression; the center and HUD stay
+  // crisp, and the default OFF path incurs no additional sample work.
+  if(uMotionBlur>.002){
+   vec2 radial=vUv-vec2(.5);float mask=smoothstep(.23,.68,length(radial))*uMotionBlur;
+   vec2 offset=radial*(.024*mask);
+   vec3 streak=(texture2D(tScene,clamp(vUv-offset,vec2(0.),vec2(1.))).rgb+texture2D(tScene,clamp(vUv-offset*2.,vec2(0.),vec2(1.))).rgb)*.5;
+   c=mix(c,streak,mask*.63);
+  }
+  if(uArtEnabled<.5){gl_FragColor=vec4(max(c,vec3(0.)),1.);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+   return;
+  }
   vec2 dx=vec2(uTexel.x,0.0),dy=vec2(0.0,uTexel.y);
   float shade=softLum(c);
   vec3 left=texture2D(tScene,vUv-dx).rgb,right=texture2D(tScene,vUv+dx).rgb;
@@ -60,9 +75,9 @@ const fragment=`
  }
 `;
 export function createAnnualComicRenderer(T,renderer,{style=readComicStyle(),detail=true,pixelBudget=2450000,mobile=false}={}){
- let current=style,renderTarget=null,broken=false,lastWidth=0,lastHeight=0,lastScene=null,lastStats={calls:0,triangles:0,pixels:0},budget=Math.max(2450000,Math.min(8294400,pixelBudget));
+ let motionBlur=0,current=style,renderTarget=null,broken=false,lastWidth=0,lastHeight=0,lastScene=null,lastStats={calls:0,triangles:0,pixels:0},budget=Math.max(2450000,Math.min(8294400,pixelBudget));
  const output=new T.Vector2(),postScene=new T.Scene(),postCamera=new T.Camera();
- const u={tScene:{value:null},tDepth:{value:null},uTexel:{value:new T.Vector2(1,1)},uOutput:{value:new T.Vector2(1,1)},uNear:{value:.1},uFar:{value:200},uDepthEnabled:{value:1},uStrength:{value:1}};
+ const u={tScene:{value:null},tDepth:{value:null},uTexel:{value:new T.Vector2(1,1)},uOutput:{value:new T.Vector2(1,1)},uNear:{value:.1},uFar:{value:200},uDepthEnabled:{value:1},uStrength:{value:1},uMotionBlur:{value:0},uArtEnabled:{value:1}};
  const material=new T.ShaderMaterial({name:'Annual 17 illustrated ink and halftone',uniforms:u,vertexShader:vertex,fragmentShader:fragment,depthTest:false,depthWrite:false,toneMapped:true});
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),material);quad.frustumCulled=false;postScene.add(quad);
  function allocate(w,h){
@@ -77,16 +92,16 @@ export function createAnnualComicRenderer(T,renderer,{style=readComicStyle(),det
  function render(scene,camera){
   if(lastScene!==scene){renderer.shadowMap.needsUpdate=true;lastScene=scene;}
   if(!renderer.capabilities?.isWebGL2&&!renderer.extensions?.has?.('WEBGL_depth_texture'))broken=true;
-  if(broken||current!=='illustrated'||renderer.getRenderTarget()!==null){renderer.render(scene,camera);lastStats={calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,pixels:renderer.domElement.width*renderer.domElement.height};return;}
+  if(broken||(current!=='illustrated'&&motionBlur<.002)||renderer.getRenderTarget()!==null){renderer.render(scene,camera);lastStats={calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,pixels:renderer.domElement.width*renderer.domElement.height};return;}
   try{
    renderer.getDrawingBufferSize(output);
    const dims=comicTargetSize(output.x,output.y,budget);allocate(dims.width,dims.height);
-   u.uOutput.value.copy(output);u.uNear.value=camera.near||.1;u.uFar.value=camera.far||200;u.uDepthEnabled.value=detail?1:0;u.uStrength.value=1;
+   u.uOutput.value.copy(output);u.uNear.value=camera.near||.1;u.uFar.value=camera.far||200;u.uDepthEnabled.value=detail&&current==='illustrated'?1:0;u.uStrength.value=1;u.uArtEnabled.value=current==='illustrated'?1:0;u.uMotionBlur.value=motionBlur;
    renderer.setRenderTarget(renderTarget);renderer.render(scene,camera);lastStats={calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,pixels:dims.width*dims.height};
    renderer.setRenderTarget(null);renderer.render(postScene,postCamera);
   }catch(err){
    renderer.setRenderTarget(null);broken=true;console.warn('Illustrated mode unavailable; continuing with clean rendering.',err);renderer.render(scene,camera);
   }
  }
- return {render,setStyle(v){current=COMIC_STYLES.includes(v)?v:'illustrated';if(current==='clean'&&renderTarget){renderTarget.dispose();renderTarget=null;u.tScene.value=u.tDepth.value=null;lastWidth=lastHeight=0;}return current;},setDetail(v){detail=!!v;},setPixelBudget(v){budget=Math.max(2450000,Math.min(8294400,Number(v)||2450000));},get targetSize(){return {width:lastWidth,height:lastHeight,budget};},get stats(){return {...lastStats};},get style(){return current;},get enabled(){return current==='illustrated'&&!broken;},dispose(){renderTarget?.dispose();material.dispose();quad.geometry.dispose();}};
+ return {render,setStyle(v){current=COMIC_STYLES.includes(v)?v:'illustrated';if(current==='clean'&&motionBlur<.002&&renderTarget){renderTarget.dispose();renderTarget=null;u.tScene.value=u.tDepth.value=null;lastWidth=lastHeight=0;}return current;},setDetail(v){detail=!!v;},setMotionBlur(v){motionBlur=Math.max(0,Math.min(.75,Number(v)||0));return motionBlur;},get motionBlur(){return motionBlur;},setPixelBudget(v){budget=Math.max(2450000,Math.min(8294400,Number(v)||2450000));},get targetSize(){return {width:lastWidth,height:lastHeight,budget};},get stats(){return {...lastStats};},get style(){return current;},get enabled(){return current==='illustrated'&&!broken;},dispose(){renderTarget?.dispose();material.dispose();quad.geometry.dispose();}};
 }

@@ -24,7 +24,7 @@ const persistent=stream.root.children.find(o=>o.name.includes('persistent deck')
 assert.ok(persistent&&persistent.children.length===5,'pavement and primary marks remain five persistent batches even before a scenery chunk loads');
 const asphalt=persistent.children.find(o=>o.material===m);
 assert.equal(asphalt.count,108);
-assert.equal(stream.metrics().loaded,0);assert.equal(stream.metrics().roadInstances264,1778);
+assert.equal(stream.metrics().loaded,0);assert.equal(stream.metrics().roadInstances264,plan.flatMap(c=>c.objects).filter(o=>['street-road','street-curb','street-concrete','street-edge','street-paint'].includes(o.surface)).length);
 stream.update({x:75,y:0,z:15},.016);
 const roads=[];stream.root.traverse(o=>{if(o.isMesh&&o.material===m)roads.push(o);});assert.equal(roads.length,1,'no duplicate streamed asphalt batches');assert(roads.every(o=>o.isInstancedMesh&&o.material.map===m.map&&o.instanceColor.array.every(v=>Math.abs(v-1)<.001)));
 stream.update({x:-150,y:0,z:-150},.016);

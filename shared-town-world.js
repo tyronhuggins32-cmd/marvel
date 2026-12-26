@@ -1,7 +1,8 @@
+import {coreHouseScale265,scaleRoof265,residenceInside265} from './residence-scale265.js?v=265';
 import {streetMaterial223,planStreetDetails223,appendStreetGeometry223,CORE_ROADS223,OUTER_ROADS223} from './street-surface223.js?v=264';
 import {refineResidence221} from './residence-craft221.js?v=221';
-import {createResidenceArt237,rebuildCoreResidence237} from './residence-art237.js?v=240';
-import {rebuildResidenceMass240} from './residence-model240.js?v=240';
+import {createResidenceArt237,rebuildCoreResidence237} from './residence-art237.js?v=265';
+import {rebuildResidenceMass240} from './residence-model240.js?v=265';
 import {createInkArchitecture} from './ink-architecture200.js?v=200';
 import {addPlantCourtyard209,buildFactoryRoof209,createPlantOverhead209} from './factory-art209.js?v=209';
 import {createTownTree,stepTownWind214} from './environment-polish.js?v=214';
@@ -340,6 +341,54 @@ function house(x,z,i){
  refineResidence221(T,home,style,i,{architectureMat,architecturalBox,detailMesh});
  rebuildCoreResidence237(T,home,style,i,{architectureMat,architecturalBox,detailMesh,residenceArt});
  rebuildResidenceMass240(T,home,style,i,{scene,oldChildren,records:obstacles.slice(obstacleStart),box,architectureMat,detailMesh,architecturalBox,residenceArt,roads:CORE_ROADS223});
+ const {sx,sz,compact,dx:shiftX,dz:shiftZ,porchCompress}=coreHouseScale265(home,CORE_ROADS223);
+ const finalX=x+shiftX,finalZ=z+shiftZ;
+ if(porchCompress<1){
+  const compress=v=>s*(3.22+(Math.abs(v)-3.22)*porchCompress);
+  // The new shallow entry is still a fully modeled stoop with steps,
+  // columns and canopy. Only projections beyond the wall are compressed;
+  // the human-sized entry, window and ground interior stay untouched.
+  for(const child of home.massRoot240.children)if(child.position.x*s>3.22){child.position.x=compress(child.position.x);child.scale.x*=porchCompress;}
+  const porch=home.extraRoofSpecs240.at(-1),canopy=home.roof.children.find(c=>c.name==='Architectural entry canopy');
+  if(canopy&&porch){canopy.position.x=compress(canopy.position.x);canopy.scale.x*=porchCompress;porch.x=x+compress(porch.x-x);porch.w*=porchCompress;}
+  for(const record of obstacles.slice(obstacleStart))if((record.x-x)*s>3.33){record.x=x+compress(record.x-x);record.w*=porchCompress;record.mesh.position.x=record.x;record.mesh.scale.x*=porchCompress;}
+ }
+
+ // Apply one horizontal dimension transform to every owned model root and
+ // every associated collider; pitched roof specs use the exact same affine
+ // mapping as their vertices. Existing door joints and detail hierarchy stay.
+ for(const root of scene.children){if(oldChildren.has(root))continue;root.position.x=finalX+(root.position.x-x)*sx;root.position.z=finalZ+(root.position.z-z)*sz;root.scale.x*=sx;root.scale.z*=sz;}
+ for(const record of obstacles.slice(obstacleStart)){record.x=finalX+(record.x-x)*sx;record.z=finalZ+(record.z-z)*sz;record.w*=sx;record.d*=sz;}
+ for(const b of [home.bounds]){b.minX=finalX+(b.minX-x)*sx;b.maxX=finalX+(b.maxX-x)*sx;b.minZ=finalZ+(b.minZ-z)*sz;b.maxZ=finalZ+(b.maxZ-z)*sz;}
+ for(const spec of [home.roofSpec240,...home.extraRoofSpecs240]){scaleRoof265(spec,x,z,sx,sz);spec.x+=shiftX;spec.z+=shiftZ;}
+ home.x=finalX;home.z=finalZ;
+ if(porchCompress<1){
+  // The constrained town row has short eaves beside the avenue. Preserve
+  // wall coverage but trim exposed roof overhang to its real parcel.
+  const mainSpec=home.roofSpec240;
+  let maxW=mainSpec.w,maxD=mainSpec.d;
+  for(const r of CORE_ROADS223){
+   const cx=Math.abs(finalX-r.x)-r.w*.5,cz=Math.abs(finalZ-r.z)-r.d*.5;
+   if(cx>0&&cz<mainSpec.d*.5)maxW=Math.min(maxW,2*(cx-.025));
+   if(cz>0&&cx<mainSpec.w*.5)maxD=Math.min(maxD,2*(cz-.025));
+  }
+  const fx=Math.max((home.bounds.maxX-home.bounds.minX+.08)/mainSpec.w,Math.min(1,maxW/mainSpec.w));
+  const fz=Math.max((home.bounds.maxZ-home.bounds.minZ+.08)/mainSpec.d,Math.min(1,maxD/mainSpec.d));
+  for(const root of home.roof.children)if(root.name!=='Architectural entry canopy'){root.position.x*=fx;root.position.z*=fz;root.scale.x*=fx;root.scale.z*=fz;}
+  mainSpec.w*=fx;mainSpec.d*=fz;
+  for(const spec of home.extraRoofSpecs240.slice(0,-1)){spec.x=finalX+(spec.x-finalX)*fx;spec.z=finalZ+(spec.z-finalZ)*fz;spec.w*=fx;spec.d*=fz;}
+ }
+ // Keep the suspended lamp physically connected to the taller ceiling,
+ // while picture rail and furniture remain normal human proportions.
+ const wire=home.indoor.children.find(q=>Math.abs(q.position.x-.1)<.015&&Math.abs(q.position.y-3.08)<.015&&Math.abs(q.position.z-.15)<.015);
+ if(wire){const length=home.houseMass240.wallHeight-2.86;wire.scale.y*=length/.44;wire.position.y=2.86+length*.5;}
+  home.houseMass240.xScale=sx;home.houseMass240.zScale*=sz;home.houseMass240.compactLoft=compact;
+ home.entrance265={x:finalX+s*3.2*sx,z:finalZ,width:1.8*home.houseMass240.zScale,height:2.13*(home.houseMass240.wallHeight/3.4)};
+ home.frontPath265={x:finalX+s*(porchCompress<1?Math.abs(3.22+(5.9-3.22)*porchCompress)*sx:Math.min(5.9*sx,7.5)),z:finalZ};
+ // Keep expanded housing furnishings useful at human scale: the old 1.48m
+ // bed gets a full-length mattress, with its actual collision box resized.
+ const bedRecord=obstacles.slice(obstacleStart).find(o=>o.mesh?.name==='Bed frame');
+ if(bedRecord){const factor=Math.max(1,1.95/bedRecord.d);bedRecord.d*=factor;bedRecord.mesh.scale.z*=factor;}
  bindFacadeArt255(home);claimResidence(home,oldChildren,obstacleStart);townHomes.push(home);makeResidenceRubble(home,style);
 }
 for(let s of [-1,1])for(let i=0;i<3;i++)house(s*32,9-i*10,i+(s>0?1:0));for(let s of [-1,1])for(let i=0;i<2;i++)house(s*27,29+i*12,i+2);for(const s of [-1,1])for(const x of [19,27]){const walk=slab(s*x,0,1.5,27.5,.09,0xb9b5a7);walk.userData.publicInfrastructure=true;}
@@ -684,6 +733,23 @@ function batchStatic(parent,excluded=new Set(),cell=18){
   const mesh=new T.Mesh(merged,material);mesh.castShadow=list[0].castShadow;mesh.receiveShadow=list[0].receiveShadow;mesh.renderOrder=list[0].renderOrder;mesh.userData.staticTownBatch=true;parent.add(mesh);
  }
 }
+// Existing core yard trees retain their authored ownership but no trunk or
+// canopy is allowed to grow through the widened shell. Fit displaced trees
+// to nearby grass before batching scene roots.
+const coreTrees265=scene.children.filter(o=>o.userData.foliage);
+const houseParcels265=townHomes.map(h=>({h,x:h.x,z:h.z,w:h.bounds.maxX-h.bounds.minX,d:h.bounds.maxZ-h.bounds.minZ}));
+const intersectsFoot265=(x,z,r,m)=>Math.abs(x-r.x)<r.w*.5+m&&Math.abs(z-r.z)<r.d*.5+m;
+let relocatedCoreTrees265=0;
+for(const treeRoot of coreTrees265){
+ const b=new T.Box3().setFromObject(treeRoot),size=b.getSize(new T.Vector3()),margin=Math.max(size.x,size.z)*.46;
+ const houseClear=(x,z,m)=>!houseParcels265.some(q=>intersectsFoot265(x,z,q,m)||intersectsFoot265(x,z,q.h.roofSpec240,m*.75));
+ if(houseClear(treeRoot.position.x,treeRoot.position.z,margin))continue;
+ const owner=townHomes.find(h=>h.id===treeRoot.userData.residenceId);
+ const clear=(x,z,m,keepLot)=>Math.abs(x)<68&&Math.abs(z)<68&&houseClear(x,z,m)&&(!keepLot||!owner||x>=owner.lotBounds.minX-.3&&x<=owner.lotBounds.maxX+.3&&z>=owner.lotBounds.minZ-.3&&z<=owner.lotBounds.maxZ+.3)&&!CORE_ROADS223.some(r=>intersectsFoot265(x,z,r,.42))&&!obstacles.some(o=>o.h>.3&&intersectsFoot265(x,z,o,.38))&&!coreTrees265.some(o=>o!==treeRoot&&Math.hypot(o.position.x-x,o.position.z-z)<1.1);
+ let found=null;
+ for(const [m,lot] of [[margin,true],[margin,false],[.70,false]]){for(let d=.40;!found&&d<=10;d+=.40)for(let j=0;!found&&j<32;j++){const a=j*Math.PI/16,x=treeRoot.position.x+Math.cos(a)*d,z=treeRoot.position.z+Math.sin(a)*d;if(clear(x,z,m,lot))found={x,z};}if(found)break;}
+ if(found){treeRoot.position.x=found.x;treeRoot.position.z=found.z;treeRoot.userData.relocated265=true;relocatedCoreTrees265++;}
+}
 const streetFinishRoot=new T.Group();streetFinishRoot.name='Original town · continuous curbs and paving';streetFinishRoot.userData.publicInfrastructure=true;scene.add(streetFinishRoot);
 const streetFinishPlan=planStreetDetails223(streetSurfaces,heroFeatures?[...streetSurfaces,...OUTER_ROADS223]:streetSurfaces,{core:true,obstacles:[...obstacles,{...garageApron,h:1}]});
 appendStreetGeometry223(T,streetFinishRoot,streetFinishPlan);
@@ -696,11 +762,11 @@ for(const home of townHomes){batchStatic(home.decor,new Set(),99);for(const g of
 // discovery markers and hidden later-story sets do not alter physical geometry.
 function updateCivilianHomes(pos,dt=.016){
  for(const home of townHomes){
-  const entranceX=home.x+home.side*3.2,dist=Math.hypot(pos.x-entranceX,pos.z-home.z),inside=Math.abs(pos.x-home.x)<3.3&&Math.abs(pos.z-home.z)<2.9*(home.houseMass240?.zScale||1)&&pos.y<(home.houseMass240?.wallHeight||3.4)-.17;
+  const entranceX=home.entrance265.x,dist=Math.hypot(pos.x-entranceX,pos.z-home.z),inside=residenceInside265(home,pos.x,pos.z,.10)&&pos.y<(home.houseMass240?.wallHeight||3.4)-.17;
   home.door.rotation.y=T.MathUtils.damp(home.door.rotation.y,dist<2.1||inside?-home.side*Math.PI/2:0,8,dt);
   home.roof.visible=!inside;
   if(home.indoor)home.indoor.visible=inside||Math.hypot(pos.x-home.x,pos.z-home.z)<26&&Math.max(0,pos.y??0)<12;
  }
 }
-return {stepTreeWind:stepTownWind214,id:SHARED_TOWN_WORLD_ID,mat,ground,grid,obstacles,box,envMat,prop,slab,road,roadPaint,houseFinish,architectureMat,detailMesh,architecturalBox,townHomes,townResidents,houseLots,shopSites,streetSurfaces,streetFinishPlan,roadSurfaces:streetSurfaces,roadsideFootprints264:[...allotments264,...lightFeet264],garageApron,recreationPad,trainingYard:{x:37,z:36},plantSite,tree,ROAD_CAR_TYPES,buildRoadCar,streetCars,shop,roadLinks,explorationItems,rooftopChecks,explorationStats,attilanMeshes,attilanObstacles,showAttilan,surfaceTexture,cityGround,updateCivilianHomes,updatePlantVisibility};
+return {stepTreeWind:stepTownWind214,id:SHARED_TOWN_WORLD_ID,mat,ground,grid,obstacles,box,envMat,prop,slab,road,roadPaint,houseFinish,architectureMat,detailMesh,architecturalBox,townHomes,townResidents,houseLots,shopSites,streetSurfaces,streetFinishPlan,roadSurfaces:streetSurfaces,roadsideFootprints264:[...allotments264,...lightFeet264],coreTrees265,relocatedCoreTrees265,garageApron,recreationPad,trainingYard:{x:37,z:36},plantSite,tree,ROAD_CAR_TYPES,buildRoadCar,streetCars,shop,roadLinks,explorationItems,rooftopChecks,explorationStats,attilanMeshes,attilanObstacles,showAttilan,surfaceTexture,cityGround,updateCivilianHomes,updatePlantVisibility};
 }

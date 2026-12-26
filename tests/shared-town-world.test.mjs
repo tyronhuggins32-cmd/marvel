@@ -24,7 +24,7 @@ story.beginStory({preservePosition:true});assert.equal(story.started,true);asser
 const point=story.recoverAtHotel();assert.ok(story.fits(point.x,point.z,.30,0));assert.equal(story.beat,0);assert.equal(story.threatPressure,0);
 assert.equal(story.fits(0,APPROACH_ROAD.z,.27,0),true);
 for(let z=76;z>=5;z-=.25)assert.equal(story.fits(0,z,.27,0),true,'Approach route x=0, z='+z);
-for(const home of heroBase.townHomes){assert.equal(home.walls.length,5);assert.equal(story.fits(home.x+home.side*3.2,home.z,.27,0),true);assert.equal(story.fits(home.x-home.side*3.2,home.z,.27,0),false);}
+for(const home of heroBase.townHomes){assert.equal(home.walls.length,5);assert.equal(story.fits(home.entrance265.x,home.z,.27,0),true);assert.equal(story.fits(home.x-home.side*3.2*home.houseMass240.xScale,home.z,.27,0),false);}
 for(const b of [KINGSCROSSING_LAYOUT.hotel,KINGSCROSSING_LAYOUT.police,KINGSCROSSING_LAYOUT.cafe,KINGSCROSSING_LAYOUT.garage])assert.equal(story.fits(b.x-Math.sign(b.x)*b.d/2,b.z,.27,0),true);
 // Sharon's render rig follows exact existing interior deck heights, with
 // unchanged physics/collider signatures checked above.
@@ -90,6 +90,45 @@ assert.equal(newRoads.length,34);
 for(const r of newRoads){assert.ok(!parcels.some(p=>collidesRect(r,p)), 'new asphalt crosses building parcel');assert.ok(![...hero.solids,...chunks.flatMap(c=>c.solids)].some(o=>o.h>.2&&collidesRect(r,o)), 'new asphalt crosses solid');}
 assert.equal(heroBase.roadsideFootprints264.length,32);
 for(const prop of heroBase.roadsideFootprints264)assert.ok(!allRoads.some(r=>collidesRect(prop,r)), 'allotment or lamp occupies asphalt');
+
+// Actual world-scale dimension audit, including every rendered wall,
+// transformed roof record, real doorway and owned furnishing collider.
+const sizedHomes=[...heroBase.townHomes.map(h=>({id:h.id,x:h.x,z:h.z,w:h.bounds.maxX-h.bounds.minX,d:h.bounds.maxZ-h.bounds.minZ,roof:h.roofSpec240,entry:h.entrance265})),...chunks.flatMap(c=>c.homes.map(h=>({id:h.id,x:h.x,z:h.z,w:h.w,d:h.d,roof:h.roofSpec240,entry:h.entrance265})))];
+assert.equal(sizedHomes.length,61);
+for(const h of sizedHomes){
+ assert.ok(h.w*h.d>=55,'miniature residence '+h.id);
+ assert.ok(h.roof.base+h.roof.rise>=4.3&&h.entry.height>=2.4&&h.entry.width>=1.75,'hero-scale doorway and roof '+h.id);
+ assert.ok(!allRoads.some(r=>collidesRect(r,h)),'resized wall overlaps road '+h.id);
+ assert.ok(!allRoads.some(r=>collidesRect(r,h.roof)),'resized roof overhang overlaps asphalt '+h.id);
+}
+for(let i=0;i<sizedHomes.length;i++)for(let j=i+1;j<sizedHomes.length;j++)assert.ok(!collidesRect(sizedHomes[i],sizedHomes[j]),'residence envelopes overlap');
+heroScene.updateMatrixWorld(true);
+for(const h of heroBase.townHomes){
+ const doorway=new T.Box3().setFromObject(h.door.children[0]);assert.ok(Math.abs(doorway.max.y-doorway.min.y-h.entrance265.height)<.025,'real model doorway height');
+ assert.ok(hero.fits(h.entrance265.x,h.entrance265.z,.78,0),'Ben-sized entrance too narrow '+h.id);
+ for(const w of h.walls){w.mesh.geometry.computeBoundingBox();const b=w.mesh.geometry.boundingBox.clone().applyMatrix4(w.mesh.matrixWorld),sz=b.getSize(new T.Vector3()),p=b.getCenter(new T.Vector3());
+  assert.ok(Math.abs(sz.x-w.w)<.03&&Math.abs(sz.z-w.d)<.03&&Math.abs(sz.y-w.h)<.03&&Math.abs(p.x-w.x)<.03&&Math.abs(p.z-w.z)<.03,'wall render/collision mismatch '+h.id);}
+ for(const rec of h.colliderRecords.filter(r=>r.mesh.name==='Bed frame'))assert.ok(rec.d>=1.949&&rec.mesh.scale.z>1,'full size bed and matching owned collision');
+ const shell=h.roof.getObjectByName('Sculpted physical roof shell');if(!shell)continue;
+ shell.geometry.computeBoundingBox();const box=shell.geometry.boundingBox.clone().applyMatrix4(shell.matrixWorld),spec=h.roofSpec240;
+ assert.ok(Math.abs(box.max.y-(spec.base+Math.max(...spec.heights)))<.08,'roof height mismatch '+h.id);
+}
+console.log('County 265: '+sizedHomes.length+' human-scale residences, non-overlapping roofs/plots and hero-size entries; wall/bed collision and visual dimensions verified.');
+
+const outerTrees=chunks.flatMap(c=>c.objects.filter(o=>o.type.startsWith('tree')));
+assert.equal(outerTrees.length,821);
+const movedTrees=outerTrees.filter(t=>t.relocated265);assert.ok(movedTrees.length>0);
+for(const t of outerTrees)assert.ok(!sizedHomes.some(h=>Math.abs(t.x-h.x)<h.w/2+.5&&Math.abs(t.z-h.z)<h.d/2+.5),'unrelocated tree in enlarged home');
+for(const t of movedTrees){
+ assert.ok(!allRoads.some(r=>Math.abs(t.x-r.x)<r.w/2+.35&&Math.abs(t.z-r.z)<r.d/2+.35),'moved tree in road');
+ const solid=chunks.flatMap(c=>c.solids).find(s=>s.treeKey265===t.treeKey265);
+ if(t.h>2.5)assert.ok(solid&&solid.x===t.x&&solid.z===t.z,'tree and collision diverged');
+}
+for(const t of heroBase.coreTrees265)assert.ok(!sizedHomes.some(h=>Math.abs(t.position.x-h.x)<h.w/2+.35&&Math.abs(t.position.z-h.z)<h.d/2+.35),'core tree in enlarged home');
+for(const t of heroBase.coreTrees265.filter(t=>t.userData.relocated265))assert.ok(!allRoads.some(r=>Math.abs(t.position.x-r.x)<r.w/2+.35&&Math.abs(t.position.z-r.z)<r.d/2+.35),'relocated core tree in road');
+for(const r of heroBase.townHomes.flatMap(h=>h.colliderRecords))assert.ok(!allRoads.some(q=>collidesRect(r,q)),'enlarged owned house structure in road');
+for(const r of heroBase.roadsideFootprints264)assert.ok(!sizedHomes.some(h=>collidesRect(r,h)),'roadside decoration in house');
+console.log('Relocated '+movedTrees.length+' streamed and '+heroBase.relocatedCoreTrees265+' core trees with trunk physics and ownership; all 821 streamed trees remain.');
 const solids=[...hero.solids,...chunks.flatMap(c=>c.solids)].filter(o=>o.h>.2);
 const by=(x,z)=>full.nodes.find(n=>Math.abs(n.x-x)<.02&&Math.abs(n.z-z)<.02)?.id;
 const onRoad=(x,z)=>allRoads.some(r=>Math.abs(r.x-x)<=r.w/2+.002&&Math.abs(r.z-z)<=r.d/2+.002);

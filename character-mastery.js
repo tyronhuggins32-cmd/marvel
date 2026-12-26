@@ -13,7 +13,7 @@ export const PAD_DEFAULTS=Object.freeze({jump:0,run:10,recenter:11,switch:9,paus
 export const ACTION_NAMES={forward:'Move forward',back:'Move back',left:'Move left',right:'Move right',jump:'Jump / ascend',run:'Sprint',recenter:'Recenter camera',switch:'Switch hero',pause:'Pause / resume',bracketLeft:'Previous / shrink / slower',bracketRight:'Next / enlarge / faster',brake:'Fantasticar brake',interact:'Interact / lift / probe / descend',ability:'Primary action',special:'Special action',guard:'Guard',flame:'Torch flame toggle',aim:'Aim / view',trigger:'Torch trigger',evade:'Evade',bulldoze:'Ben bulldoze',auxC:'Torch descend',auxI:'Sue raise',auxJ:'Sue move left',auxK:'Sue lower',auxL:'Sue move right',shoulderL:'Left shoulder action',shoulderR:'Right shoulder action',contextL:'Left trigger action',contextR:'Right trigger action',dpadUp:'D-pad up context',dpadDown:'D-pad down context',dpadLeft:'D-pad left context',dpadRight:'D-pad right context'};
 // Presentation names describe the existing context actions in each profile.
 const HERO_ACTION_LABELS={
- torch:{jump:'Jump / ascend',interact:'Descend / interact',ability:'Comet cast',special:'Solar bloom',flame:'Flame On / Off',aim:'View / aim',trigger:'Solar ribbon',contextL:'View / aim',contextR:'Solar ribbon',dpadDown:'Flame On / Off',dpadLeft:'Slower flight tier',dpadRight:'Faster flight tier',run:'Sprint / Nova flight'},
+ torch:{jump:'Jump / ascend',interact:'Descend / interact',ability:'Comet cast',special:'Solar bloom',flame:'Flame On / Off',aim:'View / aim',trigger:'Solar ribbon',contextL:'View / aim',contextR:'Solar ribbon',dpadDown:'Flame On / Off',dpadLeft:'Slower flight tier',dpadRight:'Faster flight tier',run:'Sprint / flash boost',recenter:'Air brake / recenter',shoulderL:'Aerial trick',evade:'Aerial trick'},
  ben:{interact:'Lift / release prop',ability:'Primary action',special:'Power panel (rising / cross)',shoulderL:'Left granite sweep',shoulderR:'Right granite sweep',contextL:'Guard / carry view',bulldoze:'Bulldoze'},
  reed:{interact:'Interact / probe',ability:'Stretch',special:'Context special',contextL:'Scientific view',dpadLeft:'Previous wavelength',dpadRight:'Next wavelength'},
  sue:{interact:'Interact / construct',ability:'Explore / force construct',special:'Context special',auxI:'Raise construct',auxK:'Lower construct',auxJ:'Move construct left',auxL:'Move construct right'}
@@ -104,6 +104,7 @@ export function createMasteryController(storage,progress){
    if(practiceUnlocked(state,hero)){card.append(button('PLAY '+h.practice.toUpperCase(),()=>{if(api.tryPractice(hero))close();else updateStatus('This practice needs the selected hero in a safe free-roam or story area.');},'practice'));}
    else{const locked=document.createElement('p');locked.textContent='LOCKED MASTERY SHORTCUT · '+h.practice+' · '+h.practiceAt.toUpperCase();card.append(locked);}
 
+   if(hero==='torch'&&api.openTorchSettings)card.append(button('FLIGHT MASTERY / CAMERA',()=>api.openTorchSettings(),'torch-traversal'));
    body.append(card);
    const footer=document.createElement('p');footer.textContent='TEAM ARCHIVE · '+Object.keys(HEROES).filter(h=>heroUnlocked(state,h)).length+' / 4 dossiers'+(state.rank===6?' · Annuals 17 + 18 complete':'');body.append(footer);
   }else{
@@ -136,6 +137,6 @@ export function createMasteryController(storage,progress){
   if(confirm&&!confirmLatch)bs[focusIndex]?.click();confirmLatch=confirm;
   return true;
  }
- const api={earn,open,close,get openNow(){return !!panel;},handleKey,updatePad,refreshBadge,key:physical=>keyCode(profiles[api.getHero()]||profiles.ben,physical),pad:p=>remapPad(profiles[api.getHero()]||profiles.ben,p),getBindings:h=>JSON.parse(JSON.stringify(profiles[h||api.getHero()])),getState:()=>JSON.parse(JSON.stringify(state)),help:()=>{const bindings=profiles[api.getHero()]||profiles.ben;return HEROES[api.getHero()].name+' · '+Object.keys(KEY_DEFAULTS).map(a=>ACTION_NAMES[a]+': '+keyLabel(bindings.keyboard[a])).join(' · ')+' | Controller: '+Object.keys(PAD_DEFAULTS).map(a=>ACTION_NAMES[a]+': '+PAD_NAMES[bindings.controller[a]]).join(' · ');},getHero:()=> 'torch',tryPractice:()=>false,onClose:null,clearInputs:null};
+ const api={earn,open,close,get openNow(){return !!panel;},handleKey,updatePad,refreshBadge,key:physical=>keyCode(profiles[api.getHero()]||profiles.ben,physical),pad:p=>remapPad(profiles[api.getHero()]||profiles.ben,p),getBindings:h=>JSON.parse(JSON.stringify(profiles[h||api.getHero()])),getState:()=>JSON.parse(JSON.stringify(state)),help:()=>{const bindings=profiles[api.getHero()]||profiles.ben;return HEROES[api.getHero()].name+' · '+Object.keys(KEY_DEFAULTS).map(a=>ACTION_NAMES[a]+': '+keyLabel(bindings.keyboard[a])).join(' · ')+' | Controller: '+Object.keys(PAD_DEFAULTS).map(a=>ACTION_NAMES[a]+': '+PAD_NAMES[bindings.controller[a]]).join(' · ');},getHero:()=> 'torch',tryPractice:()=>false,onClose:null,clearInputs:null,openTorchSettings:null};
  return api;
 }

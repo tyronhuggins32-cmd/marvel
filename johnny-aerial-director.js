@@ -49,7 +49,7 @@ export const AERIAL_CLIPS=Object.freeze([
 ,
  ...FLIGHT_PHRASES263
 ]);
-export function createAerialDirector(random=Math.random){return {random,selected:-1,family:'',pending:'',pendingAge:0,age:0,clock:0,nextAt:0,elapsed:0,pose:null,active:false,changes:0,override:null,transition:0,clipAge:0,deck:Object.create(null),lastSpeed:0,accel:0,stunt:null,stuntAge:0,stuntCursor:[0,0,0]};}
+export function createAerialDirector(random=Math.random){return {random,selected:-1,family:'',pending:'',pendingAge:0,age:0,clock:0,nextAt:0,elapsed:0,pose:null,active:false,changes:0,override:null,transition:0,clipAge:0,deck:Object.create(null),lastSpeed:0,accel:0,stunt:null,stuntAge:0,stuntCursor:[0,0,0],completedStunts:0,completedStunt:null};}
 function familyFor(mode){if(mode==='hover')return 'hover';if(mode==='cruise')return 'travel';if(mode==='swift')return 'swift';return mode;}
 function sampleClip(c,clock,bank=0){
  const t=clock*Math.PI*2/c.period,beat=Math.sin(t),cross=Math.cos(t*.77);
@@ -141,7 +141,7 @@ export function advanceAerialDirector(s,dt,wallDt,base,{flying=false,bank=0,vert
  if(braking)family='brake';
  else if(['travel','swift','nova','hover'].includes(family)&&s.accel>12&&speed>2)family='accel';
  if(!allowTrick){s.stunt=null;s.stuntAge=0;}
- if(s.stunt!==null){const trick=AERIAL_CLIPS[s.stunt];s.stuntAge+=dt;if(s.stuntAge>=trick.period){s.stunt=null;s.stuntAge=0;}else family='trick';}
+ if(s.stunt!==null){const trick=AERIAL_CLIPS[s.stunt];s.stuntAge+=dt;if(s.stuntAge>=trick.period){s.completedStunts++;s.completedStunt=trick.name;s.stunt=null;s.stuntAge=0;}else family='trick';}
 
  if(first){s.transition=.52;s.family=family;const id=s.override??pick(s,family);setSelection(s,id<0?0:id);}
  if(s.override!==null){if(s.selected!==s.override)setSelection(s,s.override);}

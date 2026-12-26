@@ -19,11 +19,11 @@ const shapes=Object.freeze({
  cottage:(u,v)=>Math.max(.82*(1-Math.abs(v)),Math.min(1-Math.abs(u+.25)/.72,1-Math.max(0,Math.abs(v)-.58)/.42)),
 });
 export const CORE_MASSES240=Object.freeze([
- {name:'Cross-gabled Craftsman',zScale:1.065,yScale:.96,mode:'crossX',rise:1.72,porch:'gallery'},
- {name:'Brick hipped Colonial',zScale:.87,yScale:1.075,mode:'hip',rise:1.92,porch:'portico'},
- {name:'Low wide ranch',zScale:1.13,yScale:.865,mode:'ranch',rise:.65,porch:'shed'},
- {name:'Steep asymmetrical Tudor',zScale:.89,yScale:.96,mode:'tudor',rise:2.48,porch:'tudor'},
- {name:'Cross-ridge stone cottage',zScale:1.025,yScale:.93,mode:'cottage',rise:1.74,porch:'stone'},
+ {name:'Cross-gabled Craftsman',zScale:1.065,yScale:1.20,mode:'crossX',rise:2.20,porch:'gallery'},
+ {name:'Brick hipped Colonial',zScale:.98,yScale:1.23,mode:'hip',rise:2.40,porch:'portico'},
+ {name:'Low wide ranch',zScale:1.13,yScale:1.15,mode:'ranch',rise:1.13,porch:'shed'},
+ {name:'Steep asymmetrical Tudor',zScale:.99,yScale:1.19,mode:'tudor',rise:3.12,porch:'tudor'},
+ {name:'Cross-ridge stone cottage',zScale:1.06,yScale:1.18,mode:'cottage',rise:2.25,porch:'stone'},
 ]);
 export const OUTER_MASSES240=Object.freeze([
  {name:'Cross-gabled village house',w:8.35,d:6.2,h:3.45,mode:'crossZ',rise:1.85},

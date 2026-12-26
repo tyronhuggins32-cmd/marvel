@@ -1,8 +1,9 @@
+import {outerHouseScale265,scaleRoof265,relocateCountyTrees265} from './residence-scale265.js?v=265';
 import {sweptVirtualContact} from './residence-breakaway.js?v=179';
 import {streetMaterial223,countyStreetRects223,planStreetDetails223,CORE_ROADS223,OUTER_ROADS223} from './street-surface223.js?v=264';
-import {appendOuterResidence237} from './residence-art237.js?v=240';
-import {OUTER_MASSES240,roofSpec240,normalizedOuterRoof240,normalizedOuterWall240} from './residence-shape240.js?v=240';
-import {appendOuterMass240} from './residence-model240.js?v=240';
+import {appendOuterResidence237} from './residence-art237.js?v=265';
+import {OUTER_MASSES240,roofSpec240,normalizedOuterRoof240,normalizedOuterWall240} from './residence-shape240.js?v=265';
+import {appendOuterMass240} from './residence-model240.js?v=265';
 import {makeCountyWind,advanceCountyWind,buildCountyTree,makeCountyTreeMaterial,buildRoundCountyBox,buildCountyRoof,makeCountyTextures,applyCountyTextureScale,buildCountySkyline} from './county-art214.js?v=237';
 // Deterministic outer county. Simulation coordinates and scenery are separate.
 // Only nearby chunks own render objects. The original town stays at its original coordinates.
@@ -25,12 +26,13 @@ export function countyChunkPlan(){
   for(const q of roadRects)objects.push({...q,type:'box',y:.035,h:.06,color:0xffffff,surface:'street-road',rotation:0});
   const tree=(px,pz,h,style)=>{
    const trunk=Math.max(.16,h*.075);
-   if(h>2.5)solids.push({x:px,z:pz,w:trunk,d:trunk,h:h*.60,fixed:true,countyScenery:true,damage:0});
+   const treeKey265=ix+':'+iz+':'+objects.length;
+   if(h>2.5)solids.push({x:px,z:pz,w:trunk,d:trunk,h:h*.60,fixed:true,countyScenery:true,damage:0,treeKey265});
    // Retain previous layout's random stream exactly: foliage was 3 random calls for
    // a conifer, 7 for a deciduous tree. Its rendered branch model is deterministic.
    const angle=rand()*Math.PI*2;for(let j=1;j<(style===2?3:7);j++)rand();
    const variant=Math.abs(Math.round(px*17+pz*29))%2;
-   add('tree'+style+'_'+variant,px,0,pz,h,h,h,0xffffff,angle);
+   add('tree'+style+'_'+variant,px,0,pz,h,h,h,0xffffff,angle);objects.at(-1).treeKey265=treeKey265;
   };
   const cottage=(px,pz,style)=>{
    const objectStart=objects.length,solidStart=solids.length;let panelIndex=0;
@@ -38,7 +40,7 @@ export function countyChunkPlan(){
    const wall=[0xc8c2ac,0xa16e5b,0xd8cfba,0xb45b49][style],roof=[0x5a5352,0x545c65,0x666f6f,0x665855][style];
    const homeId=ix+':'+iz+':'+homes.length,home={id:homeId,x:px,z:pz,w,d,h,style,wallColor:wall,roofColor:roof,roof:[],interior:[],mass240:preset.name,roofSpec240:roofSpec240({x:px,z:pz,w:w+.70,d:d+.70,base:h,rise:preset.rise,mode:preset.mode,filled:true})};homes.push(home);
    // Open doorway, separately modeled walls and cutaway roof. No solid box across the entrance.
-   const t=.22,doorW=2.05,doorH=barn?3.15:2.85,siding=['siding','brick','plaster','timber'][style];
+   const t=.22,doorW=2.05,doorH=barn?3.15:2.35,siding=['siding','brick','plaster','timber'][style];
    const finish=(type)=>{objects.at(-1).surface=type;};
    const wallPiece=(X,Z,W,D,H=h)=>{b(X,H/2,Z,W,H,D,wall);finish(siding);const virtualSection='panel-'+panelIndex++;objects.at(-1).virtualSection=virtualSection;solids.push({x:X,z:Z,w:W,d:D,h:H,fixed:true,countyScenery:true,damage:0,virtualSection});};
    wallPiece(px-w/2+t/2,pz,t,d);objects.at(-1).type='masswall240_'+style+'_side';
@@ -119,6 +121,18 @@ export function countyChunkPlan(){
    const ownedSolids=solids.slice(solidStart),ownedPanels=ownedSolids.filter(q=>q.virtualSection);
    for(const q of objects.slice(objectStart)){q.virtualHomeId=homeId;if(!q.virtualSection&&!q.roofHome&&!q.insideHome&&q.y+q.h*.5>.45){let match=null,best=.52;for(const r of ownedPanels){const d=Math.hypot(Math.max(0,Math.abs(q.x-r.x)-r.w/2),Math.max(0,Math.abs(q.z-r.z)-r.d/2));if(d<best){best=d;match=r;}}if(match)q.virtualSection=match.virtualSection;}}
    for(const q of ownedSolids)q.virtualHomeId=homeId;home.virtualSectionCount=panelIndex;
+   const {sx,sz,sy}=outerHouseScale265(home,[...CORE_ROADS223,...OUTER_ROADS223]);
+   for(const q of objects.slice(objectStart)){
+    q.x=px+(q.x-px)*sx;q.z=pz+(q.z-pz)*sz;q.w*=sx;q.d*=sz;
+    // Do not enlarge a human's chairs, counter height or bed thickness.
+    // Only the physical building envelope and owned exterior are taller.
+    if(!q.insideHome){q.y*=sy;q.h*=sy;}
+   }
+   for(const q of ownedSolids){q.x=px+(q.x-px)*sx;q.z=pz+(q.z-pz)*sz;q.w*=sx;q.d*=sz;if(q.virtualSection)q.h*=sy;}
+   scaleRoof265(home.roofSpec240,px,pz,sx,sz,sy);
+   home.w*=sx;home.d*=sz;home.h*=sy;
+   home.entrance265={x:px,z:pz+home.d*.5,width:doorW*sx,height:doorH*sy};
+   home.scale265={sx,sz,sy};
   };
   for(const sx of [-1,1])for(const sz of [-1,1]){
    const px=x+sx*12,pz=z+sz*12;
@@ -149,9 +163,13 @@ export function countyChunkPlan(){
    add('leaf',hx,-3.8,hz,42,14,38,0x6b855c,rand()*Math.PI);
   }
   if(kind==='woodland')for(let j=0;j<8;j++){const a=x+(rand()-.5)*39,c=z+(rand()-.5)*39;if(plotOpen(a,c))add('leaf',a,.22,c,.65+rand()*.5,.45,.6,0x82965a);}
-  objects.push(...planStreetDetails223(roadRects,[...CORE_ROADS223,...OUTER_ROADS223],{obstacles:solids}));
   chunks.push({id:ix+':'+iz,ix,iz,x,z,kind,objects,solids,homes});
  }
+ // Expanded houses must never engulf the old yard trees. Move the same
+ // seeded vegetation and each matching trunk collider to a clear nearby
+ // yard position before lane furniture/sidewalk trimming is computed.
+ relocateCountyTrees265(chunks,[...CORE_ROADS223,...OUTER_ROADS223]);
+ for(const c of chunks)c.objects.push(...planStreetDetails223(countyStreetRects223(c.ix,c.iz),[...CORE_ROADS223,...OUTER_ROADS223],{obstacles:c.solids}));
  return chunks;
 }
 export function virtualOuterVisible255(home,object){return !home||!home.collapsed&&!(object.virtualSection&&home.virtualBroken255?.has(object.virtualSection));}

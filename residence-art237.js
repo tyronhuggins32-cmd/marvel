@@ -194,7 +194,7 @@ export function rebuildCoreResidence237(T,home,style,i,{architectureMat,architec
 // Streamed residences use the same architectural language while retaining
 // descriptor-based instancing. No random calls, positions or solids change.
 export function appendOuterResidence237(objects,home){
- const {id,x,z,w,d,h,style}=home,barn=style===3,colors=PALETTES[[0,1,2,3][style]],frontZ=d/2,doorH=barn?3.15:2.85;
+ const {id,x,z,w,d,h,style}=home,barn=style===3,colors=PALETTES[[0,1,2,3][style]],frontZ=d/2,doorH=barn?3.15:2.35;
  const cladding=['siding','brick','plaster','timber'][style],facade=colors.trim,stone=colors.base,accent=colors.accent,roof=colors.roof;
  const add=(type,X,Y,Z,W,H,D,color,surface,owner,rotation=0)=>{
   const q={type,x:x+X,y:Y,z:z+Z,w:W,h:H,d:D,color,rotation};
