@@ -6,7 +6,7 @@ import {SHARON_HEAD229 as FEMALE} from './sharon-head229.js?v=229';
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const bell=(v,c,w)=>Math.exp(-(((v-c)/w)**2)),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
-const woman=i=>i===2||i===4;
+const woman=i=>[2,4,6,8,10,13].includes(i);
 // Role-specific original facial morphs: broad worker, narrower formal male,
 // softer brunette, older olive-shirt male, narrow-jawed blonde.
 const SHAPES=[
@@ -14,7 +14,18 @@ const SHAPES=[
  {width:.96,jaw:-.070,cheek:-.036,chin:.0045,nose:-.070,bridge:.0048,lip:-.0009,brow:.0010,temple:-.015,tip:.0010},
  {width:.98,jaw:.034,cheek:.052,chin:-.0005,nose:-.050,bridge:-.0020,lip:.0023,brow:.0018,temple:.008,tip:-.0012},
  {width:1.012,jaw:.038,cheek:-.047,chin:.0040,nose:.135,bridge:.0040,lip:-.0015,brow:-.0024,temple:-.035,tip:.0038},
- {width:.947,jaw:-.095,cheek:.028,chin:.0012,nose:-.032,bridge:.0029,lip:.0014,brow:.0024,temple:.013,tip:.0015}
+ {width:.947,jaw:-.095,cheek:.028,chin:.0012,nose:-.032,bridge:.0029,lip:.0014,brow:.0024,temple:.013,tip:.0015},
+ // Style ID 5 is unused by extended generic costumes.
+ {width:1,jaw:0,cheek:0,chin:0,nose:0,bridge:0,lip:0,brow:0,temple:0,tip:0},
+ {width:1.065,jaw:.088,cheek:.095,chin:.0011,nose:.065,bridge:-.0014,lip:.0029,brow:.0005,temple:.030,tip:.0024},
+ {width:1.015,jaw:-.112,cheek:-.052,chin:.006,nose:.045,bridge:.0044,lip:.0011,brow:.0017,temple:-.013,tip:.0019},
+ {width:.972,jaw:-.034,cheek:.075,chin:.0018,nose:-.085,bridge:-.0029,lip:.0036,brow:.0031,temple:.024,tip:-.0008},
+ {width:1.082,jaw:.052,cheek:-.071,chin:.002,nose:.155,bridge:.0032,lip:-.0014,brow:-.0022,temple:-.041,tip:.0041},
+ {width:1.04,jaw:.110,cheek:.031,chin:.0028,nose:.052,bridge:.0024,lip:.0026,brow:.0019,temple:.021,tip:.0028},
+ {width:1.099,jaw:.134,cheek:.066,chin:.0041,nose:.091,bridge:.0012,lip:.0004,brow:-.0010,temple:.039,tip:.0027},
+ {width:1.015,jaw:.041,cheek:.016,chin:.0065,nose:-.045,bridge:.0038,lip:.0008,brow:.0009,temple:.011,tip:.0006},
+ {width:1.005,jaw:.020,cheek:.081,chin:.0015,nose:.067,bridge:-.0009,lip:.0032,brow:.0012,temple:.029,tip:.0022},
+ {width:.952,jaw:-.061,cheek:-.048,chin:.0064,nose:.10,bridge:.0042,lip:-.0005,brow:.0025,temple:-.018,tip:.0024}
 ];
 export function civilianFacePoint250(i,x,y,z){
  const m=SHAPES[i],f=smooth(.012,.085,z),abs=Math.abs(x),fem=woman(i),eyeY=fem?.022:.0196;
@@ -58,9 +69,9 @@ export function createCivilianSkin250(T,i,style){
    'float strand=.82+.18*sin(x*1900.+p.y*390.);c=mix(c,'+hair+'*.58,brow*strand*.79);',
    'float cheek=G(x,.062,.026)*G(p.y,-.021,.025)*front;c*=vec3(1.+.032*cheek,1.-.048*cheek,1.-.052*cheek);',
    'float pore=sin(dot(p,vec3(1308.,2109.,1204.)))*sin(dot(p,vec3(801.,1562.,3117.)));float fade=1.-smoothstep(.5,2.6,length(fwidth(p*1400.)));c*=1.+.014*pore*fade;'];
-  if(i===0||i===3)lines.push('float stache=G(p.y,-.054-.075*x,.0065)*G(x,0.,.034)*front;float stubble=G(p.y,-.105,.020)*G(x,0.,.052)*front;float fibers=.70+.30*sin(x*1570.+p.y*441.);c=mix(c,'+hair+'*.6,stache*fibers*.72);c=mix(c,'+hair+'*.46,stubble*.12);');
-  if(i===3)lines.push('float theta=atan(p.x,p.z),fr=max(0.,cos(theta)),rr=max(0.,-cos(theta)),side=abs(sin(theta));float upperHair=.072+.042*rr-.055*fr;float lowerHair=-.026-.025*rr+.022*fr+.061*pow(side,4.)*(1.-.35*fr);float band=smoothstep(lowerHair-.003,lowerHair+.004,p.y)*(1.-smoothstep(upperHair-.003,upperHair+.006,p.y))*(1.-smoothstep(.31,.70,fr));float earClear=1.-G(x,.104,.018)*G(p.y,.017,.026)*G(p.z,-.002,.038);float grain=sin(theta*750.+p.y*1630.)*sin(p.y*2200.+theta*192.);float sub=1.-smoothstep(.7,2.8,length(fwidth(p*1600.)));vec3 hairTone='+hair+'*(.56+.09*grain*sub);c=mix(c,hairTone,band*earClear*.82);','float forehead=(G(p.y,.077+.004*cos(x*42.),.0018)+G(p.y,.090+.004*cos(x*42.),.0020))*G(x,0.,.056)*front;float crow=G(x,.065,.010)*G(p.y,.016-.19*(x-.060),.0019)*front;float fold=G(x,.028+.30*(-p.y-.038),.0022)*G(p.y,-.046,.023)*front;c*=1.-.15*forehead-.12*crow-.13*fold;');
-  if(i===2||i===4)lines.push('float lip=G(p.y,-.063,.009)*G(x,0.,.032)*front;c=mix(c,c*vec3(1.07,.86,.89),lip*.34);');
+  if([0,3,9,11].includes(i))lines.push('float stache=G(p.y,-.054-.075*x,.0065)*G(x,0.,.034)*front;float stubble=G(p.y,-.105,.020)*G(x,0.,.052)*front;float fibers=.70+.30*sin(x*1570.+p.y*441.);c=mix(c,'+hair+'*.6,stache*fibers*.72);c=mix(c,'+hair+'*.46,stubble*.12);');
+  if(i===3||i===9)lines.push('float theta=atan(p.x,p.z),fr=max(0.,cos(theta)),rr=max(0.,-cos(theta)),side=abs(sin(theta));float upperHair=.072+.042*rr-.055*fr;float lowerHair=-.026-.025*rr+.022*fr+.061*pow(side,4.)*(1.-.35*fr);float band=smoothstep(lowerHair-.003,lowerHair+.004,p.y)*(1.-smoothstep(upperHair-.003,upperHair+.006,p.y))*(1.-smoothstep(.31,.70,fr));float earClear=1.-G(x,.104,.018)*G(p.y,.017,.026)*G(p.z,-.002,.038);float grain=sin(theta*750.+p.y*1630.)*sin(p.y*2200.+theta*192.);float sub=1.-smoothstep(.7,2.8,length(fwidth(p*1600.)));vec3 hairTone='+hair+'*(.56+.09*grain*sub);c=mix(c,hairTone,band*earClear*.82);','float forehead=(G(p.y,.077+.004*cos(x*42.),.0018)+G(p.y,.090+.004*cos(x*42.),.0020))*G(x,0.,.056)*front;float crow=G(x,.065,.010)*G(p.y,.016-.19*(x-.060),.0019)*front;float fold=G(x,.028+.30*(-p.y-.038),.0022)*G(p.y,-.046,.023)*front;c*=1.-.15*forehead-.12*crow-.13*fold;');
+  if(woman(i))lines.push('float lip=G(p.y,-.063,.009)*G(x,0.,.032)*front;c=mix(c,c*vec3(1.07,.86,.89),lip*.34);');
   lines.push('float neck=(1.-smoothstep('+ (fem?'-.123,-.092':'-.151,-.108')+',p.y));float rearNeck=(1.-smoothstep(-.144,-.095,p.y))*(1.-smoothstep(.033,.077,p.z));diffuseColor.rgb=mix(c,base,max(neck,rearNeck)*.98);');
   s.fragmentShader='varying vec3 cr;\nfloat G(float v,float m,float w){return exp(-pow((v-m)/w,2.));}\n'+s.fragmentShader.replace('#include <color_fragment>',lines.join('\n'));
  };

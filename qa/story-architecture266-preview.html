@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden}</style><script type=module>
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import {createInkArchitecture} from '../ink-architecture200.js';
+import {buildFactoryRoof209} from '../factory-art209.js';
+import {createLaterCampaignZones} from '../later-campaign-zones.js';
+const scene=new T.Scene(),r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);r.setPixelRatio(1);r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;document.body.append(r.domElement);
+scene.add(new T.HemisphereLight(0xf8f2df,0x56627c,2.25));const sun=new T.DirectionalLight(0xfff2dc,3.1);sun.position.set(-12,22,9);scene.add(sun);
+const cam=new T.PerspectiveCamera(57,innerWidth/innerHeight,.08,260);
+const town=new T.Group();scene.add(town);const art=createInkArchitecture(T);
+function box(p,w,h,d,color,x,y,z){const q=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color,roughness:.8}));q.position.set(x,y,z);p.add(q);return q;}
+box(town,100,.16,80,0x8c9779,0,-.10,0);
+for(const [i,kind] of ['police','hotel','cafe','garage','retail','retail','retail','retail'].entries()){
+ const x=(i<4?-10:10),z=(i%4-1.5)*13,w=10,d=9,h=kind==='garage'?4.3:6,f=Math.sign(x),e=x-f*d/2,group=new T.Group();town.add(group);
+ const el={group,x,z,w,d,height:h,entrance:e,front:f};
+ box(group,d,h,w,[0xc8a35d,0xa96e69,0xd0a461,0x899d99,0xb77a6c,0xb77a6c,0xb77a6c,0xb77a6c][i],x,h/2,z);
+ art.civic(el,kind,['CHIEF OF POLICE',"LORD’S HOTEL",'CAFÉ',"STRZLTSKI’S GARAGE",'GENERAL STORE','HARDWARE','POST OFFICE','DRY GOODS'][i]);
+}
+const p=new T.Group();p.position.set(-3,5.4,-29);town.add(p);box(town,7,5.4,12.5,0x53697b,-3,2.7,-29);buildFactoryRoof209(T,{roof:p},-1);
+const zones=createLaterCampaignZones(T,scene,{mobile:false});
+const shots={police:[town,[-.5,6,-13],[-10,3.8,-19.5]],hotel:[town,[.2,6,-2],[-10,3.7,-6.5]],cafe:[town,[.3,5,10],[-10,3.7,6.5]],garage:[town,[.2,5.6,23],[-10,2.9,19.5]],retail:[town,[0,7.5,5],[10,3.8,1]],factory:[town,[9,10,-20],[-3,5.3,-29]],attilan:[zones.attilan.root,[0,23,-16],[0,4,30]],baxter:[zones.baxter.root,[30,2.55,31],[30,2.3,43.5]]};
+window.capture266=id=>{const [g,pos,target]=shots[id];town.visible=g===town;for(const q of Object.values(zones))q.root.visible=q.root===g;scene.background=new T.Color(id==='attilan'?zones.attilan.background:0x96bacd);scene.fog=null;cam.position.set(...pos);cam.lookAt(...target);r.render(scene,cam);return {image:r.domElement.toDataURL(),calls:r.info.render.calls,triangles:r.info.render.triangles}};
+capture266('hotel');
+</script>

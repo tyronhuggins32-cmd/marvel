@@ -2,10 +2,11 @@
 // costume relief. Reuses the existing authorized sculpt library; no new
 // collision, AI, animation controller or prop/gameplay behaviour.
 import {COUNTY_PEOPLE_DATA as DATA} from './county-people-data207.js?v=214';
-import {createCivilianRelief249} from './civilian-relief249.js?v=249';
-import {createCivilianHeadGeometry250,createCivilianSkin250,createCivilianEyeGeometry250,createCivilianEyeMaterial250} from './civilian-face250.js?v=250';
+import {createCivilianRelief249} from './civilian-relief249.js?v=266';
+import {createCivilianHeadGeometry250,createCivilianSkin250,createCivilianEyeGeometry250,createCivilianEyeMaterial250} from './civilian-face250.js?v=266';
 import {attachNpcHeadLod252} from './npc-head-lod252.js?v=252';
 import {createCivilianBody251,civilianGarmentMaterial251,CIVILIAN_BODY251_RIG} from './civilian-body251.js?v=252';
+import {extraCivilianDesign266} from './civilian-designs266.js?v=266';
 import {createGenericMale253} from './civilian-male253.js?v=253';
 const MAP=[0,3,5,1,5],HAIR=[0,3,5,2,5];
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -40,7 +41,7 @@ function hairMaterial(T,i,style){
 }
 // Surface-fitted hair cap. Ray samples place the strands beyond the
 // actual remeshed skull instead of assuming an ellipsoidal cranium.
-function scalpGeo(T,i,d,g,shortBob=false){
+function scalpGeo(T,i,d,g,shortBob=false,variant=null){
  const n=72,rows=36,p=[],ix=[],arr=g.attributes.position,idx=g.index.array;
  const bins=Array.from({length:90},()=>[]),bin=y=>Math.max(0,Math.min(89,Math.floor((y+.18)*220)));
  for(let j=0;j<idx.length;j+=3){
@@ -51,20 +52,21 @@ function scalpGeo(T,i,d,g,shortBob=false){
  function radius(y,x,z){ray.origin.set(x*.36,y,z*.36);ray.direction.set(-x,0,-z);let out=-Infinity;for(const k of bins[bin(y)]){a.fromBufferAttribute(arr,idx[k]);b.fromBufferAttribute(arr,idx[k+1]);c.fromBufferAttribute(arr,idx[k+2]);if(ray.intersectTriangle(a,b,c,false,hit))out=Math.max(out,hit.x*x+hit.z*z);}return Number.isFinite(out)?Math.max(0,out):0;}
  for(let j=0;j<=rows;j++)for(let k=0;k<n;k++){
   const t=k/n*Math.PI*2,co=Math.cos(t),si=Math.sin(t),front=Math.max(0,co),rear=Math.max(0,-co),side=Math.abs(si);
-  let top=.180+(i===0?.007:i===5?.005:0),bottom=.022+.073*front-.068*rear;
+  let top=.180+(i===0?.007:i===5?.005:0)+(variant?.hairRise||0),bottom=.022+.073*front-.068*rear;
   if(i===0)bottom+=front*(.018*Math.sin(t*3+.9)-.011)-.023*front*Math.exp(-Math.pow((t-.36)/.42,2));
   if(i===1)bottom=.025+.048*front-.058*rear;
   if(i===2){top=.072+.042*rear-.055*front;bottom=-.026-.025*rear+.022*front+.061*Math.pow(side,4)*(1-.35*front);}
   if(i===3)bottom+=.037*front+.013*front*Math.sin(t*3-.4);
   if(i===4)bottom=.022+.070*front-.062*rear;
   if(i===5)bottom=.012+.082*front-(shortBob?.093:.171)*rear-(shortBob?.053:.092)*side*(1-front*.75);
+  if(variant?.bun)bottom=.022+.087*front-.035*rear-.021*side;
   const f=j/rows,y=top+(bottom-top)*f;
   let r=radius(Math.min(.173,y),si,co);
   let rise=i===0?.016:i===5?.016:i===3?.012:i===2?.0042:.007;
   if(i!==2&&y>.165){const tTop=clamp01((top-y)/(top-.165));r=radius(.165,si,co)*Math.sqrt(tTop*(2-tTop));}
   let r2=r+rise*(.35+.65*Math.sin(Math.PI*clamp01(f*.96+.02)));if(i!==2&&y>.165){const cap=clamp01((top-y)/(top-.165));r2=r+rise*.52*Math.sqrt(cap);}
   if(i===2){r2=r+rise*(.08+.92*Math.sin(Math.PI*clamp01(f)));if(front>.50)r2-=.012*smoothHair249(front); } // cropped fringe blends into the receding scalp
-  if(i===5&&y<-.065){r2=Math.max(r2,.091+side*.017-.018*rear);}
+  if(i===5&&!variant?.bun&&y<-.065){r2=Math.max(r2,.091+side*.017-.018*rear);}
   if(i!==5&&side>.80&&y>-.041&&y<.046)r2=Math.min(r2,d.head*(1.025+.015*rear));
   if(i!==2&&f===0)r2=.001;
   const wave=Math.sin(t*(i===0?6:i===5?10:12)+f*6+1.9*Math.sin(t*2+f*4));
@@ -110,22 +112,73 @@ function bodyMaterial(T,i,d,style,attilan){
  };
  m.customProgramCacheKey=()=>`civilian-body249-${i}-${attilan}-${style[1]}-${style[3]}-${style[4]}`;return m;
 }
+// Rear and side costume treatments align the fitted raised front details
+// with the actual woven fabric shell. Pattern coordinates are rest-space
+// and therefore move with the animated garment rather than the camera.
+function costumeMaterial266(T,mat,v,relief=false){
+ if(!v)return mat;const original=mat.onBeforeCompile,oldKey=mat.customProgramCacheKey.bind(mat);
+ mat.onBeforeCompile=function(s,r){
+  if(original)original.call(this,s,r);
+  s.vertexShader='varying vec3 castClothPosition266;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncastClothPosition266=position;');
+  const accent=rgb(T,v.accent),base=rgb(T,v.shirt),kind=v.wardrobe,code=[];
+  code.push('vec3 p266=castClothPosition266;float x266=abs(p266.x),y266=p266.y,z266=p266.z;float tor266=1.-smoothstep(.135,.204,x266),back266=1.-smoothstep(-.055,-.014,z266);float cMask266=0.;');
+  if(kind==='apron'&&!relief)code.push('float strap266=(1.-smoothstep(.009,.014,abs(x266-(.096-.060*max(0.,y266-1.21)))))*smoothstep(1.17,1.24,y266)*(1.-smoothstep(1.42,1.46,y266));float tie266=1.-smoothstep(.013,.018,abs(y266-.977));cMask266=max(strap266,tie266*tor266)*back266;');
+  if(kind==='waistcoat'&&!relief)code.push('cMask266=tor266*smoothstep(.965,1.01,y266)*(1.-smoothstep(1.40,1.44,y266));float seam266=(1.-smoothstep(.002,.006,x266))*back266*cMask266;diffuseColor.rgb*=1.-.18*seam266;');
+  if(kind==='striped')code.push('float ring266=(1.-smoothstep(.011,.017,abs(mod(y266-1.04+.0325,.065)-.0325)));float stripe266=ring266*smoothstep(1.01,1.03,y266)*(1.-smoothstep(1.33,1.36,y266));cMask266=stripe266*.85;');
+  if(kind==='cardigan')code.push('float ribs266=.5+.5*cos(p266.x*420.+p266.z*48.);float cuff266=1.-smoothstep(.006,.009,abs(y266-.97));diffuseColor.rgb*=1.-ribs266*.085;cMask266=cuff266*tor266*.5;');
+  if(kind==='checked'){code.push('float checkX266=smoothstep(.22,.30,abs(fract((p266.x+p266.z*.12)*16.)-.5)),checkY266=smoothstep(.22,.30,abs(fract(y266*16.)-.5));float thinX266=1.-smoothstep(.022,.045,abs(fract(p266.x*32.)-.5)),thinY266=1.-smoothstep(.022,.045,abs(fract(y266*32.)-.5));diffuseColor.rgb*=1.-.17*checkX266-.11*checkY266;cMask266=max(thinX266,thinY266)*.42;');}
+  if(kind==='shawl'&&!relief)code.push('float hem266=1.18+.57*x266;float region266=smoothstep(hem266-.005,hem266+.014,y266)*(1.-smoothstep(1.445,1.48,y266));cMask266=region266*back266;float hline266=1.-smoothstep(.005,.009,abs(y266-hem266));diffuseColor.rgb*=1.-.12*hline266*back266;');
+  if(kind==='corduroy')code.push('float rib266=.5+.5*sin(p266.x*430.+p266.z*86.);diffuseColor.rgb*=.93+.12*rib266;');
+  if(kind==='contrast'&&!relief)code.push('float edge266=1.254+.12*x266;float top266=1.39-.07*x266;cMask266=smoothstep(edge266-.008,edge266+.006,y266)*(1.-smoothstep(top266-.008,top266+.008,y266))*smoothstep(.04,.09,x266)*tor266;');
+  if(kind==='scarf'&&!relief)code.push('float neck266=smoothstep(1.366,1.389,y266)*(1.-smoothstep(1.45,1.47,y266))*(1.-smoothstep(.082,.128,x266));cMask266=neck266;');
+  code.push('diffuseColor.rgb=mix(diffuseColor.rgb,'+accent+',clamp(cMask266,0.,1.));');
+  s.fragmentShader='varying vec3 castClothPosition266;\n'+s.fragmentShader.replace('#include <alphamap_fragment>',code.join('\n')+'\n#include <alphamap_fragment>');
+ };
+ mat.customProgramCacheKey=()=>oldKey()+':cloth266:'+v.style+':'+relief;return mat;
+}
 const caches=new WeakMap();
 function template(T,d,attilan){
- const i=((Math.floor(Number(d.style)||0)%5)+5)%5,key=JSON.stringify([i,d.skin,d.shirt,d.pants,d.hair,attilan]),k=MAP[i];let c=caches.get(T);if(!c)caches.set(T,c=new Map());if(c.has(key))return c.get(key);
- const raw=DATA[k],pilot=i===2||i===4,anatomy=pilot?createCivilianBody251(T,i):null,shape=pilot?{...raw.shape,shoulder:CIVILIAN_BODY251_RIG.shoulder,hip:CIVILIAN_BODY251_RIG.hip/.57,chest:i===2?.162:.166,belly:i===2?.147:.149}:raw.shape,head=createCivilianHeadGeometry250(T,i),role=['Broad collared worker','Blue formal jacket','Red tailored blouse','Olive older resident','Gold tailored blouse'][i];
- // Maintain the clothing, skin and hair palette from the replaced models.
- // Attilan ceremonial contrast is confined to narrow trim and fasteners.
+ const extended=extraCivilianDesign266(d.style),variant=extended?{...extended,...d}:null,i=variant?variant.base:((Math.floor(Number(d.style)||0)%5)+5)%5,faceId=variant?variant.style:i;
+ d=variant||d;const key=JSON.stringify([faceId,d.skin,d.shirt,d.pants,d.hair,attilan]),k=MAP[i];let c=caches.get(T);if(!c)caches.set(T,c=new Map());if(c.has(key))return c.get(key);
+ const raw=DATA[k],pilot=i===2||i===4,anatomy=pilot?createCivilianBody251(T,i):null,shape=pilot?{...raw.shape,shoulder:CIVILIAN_BODY251_RIG.shoulder,hip:CIVILIAN_BODY251_RIG.hip/.57,chest:i===2?.162:.166,belly:i===2?.147:.149}:raw.shape,head=createCivilianHeadGeometry250(T,faceId),role=variant?.label||['Broad collared worker','Blue formal jacket','Red tailored blouse','Olive older resident','Gold tailored blouse'][i];
  const trim=new T.Color(d.shirt).lerp(new T.Color(attilan?0xd5be83:0xb5a592),.31).getHex(),dark=new T.Color(d.shirt).multiplyScalar(.62).getHex();
- const style=[role,d.skin,d.hair,d.shirt,d.pants,0x302b2b,[0x59412d,0x697988,0x544234,0x716a5f,0x5d7982][i],null,trim,dark];
+ const style=[role,d.skin,d.hair,d.shirt,d.pants,0x302b2b,variant?.iris||[0x59412d,0x697988,0x544234,0x716a5f,0x5d7982][i],null,trim,dark];
  const male=pilot?null:createGenericMale253(T,i,style,attilan),body=anatomy?.body||male?.body||decode(T,raw.body);
- const wardrobe=createCivilianRelief249(T,anatomy?.proxy||male?.proxy||body,i,shape,style,attilan),wardrobeMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.83});wardrobeMat.onBeforeCompile=commonFragment;wardrobeMat.customProgramCacheKey=()=> 'civilian-relief249';
- const out={i,pilot,male,shape,style,body,head,wardrobe,wardrobeMat,garments:anatomy?.layers.map((g,k)=>({g,mat:civilianGarmentMaterial251(T,k,style,attilan,i)}))||male?.pieces||[],bodyMat:bodyMaterial(T,i,shape,style,attilan),faceMat:createCivilianSkin250(T,i,style),hair:i===3?null:scalpGeo(T,HAIR[i],shape,head,i===4),hairMat:hairMaterial(T,i,style),skinInk:ink(T,true),headInk:ink(T,false),eyeMat:createCivilianEyeMaterial250(T,i,style),eyes:[-1,1].map(s=>createCivilianEyeGeometry250(T,i,s))};c.set(key,out);return out;
+ const wardrobe=createCivilianRelief249(T,anatomy?.proxy||male?.proxy||body,i,shape,style,attilan,variant),wardrobeMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.83});wardrobeMat.onBeforeCompile=commonFragment;wardrobeMat.customProgramCacheKey=()=> 'civilian-relief249';
+ if(variant)costumeMaterial266(T,wardrobeMat,variant,true);
+ const garmentSet=anatomy?.layers.map((g,k)=>({g,mat:civilianGarmentMaterial251(T,k,style,attilan,i),kind:k===0?'shirt':k===1?'pants':'boots'}))||male?.pieces||[];
+ if(variant)for(const layer of garmentSet)if(layer.kind==='shirt')costumeMaterial266(T,layer.mat,variant);
+ const hm=variant?.hairMode??HAIR[i],hair=(i===3&&!variant)||hm===2?null:scalpGeo(T,hm,shape,head,variant?.bun||i===4,variant);
+ const out={i,faceId,variant,d,pilot,male,shape,style,body,head,wardrobe,wardrobeMat,garments:garmentSet,bodyMat:bodyMaterial(T,i,shape,style,attilan),faceMat:createCivilianSkin250(T,faceId,style),hair,hairMat:hairMaterial(T,faceId,style),skinInk:ink(T,true),headInk:ink(T,false),eyeMat:createCivilianEyeMaterial250(T,faceId,style),eyes:[-1,1].map(s=>createCivilianEyeGeometry250(T,faceId,s))};c.set(key,out);return out;
+}
+function attachPortraitDetails266(T,head,t){
+ if(!t.variant)return [];const v=t.variant,items=[];
+ const material=new T.MeshStandardMaterial({color:0x473a34,roughness:.83}),gold=new T.MeshStandardMaterial({color:0xbca16a,roughness:.52,metalness:.18});
+ const mesh=(g,m,x,y,z,name)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.name=name;head.add(o);items.push(o);return o;};
+ // Thin lenses and bridges follow individualized eye pivots. No eyewear
+ // conceals the face; frames are ordinary period reading glasses.
+ if(v.glasses){
+  const round=v.glasses==='round',rx=round?.024:.026,ry=round?.022:.017,z=.110;
+  for(const side of [-1,1]){
+   const pivot=t.eyes[side<0?0:1].pivot,points=[];
+   for(let n=0;n<=48;n++){const a=n/48*2*Math.PI,c=Math.cos(a),s=Math.sin(a),f=round?1:.45;points.push(new T.Vector3(pivot[0]+rx*Math.sign(c)*Math.abs(c)**f,pivot[1]+ry*Math.sign(s)*Math.abs(s)**f,z));}
+   const path=new T.CatmullRomCurve3(points);mesh(new T.TubeGeometry(path,36,.0014,6,false),material,0,0,0,'Fitted period spectacle frame');
+   const arm=[new T.Vector3(pivot[0]+side*rx,pivot[1]+.004,z),new T.Vector3(side*.091,pivot[1]+.001,.055),new T.Vector3(side*.115,pivot[1]-.003,.00)];mesh(new T.TubeGeometry(new T.CatmullRomCurve3(arm),12,.0014,6,false),material,0,0,0,'Spectacle side arm');
+  }
+  const x=t.eyes[0].pivot[0]+rx,q=t.eyes[1].pivot[0]-rx;mesh(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(x,.022,z),new T.Vector3(0,.029,z+.002),new T.Vector3(q,.022,z)]),12,.0014,6,false),material,0,0,0,'Spectacle bridge');
+ }
+ if(v.bun){const bun=mesh(new T.SphereGeometry(1,28,22),t.hairMat,0,.111,-.099,'Wrapped low hair bun');bun.scale.set(.055,.052,.049);const band=mesh(new T.TorusGeometry(.036,.005,8,30),t.hairMat,0,.111,-.102,'Gathered hair tie');}
+ if(v.earrings)for(const side of [-1,1]){const o=mesh(new T.TorusGeometry(.009,.0018,8,22),gold,side*.101,-.027,.001,'Fine decorative ear hoop');o.rotation.y=side*.62;}
+ if(v.cap){
+  const mat=new T.MeshStandardMaterial({color:0x7a6654,roughness:.95}),g=new T.SphereGeometry(1,36,14,0,Math.PI*2,0,Math.PI*.62),cap=mesh(g,mat,0,.127,-.004,'Soft corduroy café cap');cap.scale.set(.134,.068,.131);
+  const brim=mesh(new T.SphereGeometry(1,24,9),mat,0,.145,.091,'Curved cloth cap brim');brim.scale.set(.09,.010,.081);
+ }
+ return items;
 }
 function mark(o,name){o.name=name;o.userData.sculptedSurface=true;o.userData.annualCharacter=true;o.castShadow=true;o.receiveShadow=true;return o;}
 export function createCivilian249(T,parent,d,attilan=false){
- const t=template(T,d,attilan),i=t.i,shape=t.shape,style=t.style;
- const root=new T.Group();root.name=style[0];parent.add(root);root.scale.set(d.w,d.h,d.w);
+ const t=template(T,d,attilan),i=t.i,shape=t.shape,style=t.style;d=t.d;
+ const root=new T.Group();root.name=style[0];parent.add(root);root.scale.set(d.w,d.h,d.w);root.userData.castStyle266=t.faceId;root.userData.castRole266=t.variant?.label||style[0];
  const pivot=new T.Bone();pivot.name='Civilian pelvis and torso';root.add(pivot);
  const head=new T.Bone();head.name='Civilian articulated head';head.position.set(0,1.61,0);pivot.add(head);
  const arms=[],legs=[],bones=[pivot,head];
@@ -142,10 +195,11 @@ export function createCivilian249(T,parent,d,attilan=false){
  attachNpcHeadLod252(T,head,face,{mobile:typeof window!=='undefined'&&Math.min(window.innerWidth,window.innerHeight)<520});
  const hair=t.hair?mark(new T.Mesh(t.hair,t.hairMat),'Surface-fitted sculpted hair'):null;if(hair){head.add(hair);const hairInk=mark(new T.Mesh(t.hair,t.headInk),'Hair contour');hairInk.castShadow=hairInk.receiveShadow=false;head.add(hairInk);}
  const eyes=t.eyes.map(({geometry,pivot})=>{const eye=mark(new T.Mesh(geometry,t.eyeMat),'Seated ocular globe and iris');eye.position.set(...pivot);head.add(eye);eye.castShadow=false;return eye;});
+ const accessories=attachPortraitDetails266(T,head,t);
  root.updateWorldMatrix(true,true);skeleton.update();
  let age=(i+1)*.27,next=2.8+i*.21;
  function updateArt(dt=0){age+=Math.min(.10,Math.max(0,dt));const q=Math.abs(age-next);if(age>next+.20)next=age+3.5+.8*Math.sin(age*1.17);const blink=Math.max(0,1-q/.115),f=1-.91*blink;face.morphTargetInfluences[0]=blink;face.morphTargetInfluences[1]=.12+.14*Math.sin(age*.42+i);face.morphTargetInfluences[2]=.16+.13*Math.cos(age*.56+i*.4);for(const eye of eyes){eye.scale.y=f;eye.rotation.y=.075*Math.sin(age*.53+i);eye.rotation.x=.035*Math.cos(age*.63+i);}}
- return {root,head,arms,legs,mesh,wardrobe,garments,skeleton,face,hair,eyes,index:i,role:style[0],updateArt,metrics:()=>({role:style[0],attilan,palette:[d.shirt,d.pants,d.hair,d.skin],bodyVertices:t.body.attributes.position.count,anatomy251:t.pilot,anatomy253:!!t.male,sourceRole253:t.male?.sourceRole??null,garmentVertices:garments.map(m=>m.geometry.attributes.position.count),faceVertices:t.head.attributes.position.count,wardrobeVertices:t.wardrobe.attributes.position.count,bones:bones.length,connected:true,finite:bones.every(b=>b.matrixWorld.elements.every(Number.isFinite)),eyes:eyes.map(e=>e.scale.y)})};
+ return {root,head,arms,legs,mesh,wardrobe,garments,skeleton,face,hair,eyes,index:t.faceId,role:style[0],updateArt,metrics:()=>({role:style[0],style:t.faceId,baseStyle:i,wardrobe266:t.variant?.wardrobe||'legacy',portraitAccessories:accessories.length,attilan,palette:[d.shirt,d.pants,d.hair,d.skin],bodyVertices:t.body.attributes.position.count,anatomy251:t.pilot,anatomy253:!!t.male,sourceRole253:t.male?.sourceRole??null,garmentVertices:garments.map(m=>m.geometry.attributes.position.count),faceVertices:t.head.attributes.position.count,wardrobeVertices:t.wardrobe.attributes.position.count,bones:bones.length,connected:true,finite:bones.every(b=>b.matrixWorld.elements.every(Number.isFinite)),eyes:eyes.map(e=>e.scale.y)})};
 }
 
 // Art-only mount for the three existing wedding rescue guests. Their owner

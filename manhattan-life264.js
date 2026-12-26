@@ -1,13 +1,14 @@
 // Ambient period Midtown residents and an optional flight-only river circuit.
 // The citizens have gentle velocity-driven locomotion; no attack AI.
-import {createCountyPerson207} from './county-people207.js?v=253';
+import {createCountyPerson207} from './county-people207.js?v=266';
 import {createPerformance,poseCivilian} from './motion-quality.js?v=250';
 import {steerBody} from './movement-physics.js?v=156';
+import {createAuraGestures266} from './living-county266.js?v=266';
 const ROUTES=[
- {x:-13.6,z1:35.0,z2:54.5,kind:3},{x:13.6,z1:9.1,z2:27.7,kind:5},
- {x:-13.7,z1:-13.2,z2:3.0,kind:1},{x:13.6,z1:-33.8,z2:-20.0,kind:3},
- {x:-13.6,z1:-58.2,z2:-41.1,kind:5},{x:13.6,z1:65.0,z2:77.5,kind:4},
- {x:-13.6,z1:-77.0,z2:-65.0,kind:2},{x:65.7,z1:-32,z2:-21,kind:5},
+ {x:-13.6,z1:35.0,z2:54.5,kind:7},{x:13.6,z1:9.1,z2:27.7,kind:8},
+ {x:-13.7,z1:-13.2,z2:3.0,kind:9},{x:13.6,z1:-33.8,z2:-20.0,kind:3},
+ {x:-13.6,z1:-58.2,z2:-41.1,kind:10},{x:13.6,z1:65.0,z2:77.5,kind:11},
+ {x:-13.6,z1:-77.0,z2:-65.0,kind:2},{x:65.7,z1:-32,z2:-21,kind:6},
  {x:65.7,z1:38,z2:57,kind:3},{x:-13.6,z1:66,z2:77,kind:0}
 ];
 export const RIVER_CIRCUIT264=Object.freeze([
@@ -49,7 +50,7 @@ export function createManhattanLife264(T,root,colliders,{mobile=false}={}){
  const sites=mobile?ROUTES.slice(0,7):ROUTES,people=sites.map((r,i)=>{
   const group=new T.Group();group.name='Midtown pedestrian '+(i+1);citizenRoot.add(group);group.position.set(r.x,.05,r.z1+(r.z2-r.z1)*(.23+.11*(i%5)));
   const rig=createCountyPerson207(T,group,r.kind),motion=createPerformance('Civilian',i+23);
-  group.rotation.y=i%2?Math.PI:0;return {group,rig,motion,route:r,forward:i%2===0,react:0,pace:.97+(i%4)*.12};
+  group.rotation.y=i%2?Math.PI:0;return {group,g:group,rig,motion,route:r,forward:i%2===0,react:0,pace:.97+(i%4)*.12};
  });
  const course=new T.Group();course.name='Optional waterfront traversal circuit';root.add(course);
  const ringMat=new T.MeshBasicMaterial({color:0x81e4cc,transparent:true,opacity:.78,depthWrite:false});
@@ -62,7 +63,7 @@ export function createManhattanLife264(T,root,colliders,{mobile=false}={}){
   g.rotation.y=Math.atan2((next.x-prev.x)||.000001,(next.z-prev.z)||.000001);
   g.visible=i===0;return g;
  });
- const circuit=newRiverCircuit264();let age=0,reacting=0;
+ const circuit=newRiverCircuit264(),gestures=createAuraGestures266(T);let age=0,reacting=0;
  const clear=(x,z)=>!colliders.some(o=>o.h>.28&&Math.abs(x-o.x)<o.w/2+.28&&Math.abs(z-o.z)<o.d/2+.28);
  function update(dt,{phase='',flying=false,playerPosition=null}={}){
   if(!playerPosition)return;
@@ -88,8 +89,8 @@ export function createManhattanLife264(T,root,colliders,{mobile=false}={}){
     n.rig.arms[1].arm.rotation.x=T.MathUtils.lerp(n.rig.arms[1].arm.rotation.x,-.65,n.react*.7);
     n.rig.arms[1].elbow.rotation.x=T.MathUtils.lerp(n.rig.arms[1].elbow.rotation.x,-.80,n.react*.7);
    }
-   n.rig.updateArt?.(dt);
+   gestures.update(n,dt,playerPosition,look,people.indexOf(n),move.speed);n.rig.updateArt?.(dt);
   }
  }
- return {update,people,circuit,courseRings,metrics:()=>({people:people.length,visible:people.filter(n=>n.group.visible).length,reacting,circuit:{active:circuit.active,index:circuit.index,time:circuit.time,best:circuit.best,complete:circuit.complete,next:RIVER_CIRCUIT264[circuit.index]?.label}})};
+ return {update,people,circuit,courseRings,metrics:()=>({people:people.length,visible:people.filter(n=>n.group.visible).length,reacting,gestures:gestures.metrics(),circuit:{active:circuit.active,index:circuit.index,time:circuit.time,best:circuit.best,complete:circuit.complete,next:RIVER_CIRCUIT264[circuit.index]?.label}})};
 }

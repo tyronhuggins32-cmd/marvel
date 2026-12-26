@@ -134,8 +134,22 @@ export function buildFactoryRoof209(T,wing,side){
   }
   panel('Monitor edge coping',.27,.12,12.16,f*2.24,1.83,-.1,m.ink);
   const roofFlank=panel('Pitched monitor roof sheet',2.35,.15,12.12,f*1.13,1.97,-.1,m.ink);roofFlank.rotation.z=-f*.169;
+  // Broad segmented roof panel system, on the existing hideable roof,
+  // with raised raised clerestory pilasters separating the graphic bays.
+  for(let j=0;j<6;j++){const zz=-5.18+j*2.02;
+   const sheet=panel('Dairy raised roof panel',2.09,.065,1.88,f*1.12,2.06,-.1+zz,m.steel);sheet.rotation.z=-f*.169;
+   panel('Recessed monitor pilaster',.21,1.45,.14,f*2.27,1.08,zz,m.edge);
+  }
+  for(const z of [-5.90,5.70])panel('Deep corner monitor buttress',.32,1.56,.38,f*2.19,1.05,z,m.ink);
  }
  panel('Monitor ridge',.18,.13,12.23,0,2.18,-.1,m.edge);
+ // Two contrasting end masses inside the existing roof envelope. The
+ // wing's silhouette still reads as a single joined dairy complex.
+ for(const f of [-1,1]){
+  polygon(T,p,'Tiered monitor end gable',[[-2.18,0],[-2.18,.82],[-1.40,1.25],[1.40,1.25],[2.18,.82],[2.18,0]],.10,side<0?m.wallShadow:m.steel,0,.78,f*5.97);
+  panel('Monitor gable glazed inset',2.43,.30,.09,0,1.70,f*6.035,m.ink);
+  for(let i=-2;i<=2;i++)panel('Monitor high pane',.38,.22,.075,i*.44,1.70,f*6.09,m.lit);
+ }
  // Front & rear endcaps give the approach its period silhouette.
  for(const f of [-1,1]){
   panel('Raised end silhouette',5.08,.53,.20,0,.48,f*6.44,m.ink);

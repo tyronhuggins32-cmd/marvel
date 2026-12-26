@@ -5,7 +5,7 @@
 import {buildTrafficVehicle,PERIOD_TRAFFIC} from './vehicle-models.js?v=223';
 import {createJulieAngel214} from './julie-angel214.js?v=249';
 import {createManhattanArchitecture237} from './manhattan-architecture237.js?v=237';
-import {createManhattanLife264} from './manhattan-life264.js?v=264';
+import {createManhattanLife264} from './manhattan-life264.js?v=266';
 import {CITY_STREETS264,cityPlan264,createCityKit264} from './manhattan-district264.js?v=264';
 import {createBaxterInterior214} from './baxter-interior214.js?v=248';
 export const PART4_MANHATTAN_ANCHORS=Object.freeze({
@@ -359,7 +359,7 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
  }
  // Angular blue-glass Baxter silhouette, with raised teal glass wing and
  // alternating white structural strips, and a clearly open rooftop apron.
- const baxterM=mat(0x607f99,.42,.17),baxterDark=mat(0x31465d,.52,.16),baxterBright=mat(0xbed6de,.33,.15),baxterSteel=mat(0xd1d4cb,.56,.15);
+ const baxterM=mat(0x607f99,.42,.17),baxterDark=mat(0x31465d,.52,.16),baxterBright=mat(0xbed6de,.33,.15),baxterSteel=mat(0xd1d4cb,.56,.15),baxterIvory=mat(0xe0ded0,.61,.08),baxterBlue=mat(0x466587,.44,.23);
  solid(24,-26,16.4,27.8,16.4,baxterM,{name:'Baxter Building'});const bb=buildings.at(-1);
  // Original mid-century Baxter: a sculpted podium, alternating ivory
  // external columns, inset blue bays and a broad cantilevered service deck.
@@ -367,7 +367,15 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
  for(const side of [-1,1])for(const front of [true,false]){
   const rot=front?0:Math.PI/2,cx=front?24:24+side*8.2,cz=front?-26+side*8.2:-26;
   const p=(w,h,d,m,u,y,o)=>panel(w,h,d,m,cx+(front?u:side*o),y,cz+(front?side*o:u),rot);
+  // Broad sculptural base: raised stone pylons, recessed blue panels and
+  // a pronounced crown slab fit the existing tower envelope/landing.
   p(16.5,3.7,.18,baxterDark,0,1.85,.09);
+  for(const u of [-7.65,-4.60,4.60,7.65]){
+   p(.66,3.38,.48,baxterIvory,u,1.77,.24);
+   p(.89,.18,.53,baxterSteel,u,.18,.26);
+   p(.90,.24,.55,baxterSteel,u,3.48,.27);
+  }
+  p(16.64,.10,.44,baxterIvory,0,.22,.21);
   for(let k=-2;k<=2;k++){p(2.8,2.7,.065,architecture.towerPane,k*3.12,1.91,.21);p(.16,3.6,.30,baxterSteel,k*3.12-1.50,1.9,.32);}
   p(16.78,.37,.52,baxterSteel,0,3.75,.24);
   for(let k=-3;k<=3;k++){
@@ -377,7 +385,11 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
     p(1.93,.45,.18,baxterDark,u,y-.45,.20);p(.06,1.7,.11,baxterBright,u,y+.73,.21);
    }
   }
+  // Alternating double-level bands articulate the tower into a lower
+  // civic base, technical levels and the recognizable rooftop crown.
   for(const y of [8.2,15.65,23.10,27.53]){p(16.72,.25,.51,baxterSteel,0,y,.22);p(16.61,.11,.57,baxterDark,0,y-.18,.26);}
+  for(const y of [15.65,27.15]){p(16.55,.56,.46,baxterBlue,0,y-.46,.24);for(let j=-5;j<=5;j++)p(.13,.48,.18,baxterIvory,j*1.41,y-.46,.50);}
+  for(const u of [-5.74,5.74]){p(.43,21.67,.42,baxterIvory,u,14.57,.30);p(.13,21.51,.10,baxterBright,u,14.57,.55);}
   for(const u of [-7.93,7.93]){p(.50,27.6,.56,baxterBright,u,13.9,.20);p(.22,26.1,.18,baxterDark,u-(u>0?.27:-.27),14,.41);}
  }
  panel(7.8,.88,.10,architecture.sign('BAXTER BUILDING','#28455c','#eef0dd'),24,4.23,-17.61);
@@ -395,6 +407,8 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
  // The stepped lift/control housing sits rear-right of the clear apron.
  box(3.0,2.7,3.0,baxterDark,29.8,29.15,-31.6);
  box(3.25,.22,3.25,baxterSteel,29.8,30.55,-31.6);box(1.15,1.92,.10,baxterBright,29.8,28.84,-30.02);
+ for(const s of [-1,1]){panel(.07,1.65,1.85,baxterBlue,29.8+s*1.51,29.43,-31.65);for(const z of [-32.30,-31.50,-30.70])panel(.11,1.66,.08,baxterBright,29.8+s*1.56,29.43,z);}
+ for(const z of [-32.74,-30.47])panel(3.17,.16,.13,baxterIvory,29.8,30.42,z);
  rooftopObstacle(29.8,-31.6,3.25,3.25,30.66,'Baxter lift housing');
  panel(2.62,.25,.11,labellingMat(),29.80,30.05,-30.0);
  function labellingMat(){return mat(0x244261,.55,.1);}

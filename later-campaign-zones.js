@@ -31,7 +31,7 @@ export function createLaterCampaignZones(T,scene,{mobile=false}={}){
   const o=shape||box(q.root,w,h,d,ma,x,h/2,z);
   o.userData.zoneCollider=q.name;q.colliders.push({x,z,w,d,h,mesh:o,fixed:true,zone:q.name});return o;
  }
- function ground(q,x,z,w,d,color){const o=box(q.root,w,.12,d,color,x,-.06,z);o.castShadow=false;return o;}
+ function ground(q,x,z,w,d,color){const level=q.floorVisualLayer??0;q.floorVisualLayer=level+1;const o=box(q.root,w,.12,d,color,x,-.06+Math.min(.009,level*.001),z);o.castShadow=false;return o;}
  function surfaceRing(root,r,tube,color,x,z,y=.014){const o=ring(root,r,tube,color,x,y,z);o.rotation.x=-Math.PI/2;o.castShadow=false;return o;}
  function putSign(root,text,w,h,bg,fg,x,y,z,rotation=0){
   if(typeof document==='undefined')return null;
@@ -69,6 +69,14 @@ export function createLaterCampaignZones(T,scene,{mobile=false}={}){
  solid(baxter,22.3,4.8,.32,cream,30,44.2);
  for(const s of [-1,1]){solid(baxter,7.8,3.8,.31,blue,30+s*6.85,26.7);box(bx,7.9,.20,.41,steel,30+s*6.85,3.8,26.7);box(bx,7.82,1.16,.09,glass,30+s*6.85,2.14,26.46);}
  box(bx,6.0,.38,.41,navy,30,3.65,26.7);for(const s of [-1,1])box(bx,.19,3.65,.40,steel,30+s*3.0,1.82,26.7);
+ // Broad stepped structural column and color panels against existing
+ // wall planes define the retro laboratory rather than an unadorned box.
+ const bIvory=material(0xe2ded7,.55),bSlate=material(0x536c81,.55,.16);
+ for(const side of [-1,1]){
+  for(let j=0;j<5;j++){const zz=28.35+j*3.62;box(bx,.14,3.95,.39,bSlate,30+side*10.79,2.12,zz);box(bx,.18,.23,.49,bIvory,30+side*10.76,4.02,zz);}
+  box(bx,.18,.42,17.3,navy,30+side*10.72,4.42,35.4);
+ }
+ for(const xx of [22,26,34,38])box(bx,.27,.36,17.1,steel,xx,4.72,35.4);
  // Warm wall panels, actual consoles and a broad city-facing observation row.
  for(let i=0;i<7;i++){
   const x=20.55+i*3.12;box(bx,2.86,2.6,.14,navy,x,2.58,44.0);box(bx,2.62,2.35,.15,glass,x,2.58,43.88);frame(bx,x,2.58,43.75,2.74,2.46,.11,steel);
@@ -108,13 +116,35 @@ export function createLaterCampaignZones(T,scene,{mobile=false}={}){
  surfaceRing(ar,5.25,.095,gold,0,36,.02);surfaceRing(ar,4.90,.038,aDark,0,36,.024);surfaceRing(ar,3.25,.06,pale,0,36,.026);
  // Real-world scale, futuristic organic silhouettes built from original
  // lathed profiles. Collision bases are ground-based rectangles only.
+ // Five distinct lunar architectural silhouettes within the original tower
+ // radii and heights. Curved facades and inset balcony/window belts are
+ // original period-inspired geometry; existing collision bases are retained.
  function sculptTower(x,z,r,h,variant){
   const base=cylinder(ar,r*.95,r*1.10,.55,violet,x,.275,z);solid(attilan,r*2.20,h,r*2.20,rose,x,z,{shape:base});
-  const pts=[[r*.86,.48],[r*.94,h*.16],[r*.74,h*.29],[r*.68,h*.45],[r*.87,h*.59],[r*.58,h*.76],[r*.40,h*.90],[.08,h]].map(([a,b])=>new T.Vector2(a,b));
-  mesh(ar,new T.LatheGeometry(pts,mobile?24:40),variant%2?roseLight:rose,x,0,z);
-  for(const [y,rad] of [[h*.16,r*.95],[h*.29,r*.74],[h*.46,r*.69],[h*.59,r*.88],[h*.76,r*.59]]){const halo=ring(ar,rad,.075,gold,x,y,z);halo.rotation.x=-Math.PI/2;}
-  for(let n=0;n<8;n++){const theta=n*Math.PI/4;const pane=box(ar,.28,h*.18,.09,aGlow,x+Math.sin(theta)*r*.72,h*.39,z+Math.cos(theta)*r*.72);pane.rotation.y=theta;}
-  sphere(ar,aGlow,x,h-.1,z,.18,.30,.18);
+  const profiles=[
+   [[.86,.045],[.93,.15],[.74,.28],[.69,.45],[.87,.59],[.59,.76],[.39,.90],[.045,1]],
+   [[.89,.045],[.92,.14],[.85,.25],[.66,.33],[.66,.51],[1.0,.56],[1.03,.62],[.83,.68],[.65,.78],[.38,.88],[.18,.96],[.035,1]],
+   [[.90,.045],[.86,.17],[1.03,.27],[.78,.34],[.62,.45],[.62,.55],[.95,.65],[.85,.72],[.38,.84],[.35,.94],[.035,1]],
+   [[.84,.045],[1.02,.13],[.67,.24],[.62,.34],[.98,.43],[.99,.47],[.77,.50],[.53,.65],[.54,.78],[.30,.91],[.035,1]],
+   [[.88,.045],[.83,.14],[.83,.32],[.68,.39],[.68,.50],[.94,.57],[.85,.64],[.62,.73],[.47,.91],[.035,1]]
+  ];
+  const p=profiles[(Math.floor(variant/2)+variant%2)%profiles.length];
+  const body=variant%2?roseLight:rose;
+  const tower=mesh(ar,new T.LatheGeometry(p.map(([a,b])=>new T.Vector2(a*r,b*h)),mobile?24:40),body,x,0,z);tower.name='V266 lunar tower profile '+(variant%5);
+  const radius=f=>{for(let k=1;k<p.length;k++){if(f<=p[k][1]){const [a,y]=p[k-1],[b,Y]=p[k];return r*(a+(b-a)*(f-y)/(Y-y));}}return .04*r;};
+  for(const f of [.157,.29,.51,.69,.84]){const rad=radius(f)+.035,halo=ring(ar,rad,.06,gold,x,h*f,z);halo.rotation.x=-Math.PI/2;}
+  const glassM=material(0x547f9d,.39,.17,0x245370),shadowM=material(0x554d77,.70,.13);
+  for(const [lo,hi] of [[.185,.252],[.365,.445],[.72,.776]]){
+   // Continuous curved glazing follows the true lathed surface.
+   const strips=[];for(let k=0;k<=4;k++){const f=lo+(hi-lo)*k/4;strips.push(new T.Vector2(radius(f)+.023,h*f));}
+   mesh(ar,new T.LatheGeometry(strips,mobile?24:40),glassM,x,0,z);
+   for(const f of [lo,hi]){const lip=ring(ar,radius(f)+.035,.039,pale,x,h*f,z);lip.rotation.x=-Math.PI/2;}
+   const mid=(lo+hi)*.5,rad=radius(mid)+.019;
+   for(let n=0;n<8;n++){const theta=n*Math.PI/4;const mull=box(ar,.095,h*(hi-lo),.085,shadowM,x+Math.sin(theta)*rad,h*mid,z+Math.cos(theta)*rad);mull.rotation.y=theta;}
+  }
+  // Finial and sculpted crown ribs remain within the original h envelope.
+  for(let n=0;n<(mobile?4:6);n++){const a=n*2*Math.PI/(mobile?4:6),rr=radius(.88),fin=box(ar,.10,h*.09,.14,gold,x+Math.sin(a)*rr,.88*h,z+Math.cos(a)*rr);fin.rotation.y=a;}
+  sphere(ar,aGlow,x,h-.14,z,.18,.14,.18);
  }
  const towerSites=[[-18,16,2.55,10.8],[18,16,2.55,10.8],[-20,30,3.15,12.8],[20,30,3.15,12.8],[-18,46,2.9,13.4],[18,46,2.9,13.4],[-24,53,2.1,9.2],[24,53,2.1,9.2],[-24,7,2.45,7.8],[24,7,2.45,7.8]];
  towerSites.forEach((s,i)=>sculptTower(...s,i));
@@ -275,6 +305,12 @@ export function createLaterCampaignZones(T,scene,{mobile=false}={}){
 
  const roofProfile=[[0,0],[3.2,0],[2.88,.34],[2.14,.73],[1.42,1.2],[1.08,1.76],[.44,2.07],[0,2.45]].map(([a,b])=>new T.Vector2(a,b));
  mesh(ar,new T.LatheGeometry(roofProfile,mobile?24:40),rose,0,6.18,49.8).scale.x=1.95;
+ // Scalloped crown structure adds substantial iris-like radial masses
+ // to the palace profile while keeping the same height and forecourt.
+ for(let n=0;n<10;n++){const a=n*Math.PI/5,rr=1.70;
+  const rib=mesh(ar,new T.BoxGeometry(.21,1.22,.31),n%2?gold:roseLight,Math.cos(a)*rr*1.78,7.02,49.8+Math.sin(a)*rr);
+  rib.rotation.y=-a;rib.rotation.z=Math.cos(a)*.33;rib.rotation.x=Math.sin(a)*.33;
+ }
  const highHalo=ring(ar,1.42,.075,gold,0,7.39,49.8);highHalo.rotation.x=-Math.PI/2;highHalo.scale.x=1.95;
  sphere(ar,lamp,0,8.66,49.8,.28,.33,.28);
  // Flattened arch at entrance echoes but does not compete with wedding frame.

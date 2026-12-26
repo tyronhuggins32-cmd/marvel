@@ -91,17 +91,65 @@ export function createInkArchitecture(T){
   g.userData.inkArchitecture200=kind;
   const pal={police:[0xb6914d,0xf1d591,0x557f94],hotel:[0x9f655f,0xe8c8a6,0x416e78],cafe:[0xe6b66a,0xf7d45f,0x8a5368],garage:[0x989e8a,0xe8c58b,0x435d70],retail:[0xb77a6c,0xe1bd86,0x597f95]};
   const [wall,trim,accent]=pal[kind]||pal.retail;
-  // Distinct period upper façades and stepped cornice; fresh visual model,
-  // not a large plain cube. Existing lower collidable jambs remain the same.
-  const capH=kind==='garage'?.48:.75;
-  cub(g,d+.34,.15,w+.33,colors.ink,x,h+.20,z);
-  cub(g,d+.18,capH,w+.15,wall,x,h+.20+capH/2,z,'brick');
-  cub(g,d+.48,.16,w+.43,trim,x,h+.20+capH,z);
-  if(kind==='hotel'||kind==='police'){
-   const rise=kind==='hotel'?.65:.9;
-   shape(g,[[-w*.29,0],[-w*.29,rise*.48],[0,rise],[w*.29,rise*.48],[w*.29,0]],.28,trim,e+o*.12,h+capH+.20,z,o*Math.PI/2);
-   cub(g,.36,.13,w*.62,colors.ink,e+o*.17,h+capH+.22,z);
-  }else if(kind==='cafe')cub(g,.30,.62,w*.68,accent,e+o*.13,h+capH+.15,z);
+  // Purpose-built architectural crowns rather than a shared rectangular
+  // cap. The roof silhouettes stay inside the existing parcel and previous
+  // art-height envelopes; all pieces belong to the cutaway facade group.
+  const halfW=w*.5,halfD=d*.5,roofY=h+.20;
+  const roofDark=kind==='hotel'?0x485d62:kind==='cafe'?0x805263:kind==='garage'?0x5b6974:0x686f6e;
+  cub(g,d+.34,.15,w+.33,colors.ink,x,roofY,z);
+  const crownGroup=new T.Group();crownGroup.name='V266 '+kind+' architectural roof mass';g.add(crownGroup);
+  if(kind==='hotel'){
+   // Full mansard volume with four clipped-corner faces and inset dormers.
+   const loW=w*.48,loD=d*.48,hiW=w*.34,hiD=d*.34,base=roofY+.08,top=roofY+1.45;
+   const verts=[[-loD,base,-loW],[loD,base,-loW],[loD,base,loW],[-loD,base,loW],[-hiD,top,-hiW],[hiD,top,-hiW],[hiD,top,hiW],[-hiD,top,hiW]];
+   const meshGeo=new T.BufferGeometry();const p=[],uv=[];
+   for(const quad of [[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,6,7],[3,2,1,0]])for(const j of [0,1,2,0,2,3]){p.push(...verts[quad[j]]);uv.push(j===1||j===2?1:0,j>=2?1:0);}
+   meshGeo.setAttribute('position',new T.Float32BufferAttribute(p,3));meshGeo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));meshGeo.computeVertexNormals();
+   const shell=new T.Mesh(meshGeo,mat(roofDark,'roof'));shell.position.set(x,0,z);shell.material.side=T.DoubleSide;shell.receiveShadow=true;crownGroup.add(shell);
+   cub(crownGroup,d*.69,.12,w*.69,trim,x,top,z);
+   for(const sign of [-1,1])for(const j of [-1,0,1]){
+    const pz=z+j*w*.235,px=x+sign*d*.43;
+    cub(crownGroup,.84,.69,.83,wall,px,base+.48,pz,'brick');
+    shape(crownGroup,[[-.49,0],[0,.31],[.49,0]],.87,trim,px,base+.81,pz,Math.PI/2);
+    window(crownGroup,px+sign*.43,base+.47,pz,.49,.47,sign,trim,0x6f929b);
+   }
+  }else if(kind==='police'){
+   // Classical hipped civic roof behind the broad courthouse pediment.
+   shape(crownGroup,[[-halfW*.98,0],[-halfW*.52,1.25],[halfW*.52,1.25],[halfW*.98,0]],d*.87,roofDark,x,roofY+.08,z,Math.PI/2,'roof');
+   shape(crownGroup,[[-w*.36,0],[-w*.36,.19],[0,1.30],[w*.36,.19],[w*.36,0]],.49,trim,e+o*.14,roofY+.08,z,o*Math.PI/2,'brick');
+   shape(crownGroup,[[-w*.28,0],[0,.84],[w*.28,0]],.055,wall,e+o*.43,roofY+.34,z,o*Math.PI/2,'brick');
+   cub(crownGroup,.55,.16,w*.76,colors.ink,e+o*.18,roofY+.08,z);
+   const round=new T.Mesh(new T.CylinderGeometry(.38,.38,.09,24),mat(accent));round.rotation.z=Math.PI/2;round.position.set(e+o*.485,roofY+.67,z);crownGroup.add(round);
+   for(const s of [-1,1]){const mould=cub(crownGroup,.33,.16,Math.hypot(w*.36,1.11),trim,e+o*.22,roofY+.825,z+s*w*.18);mould.rotation.x=s*Math.atan2(1.11,w*.36);}
+  }else if(kind==='cafe'){
+   // Curved Streamline Moderne band: real curved mass and rounded corners,
+   // using a shallow extruded segment instead of a square crown.
+   const arc=[];for(let i=0;i<=18;i++){const t=i/18;arc.push([-halfW*.98+t*w*.98,Math.sin(t*Math.PI)*.88+.22]);}
+   shape(crownGroup,[[-halfW*.98,0],...arc,[halfW*.98,0]],d*.97,roofDark,x,roofY+.08,z,Math.PI/2,'metal');
+   shape(crownGroup,[[-w*.42,0],[-w*.42,.52],[-w*.34,.70],[w*.34,.70],[w*.42,.52],[w*.42,0]],.32,trim,e+o*.22,roofY+.08,z,o*Math.PI/2,'metal');
+   cub(crownGroup,.35,.11,w*.84,accent,e+o*.31,roofY+.18,z);
+   cub(crownGroup,.35,.11,w*.84,accent,e+o*.31,roofY+.43,z);
+  }else if(kind==='garage'){
+   // Two low folded workshop ridges with an articulated translucent strip.
+   for(const s of [-1,1]){
+    const zz=z+s*w*.247,span=w*.49;
+    shape(crownGroup,[[-span/2,0],[-span/2,.13],[span*.31,.49],[span/2,.49],[span/2,0]],d*.96,roofDark,x,roofY+.07,zz,Math.PI/2,'metal');
+    cub(crownGroup,d*.95,.20,.055,accent,x,roofY+.39,zz-span*.48,'metal');
+    for(let k=-3;k<=3;k++)cub(crownGroup,.065,.19,.09,trim,x+k*d*.135,roofY+.38,zz-span*.49);
+   }
+  }else{
+   // Real recessed roof behind a label-specific street parapet, four
+   // different raised outlines instead of cloned store blocks.
+   cub(crownGroup,d*.94,.16,w*.94,roofDark,x,roofY+.14,z,'roof');
+   const profile=label==='POST OFFICE'?[[-halfW,0],[-halfW,.30],[-w*.28,.30],[-w*.28,.74],[w*.28,.74],[w*.28,.30],[halfW,.30],[halfW,0]]
+    :label==='HARDWARE'?[[-halfW,0],[-halfW,.67],[halfW,.67],[halfW,0]]
+    :label==='GENERAL STORE'?[[-halfW,0],[-halfW,.35],[0,.74],[halfW,.35],[halfW,0]]
+    :[[-halfW,0],[-halfW,.42],[-w*.38,.66],[w*.38,.66],[halfW,.42],[halfW,0]];
+   shape(crownGroup,profile,.40,wall,e+o*.10,roofY+.06,z,o*Math.PI/2,'brick');
+   for(const s of [-1,1]){cub(crownGroup,d*.98,.35,.27,wall,x,roofY+.22,z+s*(halfW-.06),'brick');cub(crownGroup,d*.99,.10,.34,trim,x,roofY+.44,z+s*(halfW-.06));}
+   cub(crownGroup,.42,.33,w,wall,x+f*(halfD-.06),roofY+.22,z,'brick');
+   const topCorners=profile.slice(1,-1);for(let j=1;j<topCorners.length;j++){const [u1,y1]=topCorners[j-1],[u2,y2]=topCorners[j];if(Math.abs(u1-u2)<.001)continue;const segment=cub(crownGroup,.46,.095,Math.hypot(u2-u1,y2-y1),trim,e+o*.13,roofY+.06+(y1+y2)/2,z+o*(u1+u2)/2);segment.rotation.x=-o*Math.atan2(y2-y1,u2-u1);}
+  }
   for(const edge of [-1,1]){
    const zz=z+edge*(w/2-.17);cub(g,.33,h+.25,.35,trim,e+o*.18,h/2,zz,'brick');
    cub(g,.43,.22,.46,colors.ink,e+o*.20,h-.13,zz);
@@ -112,6 +160,30 @@ export function createInkArchitecture(T){
   }
   for(const k of [-1,1]){cub(g,d+.18,.20,.18,trim,x,.28,z+k*(w/2+.12));cub(g,.23,h+.12,.23,trim,x+f*(d/2+.08),h*.5,z+k*w/2);}
 
+  if(kind==='police'){
+   // Four broad sandstone vertical volumes flank the front windows, all
+   // outside the real centre entrance/doorway; no physical record changes.
+   for(const s of [-1,1])for(const u of [w*.20,w*.43]){
+    cub(g,.44,2.67,.47,trim,e+o*.23,1.58,z+s*u,'brick');
+    cub(g,.55,.18,.61,trim,e+o*.24,.25,z+s*u);
+    cub(g,.59,.19,.65,wall,e+o*.24,2.90,z+s*u);
+   }
+  }else if(kind==='hotel'){
+   // Two shallow projecting bays articulate the guest rooms. Upper portions
+   // only, leaving the existing ground-floor window exit and hotel route.
+   for(const s of [-1,1]){
+    const zz=z+s*w*.30;
+    shape(g,[[-.99,0],[-.99,1.74],[-.68,1.95],[.68,1.95],[.99,1.74],[.99,0]],.36,wall,e+o*.25,3.67,zz,o*Math.PI/2,'brick');
+    window(g,e+o*.48,4.70,zz,1.35,1.38,o,trim,0x78a4ab);
+    cub(g,.64,.14,2.15,trim,e+o*.27,3.72,zz);
+   }
+  }else if(kind==='cafe'){
+   // Rounded coloured fascia and continuous chrome window sill rather
+   // than isolated decorative squares across the restaurant front.
+   for(const s of [-1,1]){cub(g,.39,.19,w*.32,accent,e+o*.29,.82,z+s*w*.30);cub(g,.37,.08,w*.32,trim,e+o*.36,1.00,z+s*w*.30);}
+  }else if(kind==='garage'){
+   for(const u of [-w*.40,w*.40]){cub(g,.40,2.48,.52,accent,e+o*.20,1.50,z+u,'metal');cub(g,.48,.16,.64,trim,e+o*.21,2.73,z+u);}
+  }
   if(kind!=='garage'){
    // Independently framed upper-story windows, reading as inked panels.
    for(let j=0;j<4;j++){const pos=z+(j-1.5)*w*.215;window(g,e+o*.34,4.62,pos,Math.min(1.18,w*.15),1.43,o,trim,kind==='cafe'?0x739eac:accent);}
@@ -122,7 +194,10 @@ export function createInkArchitecture(T){
   cub(g,.23,.83,w*.78,colors.ink,e+o*.43,frontageY,z);
   sign(g,label,w*.76,.68,e+o*.57,frontageY,z,o*Math.PI/2,kind==='cafe'?'#eaca5a':'#34495b',kind==='cafe'?'#653f55':'#f5dfa6');
   if(kind==='hotel'){
-   sign(g,'HOTEL',.54,2.05,e+o*.67,4.81,z+w*.40,o*Math.PI/2,'#346579','#f5d498');
+   const badge=document.createElement('canvas');badge.width=128;badge.height=512;const q=badge.getContext('2d');
+   q.fillStyle='#346579';q.fillRect(0,0,128,512);q.strokeStyle='#e9d2a2';q.lineWidth=7;q.strokeRect(8,8,112,496);q.font='bold 76px Georgia';q.fillStyle='#f5d498';q.textAlign='center';q.textBaseline='middle';
+   [...'HOTEL'].forEach((ch,i)=>q.fillText(ch,64,66+i*95));const tex=new T.CanvasTexture(badge);tex.colorSpace=T.SRGBColorSpace;
+   const plate=new T.Mesh(new T.PlaneGeometry(.54,2.05),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));plate.position.set(e+o*.67,4.81,z+w*.40);plate.rotation.y=o*Math.PI/2;g.add(plate);
   }
   if(kind==='garage'){
    // Wide, painted vintage frontage and prominent banded decorative canopy.
@@ -133,7 +208,15 @@ export function createInkArchitecture(T){
   const s=Math.sign(x),o=-s,e=x-s*w/2;
   const palette={BAKERY:[0xb96f58,0xf0d29c],MARKET:[0x4c8791,0xe8d8b7],BOOKSHOP:[0x705d84,0xefd5a6],CAFE:[0xbd8158,0xf5cb6e]};
   const [a,t]=palette[label]||[0x7c8fa0,0xe7c99c];
-  cub(p,w+.34,.12,d+.35,colors.ink,x,3.81,z);cub(p,w+.22,.46,d+.22,a,x,4.10,z,'brick');cub(p,w+.43,.12,d+.40,t,x,4.39,z);
+  cub(p,w+.34,.12,d+.35,colors.ink,x,3.81,z);
+  const small=new T.Group();small.name='V266 '+label+' roof mass';p.add(small);
+  const outline=label==='BAKERY'?[[-d*.50,0],[-d*.50,.24],[0,.58],[d*.50,.24],[d*.50,0]]
+    :label==='MARKET'?[[-d*.50,0],[-d*.50,.36],[-d*.31,.48],[d*.31,.48],[d*.50,.36],[d*.50,0]]
+    :label==='BOOKSHOP'?[[-d*.50,0],[-d*.50,.21],[-d*.27,.21],[-d*.27,.56],[d*.27,.56],[d*.27,.21],[d*.50,.21],[d*.50,0]]
+    :[[-d*.50,0],[-d*.50,.39],[d*.50,.39],[d*.50,0]];
+  shape(small,outline,w*.98,a,x,3.88,z,Math.PI/2,'roof');
+  for(const k of [-1,1])cub(small,w+.28,.08,.10,t,x,4.00,z+k*d*.50);
+  cub(small,.24,.10,d*.92,t,e+o*.22,4.10,z);
   cub(p,.28,.49,d*.91,a,e+o*.23,3.33,z);sign(p,label,d*.83,.41,e+o*.39,3.33,z,o*Math.PI/2);
   for(const k of [-1,1]){cub(p,.25,3.25,.19,t,e+o*.15,1.64,z+k*(d/2-.10));cub(p,.23,.17,d*.30,colors.ink,e+o*.30,.78,z+k*d*.30);}
  }

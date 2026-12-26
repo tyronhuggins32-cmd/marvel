@@ -5,10 +5,10 @@ import {createCrossingPlans225,createCrossingSite225,beginCrossingSite225,curren
 import {createHouseAmbient223} from './house-ambient223.js?v=223';
 import {makeCountyLandscape223,createCountyGrounding223} from './county-landscape223.js?v=223';
 import {createCommunityVitals} from './character-vitals213.js?v=213';
-import {createCountyPerson207} from './county-people207.js?v=253';
+import {createCountyPerson207} from './county-people207.js?v=266';
 import {createCountyPet207} from './county-pets207.js?v=207';
 import {createCountyAmbient207,stepCountyAmbient207,countyStreetHeight207} from './county-ambient207.js?v=207';
-import {createInkArchitecture} from './ink-architecture200.js?v=200';
+import {createInkArchitecture} from './ink-architecture200.js?v=266';
 import {createContextPresentation,startContext,stepContext} from './cinematic-motion.js?v=161';
 import {createPerformance,stepPerformance,sampleFoot,solveLeg,poseSecondary} from './motion-quality.js?v=215';
 import {buildTrafficVehicle,buildSharonRoadster,PERIOD_TRAFFIC} from './vehicle-models.js?v=262';

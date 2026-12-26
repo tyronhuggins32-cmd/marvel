@@ -1,6 +1,6 @@
 // Visual presentation for Annual 17 pp. 15–17. The existing story actors
 // retain their movement and collision code. No new attacks or harm.
-import {createCivilian249} from './civilian-cast249.js?v=253';
+import {createCivilian249} from './civilian-cast249.js?v=266';
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const styles=[
  {style:0,shirt:0x7e9bb2,pants:0x405d74,skin:0xb9afaa,hair:0x4f4b53,w:.95,h:1.03},

@@ -1,0 +1,19 @@
+<!DOCTYPE html><meta charset=utf-8><style>html,body{margin:0;overflow:hidden;background:#222}</style><script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import {createCountyPerson207} from '../county-people207.js?v=266';
+const renderer=new T.WebGLRenderer({antialias:true});window.render249=renderer;renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(1);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;document.body.append(renderer.domElement);
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(31,innerWidth/innerHeight,.1,40),root=new T.Group();scene.background=new T.Color(0x8ca4b1);scene.add(root);
+scene.add(new T.HemisphereLight(0xfff5e3,0x4b5267,2.0));const key=new T.DirectionalLight(0xfff0df,3.2);key.position.set(-3,6,5);scene.add(key);const fill=new T.DirectionalLight(0x9fbce5,1.15);fill.position.set(2,2,-3);scene.add(fill);
+const floor=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshStandardMaterial({color:0x89988a,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.02;scene.add(floor);
+let models=Array.from({length:9},(_,i)=>createCountyPerson207(T,root,i+6));for(let n of models)(n.root||n.actor).visible=false;
+function render(i,angle,walk=false,close=false){
+ for(let n of models)(n.root||n.actor).visible=false;
+ let n=models[i],g=n.root||n.actor;g.visible=true;
+ if(n.poseJulie){for(let j=0;j<48;j++)n.poseJulie({dt:1/60,walk:walk?.7:0,talking:false});}
+ else {for(let j=0;j<48;j++)n.updateArt(1/60);n.arms.forEach(({arm,elbow},k)=>{let s=k?1:-1;arm.rotation.x=walk?s*.35:0;arm.rotation.z=s*.08;elbow.rotation.x=walk?-.28:-.10;});n.legs.forEach(({leg,knee},k)=>{let s=k?1:-1;leg.rotation.x=walk?s*.26:0;knee.rotation.x=walk?(k?.30:.04):0;});}
+ const y=close?1.58:.94,r=close?1.10:3.9; camera.position.set(Math.sin(angle)*r,y+.13,Math.cos(angle)*r);camera.lookAt(0,y,0);renderer.render(scene,camera);
+ g.updateWorldMatrix(true,true);const stats={calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,metrics:n.metrics(),finite:n.skeleton.bones.every(b=>b.matrixWorld.elements.every(Number.isFinite))};
+ return stats;
+}
+window.npc266={render};
+</script>

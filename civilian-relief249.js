@@ -1,7 +1,7 @@
 // Anatomical, surface-fitted relief garment details. The existing connected body
 // is retained underneath. Every raised patch receives barycentric skin weights
 // from its corresponding body triangle; there are no unrigged floating clothes.
-export function createCivilianRelief249(T,body,role,shape,style,attilan=false){
+export function createCivilianRelief249(T,body,role,shape,style,attilan=false,variant=null){
  const base=body.attributes.position,ix=body.index.array,joint=body.attributes.skinIndex,wgt=body.attributes.skinWeight;
  const bins=Array.from({length:120},()=>[]),bin=y=>Math.max(0,Math.min(119,Math.floor(y*70)));
  for(let k=0;k<ix.length;k+=3){
@@ -80,10 +80,53 @@ export function createCivilianRelief249(T,body,role,shape,style,attilan=false){
  function frame(x,y,w,h,c,z=.010){for(const [x0,y0,x1,y1] of [[x-w/2,y-h/2,x+w/2,y-h/2],[x+w/2,y-h/2,x+w/2,y+h/2],[x+w/2,y+h/2,x-w/2,y+h/2],[x-w/2,y+h/2,x-w/2,y-h/2]])strip([[x0,y0],[x1,y1]],.006,c,z);}
  const shirt=style[3],pants=style[4],trim=style[8],dark=style[9],metal=attilan?0xd2b36f:0xad9876;
  const ch=shape.chest,be=shape.belly;
+ // Distinct wardrobe silhouettes and raised, surface-fitted tailoring.
+ // The new models share anatomy but not a recolored generic shirt.
+ if(variant&&variant.wardrobe!=='legacy'){
+  const theme=variant.wardrobe,accent=variant.accent||trim;
+  // Add broad front silhouettes first, then seams and fasteners on top.
+  const P=(q,c,offset=.009,n=5)=>patch(q,c,offset,n);
+  const edge=(p,w,c,z=.016)=>strip(p,w,c,z);
+  const W=ch*.91;
+  if(theme==='apron'){
+   P([[-.075,1.337],[.075,1.337],[.116,1.21],[W,.970],[-W,.970],[-.116,1.21]],accent,.009,8);
+   for(const s of [-1,1])edge([[s*.055,1.43],[s*.098,1.315],[s*.088,1.12]],.021,accent,.012);
+   P([[-.088,1.085],[.075,1.085],[.065,.985],[-.075,.985]],shirt,.015,5);edge([[-.088,1.085],[.075,1.085]],.008,trim,.018);
+  }else if(theme==='waistcoat'||theme==='cardigan'||theme==='corduroy'||theme==='checked'||theme==='contrast'){
+   const soft=theme==='cardigan'||theme==='checked',front=theme==='waistcoat'?accent:shirt,shoulder=soft?W*.88:W;
+   for(const side of [-1,1]){
+    P([[side*.026,1.44],[side*.09,1.424],[side*shoulder,1.365],[side*W,1.22],[side*W*.80,1.003],[side*.035,.977],[side*.012,1.19]],front,.010,7);
+    // Broad V, folded lapel, cuffed waist hem and real welt pockets.
+    P([[side*.025,1.442],[side*.102,1.40],[side*.083,1.285],[side*.035,1.232],[side*.016,1.371]],accent,.015,5);
+    edge([[side*.025,1.442],[side*.102,1.40],[side*.083,1.285],[side*.035,1.232]],.006,dark,.019);
+    P([[side*.065,1.127],[side*W*.72,1.127],[side*W*.69,1.077],[side*.065,1.077]],dark,.014,4);
+    edge([[side*.07,1.128],[side*W*.71,1.128]],.009,accent,.020);
+   }
+   if(theme==='contrast'){
+    for(const side of [-1,1]){P([[side*.089,1.374],[side*W,1.36],[side*W,1.224],[side*.07,1.269]],accent,.017,5);edge([[side*.089,1.374],[side*.07,1.269]],.009,dark,.021);}
+   }
+   if(theme==='checked')for(let i=0;i<4;i++){const x=.035+i*.025;for(const side of [-1,1])edge([[side*x,1.02],[side*x,1.22],[side*x,1.30]],.008,accent,.019);}
+   if(theme==='corduroy')for(let i=0;i<5;i++){const x=.025+i*.025;for(const side of [-1,1])edge([[side*x,1.03],[side*x,1.19]],.003,accent,.014);}
+   if(theme==='cardigan'||theme==='checked')for(let i=0;i<3;i++)oval(0,1.015+i*.077,.008,.008,metal,.022);
+  }else if(theme==='striped'){
+   for(let j=0;j<5;j++){const y=1.04+j*.065;edge([[-W*.93,y],[-W*.35,y+.006],[W*.35,y+.006],[W*.93,y]],.026,j%2?dark:accent,.012);}
+   for(const side of [-1,1])edge([[side*.026,1.445],[side*.072,1.42],[side*.085,1.395],[side*.031,1.376]],.016,accent,.012);
+  }else if(theme==='shawl'){
+   P([[-W*.99,1.378],[-.09,1.445],[.078,1.446],[W*.96,1.36],[.055,1.18],[-.117,1.12],[-W*.91,1.25]],accent,.014,8);
+   edge([[-W*.91,1.25],[-.117,1.12],[.055,1.18],[W*.96,1.36]],.015,dark,.020);
+   for(let j=0;j<5;j++)edge([[-.137+j*.041,1.19+j*.023],[-.103+j*.040,1.16+j*.023]],.005,shirt,.023);
+   oval(.045,1.283,.015,.016,metal,.024);
+  }else if(theme==='scarf'){
+   P([[-.078,1.442],[.081,1.438],[.107,1.377],[.058,1.331],[-.085,1.348]],accent,.015,6);
+   P([[-.031,1.368],[.042,1.391],[.053,1.313],[.078,1.175],[.018,1.148],[-.017,1.291]],accent,.018,5);
+   edge([[-.031,1.365],[.018,1.148]],.009,dark,.023);
+   for(let j=0;j<3;j++)edge([[.014+j*.017,1.169],[.022+j*.017,1.207]],.005,trim,.023);
+  }
+ }
  // All relief follows the same fitted surface skinning as the original
  // civilian mesh. Role silhouettes read as actual collars and lapels, not
  // floating geometric badges or pasted-on blocks.
- for(const s of [-1,1]){
+ if(!variant||variant.wardrobe==='legacy')for(const s of [-1,1]){
   if(role===1||role===3){
    patch([[s*.025,1.444],[s*.081,1.431],[s*.107,1.385],[s*.047,1.325],[s*.023,1.40]],dark,.005,5);
    strip([[s*.079,1.429],[s*.106,1.385],[s*.047,1.326]],.004,trim,.010);
@@ -92,7 +135,8 @@ export function createCivilianRelief249(T,body,role,shape,style,attilan=false){
    strip([[s*.077,1.435],[s*.107,1.408],[s*.070,1.366]],.004,trim,.009);
   }
  }
- if(attilan){
+ if(variant&&variant.wardrobe!=='legacy'){}
+ else if(attilan){
   const x=ch*.56,y=1.25;
   for(const s of [-1,1]){
    strip([[s*.039,1.405],[s*x,1.337],[s*x*.83,1.25],[s*.035,1.17]],.011,trim,.008);
@@ -111,8 +155,8 @@ export function createCivilianRelief249(T,body,role,shape,style,attilan=false){
  }else{
   for(const s of [-1,1])strip([[s*.087,1.33],[s*.081,1.155],[s*.067,1.02]],.004,trim,.005);
  }
- strip([[0,1.365],[0,1.03]],.008,dark,.005);
- for(let j=0;j<4;j++)oval(0,1.095+j*.071,.0048,.005,metal,.009);
+ if(!variant||variant.wardrobe==='legacy'){strip([[0,1.365],[0,1.03]],.008,dark,.005);
+ for(let j=0;j<4;j++)oval(0,1.095+j*.071,.0048,.005,metal,.009);}
  // Structured cloth belt or sash and raised welt seam.
  strip([[-be*.88,.946],[be*.88,.946]],.034,dark,.006);
  frame(0,.946,.045,.025,metal,.011);

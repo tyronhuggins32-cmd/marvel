@@ -1,0 +1,8 @@
+#civicDispatch266{position:fixed;right:12px;top:calc(88px + env(safe-area-inset-top));max-width:min(240px,38vw);background:linear-gradient(115deg,#151f2be8,#263b4ae8);border:1px solid #95c7d1;border-left:4px solid #f3dca0;border-radius:4px;padding:7px 11px;color:#fff;z-index:6;pointer-events:none;box-shadow:0 3px 12px #0006}
+#civicDispatch266[hidden]{display:none}
+#civicDispatch266 span,#civicDispatch266 b,#civicDispatch266 small{display:block}
+#civicDispatch266 span{font:bold 9px system-ui;letter-spacing:1.4px;color:#f3dca0}
+#civicDispatch266 b{font:800 12px system-ui;margin:3px 0}
+#civicDispatch266 small{font:10px system-ui;color:#d5e4e7}
+@media(max-height:460px){#civicDispatch266{top:auto;bottom:calc(102px + env(safe-area-inset-bottom));right:14px;max-width:34vw}}
+body.menuOpen #civicDispatch266{display:none}

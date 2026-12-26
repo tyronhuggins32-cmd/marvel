@@ -5,6 +5,8 @@ import {createCountyFemale252} from './county-female252.js?v=252';
 import {createCountyPortrait250} from './county-anatomy250.js?v=250';
 import {detailHumanSurface249,fitDetailCoordinates249} from './human-surface249.js?v=249';
 import {createCountyWardrobe214} from './county-wardrobe214.js?v=214';
+import {createCivilian249} from './civilian-cast249.js?v=266';
+import {extraCivilianDesign266,COUNTY_CAST266_ROLES} from './civilian-designs266.js?v=266';
 const STYLES=[
  ['Emmett · farm foreman',0xd3a17c,0x222330,0x696d36,0x77718b,0x633f25,0x514039,[1.075,1.025,1.075]],
  ['Older farmer',0xd6af87,0xaa9988,0xc18437,0x365d82,0x49392a,0x70604b,[.97,1.008,.98]],
@@ -13,7 +15,7 @@ const STYLES=[
  ['Garage mechanic',0xc89472,0x30272a,0x586143,0x41492f,0x332e27,0x544530,[1.02,.998,1.02]],
  ['County resident · blouse',0xe5b597,0x594034,0x4d7d70,0x776a83,0x533c36,0x5f7878,[.97,.963,.98]]
 ];
-export const COUNTY_PEOPLE207_ROLES=STYLES.map(s=>s[0]);
+export const COUNTY_PEOPLE207_ROLES=Object.freeze([...STYLES.map(s=>s[0]),...COUNTY_CAST266_ROLES]);
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 function rgb(T,x){const c=new T.Color(x);return 'vec3('+[c.r,c.g,c.b].map(q=>q.toFixed(6)).join(',')+')';}
 function decode(T,d){
@@ -285,6 +287,11 @@ function template(T,i){
 }
 function mark(o,name){o.name=name;o.userData.sculptedSurface=true;o.userData.annualCharacter=true;o.castShadow=true;o.receiveShadow=true;return o;}
 export function createCountyPerson207(T,parent,index=0){
+ // 0–5 remain the named Annual 17 story actors. 6–11 are additional
+ // ordinary residents; 12–14 are three separately styled comic characters.
+ const alternate=extraCivilianDesign266(index);if(alternate){
+  const rig=createCivilian249(T,parent,alternate,false);rig.root.userData.countyDesign=alternate.style;return rig;
+ }
  const i=((Math.floor(Number(index)||0)%DATA.length)+DATA.length)%DATA.length,t=template(T,i),d=t.shape,style=t.style;
  const root=new T.Group();root.name=style[0];parent.add(root);root.scale.set(...style[7]);
  const pivot=new T.Bone();pivot.name='County torso';root.add(pivot);
