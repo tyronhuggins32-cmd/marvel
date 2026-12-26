@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import {createFreeflow264,stepFreeflowInput264,virtualSurface264,stepFreeflowVelocity264,virtualVertical264,freeflowLanding264,freeflowCamera264} from '../freeflow264.js';
+const s=createFreeflow264(),d=1/60;
+const ctx={active:true,inputX:0,inputZ:1,screenZ:-1,speed:18,bodyYaw:0,altitude:16};
+let vx=0,vz=0;
+for(let i=0;i<60;i++){stepFreeflowInput264(s,d,ctx);const v=stepFreeflowVelocity264(s,d,vx,vz,0,22);vx=v.x;vz=v.z;}
+assert(Math.hypot(vx,vz)>20);const original=Math.hypot(vx,vz);
+stepFreeflowInput264(s,d,{...ctx,inputX:1,inputZ:0,screenZ:0});
+let v=stepFreeflowVelocity264(s,d,vx,vz,22,0);assert(v.z>12&&v.x>0&&Math.hypot(v.x,v.z)>original*.93,'turn carries old direction and speed');
+const heading=s.airYaw;stepFreeflowInput264(s,d,{...ctx,inputX:-Math.sin(heading),inputZ:-Math.cos(heading),screenZ:1});
+assert(s.reverse&&Math.abs(s.airYaw-heading)<.1,'reverse independent visual heading');
+stepFreeflowInput264(s,d,{...ctx,boostHeld:true});assert(s.boost>.6&&s.cooldown>1);const burst=stepFreeflowVelocity264(s,d,0,0,0,40);assert(burst.z>1);
+stepFreeflowInput264(s,d,{...ctx,boostHeld:true,brake:true});assert.equal(s.boost,0);
+let before=22;for(let i=0;i<25;i++)before=stepFreeflowVelocity264(s,d,0,before,0,0,{brake:true}).z;assert(before<3);
+const solids=[{x:5,z:0,w:4,d:6,h:12}];const surface=virtualSurface264({x:2,z:0,y:4},solids,0);assert(surface.wall.nx<0&&surface.ground===0);
+stepFreeflowInput264(s,d,{...ctx,inputX:1,inputZ:0,ascend:true,wall:surface.wall});assert(s.ascent&&s.inputX===0&&virtualVertical264(s,10,{y:4},0)>=23);
+let roof=virtualSurface264({x:5,z:0,y:12.9},solids,0);assert.equal(roof.ground,12);stepFreeflowInput264(s,d,{...ctx,altitude:12.9,ground:12,descend:true});assert(s.skim&&Math.abs(virtualVertical264(s,-15,{y:12.9},12))<2);
+assert(freeflowLanding264(s,18,6,1));assert(s.landingSpeed<=10.5);assert(!freeflowLanding264(s,18,16,1));
+const camera=freeflowCamera264(s,.05,{active:true,speed:55,bank:1,vertical:-18});assert(camera.roll>0&&camera.fov>60&&camera.distance>3.3);
+console.log('PASS fictional fixed-step drift, reverse facing, flash boost, air brake, wall ascent, rooftop skim, landing and bounded camera.');
+const d2=createFreeflow264();
+stepFreeflowInput264(d2,d,{...ctx,altitude:12.8,ground:12,descend:true});
+stepFreeflowInput264(d2,d,{...ctx,altitude:12.8,ground:12,descend:false});
+stepFreeflowInput264(d2,d,{...ctx,altitude:12.8,ground:12,descend:true});
+assert(d2.landingDrop&&!d2.skim&&virtualVertical264(d2,-18,{y:12.8},12)===-5.6);
+const rebound=createFreeflow264();const wall={nx:1,nz:0,dist:.7};
+stepFreeflowInput264(rebound,d,{...ctx,inputX:1,inputZ:0,wall,boostHeld:true});
+assert(rebound.rebound&&rebound.boost>0);
+stepFreeflowInput264(rebound,d,{...ctx,inputX:0,inputZ:0,wall:null,boostHeld:false});
+assert(rebound.rebound&&rebound.inputX===1,'rebound persists through briefly leaving surface');
+const rev=createFreeflow264();rev.reverse=true;let rx=0,rz=22;
+for(let i=0;i<120;i++){const v=stepFreeflowVelocity264(rev,d,rx,rz,0,-22);rx=v.x;rz=v.z;}
+assert(rz<-20&&Math.abs(rx)<.1,'reverse passes through stop into true backward travel without a looping arc');

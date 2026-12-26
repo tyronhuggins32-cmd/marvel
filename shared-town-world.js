@@ -1,4 +1,4 @@
-import {streetMaterial223,planStreetDetails223,appendStreetGeometry223,OUTER_ROADS223} from './street-surface223.js?v=223';
+import {streetMaterial223,planStreetDetails223,appendStreetGeometry223,CORE_ROADS223,OUTER_ROADS223} from './street-surface223.js?v=264';
 import {refineResidence221} from './residence-craft221.js?v=221';
 import {createResidenceArt237,rebuildCoreResidence237} from './residence-art237.js?v=240';
 import {rebuildResidenceMass240} from './residence-model240.js?v=240';
@@ -25,14 +25,11 @@ ground.material.color.set(0x78885d);grid.visible=false;
 const palette=new Map();function envMat(c){if(!palette.has(c))palette.set(c,mat(c));return palette.get(c)}
 function prop(geo,color,x,y,z,parent=scene){let m=new T.Mesh(geo,envMat(color));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m}
 function slab(x,z,w,d,y,c){return prop(new T.BoxGeometry(w,.06,d),c,x,y,z)}
-const streetSurfaces=[];function road(x,z,w,d){streetSurfaces.push({x,z,w,d});const m=new T.Mesh(new T.BoxGeometry(w,.06,d),streetMaterial223(T,'road'));m.position.set(x,.035,z);m.name='County asphalt';m.receiveShadow=true;m.userData.publicInfrastructure=true;scene.add(m);return m;}
+const streetSurfaces=[];function road(x,z,w,d,meta={}){streetSurfaces.push({x,z,w,d,...meta});const m=new T.Mesh(new T.BoxGeometry(w,.06,d),streetMaterial223(T,'road'));m.position.set(x,.035,z);m.name='County asphalt';m.receiveShadow=true;m.userData.publicInfrastructure=true;scene.add(m);return m;}
 function roadPaint(x,z,w,d,c){let m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshStandardMaterial({color:c,roughness:.96,polygonOffset:true,polygonOffsetFactor:-1}));m.rotation.x=-Math.PI/2;m.position.set(x,.068,z);m.receiveShadow=true;m.castShadow=false;scene.add(m);return m;}
 // The public road ends at the old plant forecourt and continues around its
 // outside perimeter. The central approach is a private service driveway.
-road(0,21.5,10,85);road(0,-57,8,18);road(0,70,8,12);
-road(0,-18,76,7);road(0,15,76,6);
-road(-23,-1.5,6,33);road(23,-1.5,6,33);
-road(-38,-16.5,5,63);road(38,-16.5,5,63);
+for(const q of CORE_ROADS223.slice(0,9))road(q.x,q.z,q.w,q.d,q);
 // A paved service apron makes the relocated garage read as a destination,
 // rather than a building isolated on grass. Stop short of the running lane;
 // the public sidewalk remains continuous and the entry remains walkable.
@@ -342,7 +339,7 @@ function house(x,z,i){
  home.interiorEdition=213;
  refineResidence221(T,home,style,i,{architectureMat,architecturalBox,detailMesh});
  rebuildCoreResidence237(T,home,style,i,{architectureMat,architecturalBox,detailMesh,residenceArt});
- rebuildResidenceMass240(T,home,style,i,{scene,oldChildren,records:obstacles.slice(obstacleStart),box,architectureMat,detailMesh,architecturalBox,residenceArt,roads:[...streetSurfaces,{x:50,z:-18,w:44,d:7},{x:-50,z:-18,w:44,d:7},{x:50,z:15,w:44,d:6},{x:-50,z:15,w:44,d:6},{x:47,z:0,w:6,d:114},{x:-47,z:0,w:6,d:114},{x:0,z:-48,w:136,d:6},{x:0,z:55,w:136,d:6}]});
+ rebuildResidenceMass240(T,home,style,i,{scene,oldChildren,records:obstacles.slice(obstacleStart),box,architectureMat,detailMesh,architecturalBox,residenceArt,roads:CORE_ROADS223});
  bindFacadeArt255(home);claimResidence(home,oldChildren,obstacleStart);townHomes.push(home);makeResidenceRubble(home,style);
 }
 for(let s of [-1,1])for(let i=0;i<3;i++)house(s*32,9-i*10,i+(s>0?1:0));for(let s of [-1,1])for(let i=0;i<2;i++)house(s*27,29+i*12,i+2);for(const s of [-1,1])for(const x of [19,27]){const walk=slab(s*x,0,1.5,27.5,.09,0xb9b5a7);walk.userData.publicInfrastructure=true;}
@@ -397,12 +394,8 @@ for(let s of [-1,1]){slab(s*8,10,4,5,.07,0x718550);tree(s*8,10,s+2);prop(new T.B
 
 // v1.45 town extension. 144x144 playable metres instead of 100x100.
 const explorationItems=[],rooftopChecks=[],explorationStats={homes:0,clues:0,air:0};
-const roadLinks=[
- {x:50,z:-18,w:44,d:7},{x:-50,z:-18,w:44,d:7},
- {x:50,z:15,w:44,d:6},{x:-50,z:15,w:44,d:6},
- {x:47,z:0,w:6,d:114},{x:-47,z:0,w:6,d:114},
- {x:0,z:-48,w:136,d:6},{x:0,z:55,w:136,d:6}
-];for(const q of roadLinks)road(q.x,q.z,q.w,q.d);
+const roadLinks=CORE_ROADS223.slice(9);
+for(const q of roadLinks)road(q.x,q.z,q.w,q.d,q);
 for(const s of [-1,1]){
  for(const [n,z] of [-39,-30,-8,3,25,36,45].entries())house(s*58,z,20+n+(s>0?7:0));
  // Legacy center-road concrete blocks replaced by the continuous painted street kit.
@@ -421,7 +414,14 @@ const recreationPad={x:37,z:36,w:10.2,d:8.5};
 slab(recreationPad.x,recreationPad.z,recreationPad.w,recreationPad.d,.045,0xb6b19d);
 for(const x of [34.5,38,41.5]){const line=roadPaint(x,36,2.45,.09,0xd5cbb5);line.position.y=.09;}
 for(const z of [34,38]){prop(new T.BoxGeometry(.46,.13,1.6),0x795b43,42.5,.50,z);for(const k of [-1,1])prop(new T.BoxGeometry(.11,.47,.10),0x514c43,42.5,.23,z+k*.6);}
-for(let i=0;i<8;i++){let x=-66+i*18;if(Math.abs(x)<9)x=Math.sign(x||1)*10.7;slab(x,66,9,3,.055,0xa6a17d);for(let k=0;k<3;k++)prop(new T.BoxGeometry(.15,.75,.15),0x786e53,x+(k-1)*2,.375,66)}
+// The old edge allotments occupied two of the newly opened feeder lanes.
+// Retain the scenery on adjacent grass, not on the running deck.
+const allotments264=[];
+for(let i=0;i<8;i++){let x=-66+i*18;if(Math.abs(x)<9)x=Math.sign(x||1)*10.7;
+ if(x===-48)x=-53;if(x===42)x=35;
+ const plot=slab(x,66,9,3,.055,0xa6a17d);plot.name='County grass allotment';allotments264.push({x,z:66,w:9,d:3});
+ for(let k=0;k<3;k++)prop(new T.BoxGeometry(.15,.75,.15),0x786e53,x+(k-1)*2,.375,66)}
+
 function discovery(x,y,z,label,kind){let m=new T.Group();m.position.set(x,y,z);scene.add(m);
  let gem=new T.Mesh(new T.OctahedronGeometry(kind==='air'?.42:.19),new T.MeshStandardMaterial({color:kind==='air'?0xffc45b:0x78d9e5,emissive:kind==='air'?0x994411:0x07313a,emissiveIntensity:.28}));
  m.add(gem);m.userData.kind=kind;m.userData.label=label;
@@ -435,7 +435,14 @@ for(const [x,z] of [[-58,-60],[58,-60],[-58,62],[58,62],[-26,64],[26,64]])discov
 // Comic-book streetscape density and ground details, without new colliders.
 const metalMat=envMat(0x4a565b);
 
-for(let s of [-1,1])for(let z of [-35,-17,2,20,38,56]){let x=s*49.9;let lamp=new T.Group();lamp.position.set(x,0,z);scene.add(lamp);detailMesh(lamp,new T.CylinderGeometry(.065,.11,4.4,9),metalMat,0,2.2,0);detailMesh(lamp,new T.BoxGeometry(1.1,.12,.12),metalMat,-s*.49,4.35,0);detailMesh(lamp,new T.BoxGeometry(.45,.09,.35),envMat(0xffddb0),-s*.94,4.28,0);let bin=detailMesh(lamp,new T.BoxGeometry(.55,.8,.6),envMat(0x4b6853),s*.55,.4,1.1);detailMesh(lamp,new T.BoxGeometry(.60,.08,.65),metalMat,s*.55,.84,1.1)}
+const lightFeet264=[];
+const clearStreetDecor264=(x,z,w,d)=>!CORE_ROADS223.some(r=>Math.abs(r.x-x)<(r.w+w)/2+.12&&Math.abs(r.z-z)<(r.d+d)/2+.12);
+for(let s of [-1,1])for(let z of [-35,-17,2,20,38,56]){let x=s*50.4;
+ // Lamps may overhang at normal street height, but neither their posts
+ // nor bins may occupy a running lane or the middle of a new junction.
+ for(let tries=0;tries<12&&(!clearStreetDecor264(x,z,.24,.24)||!clearStreetDecor264(x+s*.55,z+1.1,.60,.65));tries++)z+=.75;
+ lightFeet264.push({x,z,w:.24,d:.24},{x:x+s*.55,z:z+1.1,w:.60,d:.65});
+ let lamp=new T.Group();lamp.name='County roadside fixture';lamp.position.set(x,0,z);scene.add(lamp);detailMesh(lamp,new T.CylinderGeometry(.065,.11,4.4,9),metalMat,0,2.2,0);detailMesh(lamp,new T.BoxGeometry(1.1,.12,.12),metalMat,-s*.49,4.35,0);detailMesh(lamp,new T.BoxGeometry(.45,.09,.35),envMat(0xffddb0),-s*.94,4.28,0);let bin=detailMesh(lamp,new T.BoxGeometry(.55,.8,.6),envMat(0x4b6853),s*.55,.4,1.1);detailMesh(lamp,new T.BoxGeometry(.60,.08,.65),metalMat,s*.55,.84,1.1)}
 // Dairy complex: the comic's low brick processing wings, clerestory windows,
 // metal vats and covered service court. The public street is outside; its
 // widened access lane leads to the story's unchanged hero mission gate.
@@ -695,5 +702,5 @@ function updateCivilianHomes(pos,dt=.016){
   if(home.indoor)home.indoor.visible=inside||Math.hypot(pos.x-home.x,pos.z-home.z)<26&&Math.max(0,pos.y??0)<12;
  }
 }
-return {stepTreeWind:stepTownWind214,id:SHARED_TOWN_WORLD_ID,mat,ground,grid,obstacles,box,envMat,prop,slab,road,roadPaint,houseFinish,architectureMat,detailMesh,architecturalBox,townHomes,townResidents,houseLots,shopSites,streetSurfaces,streetFinishPlan,roadSurfaces:streetSurfaces,garageApron,recreationPad,trainingYard:{x:37,z:36},plantSite,tree,ROAD_CAR_TYPES,buildRoadCar,streetCars,shop,roadLinks,explorationItems,rooftopChecks,explorationStats,attilanMeshes,attilanObstacles,showAttilan,surfaceTexture,cityGround,updateCivilianHomes,updatePlantVisibility};
+return {stepTreeWind:stepTownWind214,id:SHARED_TOWN_WORLD_ID,mat,ground,grid,obstacles,box,envMat,prop,slab,road,roadPaint,houseFinish,architectureMat,detailMesh,architecturalBox,townHomes,townResidents,houseLots,shopSites,streetSurfaces,streetFinishPlan,roadSurfaces:streetSurfaces,roadsideFootprints264:[...allotments264,...lightFeet264],garageApron,recreationPad,trainingYard:{x:37,z:36},plantSite,tree,ROAD_CAR_TYPES,buildRoadCar,streetCars,shop,roadLinks,explorationItems,rooftopChecks,explorationStats,attilanMeshes,attilanObstacles,showAttilan,surfaceTexture,cityGround,updateCivilianHomes,updatePlantVisibility};
 }

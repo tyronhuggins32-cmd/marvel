@@ -1,0 +1,20 @@
+const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+(async()=>{const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+try{const p=await b.newPage({viewport:{width:720,height:390},deviceScaleFactor:1,isMobile:true,hasTouch:true});p.setDefaultTimeout(100000);
+ const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});p.on('console',m=>{if(m.type()==='error'&&/shader|WebGLProgram/i.test(m.text()))errors.push(m.text())});
+ await p.addInitScript(()=>{localStorage.setItem('ff17.graphics.quality','performance');localStorage.setItem('ff17.art.style','illustrated');window.pad264=null;Object.defineProperty(navigator,'getGamepads',{value:()=>window.pad264?[window.pad264]:[]})});
+ for(const [u,f] of Object.entries({'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js':'three160.mjs','https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js':'three170.mjs','https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.17.3/+esm':'rapier.mjs'}))await p.route(u,r=>r.fulfill({path:path.join(process.env.CDN_VENDOR,f),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
+ const wait=(f,a=null)=>p.waitForFunction(f,a,{timeout:100000}),out=process.env.SCREENSHOT_DIR;fs.mkdirSync(out,{recursive:true});
+ const pad=async(x,z,pressed=[])=>p.evaluate(({x,z,pressed})=>{window.pad264={id:'QA standard PS5',mapping:'standard',connected:true,axes:[x,z,0,0],buttons:Array.from({length:18},(_,i)=>({pressed:pressed.includes(i),value:Number(pressed.includes(i))}))}},{x,z,pressed});
+ const s=()=>p.evaluate(()=>({f:__chapterOneQA.aerialPoseState().freeflow,a:__chapterOneQA.aerialPoseState(),s:__chapterOneQA.snapshot()}));
+ async function snap(name){const q=await p.evaluate(()=>({image:__chapterOneQA.gameplayFrame230(),f:__chapterOneQA.aerialPoseState().freeflow,stats:__chapterOneQA.performance262()}));fs.writeFileSync(path.join(out,name+'.png'),Buffer.from(q.image.split(',')[1],'base64'));console.log(name,q.f.mode,q.f.velocity,q.stats.draws);assert(q.stats.draws.calls>0&&q.stats.draws.pixels>0);}
+ await p.goto(process.env.BASE+'/index.html?qa=1&sampleRender=1',{waitUntil:'domcontentloaded',timeout:100000});await wait(()=>!!__chapterOneQA?.aerialPoseState);console.log('ready');
+ await p.evaluate(()=>{__chapterOneQA.startFlight(1);__chapterOneQA.goToObjective(0,60,30,Math.PI)});await pad(0,-1);await wait(()=>__chapterOneQA.snapshot().speed>10);const original=await s();assert(original.a.count===80&&original.f.steps>10);
+ await pad(1,0);await wait(()=>__chapterOneQA.aerialPoseState().freeflow.mode==='drift');await snap('drift');
+ await pad(0,-1,[10]);await wait(()=>__chapterOneQA.aerialPoseState().freeflow.boost>.3);await wait(()=>__chapterOneQA.snapshot().speed>25);await snap('boost');
+ await pad(0,0,[11]);await wait(()=>__chapterOneQA.snapshot().speed<3);await snap('brake');
+ await pad(0,-1);await wait(()=>__chapterOneQA.snapshot().speed>8);await p.waitForTimeout(200);
+ await pad(0,1);await wait(()=>__chapterOneQA.aerialPoseState().freeflow.reverse);const reverse=await s();await snap('reverse');assert.equal(reverse.f.mode,'reverse');
+ await pad(0,0,[11]);await wait(()=>__chapterOneQA.snapshot().speed<3);
+ assert.deepEqual(errors,[]);console.log('PASS actual rendered drift, flash boost, brake, reverse-facing. Sample rendering, not hardware FPS.');
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

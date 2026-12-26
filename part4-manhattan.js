@@ -5,6 +5,8 @@
 import {buildTrafficVehicle,PERIOD_TRAFFIC} from './vehicle-models.js?v=223';
 import {createJulieAngel214} from './julie-angel214.js?v=249';
 import {createManhattanArchitecture237} from './manhattan-architecture237.js?v=237';
+import {createManhattanLife264} from './manhattan-life264.js?v=264';
+import {CITY_STREETS264,cityPlan264,createCityKit264} from './manhattan-district264.js?v=264';
 import {createBaxterInterior214} from './baxter-interior214.js?v=248';
 export const PART4_MANHATTAN_ANCHORS=Object.freeze({
  spawn:Object.freeze({x:0,y:22,z:44}),
@@ -30,7 +32,26 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
  const root=new T.Group();root.name='Campaign zone: midtown Manhattan';root.visible=false;scene.add(root);
  const colliders=[],materials=new Map(),geometries=new Map(),batches=new Map(),buildings=[];
  const anchors=PART4_MANHATTAN_ANCHORS;
- const zone={name:'manhattan',root,colliders,anchors,background:0xa7c3d4,fog:{color:0xa7bccd,near:62,far:205},floorBounds:{minX:-66,maxX:66,minZ:-66,maxZ:66}};
+ const zone={name:'manhattan',root,colliders,anchors,background:0xa8cce3,fog:{color:0xb4c6d1,near:80,far:225},floorBounds:{minX:-104,maxX:104,minZ:-104,maxZ:104}};
+ let activeLot=null;const districtLOD=new Map(),shellBins=new Map();let mergedShells=0;
+ function registerShell(o){
+  const source=o.material.__districtShellSource||o.material,repeat=o.material.__districtShellRepeat||[1,1];
+  if(!shellBins.has(source))shellBins.set(source,{positions:[],normal:[],uv:[],index:[]});
+  const b=shellBins.get(source),g=o.geometry,pos=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv,offset=b.positions.length/3;
+  for(let i=0;i<pos.count;i++){b.positions.push(pos.getX(i)+o.position.x,pos.getY(i)+o.position.y,pos.getZ(i)+o.position.z);b.normal.push(n.getX(i),n.getY(i),n.getZ(i));b.uv.push(u.getX(i)*repeat[0],u.getY(i)*repeat[1]);}
+  for(let i=0;i<g.index.count;i++)b.index.push(g.index.getX(i)+offset);
+  // Preserve the owned physical proxy and exact positions, but replace its
+  // render submission with a shared texture/material shell batch.
+  o.visible=false;
+ }
+ function finishShells(){
+  for(const [m,b] of shellBins){const g=new T.BufferGeometry();
+   g.setAttribute('position',new T.Float32BufferAttribute(b.positions,3));g.setAttribute('normal',new T.Float32BufferAttribute(b.normal,3));g.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));g.setIndex(b.index);g.computeBoundingSphere();
+   const mesh=new T.Mesh(g,m);mesh.name='Merged district structural shell';mesh.receiveShadow=true;mesh.castShadow=!mobile;root.add(mesh);mergedShells++;
+  }
+  shellBins.clear();
+ }
+ function withLot(p,fn){const prev=activeLot;activeLot=p.key;if(!districtLOD.has(p.key))districtLOD.set(p.key,{x:p.x,z:p.z,meshes:[],visible:true});try{return fn()}finally{activeLot=prev}}
  let seed=174021;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  function mat(c,rough=.84,metal=0,glow=0){const k=[c,rough,metal,glow].join(':');if(!materials.has(k))materials.set(k,new T.MeshStandardMaterial({color:c,roughness:rough,metalness:metal,emissive:glow,emissiveIntensity:glow?.26:0}));return materials.get(k);}
  function geom(w,h,d){const k=[w,h,d].join(':');if(!geometries.has(k))geometries.set(k,new T.BoxGeometry(w,h,d));return geometries.get(k);}
@@ -69,8 +90,8 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
  aq([L[1],front,.5],[L[1],front-thin,.5],[L[1],back-thin,-.5],[L[1],back,-.5]);
  awnGeo.setAttribute('position',new T.Float32BufferAttribute(av,3));awnGeo.setIndex(ai);awnGeo.computeVertexNormals();
  function batch(g,m,x,y,z,sx,sy,sz,rotY=0,rotZ=0){
-  const block=mobile?130:68,shift=block/2,k=m.uuid+':'+g.uuid+':'+Math.floor((x+shift)/block)+':'+Math.floor((z+shift)/block);
-  if(!batches.has(k))batches.set(k,{g,m,entries:[]});
+  const block=mobile?130:68,shift=block/2,k=m.uuid+':'+g.uuid+':'+Math.floor((x+shift)/block)+':'+Math.floor((z+shift)/block)+':'+(activeLot??'public');
+  if(!batches.has(k))batches.set(k,{g,m,entries:[],lot:activeLot});
   dummy.position.set(x,y,z);dummy.rotation.set(0,rotY,rotZ);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();batches.get(k).entries.push(dummy.matrix.clone());
  }
  function panel(w,h,d,m,x,y,z,rot=0,shape='box'){
@@ -90,11 +111,17 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
   if(building)buildings.push({x,z,w,h,d,name,mesh:o});
   return o;
  }
+ function districtSection(s,m,name){
+  const art=box(s.w,s.h,s.d,m,s.x,s.baseY+s.h/2,s.z);art.name=name;
+  const physical=box(s.w,s.top,s.d,m,s.x,s.top/2,s.z);physical.visible=false;physical.userData.zoneCollider='manhattan';
+  colliders.push({x:s.x,z:s.z,w:s.w,h:s.top,d:s.d,mesh:physical,fixed:true,zone:'manhattan',role:name,sectionBase:s.baseY,sectionArt:art});
+  return art;
+ }
  function rooftopObstacle(x,z,w,d,top,name){const m=solid(x,z,w,top,d,mat(0x748595),{building:false,name});m.visible=false;return m;}
  function ring(r,t,m,x,y,z,p=root){const o=mesh(new T.TorusGeometry(r,t,8,mobile?28:48),m,x,y,z,p);o.rotation.x=-Math.PI/2;return o}
  function cylinder(a,b,h,m,x,y,z,p=root){return mesh(new T.CylinderGeometry(a,b,h,mobile?14:24),m,x,y,z,p)}
  function ball(m,x,y,z,sx,sy,sz,p=root){const o=mesh(new T.SphereGeometry(1,mobile?16:22,mobile?10:15),m,x,y,z,p);o.scale.set(sx,sy,sz);return o}
- const asphalt=mat(0xa7aaab,.98),sidewalk=mat(0xc5c4bd,.97),roadmark=mat(0xd7b150),white=mat(0xe4e2d8),steel=mat(0x434d54,.76,.18),black=mat(0x3c3742),glass=mat(0x425c78,.48,.12),glassLite=mat(0x759bad,.50,.10),warmLite=mat(0xd1b787,.75,0,0xa48151);
+ const asphalt=mat(0x727b80,.99),sidewalk=mat(0xc3bfb3,.97),roadmark=mat(0xd7b150),white=mat(0xe4e2d8),steel=mat(0x434d54,.76,.18),black=mat(0x3c3742),glass=mat(0x425c78,.48,.12),glassLite=mat(0x759bad,.50,.10),warmLite=mat(0xd1b787,.75,0,0xa48151);
  const animated=[],roofGray=mat(0x807c82),roofStone=mat(0xa99b91),waterGreen=mat(0x627b65,.82),waterRim=mat(0x475a4f,.81),door=mat(0x594a50);
  const architecture=createManhattanArchitecture237(T,{mobile,panel,mat});
  if(architecture.roadTex){asphalt.map=architecture.roadTex;asphalt.needsUpdate=true;}
@@ -102,26 +129,43 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
  if(asphalt.map){crossAsphalt.map=asphalt.map.clone();crossAsphalt.map.repeat.set(22,1);crossAsphalt.map.needsUpdate=true;}
  if(architecture.sidewalkTex){sidewalk.map=architecture.sidewalkTex.clone();sidewalk.map.repeat.set(3,25);sidewalk.map.needsUpdate=true;sidewalk.needsUpdate=true;}
  const curb=mat(0xb0aba0,.92),tarJoint=mat(0x585b5d,.98),streetMetal=mat(0x505458,.89,.12);
- // A continuous but playable street grid, not long flat bands: asphalt,
- // correctly scaled concrete plates, narrow curb stones and marked lanes.
- box(136,.14,136,asphalt,0,-.07,0).castShadow=false;
- for(const x of [-58,-38,-19,19,38,58]){
-  box(15,.035,130,sidewalk,x,-.013,0).castShadow=false;
-  for(const side of [-1,1])panel(.21,.035,130,curb,x+side*7.37,0,0);
+ // Rebuilt connected street grid. Paved block islands are laid between
+ // exact street edges rather than long slabs running under intersections.
+ const roadGrid=CITY_STREETS264;
+ if(asphalt.map){asphalt.map.repeat.set(42,42);asphalt.map.needsUpdate=true;}
+ if(sidewalk.map){sidewalk.map.repeat.set(5,7);sidewalk.map.needsUpdate=true;}
+ box(210,.14,210,asphalt,0,-.073,0).castShadow=false;
+ const walkBlocks=[];
+ for(let i=0;i<roadGrid.avenues.length-1;i++)for(let j=0;j<roadGrid.cross.length-1;j++){
+  const l=roadGrid.avenues[i],r=roadGrid.avenues[i+1],a=roadGrid.cross[j],b=roadGrid.cross[j+1];
+  const x1=l.x+l.w/2,x2=r.x-r.w/2,z1=a.z+a.w/2,z2=b.z-b.w/2,w=x2-x1,d=z2-z1,x=(x1+x2)/2,z=(z1+z2)/2;
+  walkBlocks.push({x,z,w,d,x1,x2,z1,z2});panel(w,.085,d,sidewalk,x,-.015,z);
+  for(const sign of [-1,1]){
+   panel(.19,.10,d,curb,x+sign*(w/2-.095),.013,z);panel(w,.10,.19,curb,x,.013,z+sign*(d/2-.095));
+   panel(.36,.012,d-.38,tarJoint,x+sign*(w/2+.18),.008,z);
+  }
  }
- for(const z of [-58,-37,-17,6,30,58]){
-  box(132,.03,5.5,crossAsphalt,0,.012,z).castShadow=false;
-  for(let x=-62;x<=62;x+=5)if(Math.abs(x)>12)panel(2.1,.012,.085,roadmark,x,.033,z);
-  // Crosswalks flank each intersection, leaving a clear main carriageway.
-  for(const off of [-2.35,2.35])for(let k=-10;k<=10;k++)panel(.47,.012,1.20,white,k*1.02,.036,z+off);
-  for(const side of [-1,1]){panel(9.0,.012,.16,white,side*5.25,.039,z+side*3.07);}
+ for(const a of roadGrid.avenues){
+  for(let z=-96;z<=96;z+=5.4){
+   if(roadGrid.cross.some(b=>Math.abs(b.z-z)<b.w/2+2.8))continue;
+   for(const s of [-1,1])panel(.09,.012,2.4,roadmark,a.x+s*.15,.008,z);
+   if(a.w>12)for(const x of [-6.3,6.3])panel(.10,.012,2.5,white,x,.009,z);
+  }
  }
- for(let z=-62;z<=62;z+=5){
-  if([-58,-37,-17,6,30,58].some(c=>Math.abs(c-z)<3))continue;
-  panel(.10,.012,2.6,roadmark,-.16,.013,z);panel(.10,.012,2.6,roadmark,.16,.013,z);
-  for(const x of [-6.3,6.3])panel(.10,.012,2.25,white,x,.013,z);
-  for(const x of [-10.8,10.8])panel(.10,.012,3.9,white,x,.013,z);
+ for(const b of roadGrid.cross){
+  for(let x=-96;x<65;x+=4.8){
+   if(roadGrid.avenues.some(a=>Math.abs(a.x-x)<a.w/2+2.4))continue;
+   panel(1.9,.012,.085,roadmark,x,.011,b.z);
+  }
+  for(const a of roadGrid.avenues){
+   for(const side of [-1,1]){
+    for(let x=a.x-a.w/2+.3;x<a.x+a.w/2-.15;x+=.72)panel(.37,.014,.90,white,x,.016,b.z+side*(b.w*.5+.63));
+    for(let z=b.z-b.w/2+.22;z<b.z+b.w/2-.14;z+=.68)panel(.95,.014,.34,white,a.x+side*(a.w*.5+.59),.016,z);
+   }
+  }
  }
+ // Painted lane/parking shoulder bordering the main avenue.
+ for(const x of [-10.25,10.25])for(let z=-97;z<98;z+=5.2)if(!roadGrid.cross.some(c=>Math.abs(c.z-z)<c.w/2+.75))panel(.13,.013,4.2,white,x,.011,z);
  for(const x of [-9.2,9.2])for(const z of [-37,-17,6,30,58]){
   // Existing lamp positions are retained; a stepped pedestal and curved
   // horizontal luminaire reference period Midtown street hardware.
@@ -207,65 +251,51 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
   }
   if(h>7)for(let y=.5;y<h-.1;y+=.42)panel(.55,.06,.06,steel,xx+.76,y,zz+.25);
  }
- const xs=[-54,-39,-25,24,39,54],zs=[-49,-26,-6,18,44];
- for(let i=0;i<xs.length;i++)for(let j=0;j<zs.length;j++){
-  const x=xs[i],z=zs[j];
-  if((x===-25&&z===18)||(x===24&&z===-26))continue;
-  const style=(i*7+j*11)%9,rx=rnd(),rz=rnd(),rh=rnd();
-  // Nine different building typologies, not identical randomly stretched
-  // cubes. Existing center positions, story rooftops and access remain.
-  const widths=[12.4,12.8,9.2,12.2,10.7,12.1,10.0,13.0,11.2],depths=[10.6,13.2,13.8,11.3,12.4,12.0,14.0,13.5,11.7];
-  const wide=widths[style]+(rx-.5)*.8,deep=depths[style]+(rz-.5)*1.0;
-  const levels=[3,4,5,3,4,4,5,2,4],variations=[2,4,5,2,3,3,5,2,3];
-  const floorN=levels[style]+Math.floor(rh*variations[style]);
-  const h=3.05+(floorN-1)*2.78+((i===0||i===5)&&[2,6].includes(style)?5.56:0);
-  const name=['brownstone','masonry loft','art deco offices','mercantile block','brick apartment','cream limestone','pre-war offices','warehouse','terra-cotta loft'][style];
-  solid(x,z,wide,h,deep,palette[style],{name});const b=buildings.at(-1);facade(b,style);
-  if((i+j)%3===0)rooftopTank(x-wide*.26,z-deep*.24,h,.92+rnd()*.3,2.0);
-  else if(style%3===2){
-   const hw=wide*.52,hd=deep*.54,hh=3.1;box(hw,hh,hd,bands[style%4],x,h+hh/2,z-deep*.10);
-   panel(hw+.25,.17,hd+.25,roofGray,x,h+hh+.08,z-deep*.10);
-   // Penthouse mechanical slots and upper roof trim, contained within its footprint.
-   for(let k=-2;k<=2;k++)panel(hw*.09,.55,.045,steel,x+k*hw*.14,h+hh*.55,z-deep*.10+hd*.50+.01);
-   panel(hw*.84,.025,hd*.10,roofStone,x,h+hh+.19,z-deep*.10-hd*.31);
-
-   // Ground-based volume models upper setback in actual virtual collision.
-   const m=box(hw,h+hh,hd,mat(0x748595),x,(h+hh)/2,z-deep*.10);m.visible=false;m.userData.zoneCollider='manhattan';
-   colliders.push({x,z:z-deep*.10,w:hw,h:h+hh,d:hd,mesh:m,fixed:true,zone:'manhattan',role:'setback'});
-  }else{
-   panel(2.2,.65,1.5,roofStone,x+wide*.27,h+.32,z-deep*.24);
-   panel(2.3,.10,1.6,black,x+wide*.27,h+.68,z-deep*.24);
-   // Louvers sit flush on the existing obstruction envelope.
-   for(let k=-3;k<=3;k++)panel(1.7,.025,.075,roofStone,x+wide*.27,h+.738,z-deep*.24+k*.17);
-   for(let k=-2;k<=2;k++)panel(.09,.43,.04,steel,x+wide*.27+k*.28,h+.35,z-deep*.24+.77);
-
-   rooftopObstacle(x+wide*.27,z-deep*.24,2.3,1.6,h+.73,'roof ventilation');
+ const cityPlan=cityPlan264(anchors);
+ const district=createCityKit264(T,{mobile,mat,panel,primitive,architecture,root,solid,section:districtSection,withLot,registerShell});
+ district.build(cityPlan);
+ district.counter.streets=roadGrid.avenues.length+roadGrid.cross.length;
+ // Rooftop access structures, ventilation, water tanks and service ladders
+ // populate the upper setbacks. Their collision remains inside their own
+ // building envelope whenever they are solid.
+ for(const p of cityPlan){
+  const tallest=p.sections.reduce((a,b)=>a.top>b.top?a:b),base=p.sections[0],top=tallest.top;
+  if(p.key%5===0 && tallest.w>=3.8&&tallest.d>=5&&top<47) {
+   const xx=tallest.x-tallest.w*.30,zz=tallest.z+tallest.d*.25;
+   if(Math.abs(xx)>34||Math.abs(zz)>58)rooftopTank(xx,zz,top,.68,1.7);
   }
-  // Remote outer-block offices form a stronger real skyline with two
-  // narrower setback stories. Both sections have their own solid envelope.
-  // Keep them outside the central story route and Julie/Baxter roof system.
-  if(Math.abs(x)>=38&&[2,6].includes(style)&&((i+j)%3===0||style%3!==2)){
-   const tw=wide*.44,td=deep*.40,th=4.9+(style===2?2.6:0),tx=x+wide*.23,tz=z+deep*.25;
-   const tierMat=palette[style];box(tw,th,td,tierMat,tx,h+th/2,tz);
-   architecture.towerTier({x:tx,z:tz,w:tw,d:td,h:th,baseY:h},style);
-   rooftopObstacle(tx,tz,tw,td,h+th,'outer office setback');
-   const sw=tw*.52,sd=td*.58,sh=2.35;
-   box(sw,sh,sd,bands[style%4],tx,h+th+sh/2,tz);architecture.towerTier({x:tx,z:tz,w:sw,d:sd,h:sh,baseY:h+th},style);
-   rooftopObstacle(tx,tz,sw,sd,h+th+sh,'outer office crown');
-   panel(sw+.14,.12,sd+.14,roofStone,tx,h+th+sh+.06,tz);
+  if(p.kind==='factory'||p.kind==='loft')fireEscape({x:base.x,z:base.z,w:base.w,h:base.h,d:base.d});
+ }
+ // A working construction roof at the western district: exposed steel
+ // frame and a lattice crane, entirely outside the authored sky-ring route.
+ const craneLot=cityPlan.find(p=>p.x===-42&&p.z===-49);
+ if(craneLot){
+  const b=craneLot.sections[0],x=b.x+2.65,z=b.z+3.6,y=b.top;
+  const yellow=mat(0xb28b35,.66,.12),cross=mat(0x53616a,.7,.22);
+  const mastTop=y+14.3;
+  for(const dx of [-.45,.45])for(const dz of [-.45,.45])panel(.12,14.3,.12,yellow,x+dx,y+7.15,z+dz);
+  for(let yy=y+.7;yy<mastTop;yy+=1.45){
+   for(const dz of [-.45,.45]){panel(1.06,.10,.10,yellow,x,yy,z+dz);batch(unit,yellow,x,yy+.68,z+dz,1.66,.09,.09,0,.96);}
+   for(const dx of [-.45,.45])panel(.10,.10,1.06,yellow,x+dx,yy,z);
   }
-  if(j%2===1)fireEscape(b)
-  if((i*4+j)%8===0&&!(Math.abs(x)>=38&&[2,6].includes(style)&&((i+j)%3===0||style%3!==2))){
-    const ax=x+wide*.31,az=z+deep*.30,g=new T.Group();g.position.set(ax,h+2.1,az);root.add(g);
-    panel(.08,2.1,.08,steel,ax,h+1.05,az);
-    box(1.13,.08,.08,steel,0,0,0,g);box(.07,.13,.65,steel,.4,0,0,g);box(.075,.13,.5,steel,-.4,0,0,g);
-    g.userData={baseYaw:(i+j)*.6,rate:.48+.06*j,swing:.25};animated.push(g);
-  }
+  for(const zz of [-.39,.39])for(const yy of [-.34,.34])panel(14,.10,.10,yellow,x+1.0,mastTop+yy,z+zz);
+  for(let a=-6;a<8;a+=1.25){panel(.10,.78,.10,cross,x+a,mastTop,z-.39);batch(unit,yellow,x+a+.58,mastTop,z+.39,1.4,.08,.08,0,.55);}
+  panel(1.35,.69,1.15,cross,x-5.5,mastTop,z);panel(.9,.89,.9,yellow,x+.32,mastTop+.62,z);
+  rooftopObstacle(x,z,1.03,1.03,mastTop+.8,'construction crane mast');
+  district.counter.roofStructures++;
  }
  // Julie Angel's apartment. P19–20: traditional tan masonry, apartment
  // window, a green roof tank, and a small terrace with a clear landing area.
  const julieM=mat(0xb8a18a);const julieBuilding=solid(-25,18,14,9.4,14,julieM,{name:'Julie Angel apartment'}),jb=buildings.at(-1);facade(jb,4);
  panel(14.2,.14,14.2,roofStone,-25,9.39,18);
+ panel(13.84,.024,13.84,architecture.roofDeck,-25,9.472,18);
+ // Stone pavers, contrasting terrace seating court and clear central pad.
+ const terraceTile=mat(0xb4a092,.91),terraceGrout=mat(0x8f817b,.94);
+ panel(4.2,.026,4.5,terraceTile,-29.2,9.489,20.7);
+ for(let x=-31.1;x<-27.3;x+=.67)panel(.026,.012,4.46,terraceGrout,x,9.507,20.7);
+ for(let z=18.6;z<22.9;z+=.67)panel(4.15,.012,.026,terraceGrout,-29.2,9.507,z);
+ for(const s of [-1,1]){panel(13.4,.024,.32,terraceTile,-25,9.495,18+s*6.42);panel(.32,.024,13.4,terraceTile,-25+s*6.42,9.495,18);}
+
  // Corner water tank sits outside the designated landing/visit space.
  rooftopTank(-29.5,13.2,9.4,1.35,2.6);
  for(const side of [-1,1]){
@@ -285,8 +315,8 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
  // Original apartment rooftop dressing, with a clear landing and walkway.
  for(const x of [-29.9,-28.1,-21.3,-20.0]){
   cylinder(.40,.31,.48,terra,x,9.67,23.45);
-  ball(foliage,x,10.15,23.45,.49,.48,.46);
-  for(let j=0;j<3;j++)ball(gardenLight,x+.22*Math.cos(j*2.1),10.3+.05*j,23.45+.2*Math.sin(j*2.1),.12,.10,.12);
+  for(let k=0;k<9;k++){const a=k*2.39996,r=.10+.25*(k%3)/2;primitive('sphere',k%3?foliage:mat(0x426047),x+Math.cos(a)*r,10.06+(k%4)*.10,23.45+Math.sin(a)*r,.25,.32,.25);}
+  for(let j=0;j<5;j++)primitive('sphere',gardenLight,x+.22*Math.cos(j*2.1),10.23+.05*j,23.45+.2*Math.sin(j*2.1),.085,.075,.085);
   rooftopObstacle(x,23.45,.8,.8,10.55,'terrace planter');
  }
  panel(2.7,.14,.65,roofStone,-25,9.80,23.6);for(const x of [-26,-24])panel(.14,.40,.5,steel,x,9.6,23.6);
@@ -307,64 +337,50 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
  const julieArt=createJulieAngel214(T,root,{mobile}),julieActor=julieArt.actor;
  julieActor.position.set(-26.8,9.42,19.6);julieActor.rotation.y=.9;
  const baxterInterior=createBaxterInterior214(T,scene,{mobile});
- let animTime=0;
+ let animTime=0,cityLife=null;
  function updateScenery(dt,{phase='',flying=false,playerPosition=null,carry=null,traceActive=false}={}){
   dt=Math.max(0,Math.min(.1,Number(dt)||0));animTime+=dt;
   const inInterior=baxterInterior.root.visible;
+  if(playerPosition&&!inInterior){
+   // Ground and roof silhouettes never disappear; only high-frequency
+   // relief/window pieces are culled once the lot is genuinely distant.
+   for(const q of districtLOD.values()){
+    const distance=Math.hypot(playerPosition.x-q.x,playerPosition.z-q.z);
+    const range=mobile?37:57,next=distance<range+(q.visible?7:0);
+    if(next!==q.visible){q.visible=next;for(const m of q.meshes)m.visible=next;}
+   }
+  }
   const carried=carry===null?phase==='baxter'&&julieActor.parent!==root&&!inInterior:!!carry;
   julieArt.poseJulie({dt,carry:carried,talking:phase==='julieTalk'||phase==='julieInterior'||phase==='briefed'||phase==='baxterInterior',playerPosition});
-  baxterInterior.update(dt,{traceActive});
+  baxterInterior.update(dt,{traceActive});cityLife?.update(dt,{phase,flying,playerPosition});
   for(const item of animated)item.rotation.y=item.userData.baseYaw+Math.sin(animTime*item.userData.rate)*item.userData.swing;
   if(julieMarker)julieMarker.scale.setScalar(1+.05*Math.sin(animTime*2));
   if(baxterMarker)baxterMarker.scale.setScalar(1+.04*Math.sin(animTime*2+.8));
  }
  // Angular blue-glass Baxter silhouette, with raised teal glass wing and
  // alternating white structural strips, and a clearly open rooftop apron.
- const baxterM=mat(0x628da4,.44,.15),baxterDark=mat(0x344e70,.58,.17),baxterBright=mat(0xa6cad1,.32,.13),baxterSteel=mat(0xb2bec4,.52,.16);
+ const baxterM=mat(0x607f99,.42,.17),baxterDark=mat(0x31465d,.52,.16),baxterBright=mat(0xbed6de,.33,.15),baxterSteel=mat(0xd1d4cb,.56,.15);
  solid(24,-26,16.4,27.8,16.4,baxterM,{name:'Baxter Building'});const bb=buildings.at(-1);
- for(const side of [-1,1]){
-  for(let y=1.35;y<27.5;y+=1.35){
-   // Recessed alternating tinted panes with distinct structural mullions
-   // break the former flat glass-box silhouette.
-   for(let k=-3;k<=3;k++){
-    const tint=(k+Math.round(y/1.35))%5===0?baxterBright:architecture.towerPane;
-    panel(2.12,.94,.15,tint,24+k*2.3,y,-26+side*8.265);
-    panel(2.12,.94,.15,tint,24+side*8.265,y,-26+k*2.3,Math.PI/2);
-    panel(2.10,.10,.17,baxterM,24+k*2.3,y+.39,-26+side*8.28);
-    panel(2.10,.10,.17,baxterM,24+side*8.28,y+.39,-26+k*2.3,Math.PI/2);
-   }
-   panel(16.55,.11,.18,baxterSteel,24,y-.56,-26+side*8.27);
-   panel(16.55,.11,.18,baxterSteel,24+side*8.27,y-.56,-26,Math.PI/2);
-  }
-  for(let k=-3;k<=3;k++){panel(.10,26.8,.14,baxterBright,24+k*2.30,13.85,-26+side*8.29);panel(.10,26.8,.14,baxterSteel,24+side*8.29,13.85,-26+k*2.30,Math.PI/2);}
- }
- // Layered white structural corner columns, balcony fascia, distinct lobby
- // plinth and setbacks, inspired by the angular blue Baxter illustrations.
- for(const a of [-1,1])for(const b of [-1,1]){
-  panel(.46,27.7,.46,baxterSteel,24+a*8.27,13.86,-26+b*8.27);
-  panel(.65,1.55,.65,baxterBright,24+a*8.31,27.1,-26+b*8.31);
- }
- for(const side of [-1,1]){
-  panel(16.78,.34,.32,baxterSteel,24,3.55,-26+side*8.30);
-  panel(16.78,.34,.32,baxterSteel,24+side*8.30,3.55,-26,Math.PI/2);
+ // Original mid-century Baxter: a sculpted podium, alternating ivory
+ // external columns, inset blue bays and a broad cantilevered service deck.
+ // All relief is shallow enough to preserve the mission's clear airspace.
+ for(const side of [-1,1])for(const front of [true,false]){
+  const rot=front?0:Math.PI/2,cx=front?24:24+side*8.2,cz=front?-26+side*8.2:-26;
+  const p=(w,h,d,m,u,y,o)=>panel(w,h,d,m,cx+(front?u:side*o),y,cz+(front?side*o:u),rot);
+  p(16.5,3.7,.18,baxterDark,0,1.85,.09);
+  for(let k=-2;k<=2;k++){p(2.8,2.7,.065,architecture.towerPane,k*3.12,1.91,.21);p(.16,3.6,.30,baxterSteel,k*3.12-1.50,1.9,.32);}
+  p(16.78,.37,.52,baxterSteel,0,3.75,.24);
   for(let k=-3;k<=3;k++){
-   panel(2.02,2.72,.16,k%2?baxterDark:baxterBright,24+k*2.30,1.68,-26+side*8.35);
-   panel(2.02,2.72,.16,baxterDark,24+side*8.35,1.68,-26+k*2.30,Math.PI/2);
+   const u=k*2.29;p(.25,23.2,.58,baxterSteel,u-1.05,15.65,.28);
+   for(let y=4.6;y<27.1;y+=2.48){
+    p(1.92,1.88,.083,architecture.towerPane,u,y+.73,.13);
+    p(1.93,.45,.18,baxterDark,u,y-.45,.20);p(.06,1.7,.11,baxterBright,u,y+.73,.21);
+   }
   }
-  panel(15.8,.38,.45,baxterSteel,24,20.55,-26+side*8.27);
-  panel(15.8,.38,.45,baxterSteel,24+side*8.27,20.55,-26,Math.PI/2);
+  for(const y of [8.2,15.65,23.10,27.53]){p(16.72,.25,.51,baxterSteel,0,y,.22);p(16.61,.11,.57,baxterDark,0,y-.18,.26);}
+  for(const u of [-7.93,7.93]){p(.50,27.6,.56,baxterBright,u,13.9,.20);p(.22,26.1,.18,baxterDark,u-(u>0?.27:-.27),14,.41);}
  }
- // Distinct tower silhouette: ivory vertical fins and tiered blue spandrels.
- for(const side of [-1,1]){
-  for(const k of [-2,0,2]){
-   panel(.24,17.6,.34,baxterSteel,24+k*2.3,12.85,-26+side*8.30);
-   panel(.24,17.6,.34,baxterSteel,24+side*8.30,12.85,-26+k*2.3,Math.PI/2);
-  }
-  for(const y of [7.7,14.7,24.8]){
-   panel(16.66,.24,.37,baxterDark,24,y,-26+side*8.30);panel(16.66,.24,.37,baxterDark,24+side*8.30,y,-26,Math.PI/2);
-  }
- }
- panel(7.8,.88,.10,architecture.sign('BAXTER BUILDING'),24,4.23,-17.61);
+ panel(7.8,.88,.10,architecture.sign('BAXTER BUILDING','#28455c','#eef0dd'),24,4.23,-17.61);
  // Entrance canopy and roof landing-pattern inlay remain cosmetic and
  // outside aerial landing/briefing anchors.
  panel(6.7,.24,2.2,baxterSteel,24,3.55,-16.70);
@@ -413,55 +429,95 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
  const diagonal=box(.16,.91,.08,signalM,-.44,.27,.1,sign);diagonal.rotation.z=-.45;
  sign.rotation.y=-.45;
  rooftopObstacle(29.8,-31.6,2.65,1.35,33.28,'Baxter rooftop insignia');
- // Deep urban backdrop: layered blocks of offices, apartment buildings
- // and characteristic setback towers rather than untextured pink cutouts.
- // Beyond the original physical city boundary, all skyline pieces remain
- // visual-only. Shared faded facade materials are reused across all faces.
- const skylineBase=mat(0x899596,.89),distantRoof=mat(0x758285,.91);
- function skylineTower(x,z,w,h,d,style,detail=true){
-  const material=architecture.farMaterials[style%architecture.farMaterials.length];
-  panel(w,h,d,material,x,h/2,z);
-  if(detail){
-   panel(w+.10,.18,d+.10,distantRoof,x,h-.07,z);
-   if(style%3===0){
-    const hh=h*.18;panel(w*.70,hh,d*.71,material,x,h+hh/2,z);
-    panel(w*.48,hh*.65,d*.49,material,x,h+hh+hh*.325,z);
-    panel(w*.52,.20,d*.53,distantRoof,x,h+hh*1.65+.02,z);
-   }else if(style%4===1){
-    panel(w*.53,4.2,d*.56,material,x,h+2.1,z);panel(w*.26,3.6,d*.28,material,x,h+6.0,z);
-    panel(.19,3.9,.19,distantRoof,x,h+9.5,z);
-   }else if(style%4===2){
-    panel(w*.87,1.25,d*.83,distantRoof,x,h+.60,z);
-    panel(w*.55,2.65,d*.50,material,x-w*.11,h+2.45,z+d*.08);
-    for(const sx of [-1,1])panel(.12,2.9,.12,distantRoof,x+sx*w*.19,h+2.7,z+d*.08);
-   }else{
-    panel(w*.51,1.45,d*.40,material,x+w*.10,h+.72,z-d*.15);
-    panel(w*.31,2.5,d*.28,material,x-w*.23,h+1.25,z+d*.20);
-    panel(w*.36,.2,d*.32,distantRoof,x-w*.23,h+2.60,z+d*.20);
-   }
+ // Riverfront district: wide separate shoreline, public promenade,
+ // elevated lattice suspension portals, piers and a ferry-shaped silhouette.
+ const riverMat=new T.MeshStandardMaterial({color:0x427997,roughness:.45,metalness:.13});
+ if(typeof document!=='undefined'){
+  const c=document.createElement('canvas');c.width=256;c.height=128;const ctx=c.getContext('2d');
+  ctx.fillStyle='#749cab';ctx.fillRect(0,0,256,128);
+  for(let i=0;i<450;i++){ctx.strokeStyle=i%3?'rgba(209,232,235,.23)':'rgba(27,64,84,.25)';ctx.lineWidth=.4+rnd()*1.4;const x=rnd()*256,y=rnd()*128;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+7,y-1.5,x+12+rnd()*17,y);ctx.stroke();}
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(6,28);riverMat.map=t;
+ }
+ const river=mesh(new T.PlaneGeometry(37,210),riverMat,85.5,.005,0);river.rotation.x=-Math.PI/2;river.castShadow=false;river.receiveShadow=false;
+ const quay=mat(0x9a9d92,.95),bridgeSteel=mat(0x4b626d,.64,.22),timber=mat(0x9b8063,.92),cable=mat(0x87949b,.78,.15);
+ panel(4.2,.20,210,quay,65,.10,0);
+ const openings=[[-51.6,-46.4],[-18.6,-13.4],[26.5,35.5],[59.4,64.6]];
+ let from=-103;
+ for(const [l,r] of [...openings,[103,103]]){
+  const z=(from+l)/2,d=l-from;
+  if(d>.1){
+   panel(.13,.10,d,bridgeSteel,67.0,.85,z);
+   solid(67.0,z,.18,.85,d,bridgeSteel,{building:false,name:'river promenade rail'}).visible=false;
+   for(let q=from+.8;q<l;q+=2.5)panel(.14,.65,.14,bridgeSteel,67.0,.52,q);
+  }
+  from=r;
+ }
+ for(const z of [-49,-16,62]){
+  panel(14,.22,4.7,timber,74.55,.11,z);
+  for(let x=68;x<=81;x+=1.1)panel(.08,.024,4.6,tarJoint,x,.235,z);
+  for(const side of [-1,1]){panel(14,.11,.10,bridgeSteel,74.55,.88,z+side*2.1);for(let x=68;x<=81;x+=2)panel(.10,.69,.10,bridgeSteel,x,.54,z+side*2.1);}
+  // Navigable pier deck is a shallow solid platform; its edge rails are
+  // actual barriers for grounded movement, but Johnny can fly above.
+  solid(74.55,z,14,.17,4.7,timber,{building:false,name:'river pier deck'}).visible=false;
+  panel(.12,.77,4.5,bridgeSteel,81.5,.53,z);solid(81.5,z,.12,.91,4.5,bridgeSteel,{building:false,name:'pier end rail'}).visible=false;
+  for(const side of [-1,1])solid(74.55,z+side*2.16,14,.83,.12,bridgeSteel,{building:false,name:'pier rail'}).visible=false;
+ }
+ // Cross Street 31 continues over the river, supported by two braced
+ // portals. The main deck remains a traversable extension of the road.
+ panel(37,.16,7.2,asphalt,85.5,.085,31);panel(37,.24,.8,quay,85.5,.12,27.05);panel(37,.24,.8,quay,85.5,.12,34.95);
+ for(const x of [73,96]){
+  for(const z of [26.7,35.3]){
+   panel(.7,13.3,.74,bridgeSteel,x,6.7,z);
+   panel(.98,.30,.99,cable,x,13.35,z);
+   solid(x,z,.7,13.55,.74,bridgeSteel,{building:false,name:'river bridge tower'}).visible=false;
+  }
+  panel(.71,.53,9.4,bridgeSteel,x,11.8,31);
+  for(const sg of [-1,1]){const a=new T.Vector3(x,12.8,31+sg*4.3),b=new T.Vector3(x,10.60,31),d=b.clone().sub(a),g=new T.Mesh(unit,bridgeSteel);g.position.copy(a).add(b).multiplyScalar(.5);g.scale.set(.16,d.length(),.16);g.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());root.add(g);}
+ }
+ for(const s of [-1,1]){
+  const zz=31+s*4.2;
+  for(let x=67;x<104;x+=1.65){
+   const next=Math.min(104,x+1.65);
+   const Y=a=>2.7+10.3*Math.pow(Math.abs((a-84.5)/11.6),2)* (a>=73&&a<=96?1:.22);
+   const y=Y(x),yn=Y(next),length=Math.hypot(next-x,yn-y);
+   batch(unit,cable,(x+next)/2,(y+yn)/2,zz,length,.09,.09,0,Math.atan2(yn-y,next-x));
+   panel(.045,Math.max(.1,y-.8),.045,cable,x,(y+.8)/2,zz);
+   panel(.12,.78,.11,bridgeSteel,x,.53,zz);
+  }
+  panel(37,.12,.12,bridgeSteel,85.5,.99,zz);
+  solid(85.5,zz,37,.99,.12,bridgeSteel,{building:false,name:'bridge edge rail'}).visible=false;
+ }
+ for(let x=68;x<103;x+=4.8)panel(2.0,.012,.09,roadmark,x,.18,31);
+ solid(85.5,31,37,.16,7.2,asphalt,{building:false,name:'bridge deck'}).visible=false;
+ panel(.20,.98,8.4,bridgeSteel,103.65,.50,31);
+ solid(103.65,31,.20,.98,8.4,bridgeSteel,{building:false,name:'bridge end rail'}).visible=false;
+ panel(.06,.55,3.1,architecture.sign('EAST RIVER OVERLOOK','#374f5d','#f2e3c6'),102.8,1.43,31,Math.PI/2);
+ // Far skyline outside the new playable boundary, with visible depth and
+ // actual crown shapes. No non-colliding remote tower sits inside the map.
+ const farRoof=mat(0x7e888c,.91),farBase=mat(0x90a1ae,.92);
+ function skylineTower(x,z,w,h,d,style){
+  const m=architecture.farMaterials[style%architecture.farMaterials.length];
+  panel(w,h*.62,d,m,x,h*.31,z);
+  const wx=w*(style%3===0?.68:.89),dz=d*(style%3===0?.69:.83),yy=h*.62,hh=h*.27;
+  panel(wx,hh,dz,m,x+Math.sin(style)*w*.07,yy+hh*.5,z);
+  panel(wx+.15,.15,dz+.15,farRoof,x,yy+hh,z);
+  if(style%3!==1){
+   panel(wx*.58,h*.11,dz*.59,m,x,yy+hh+h*.055,z);
+   panel(wx*.28,Math.min(3.5,h*.09),dz*.31,farRoof,x,h+1.0,z);
+   if(style%4===0)panel(.17,4.1,.17,farRoof,x,h+3.5,z);
+  }else{
+   panel(wx*.62,h*.08,dz*.50,farRoof,x+w*.05,yy+hh+h*.04,z);
   }
  }
- // Low distant street base prevents the former city floating in empty fog.
- box(218,.14,218,skylineBase,0,-.24,0).castShadow=false;
- for(let side of [-1,1])for(let i=0;i<15;i++){
-  const x=side*(79+(i%3)*2.4),z=(i-7)*11.5+3*Math.sin(i*2.4),w=7+rnd()*6,d=7+rnd()*4,h=16+rnd()*34;
-  skylineTower(x,z,w,h,d,i%7,true);
+ box(290,.14,290,farBase,0,-.24,0).castShadow=false;
+ panel(32,.10,210,quay,120,.04,0);panel(32,.03,7.2,asphalt,120,.105,31);panel(3.0,.16,210,quay,106.5,.11,0);
+ for(const side of [-1,1])for(let j=0;j<18;j++){
+  const x=(j-8.5)*14.0,z=side*(115+(j%3)*3.5),w=9+rnd()*5,d=9+rnd()*5,h=28+rnd()*47;
+  skylineTower(x,z,w,h,d,(j+side+8)%8);
  }
- for(let side of [-1,1])for(let i=0;i<12;i++){
-  const x=(i-5.5)*14.3+2*Math.sin(i),z=side*(80+3*(i%3)),w=9+rnd()*7,d=8+rnd()*4,h=14+rnd()*32;
-  skylineTower(x,z,w,h,d,(i+3)%7,true);
- }
- // Second row of remote tall blocks gives the horizon actual parallax.
- // A few landmark towers use original stepped/crown profiles, not any
- // identifiable copyrighted Spider-Man assets or map data.
- for(let side of [-1,1])for(let i=0;i<13;i++){
-  const x=(i-6)*17.0,z=side*(104+(i%4)*4.0),w=9+rnd()*7,d=10+rnd()*5,h=24+rnd()*39;
-  skylineTower(x,z,w,h,d,(i+1)%7, true);
- }
- for(let side of [-1,1])for(let i=0;i<9;i++){
-  const x=side*(105+(i%2)*5),z=(i-4)*21,w=10+rnd()*7,d=11+rnd()*5,h=20+rnd()*42;
-  skylineTower(x,z,w,h,d,(i+5)%7,true);
- }
+ for(let j=0;j<18;j++)skylineTower(-118-(j%3)*3.5,(j-8.5)*14,8+rnd()*6,23+rnd()*47,10+rnd()*5,j%8);
+ // Across the river, a lower city skyline, with a visible gap and depth.
+ for(let j=0;j<15;j++)skylineTower(128+(j%3)*3.0,(j-7)*16.0,9+rnd()*7,12+rnd()*30,10+rnd()*6,(j+3)%8);
  // Parked period traffic uses the project's detailed reference-led
  // vehicle assets, not cuboid cars. All are fixed scenery, safely off the
  // main pedestrian/mission path and separate from any town traffic logic.
@@ -491,9 +547,26 @@ export function createPart4Manhattan(T,scene,{mobile=false}={}){
   const red=mat(0x9d4c42,.78);primitive('taper',red,side*12.7,.28,z+1.5,.145,.55,.145);
   primitive('cylinder',steel,side*12.7,.57,z+1.5,.15,.080,.15);panel(.37,.14,.14,red,side*12.7,.37,z+1.5);
  }
+ // Pocket plazas and planted courtyards give the large new blocks
+ // a human-scale foreground, contrasting with the high flight lanes.
+ const plazaPaving=mat(0xb5a69a,.90),lawn=mat(0x71816a,.95),border=mat(0xc2baac,.88);
+ for(const z of [-90,90])for(const x of [-57,-42,-24,24,42,57]){
+  panel(9.0,.055,10.6,plazaPaving,x,.025,z);
+  panel(6.6,.045,7.2,lawn,x,.062,z);
+  for(const ox of [-3.32,3.32])panel(.16,.18,7.4,border,x+ox,.14,z);
+  for(const oz of [-3.62,3.62])panel(6.77,.18,.16,border,x,.14,z+oz);
+  for(const ox of [-2.3,2.3])for(const oz of [-2.3,2.3]){
+   primitive('taper',trunk,x+ox,1.35,z+oz,.15,2.6,.15);
+   for(let k=0;k<5;k++)primitive('sphere',k%2?plant:plantDark,x+ox+.4*Math.sin(k*2.4),2.55+k*.13,z+oz+.4*Math.cos(k*2.4),.65,.75,.62);
+  }
+  panel(2.5,.10,.52,steel,x,.55,z+4.15);panel(2.5,.41,.09,steel,x,.76,z+4.32);
+  for(const s of [-1,1])panel(.10,.54,.10,streetMetal,x+s*.92,.27,z+4.03);
+  district.counter.plazas++;
+ }
   // Actual immutable instance batches preserve depth/material separation
  // but keep mobile rendering inexpensive, even from rooftop viewpoints.
- for(const b of batches.values()){const inst=new T.InstancedMesh(b.g,b.m,b.entries.length);for(let i=0;i<b.entries.length;i++)inst.setMatrixAt(i,b.entries[i]);inst.receiveShadow=true;inst.castShadow=false;inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();root.add(inst);}
+ for(const b of batches.values()){const inst=new T.InstancedMesh(b.g,b.m,b.entries.length);for(let i=0;i<b.entries.length;i++)inst.setMatrixAt(i,b.entries[i]);inst.receiveShadow=true;inst.castShadow=false;inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();root.add(inst);if(b.lot!==null)districtLOD.get(b.lot)?.meshes.push(inst);}
+ finishShells();cityLife=createManhattanLife264(T,root,colliders,{mobile});
  return {...zone,buildings,julieActor,julieMarker,baxterMarker,baxterInterior,
-  poseJulie:options=>julieArt.poseJulie(options),julieMetrics:()=>julieArt.metrics(),architectureMetrics:()=>architecture.stats(),updateScenery};
+  poseJulie:options=>julieArt.poseJulie(options),julieMetrics:()=>julieArt.metrics(),architectureMetrics:()=>{const a=architecture.stats(),b=district.stats();return {...b,facadeCount:a.facadeCount+b.facadeCount,windows:a.windows+b.windows,shops:a.shops+b.shops,arches:a.arches+b.arches,residentialEntrances:a.residentialEntrances+b.residentialEntrances,reliefCount:a.reliefCount+b.reliefCount,lots:cityPlan.length+2,mergedShells,detailLots:[...districtLOD.values()].filter(q=>q.visible).length}},cityPlan,roadGrid,cityLife,updateScenery};
 }

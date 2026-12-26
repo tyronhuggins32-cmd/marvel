@@ -52,24 +52,41 @@ const inside=(r,x,z,margin=0)=>Math.abs(r.x-x)<r.w/2+margin&&Math.abs(r.z-z)<r.d
 export function streetAxis223(r){return r.axis||(r.w>r.d?'x':'z');}
 // Rectangle list remains in the original game coordinates. This explicit
 // reference is also shared by the streaming finish generator near the seam.
+// Shared authored road atlas. The former inner 3×3-cell cutout left
+// eight open road ends on the grass; a town collector now closes that gap.
+// x/z are world-space game metres, not new map or gameplay coordinates.
 export const CORE_ROADS223=Object.freeze([
- {x:0,z:21.5,w:10,d:85},{x:0,z:-57,w:8,d:18},{x:0,z:70,w:8,d:12},
+ {x:0,z:23,w:10,d:82},{x:0,z:-57,w:8,d:18},{x:0,z:70,w:8,d:12},
  {x:0,z:-18,w:76,d:7},{x:0,z:15,w:76,d:6},
  {x:-23,z:-1.5,w:6,d:33},{x:23,z:-1.5,w:6,d:33},
  {x:-38,z:-16.5,w:5,d:63},{x:38,z:-16.5,w:5,d:63},
- {x:50,z:-18,w:44,d:7},{x:-50,z:-18,w:44,d:7},{x:50,z:15,w:44,d:6},{x:-50,z:15,w:44,d:6},
- {x:47,z:0,w:6,d:114},{x:-47,z:0,w:6,d:114},{x:0,z:-48,w:136,d:6},{x:0,z:55,w:136,d:6}
+ {x:49,z:-18,w:42,d:7},{x:-49,z:-18,w:42,d:7},{x:50,z:15,w:44,d:6},{x:-50,z:15,w:44,d:6},
+ {x:47,z:3.5,w:6,d:103},{x:-47,z:3.5,w:6,d:103},
+ {x:0,z:-48,w:140,d:6},{x:0,z:55,w:140,d:6},
+ // East/west collector joins all four incoming ±44 roads to the core
+ // through streets. North/south feeders meet the existing cross-town avenues.
+ {x:-70,z:3.5,w:6,d:103,kind:'collector'},{x:70,z:3.5,w:6,d:103,kind:'collector'},
+ {x:-44,z:-57,w:6,d:18,kind:'feeder'},{x:44,z:-57,w:6,d:18,kind:'feeder'},
+ {x:-44,z:60.5,w:6,d:11,kind:'feeder'},{x:44,z:60.5,w:6,d:11,kind:'feeder'}
 ]);
+export const COUNTY_RING264=151.5;
+const RING_WIDTH264=4.5;
+const axisRect264=(axis,c,a,b,width,extra={})=>axis==='x'?{x:(a+b)/2,z:c,w:b-a,d:width,axis,...extra}:{x:c,z:(a+b)/2,w:width,d:b-a,axis,...extra};
+function chunkRoadSpan264(n){const c=n*44;return [Math.max(-COUNTY_RING264,c-22),Math.min(COUNTY_RING264,c+22)]}
 export function countyStreetRects223(ix,iz){
- const x=44*ix,z=44*iz;
- // The original Main Street continuation was 6m and north/south approach 8m.
- // Keep these border widths for the whole continuation.
- const hor={x,z:z===0?15:z,w:44,d:z===0?6:7.4,axis:'x'},ver={x,z,w:x===0?8:7.4,d:44,axis:'z'};
- // The existing core segments already cover these few metres. End each
- // duplicate at exactly the existing border, without changing a road route.
- if(iz===0&&Math.abs(ix)===2){hor.x+=Math.sign(ix)*3;hor.w-=6;}
- if(ix===0&&iz===2){ver.z+=5;ver.d-=10;}
- return [hor,ver];
+ const x=44*ix,z=44*iz,[xa,xb]=chunkRoadSpan264(ix),[za,zb]=chunkRoadSpan264(iz);
+ let ha=xa,hb=xb,va=za,vb=zb;
+ // Real piece boundaries meet the actual connecting centre line. The deck
+ // at intersections is covered by the perpendicular road, never bare grass.
+ if(iz===0&&Math.abs(ix)===2){if(ix>0)ha=72;else hb=-72;}
+ if(Math.abs(iz)===1&&Math.abs(ix)===2){if(ix>0)ha=70;else hb=-70;}
+ if(ix===0&&iz===2)va=76;
+ const primary=[axisRect264('x',z===0?15:z,ha,hb,z===0?6:7.4),axisRect264('z',x,va,vb,x===0?8:7.4)];
+ // The former outer road stubs ended at invisible fences. They now turn
+ // into one narrow county scenic loop, batched with their owning chunk.
+ if(Math.abs(ix)===3)primary.push(axisRect264('z',Math.sign(ix)*COUNTY_RING264,za,zb,RING_WIDTH264,{kind:'perimeter',outerSide:Math.sign(ix)}));
+ if(Math.abs(iz)===3)primary.push(axisRect264('x',Math.sign(iz)*COUNTY_RING264,xa,xb,RING_WIDTH264,{kind:'perimeter',outerSide:Math.sign(iz)}));
+ return primary;
 }
 export const OUTER_ROADS223=Object.freeze(Array.from({length:49},(_,i)=>[Math.floor(i/7)-3,i%7-3]).filter(([ix,iz])=>Math.abs(ix)>1||Math.abs(iz)>1).flatMap(([ix,iz])=>countyStreetRects223(ix,iz)));
 const intersects=(a,b,eps=.025)=>Math.abs(a.x-b.x)<(a.w+b.w)/2-eps&&Math.abs(a.z-b.z)<(a.d+b.d)/2-eps;
@@ -101,6 +118,7 @@ export function planStreetDetails223(roads,neighbors=roads,{core=false,obstacles
    const offset=center+side*(width*.5-.18);
    const edgeSpan=trimSegments(lo+.04,hi-.04,blocked(offset,.065));
    for(const [l,h] of edgeSpan)if(h-l>1.0)pieces.push(rend(makeRect(a,(l+h)/2,offset,h-l,.055),'edge',STREET_LEVEL223+.006,.006));
+   if(r.kind==='perimeter'&&side===r.outerSide)continue;
    const sidewalkW=core&&a==='z'&&near(center,0)&&width>9?2.05:1.15,curbPos=center+side*(width*.5+.075),pathPos=center+side*(width*.5+.17+sidewalkW*.5);
    let cut=blocked(pathPos,sidewalkW+.25);
    for(const ob of obstacles){if(ob.h<.6)continue;const q=makeRect(a,(lo+hi)/2,pathPos,hi-lo,sidewalkW+.25);if(intersects(q,ob,.05))cut.push(range(ob,a).map((v,i)=>v+(i?.2:-.2)));}

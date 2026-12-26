@@ -333,6 +333,7 @@ export function createJohnnyFlameArt(T,johnny,rig,{mobile=false}={}){
    worldTrail.copy(input.worldVelocity).negate().normalize().applyQuaternion(quat);
   }else if(input.flight&&state.speedBlend>.08)worldTrail.set(0,.12,-1).normalize();
   const level=state.on?smooth(state.level):state.level;
+  const motionArt=input.flight&&Number.isFinite(input.propulsion),propulsion=motionArt?clamp(input.propulsion):.45,diveArt=motionArt&&input.traversalMode==='dive',brakeArt=motionArt&&input.traversalMode==='brake';
   for(const q of ribbons){
    const slot=q.slot,[node,offset,authoredDir,authoredLength,authoredWidth,kind]=specs[slot.anchor];
    q.mesh.visible=slot.opacity>.014;
@@ -349,14 +350,14 @@ export function createJohnnyFlameArt(T,johnny,rig,{mobile=false}={}){
    normalSide.crossVectors(dir,Math.abs(dir.y)>.92?right:up).normalize();
    crossSide.crossVectors(dir,normalSide).normalize();
    const time=state.clock*(4.1+.5*slot.scale)+q.phase+slot.cycle*2.43;
-   const travel=state.flight?(input.nova?.34:.19)*airWeight:0;
+   const travel=state.flight?(input.nova?.34:.19)*airWeight*(motionArt?(diveArt?.18:.70+propulsion):1):0;
    const crown=kind==='crown'?state.cue.crown:1;
    const rootRise=smooth(clamp((state.level-(kind==='crown'?.29:kind==='body'?.17:.10))/.63));
    const grow=smooth(clamp(slot.age/.17));
    const length=authoredLength*(kind==='crown'?.67:.76)*slot.scale*crown*
-    (.80+.23*Math.sin(time*.85)) *Math.max(.035,rootRise)*grow+
+    (.80+.23*Math.sin(time*.85)) *Math.max(.035,rootRise)*grow*(diveArt?.72:1)+
     travel*(kind==='body'||kind==='foot'?1:.60)+state.swelling*.11;
-   const width=authoredWidth*.67*rootRise*(.75+.23*slot.scale)*
+   const width=authoredWidth*.67*rootRise*(.75+.23*slot.scale)*(brakeArt?1.32:1)*
     (1+state.swelling*.52)*Math.max(.015,grow);
    const ar=q.geometry.attributes.position;
    for(let j=0;j<RINGS;j++){
@@ -389,7 +390,7 @@ export function createJohnnyFlameArt(T,johnny,rig,{mobile=false}={}){
    temp.x+=Math.sin(a+u*.8)*(.04+.07*u)*level;
    temp.z+=Math.cos(a+u*.8)*(.04+.07*u)*level;
    fleckPos.setXYZ(i,temp.x,temp.y,temp.z);
-  }fleckPos.needsUpdate=true;fleckMat.opacity=level*(.55+state.swelling*.28);
+  }fleckPos.needsUpdate=true;fleckMat.opacity=level*(.55+state.swelling*.28)*(diveArt?.86:1);
  }
  function metrics(){return {visible:group.visible,ribbons:ribbons.length,emission:emitter.metrics(),auraMeshes:aura.shells.length,auraVisible:aura.shells.filter(x=>x.visible).length,softGlow:softAura.root.visible,glowSprites:softAura.sprites.length,level:state.level,cue:state.cue.name,age:state.age,speed:state.speedBlend,skinnedParts:rig.jParts.filter(p=>p.mesh.isSkinnedMesh).length,bodyAttached:rig.jParts.some(p=>p.mesh.isSkinnedMesh&&p.mesh.parent===johnny),burningFace:!!burningFace,eyes:!!burningEyes};}
  function dispose(){aura.dispose();softAura.dispose();for(const q of ribbons){q.geometry.dispose();q.material.dispose();}colors.dispose();fleckGeo.dispose();fleckMat.dispose();material.gradientMap?.dispose();faceMaterial.gradientMap?.dispose();material.dispose();faceMaterial.dispose();group.removeFromParent();}

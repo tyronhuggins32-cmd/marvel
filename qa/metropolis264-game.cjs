@@ -1,0 +1,26 @@
+const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+(async()=>{const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+try{const p=await b.newPage({viewport:{width:720,height:390},deviceScaleFactor:1,isMobile:true,hasTouch:true});p.setDefaultTimeout(180000);
+ const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});p.on('console',m=>{if(m.type()==='error'&&/shader|WebGLProgram/i.test(m.text()))errors.push(m.text())});
+ await p.addInitScript(()=>{localStorage.setItem('ff17.graphics.quality','balanced');localStorage.setItem('ff17.art.style','illustrated');window.pad264=null;Object.defineProperty(navigator,'getGamepads',{value:()=>window.pad264?[window.pad264]:[]})});
+ for(const [u,f] of Object.entries({'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js':'three160.mjs','https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js':'three170.mjs','https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.17.3/+esm':'rapier.mjs'}))await p.route(u,r=>r.fulfill({path:path.join(process.env.CDN_VENDOR,f),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
+ const wait=(f,a=null)=>p.waitForFunction(f,a,{timeout:180000}),out=process.env.SCREENSHOT_DIR;fs.mkdirSync(out,{recursive:true});
+ const pad=async(x,z,pressed=[])=>p.evaluate(({x,z,pressed})=>{window.pad264={id:'QA standard PS5',mapping:'standard',connected:true,axes:[x,z,0,0],buttons:Array.from({length:18},(_,i)=>({pressed:pressed.includes(i),value:Number(pressed.includes(i))}))}},{x,z,pressed});
+ const state=()=>p.evaluate(()=>({city:__chapterOneQA.metropolisState264(),s:__chapterOneQA.snapshot(),a:__chapterOneQA.aerialPoseState(),mission:__chapterOneQA.manhattanState()}));
+ async function shot(name,view=null){const q=await p.evaluate(view=>{const image=view?__chapterOneQA.manhattanArtCapture233(view).image:__chapterOneQA.gameplayFrame230();return {image,city:__chapterOneQA.metropolisState264(),stats:__chapterOneQA.performance262(),s:__chapterOneQA.snapshot(),a:__chapterOneQA.aerialPoseState()}},view);assert(q.image);fs.writeFileSync(path.join(out,name+'.png'),Buffer.from(q.image.split(',')[1],'base64'));console.log(name,q.city?.geometry.detailLots,q.city?.life,q.s.position,q.stats.draws);return q;}
+ await p.goto(process.env.BASE+'/index.html?qa=1&sampleRender=1',{waitUntil:'domcontentloaded',timeout:180000});console.log('DOM');
+ await wait(()=>!!__chapterOneQA?.metropolisState264);console.log('READY');
+ await p.evaluate(()=>__chapterOneQA.beginManhattanPart4());await wait(()=>__chapterOneQA.manhattanState()?.zone==='manhattan');const first=await state();
+ assert.equal(first.city.geometry.lots,52);assert.equal(first.city.limit,104.3);assert.equal(first.a.count,80);
+ await shot('city-spawn');
+ await pad(0,-1);await wait(()=>__chapterOneQA.snapshot().speed>8);await shot('city-flight');await pad(0,0,[11]);await wait(()=>__chapterOneQA.snapshot().speed<3);
+ await pad(0,0);await p.evaluate(()=>__chapterOneQA.goToObjective(0,77,12,Math.PI));await wait(()=>__chapterOneQA.metropolisState264().life.circuit.active);assert.equal((await state()).city.life.circuit.index,1);
+ await p.evaluate(()=>__chapterOneQA.goToObjective(64,31,11,-Math.PI/2));await pad(0,-1);await wait(()=>__chapterOneQA.snapshot().position[0]>69);await shot('bridge-flight');await pad(0,0,[11]);await wait(()=>__chapterOneQA.snapshot().speed<3);
+ await pad(0,0);await p.evaluate(()=>__chapterOneQA.goToObjective(64,31,20,Math.PI));await shot('river-view','river');
+ await p.evaluate(()=>__chapterOneQA.goToObjective(-13.6,42,5,0));await wait(()=>__chapterOneQA.metropolisState264().life.reacting>0);await shot('resident-reaction','street');
+ const anchors=(await state()).mission.anchors;
+ await p.evaluate(a=>__chapterOneQA.landManhattan214(a),anchors.julie);await wait(()=>__chapterOneQA.manhattanState().mission.includes('INTERACT to enter'));
+ await p.evaluate(()=>window.pad264=null);await p.keyboard.press('g');await wait(()=>__chapterOneQA.baxterInteriorState214()?.floor?.id==='julie');await shot('julie-interior');
+ await p.evaluate(()=>__chapterOneQA.beginManhattanBaxterCheckpoint());await p.evaluate(a=>__chapterOneQA.landManhattan214(a),anchors.baxter);await wait(()=>__chapterOneQA.manhattanState().mission.includes('INTERACT to enter'));await p.evaluate(()=>window.pad264=null);await p.keyboard.press('g');await wait(()=>__chapterOneQA.baxterInteriorState214()?.floor?.id==='lobby');await shot('baxter-lobby');
+ assert.deepEqual(errors,[]);console.log('PASS actual city boot and flight, river circuit start, physical bridge flight beyond old limit, citizen reaction, Julie and Baxter entries. Sample render, not device FPS.');
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

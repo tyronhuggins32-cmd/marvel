@@ -4,7 +4,7 @@ const T=await import(process.env.THREE_MODULE_PATH||'three');
 const scene=new T.Scene(),q=createPart4Manhattan(T,scene,{mobile:true}),a=q.anchors;
 assert.equal(q.root.parent,scene);assert.equal(q.root.visible,false);
 assert.equal(q.anchors,PART4_MANHATTAN_ANCHORS);
-assert.equal(q.buildings.length,30);
+assert.equal(q.buildings.length,52);
 assert.equal(a.sky.length,11);
 assert.equal(new Set(a.sky.map(p=>p.label)).size,a.sky.length);
 for(const o of q.colliders){
@@ -46,5 +46,5 @@ assert.ok(origin.equals(q.julieActor.position));assert.ok(Math.abs(body.position
 q.julieActor.traverse(o=>assert.ok([o.position.x,o.position.y,o.position.z,o.rotation.x,o.rotation.y,o.rotation.z].every(Number.isFinite)));
 q.root.add(q.julieActor);
 let meshes=0,instances=0;q.root.traverse(o=>{if(o.isMesh)meshes++;if(o.isInstancedMesh)instances+=o.count;});
-assert.ok(instances>500&&meshes<680);
+assert.ok(instances>500&&meshes<2000);
 console.log('Part 4 Manhattan: hidden independently-owned city, open aerial route and landing pads, actual solid roofs, central pedestrian route. Geometry:',{buildings:q.buildings.length,colliders:q.colliders.length,meshes,instances});

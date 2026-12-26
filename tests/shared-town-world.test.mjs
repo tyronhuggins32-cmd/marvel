@@ -6,8 +6,8 @@ const T=await import(process.env.THREE_MODULE_PATH||'https://cdn.jsdelivr.net/np
 // deferred start, landmark access and hotel recovery are exercised.
 const g={addColorStop(){}};
 const ctx=new Proxy({createRadialGradient:()=>g,createLinearGradient:()=>g,measureText:s=>({width:String(s).length*10})},{get:(o,k)=>o[k]??(()=>{})});
-function node(tag){return {tag,style:{},children:[],append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x},querySelectorAll(){return this.children.filter(x=>x.tag==='button')},getContext(){return ctx}}}
-globalThis.document={createElement:node,body:node('body')};
+function node(tag){return {tag,style:{},children:[],append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x},querySelectorAll(){return this.children.filter(x=>x.tag==='button')},getContext(){return ctx},setAttribute(){},addEventListener(){},removeEventListener(){},set src(v){}}}
+globalThis.document={createElement:node,createElementNS:(_ns,tag)=>node(tag),body:node('body')};
 const heroScene=new T.Scene(),heroBase=createSharedTownWorld(T,heroScene,{mobileRender:true,heroFeatures:true});
 const hero=createKingsCrossing(T,heroScene,{mode:'heroes',mobile:true,baseWorld:heroBase});
 assert.equal(heroBase.townHomes.length,24);
@@ -69,6 +69,35 @@ const lotAccessories=heroBase.townHomes.flatMap(h=>h.visualRoots.filter(o=>o.use
 const everyRoot=heroBase.townHomes.flatMap(h=>h.visualRoots);assert.equal(new Set(everyRoot).size,everyRoot.length,'No shared visual ownership among residences');
 for(const s of heroBase.shopSites){const parcel={x:s.x,z:s.z,w:s.w,d:s.d};assert.ok(!roads.some(r=>collidesRect(parcel,r)));assert.equal(story.fits(s.entrance.x,s.entrance.z,.27,0),true);}
 const visited=new Set([0]),roadq=[0];while(roadq.length){const i=roadq.shift(),a=roads[i];roads.forEach((b,j)=>{if(!visited.has(j)&&Math.abs(a.x-b.x)<=(a.w+b.w)/2+.05&&Math.abs(a.z-b.z)<=(a.d+b.d)/2+.05){visited.add(j);roadq.push(j);}})}assert.equal(visited.size,roads.length,'All public roads form one connected graph');
+// The free-roam atlas uses the actual shared-world deck records plus
+// the render plans owned by the streamed chunks. Verify the geometry, not
+// just that a permissive rectangle graph happens to contain one component.
+const {countyChunkPlan}=await import('../county-stream213.js');
+const {CORE_ROADS223,OUTER_ROADS223,COUNTY_RING264,STREET_LEVEL223}=await import('../street-surface223.js?v=264');
+const {makeTrafficNetwork,shortestTrafficPath}=await import('../traffic-network239.js');
+const chunks=countyChunkPlan(),expanded=chunks.flatMap(c=>c.objects.filter(o=>o.surface==='street-road'));
+const roadKey=r=>[r.x,r.z,r.w,r.d].map(n=>n.toFixed(3)).join(',');
+assert.deepEqual(roads.map(roadKey).sort(),CORE_ROADS223.map(roadKey).sort(),'core mesh placement must use the atlas');
+assert.deepEqual(expanded.map(roadKey).sort(),OUTER_ROADS223.map(roadKey).sort(),'all streamed road surfaces must use the atlas');
+assert.ok(expanded.every(r=>Math.abs(r.y+r.h/2-STREET_LEVEL223)<1e-7),'no vertical step at the stream seam');
+const allRoads=[...roads,...expanded],full=makeTrafficNetwork(allRoads,{x:1000,z:1000,w:1,d:1},{limit:153});
+assert.equal(full.nodes.length,full.usable.size,'entire paved centre-line graph connected');
+assert.ok(full.nodes.every(n=>n.links.length>=2),'all former dead-end streets have a through junction');
+assert.equal(full.nodes.length,207);assert.equal(full.edges.length,283);
+const parcels=[...heroBase.townHomes.map(h=>({x:h.x,z:h.z,w:h.bounds.maxX-h.bounds.minX,d:h.bounds.maxZ-h.bounds.minZ})),...heroBase.shopSites,...chunks.flatMap(c=>c.homes),{x:garage.x,z:garage.z,w:garage.d,d:garage.w}];
+const newRoads=allRoads.filter(r=>r.kind==='collector'||r.kind==='feeder'||r.kind==='perimeter');
+assert.equal(newRoads.length,34);
+for(const r of newRoads){assert.ok(!parcels.some(p=>collidesRect(r,p)), 'new asphalt crosses building parcel');assert.ok(![...hero.solids,...chunks.flatMap(c=>c.solids)].some(o=>o.h>.2&&collidesRect(r,o)), 'new asphalt crosses solid');}
+assert.equal(heroBase.roadsideFootprints264.length,32);
+for(const prop of heroBase.roadsideFootprints264)assert.ok(!allRoads.some(r=>collidesRect(prop,r)), 'allotment or lamp occupies asphalt');
+const solids=[...hero.solids,...chunks.flatMap(c=>c.solids)].filter(o=>o.h>.2);
+const by=(x,z)=>full.nodes.find(n=>Math.abs(n.x-x)<.02&&Math.abs(n.z-z)<.02)?.id;
+const onRoad=(x,z)=>allRoads.some(r=>Math.abs(r.x-x)<=r.w/2+.002&&Math.abs(r.z-z)<=r.d/2+.002);
+let sampled=0;for(const e of full.edges){const a=full.nodes[e.a],b=full.nodes[e.b],steps=Math.max(1,Math.ceil(e.length/.5));for(let j=0;j<=steps;j++){const q=j/steps,x=a.x+(b.x-a.x)*q,z=a.z+(b.z-a.z)*q;assert.ok(onRoad(x,z),'road graph crosses bare ground');assert.ok(!solids.some(o=>Math.abs(x-o.x)<o.w/2+.51&&Math.abs(z-o.z)<o.d/2+.51), 'physics capsule blocked on road at '+x+','+z);sampled++;}}
+for(const [x,z] of [[-COUNTY_RING264,-COUNTY_RING264],[COUNTY_RING264,-COUNTY_RING264],[-COUNTY_RING264,COUNTY_RING264],[COUNTY_RING264,COUNTY_RING264],[-88,-44],[88,44],[44,-88],[-44,88]]){
+ const dest=by(x,z),start=by(0,15);assert.ok(Number.isInteger(dest)&&Number.isInteger(start)&&shortestTrafficPath(full,start,dest)?.length>1);
+}
+console.log('County 264: '+allRoads.length+' deck segments, '+full.nodes.length+' through-junction nodes, '+full.edges.length+' links; '+sampled+' physically clear paved route samples, no building or tree-solid overlaps on 34 new connections.');
 for(const z of [32.9,36,39.1])for(let x=34;x<=40;x+=.25)assert.ok(hero.fits(x,z,.70,0),'Training pad clear');
 const exactSites=[[0,5],[-3,-12],[3,-16],[-6,-20],[-6.7,-7],[-4.5,-21.4],[0,-27],[0,-30],[0,-35],[3,-35],[3,-30],[0,10],[-4,-25],[4,-25]];
 for(const [x,z] of exactSites)assert.ok(hero.fits(x,z,.51,0),`Hero objective physically obstructed: ${x},${z}`);

@@ -1,5 +1,5 @@
 import {sweptVirtualContact} from './residence-breakaway.js?v=179';
-import {streetMaterial223,countyStreetRects223,planStreetDetails223,CORE_ROADS223,OUTER_ROADS223} from './street-surface223.js?v=223';
+import {streetMaterial223,countyStreetRects223,planStreetDetails223,CORE_ROADS223,OUTER_ROADS223} from './street-surface223.js?v=264';
 import {appendOuterResidence237} from './residence-art237.js?v=240';
 import {OUTER_MASSES240,roofSpec240,normalizedOuterRoof240,normalizedOuterWall240} from './residence-shape240.js?v=240';
 import {appendOuterMass240} from './residence-model240.js?v=240';
@@ -145,7 +145,7 @@ export function countyChunkPlan(){
   // Roadside markers and warm lanterns. Pure scenery; no scripted movement.
   for(const side of [-1,1]){const px=x+side*5.25,pz=z-17;if(Math.max(Math.abs(px),Math.abs(pz))>77){b(px,1.42,pz,.12,2.84,.12,0x555c55);b(px,2.83,pz,.42,.24,.42,0xf2c77d);b(px,3.02,pz,.54,.13,.54,0x494d49);}}
   if(Math.abs(ix)===3||Math.abs(iz)===3){
-   const hx=x+(Math.abs(ix)===3?Math.sign(ix)*33:0),hz=z+(Math.abs(iz)===3?Math.sign(iz)*34:0);
+   const hx=x+(Math.abs(ix)===3?Math.sign(ix)*47:0),hz=z+(Math.abs(iz)===3?Math.sign(iz)*48:0);
    add('leaf',hx,-3.8,hz,42,14,38,0x6b855c,rand()*Math.PI);
   }
   if(kind==='woodland')for(let j=0;j<8;j++){const a=x+(rand()-.5)*39,c=z+(rand()-.5)*39;if(plotOpen(a,c))add('leaf',a,.22,c,.65+rand()*.5,.45,.6,0x82965a);}
@@ -193,7 +193,12 @@ export function createCountyStream(T,scene,{mobile=false,budgeted=false}={}){
    if(!bins.has(key))bins.set(key,[]);bins.get(key).push(o);
   }return [...bins.values()];
  }
- const plannedBins=new Map(plan.map(c=>[c.id,describeBins(c.objects)]));
+ // Keep broad paving visible from the air even before neighbouring scenery
+ // chunks load. A single instance bin per material is cheaper than rebuilding
+ // those same road meshes for each chunk. Small joints and drains remain local.
+ const continuousRoad264=o=>['street-road','street-curb','street-concrete','street-edge','street-paint'].includes(o.surface);
+ const roadPlan264=plan.flatMap(c=>c.objects.filter(continuousRoad264));
+ const plannedBins=new Map(plan.map(c=>[c.id,describeBins(c.objects.filter(o=>!continuousRoad264(o)))]));
  const active=o=>virtualOuterVisible255(homeById.get(o.virtualHomeId),o);
  // No physical fracture or load model: instance visibility follows an
  // authored virtual prop state. It survives stream unload/reload.
@@ -210,6 +215,8 @@ export function createCountyStream(T,scene,{mobile=false,budgeted=false}={}){
   mesh.computeBoundingSphere();if(tree&&mesh.boundingSphere)mesh.boundingSphere.radius+=.45;
   mesh.receiveShadow=true;mesh.castShadow=!mobile&&!tree&&list.some(o=>o.h>1.2);mesh.userData.roofHome=a.roofHome;mesh.userData.insideHome=a.insideHome;mesh.userData.frontHome=a.frontHome;mesh.userData.virtualObjects255=list;group.add(mesh);return mesh;
  }
+ const roadAtlas264=new T.Group();roadAtlas264.name='Connected county asphalt & markings · persistent deck';root.add(roadAtlas264);
+ for(const list of describeBins(roadPlan264)){const m=createBatch(list,roadAtlas264);if(m)m.userData.publicInfrastructure=true;}
  function make(c){
   const group=new T.Group();group.name='County '+c.kind+' '+c.id;
   const records=new Map(c.homes.map(h=>[h.id,{home:h,cutaway:[],insideBins:[],interiors:null}]));
@@ -263,7 +270,7 @@ export function createCountyStream(T,scene,{mobile=false,budgeted=false}={}){
 
  }
  function journal(){return [...discoveries].map(id=>{const type=id.split(':')[0],value=id.slice(type.length+1),h=allHomes.find(q=>q.id===value);return {id,type,title:type==='home'?'House '+(allHomes.indexOf(h)+1):type==='detail'?'House '+(allHomes.indexOf(h)+1)+' · detail':value,description:type==='detail'&&h?roomNotes[h.style]:type==='home'?'An explored county residence.':descriptions[value]||''};});}
- function metrics(){return {total:plan.length,loaded:cache.size,loadedIds:[...cache.keys()],created:loaded,unloaded,areaRatio:COUNTY_AREA_RATIO,bounds:COUNTY_LIMIT,scenery:allScenery,treeModels:plannedTreeCount,skylineMeshes:skyline.children.length,streamMeshes:[...cache.values()].reduce((sum,g)=>sum+g.children.length,0),streamInstances:[...cache.values()].reduce((sum,g)=>sum+g.children.reduce((n,m)=>n+m.count,0),0),wind:wind.value,buildings:allHomes.length,currentHome,region,homesVisited:[...discoveries].filter(x=>x.startsWith("home:")).length,districtsVisited:[...discoveries].filter(x=>x.startsWith("district:")).length,landmarksVisited:[...discoveries].filter(x=>x.startsWith("landmark:")).length,detailsVisited:[...discoveries].filter(x=>x.startsWith("detail:")).length,latest}}
+ function metrics(){return {total:plan.length,loaded:cache.size,loadedIds:[...cache.keys()],created:loaded,unloaded,areaRatio:COUNTY_AREA_RATIO,bounds:COUNTY_LIMIT,scenery:allScenery,treeModels:plannedTreeCount,skylineMeshes:skyline.children.length,roadMeshes264:roadAtlas264.children.length,roadInstances264:roadPlan264.length,streamMeshes:[...cache.values()].reduce((sum,g)=>sum+g.children.length,0),streamInstances:[...cache.values()].reduce((sum,g)=>sum+g.children.reduce((n,m)=>n+m.count,0),0),wind:wind.value,buildings:allHomes.length,currentHome,region,homesVisited:[...discoveries].filter(x=>x.startsWith("home:")).length,districtsVisited:[...discoveries].filter(x=>x.startsWith("district:")).length,landmarksVisited:[...discoveries].filter(x=>x.startsWith("landmark:")).length,detailsVisited:[...discoveries].filter(x=>x.startsWith("detail:")).length,latest}}
  function solidsNear(x,z,r=1){const result=[];for(const c of plan)if(Math.abs(c.x-x)<22+r+5&&Math.abs(c.z-z)<22+r+5)result.push(...c.solids.filter(active));return result;}
  return {root,update,metrics,journal,solids:plan.flatMap(c=>c.solids),solidsNear,homes:allHomes,breakVirtualOuterSection255,collapseVirtualHome255};
 }
