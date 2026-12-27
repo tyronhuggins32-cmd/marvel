@@ -1,4 +1,4 @@
-import {BEN_PUNCH_REELS270,sampleBenPunch270,sampleBenPunchSecondary270} from './ben-punch270.js?v=270';
+import {BEN_PUNCH_REELS270,sampleBenPunch270,sampleBenPunchSecondary270} from './ben-punch270.js?v=273';
 import {sampleVisualCurve212} from './ben-presentation212.js?v=212';
 // Render-only comic-book performance and separate virtual scenery input.
 // No hit detection, damage, target selection or real structural simulation.
@@ -64,7 +64,7 @@ export function stepBenAnimationDirector(s,dt,{eligible=true,active=false,index=
  active=!!active;
  if(active){s.progress=clamp(progress);s.index=index;s.side=side;}
  else s.progress=1;
- const desired=active?smooth(s.progress/.09)*(1-.35*smooth((s.progress-.76)/.24)):0;
+ const desired=active?smooth(s.progress/.065)*(1-smooth((s.progress-.76)/.24)):0;
  s.weight+=(desired-s.weight)*(1-Math.exp(-dt*(active?39:19)));
  if(s.weight<.004&&!active)s.weight=0;
  const panel=active?Math.sin(Math.PI*clamp((s.progress-.27)/.48)):0;
