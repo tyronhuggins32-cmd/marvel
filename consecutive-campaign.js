@@ -4,7 +4,9 @@
 // fragile half-completed cutscene or object transform.
 export const CAMPAIGN_KEY='ff.legacy.connected.v1';
 export const CAMPAIGN_CHECKPOINTS=Object.freeze(['opening','manhattan','investigation','lunar','baxter','royal','complete']);
-const names=Object.freeze({opening:'Annual 17 · Stranded',manhattan:'Annual 17 · Flame On',investigation:'Annual 17 · King’s Crossing',lunar:'Annual 18 · Lunar Conspiracy',baxter:'Annual 18 · Baxter Building',royal:'Annual 18 · Attilan',complete:'Annual 17 & 18 complete'});
+export const PART4_ENTRIES=Object.freeze([Object.freeze({id:4,checkpoint:'manhattan',label:'ANNUAL 17 · PART 4A: MANHATTAN — FLAME ON',skipManhattan:false}),Object.freeze({id:41,checkpoint:'investigation',label:'ANNUAL 17 · PART 4B: KING’S CROSSING — THE INVESTIGATION',skipManhattan:true})]);
+export function part4Entry(id){return PART4_ENTRIES.find(entry=>entry.id===Number(id))??null;}
+const names=Object.freeze({opening:'Annual 17 · Stranded',manhattan:'Annual 17 · Part 4A — Manhattan',investigation:'Annual 17 · Part 4B — King’s Crossing',lunar:'Annual 18 · Lunar Conspiracy',baxter:'Annual 18 · Baxter Building',royal:'Annual 18 · Attilan',complete:'Annual 17 & 18 complete'});
 export function createCampaignProgress(){return {version:1,checkpoint:'opening',annual17:false,annual18:false};}
 export function readCampaignProgress(storage){
  const base=createCampaignProgress();try{

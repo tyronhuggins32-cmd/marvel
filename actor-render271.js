@@ -20,7 +20,7 @@ export function createActorRender271(T){
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new T.Float32BufferAttribute(norm,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(ix);geo.computeBoundingSphere();
   const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.65,metalness:.12}));mesh.name='Distance vehicle silhouette';mesh.visible=false;mesh.receiveShadow=true;root.add(mesh);mesh.updateMatrixWorld(true);vehicleCache.set(root,mesh);return mesh;
  }
- function begin(camera,actors,{mobile=false,mode='balanced',pressure=0,skipMeshLod=false}={}){
+ function begin(camera,actors,{mobile=false,mode='balanced',pressure=0,skipMeshLod=false,illustrated=true}={}){
   if(!mobile&&mode!=='performance')return;
   camera.updateMatrixWorld();matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(matrix);camera.getWorldPosition(eye);
   stats={actorsCulled:0,detailsCulled:0,vehiclesLOD:0};meshLod.begin();
@@ -33,8 +33,8 @@ export function createActorRender271(T){
    if(!skipMeshLod)root.traverseVisible(m=>{if(m.isMesh&&m.layers.mask)meshLod.use(m);});
    // The existing shaded skin and fitted separate clothes remain. Subpixel
    // eyelids and duplicate outline meshes are the only omitted surfaces.
-   let meshes=cache.get(root);if(!meshes){meshes=[];root.traverse(o=>{if(o.isMesh&&/comic ink|ink silhouette|hair contour|anatomical eye|inset eye|eyelash|eyelid|eyebrow/i.test(o.name))meshes.push(o)});cache.set(root,meshes);}
-   for(const m of meshes)if(m.visible&&m.layers.mask){masked.push([m,m.layers.mask]);m.layers.mask=0;stats.detailsCulled++;}
+   let meshes=cache.get(root);if(!meshes){meshes=[];root.traverse(o=>{if(o.isMesh&&(/comic ink|ink silhouette|hair contour|anatomical eye|inset eye|eyelash|eyelid|eyebrow/i.test(o.name)||illustrated&&o.material?.isMeshBasicMaterial&&o.material.side===T.BackSide&&/silhouette|contour|outline/i.test(o.name)))meshes.push(o)});cache.set(root,meshes);}
+   for(const m of meshes)if(m.visible&&m.layers.mask&&(illustrated||!/silhouette|contour|outline/i.test(m.name))){masked.push([m,m.layers.mask]);m.layers.mask=0;stats.detailsCulled++;}
   }
  }
  function end(){meshLod.end();for(const [proxy,children] of vehicleSwap){proxy.visible=false;for(const q of children)q.visible=true;}vehicleSwap.length=0;for(const root of hidden)root.visible=true;hidden.length=0;for(const [m,mask] of masked)m.layers.mask=mask;masked.length=0;}

@@ -12,7 +12,7 @@ export function createRenderBudget271(T,{mobile=false}={}){
   // Streaming batches, wind, actors, moving vehicles, transparent effects,
   // and skinned/morphed geometry have their own visibility/lifetime rules.
   if(root.isInstancedMesh||root.isSkinnedMesh||root.userData?.foliage||root.userData?.virtualObjects255)return;
-  if(root.isMesh&&!Array.isArray(root.material)&&root.geometry?.attributes?.position&&!root.morphTargetInfluences&&root.material.type!=='ShaderMaterial'){
+  if(root.isMesh&&root.geometry?.attributes?.position&&!root.morphTargetInfluences&&(Array.isArray(root.material)||root.material.type!=='ShaderMaterial')){
    if(!root.geometry.boundingSphere)root.geometry.computeBoundingSphere();
    if(root.geometry.boundingSphere?.radius>0)entries.push(root);
   }

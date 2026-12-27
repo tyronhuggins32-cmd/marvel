@@ -38,16 +38,20 @@ mat3 partNormal272(){int row=int(part272+.5);return mat3(texelFetch(parts272,ive
     s.vertexShader=s.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=partNormal272()*objectNormal;');
     s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=(partTransform272()*vec4(transformed,1.0)).xyz;');
    };mat.customProgramCacheKey=()=> 'rigid-palette272-'+mat.type;
+   const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
+   depth.onBeforeCompile=s=>{s.uniforms.parts272={value:tex};s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
+uniform highp sampler2D parts272; attribute float part272;
+mat4 shadowPart274(){int row=int(part272+.5);return mat4(texelFetch(parts272,ivec2(0,row),0),texelFetch(parts272,ivec2(1,row),0),texelFetch(parts272,ivec2(2,row),0),texelFetch(parts272,ivec2(3,row),0));}
+`).replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=(shadowPart274()*vec4(transformed,1.0)).xyz;');};
+   depth.customProgramCacheKey=()=> 'rigid-palette274-depth';
    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pp,3));geo.setAttribute('normal',new T.BufferAttribute(nn,3));geo.setAttribute('uv',new T.BufferAttribute(uv,2));geo.setAttribute('color',new T.BufferAttribute(cc,3));geo.setAttribute('part272',new T.BufferAttribute(part,1));geo.setIndex(new T.BufferAttribute(new Index(ni),1).setUsage(T.DynamicDrawUsage));geo.setDrawRange(0,0);
-   const mesh=new T.Mesh(geo,mat);mesh.name='Render-only rig palette';mesh.visible=false;mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=list[0].receiveShadow;mesh.renderOrder=list[0].renderOrder;mesh.userData.palette272=true;root.add(mesh);mesh.updateMatrixWorld(true);batches.push({mesh,transforms,tex,records,ix,count:0});stats.parts+=list.length;
+   const mesh=new T.Mesh(geo,mat);mesh.name='Render-only rig palette';mesh.visible=false;mesh.frustumCulled=false;mesh.castShadow=list[0].castShadow;mesh.customDepthMaterial=depth;mesh.receiveShadow=list[0].receiveShadow;mesh.renderOrder=list[0].renderOrder;mesh.userData.palette272=true;root.add(mesh);mesh.updateMatrixWorld(true);batches.push({mesh,transforms,tex,records,ix,count:0});stats.parts+=list.length;
   }
   stats.batches+=batches.length;cache.set(root,batches);return batches;
  }
  function begin(roots,camera,lodPolicy=null){stats.submitted=0;stats.trianglesSaved=0;if(!supported)return;
   for(const root of roots){if(!root?.visible||!root.parent||worldPos.setFromMatrixPosition(root.matrixWorld).distanceTo(camera.position)>26)continue;
-   // Render the original when dynamic shadow maps are requested: the GPU
-   // palette is only used by the color pass, not the stock depth material.
-   if(renderer.shadowMap.enabled)continue;
+   // The custom depth shader uses the same exact transform palette.
    const bins=cache.get(root)??setup(root);inverse.copy(root.matrixWorld).invert();
    for(const batch of bins){let count=0,changed=false;const a=batch.transforms;for(let j=0;j<batch.records.length;j++){const r=batch.records[j],o=r.o,k=j*28,m=o.material;
      const ok=o.layers.mask===1&&o.geometry===r.g&&m===r.m&&m.color.r===r.r&&m.color.g===r.gc&&m.color.b===r.b&&r.g.attributes.position.version===r.version&&r.g.attributes.normal.version===r.normalVersion&&descendantVisible(o,root)&&o.matrixWorld.determinant()>0;
@@ -55,7 +59,7 @@ mat3 partNormal272(){int row=int(part272+.5);return mat3(texelFetch(parts272,ive
      if(ok){local.multiplyMatrices(inverse,o.matrixWorld);normal.getNormalMatrix(local);a.set(local.elements,k);const e=normal.elements;for(let q=0;q<3;q++){a[k+16+q*4]=e[q*3];a[k+17+q*4]=e[q*3+1];a[k+18+q*4]=e[q*3+2];a[k+19+q*4]=0;}masks.push(o);o.layers.mask=0;count++;}
      else{a.fill(0,k,k+28);a[k+12]=10000;a[k+13]=10000;a[k+14]=10000;a[k+15]=1;}if(ok!==r.state){r.state=ok;changed=true;}
     }
-    if(changed){const g=batch.mesh.geometry;let offset=0;for(const r of batch.records)if(r.state){if(r.lod){const idx=r.lod.index.array;for(let i=0;i<idx.length;i++)g.index.array[offset++]=r.vertexBase+idx[i];}else{const part=batch.ix.subarray(r.begin,r.end);g.index.array.set(part,offset);offset+=part.length;}}g.setDrawRange(0,offset);g.index.needsUpdate=true;batch.count=offset;}
+    if(changed){const g=batch.mesh.geometry;let offset=0;for(const r of batch.records)if(r.state){if(r.lod){const idx=r.lod.index.array;for(let i=0;i<idx.length;i++)g.index.array[offset++]=r.vertexBase+idx[i];}else{const part=batch.ix.subarray(r.begin,r.end);g.index.array.set(part,offset);offset+=part.length;}}g.setDrawRange(0,offset);g.index.clearUpdateRanges?.();g.index.addUpdateRange?.(0,offset);g.index.needsUpdate=offset>0;batch.count=offset;}
     if(count){batch.tex.needsUpdate=true;batch.mesh.visible=true;batch.mesh.updateMatrixWorld(true);shown.push(batch.mesh);stats.submitted+=count;}
    }
   }

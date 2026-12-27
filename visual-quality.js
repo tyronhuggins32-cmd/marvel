@@ -42,7 +42,7 @@ export function adjustQuality(state,rawDt){
  // Avoid reallocation for fractional DPI noise.
  state.ratio=next;return next;
 }
-export function qualityFrame262(state,rawDt,renderer,comicRenderer){
+export function qualityFrame262(state,rawDt,renderer,comicRenderer,{shadowMotion=true}={}){
  const stalled=rawDt>1.5;
  state.longFrames=stalled?(state.longFrames||0)+1:0;
  const ratio=adjustQuality(state,stalled&&state.longFrames>=2?.25:rawDt);
@@ -65,17 +65,19 @@ export function qualityFrame262(state,rawDt,renderer,comicRenderer){
  if(state.mobile&&state.config.shadow){
   state.shadowStress=state.avg>.042?(state.shadowStress||0)+Math.min(.25,rawDt):0;
   state.shadowGood=state.avg<.019?(state.shadowGood||0)+Math.min(.25,rawDt):0;
-  if(!state.shadowSuppressed&&state.shadowStress>.8){state.shadowSuppressed=true;renderer.shadowMap.enabled=false;}
-  else if(state.shadowSuppressed&&state.shadowGood>8){state.shadowSuppressed=false;renderer.shadowMap.enabled=true;renderer.shadowMap.needsUpdate=true;}
+  // Keep the selected quality preset's shadow shader stable. Slower refresh
+  // avoids recompilation and preserves the last valid shadow map under load.
+  state.shadowSuppressed=false;renderer.shadowMap.enabled=true;
  }
  renderer.shadowMap.autoUpdate=false;
  state.shadowTime+=Math.min(.25,Math.max(0,rawDt||0));
- const interval=state.mobile?(state.avg>.033?.14:.067):(state.avg>.033?.085:.033);
+ const interval=state.mobile&&state.config.shadow?(!shadowMotion?.65:state.avg>.043?.33:state.avg>.030?.20:.125):state.mobile?.125:(state.avg>.033?.12:.05);
  if(state.shadowTime>=interval){renderer.shadowMap.needsUpdate=true;state.shadowTime=0;}
  return ratio;
 }
 export function applyVisualQuality(renderer,sun,mode,mobile,dpr=1){
  const target={width:globalThis.innerWidth||renderer.domElement?.clientWidth||1920,height:globalThis.innerHeight||renderer.domElement?.clientHeight||1080,maxDimension:Math.min(4096,renderer.capabilities?.maxTextureSize||4096)};
  const q=adaptableQuality(mode,mobile,dpr,target);renderer.setPixelRatio(Math.max(q.outputRatio,q.ratio));renderer.shadowMap.enabled=q.config.shadow;renderer.shadowMap.needsUpdate=true;sun.castShadow=q.config.shadow;
+ const span=mobile&&q.config.shadow?(mode==='ultra4k'?40:28):65;Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span});sun.shadow.camera.updateProjectionMatrix?.();
  if(sun.shadow.mapSize.x!==q.config.size){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(q.config.size,q.config.size)}return q;
 }

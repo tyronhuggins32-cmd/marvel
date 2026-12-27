@@ -8,3 +8,16 @@ restartCampaignProgress(storage);assert.equal(readCampaignProgress(storage).chec
 values.delete(CAMPAIGN_KEY);values.set('ff17.annual17.complete','true');assert.equal(readCampaignProgress(storage).checkpoint,'baxter');
 const b=createAnnualBridge(),events=[];for(let i=0;i<70;i++){const e=stepAnnualBridge(b,.1);if(e)events.push(e);}assert.deepEqual(events,['invitation','baxter']);assert.equal(b.done,true);
 console.log('Connected campaign: monotonic safe checkpoints, old-save migration, earned completion flags, and one-shot cinematic bridge PASS');
+const {PART4_ENTRIES,part4Entry,checkpointLabel}=await import('../consecutive-campaign.js');
+assert.equal(PART4_ENTRIES.length,2);
+assert.deepEqual(PART4_ENTRIES.map(p=>[p.id,p.checkpoint,p.skipManhattan]),[[4,'manhattan',false],[41,'investigation',true]]);
+assert.equal(part4Entry('41'),PART4_ENTRIES[1]);
+assert.equal(part4Entry(1),null);
+assert.match(checkpointLabel('manhattan'),/4A.*Manhattan/);
+assert.match(checkpointLabel('investigation'),/4B.*King’s Crossing/);
+const split=createCampaignProgress();recordCheckpoint(split,part4Entry(4).checkpoint,storage);
+recordCheckpoint(split,part4Entry(41).checkpoint,storage);
+assert.equal(readCampaignProgress(storage).checkpoint,'investigation');
+assert.equal(readCampaignProgress(storage).annual17,false);
+assert.equal(recordCheckpoint(split,'manhattan',storage),false);
+console.log('Part 4 split: stable menu IDs; existing safe checkpoints; no fabricated Annual 17 completion PASS');

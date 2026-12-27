@@ -1,11 +1,12 @@
+import {createRenderClip274} from './render-clip274.js?v=274';
 // Exact indexed scenery batching with per-source ownership. Meshes retain
 // their original geometry, material, collision record and parent. Only the
 // render submission is replaced. A moved, replaced, or detached source
 // immediately falls back or disappears; no baked destruction ghosts.
 export function createStaticBatches271(T,scene){
  const root=new T.Group();root.name='Frameflow static render batches';root.visible=false;scene.add(root);
- const groups=[],muted=[],keys=new WeakMap(),vec=new T.Vector3(),normal=new T.Vector3(),normalMat=new T.Matrix3();
- let built=false,stats={batches:0,sources:0,submitted:0};
+ const clip=createRenderClip274(T);const groups=[],muted=[],keys=new WeakMap(),vec=new T.Vector3(),normal=new T.Vector3(),normalMat=new T.Matrix3();
+ let built=false,stats={batches:0,sources:0,submitted:0,offscreen:0,skippedTriangles:0};
  function materialKey(m){
   if(keys.has(m))return keys.get(m);
   // No custom shaders, transparency, lightmap/displacement or special UV
@@ -44,7 +45,7 @@ export function createStaticBatches271(T,scene){
      cc[k]=m.color.r*(c&&m.vertexColors?c.getX(i):1);cc[k+1]=m.color.g*(c&&m.vertexColors?c.getY(i):1);cc[k+2]=m.color.b*(c&&m.vertexColors?c.getZ(i):1);
     }
     for(let i=0;i<(g.index?.count??a.count);i++)ix[ic++]=base+(g.index?g.index.getX(i):i);
-    records.push({o,g,m,world:o.matrixWorld.clone(),rgb:[m.color.r,m.color.g,m.color.b],begin,end:ic,state:false});
+    records.push({o,g,m,world:o.matrixWorld.clone(),sphere:clip.bounds(o),rgb:[m.color.r,m.color.g,m.color.b],begin,end:ic,state:false});
    }
    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pp,3));geo.setAttribute('normal',new T.BufferAttribute(nn,3));geo.setAttribute('uv',new T.BufferAttribute(uv,2));geo.setAttribute('color',new T.BufferAttribute(cc,3));geo.setIndex(new T.BufferAttribute(new Index(ni),1).setUsage(T.DynamicDrawUsage));geo.setDrawRange(0,0);geo.computeBoundingSphere();
    const mat=list[0].material.clone();mat.color.set(0xffffff);mat.vertexColors=true;
@@ -53,15 +54,15 @@ export function createStaticBatches271(T,scene){
   }
   stats.batches=groups.length;
  }
- function begin(entries){
-  build(entries);root.visible=true;stats.submitted=0;
+ function begin(entries,camera=null,shadowPass=false){
+  build(entries);root.visible=true;stats.submitted=stats.offscreen=stats.skippedTriangles=0;clip.prepare(camera,shadowPass);
   for(const batch of groups){let changed=false;
    for(const r of batch.records){
     const {o}=r,ok=o.layers.mask===1&&o.geometry===r.g&&o.material===r.m&&o.material.color.r===r.rgb[0]&&o.material.color.g===r.rgb[1]&&o.material.color.b===r.rgb[2]&&o.matrixWorld.equals(r.world)&&attached(o);
-    if(ok){muted.push([o,o.layers.mask]);o.layers.mask=0;stats.submitted++;}
-    if(ok!==r.state){r.state=ok;changed=true;}
+    const draw=ok&&clip.visible(r);if(ok){muted.push([o,o.layers.mask]);o.layers.mask=0;stats.submitted++;if(!draw){stats.offscreen++;stats.skippedTriangles+=(r.end-r.begin)/3;}}
+    if(draw!==r.state){r.state=draw;changed=true;}
    }
-   if(changed){const geo=batch.mesh.geometry,arr=geo.index.array;let offset=0;for(const r of batch.records)if(r.state){const part=batch.ix.subarray(r.begin,r.end);arr.set(part,offset);offset+=part.length;}geo.setDrawRange(0,offset);geo.index.needsUpdate=true;batch.lastCount=offset;}
+   if(changed){const geo=batch.mesh.geometry,arr=geo.index.array;let offset=0;for(const r of batch.records)if(r.state){const part=batch.ix.subarray(r.begin,r.end);arr.set(part,offset);offset+=part.length;}geo.setDrawRange(0,offset);geo.index.clearUpdateRanges?.();geo.index.addUpdateRange?.(0,offset);geo.index.needsUpdate=offset>0;batch.lastCount=offset;}
    batch.mesh.visible=batch.lastCount>0;
   }
  }
