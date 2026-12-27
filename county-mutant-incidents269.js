@@ -1,6 +1,6 @@
 // The County incidents reuse the six articulated Annual 17 sighting models.
 // They are independent from the optional sighting journal and combat roster.
-import {createAnnualSighting256} from './annual-enemies.js?v=268';
+import {createAnnualSighting256} from './annual-enemies.js?v=270';
 import {steerBody,stepHeight} from './movement-physics.js?v=156';
 const rows=[
  ['azure-window','Ripples at the shop window',0,[1,2,3],'observe',5,'A shopkeeper sees a blue, rippling figure watching its own reflection.','Reed recorded its unusual reflection and the storefront reopened.'],

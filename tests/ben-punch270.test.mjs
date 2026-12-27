@@ -1,0 +1,7 @@
+import assert from 'node:assert/strict';import {BEN_PUNCH_REELS270,benPunchIndex270,sampleBenPunch270,sampleBenPunchSecondary270,sampleBenPunchFeet270} from '../ben-punch270.js';
+import {sampleBenComicPose,sampleBenSecondary,createBenAnimationDirector,stepBenAnimationDirector} from '../ben-arcade.js';
+assert.equal(BEN_PUNCH_REELS270.length,10);
+const unique=new Set(),other=new Set();
+for(const q of BEN_PUNCH_REELS270){let i=benPunchIndex270(q.name);let a=[],b=[];for(let t=0;t<=100;t++){const p=sampleBenPunch270(i,t/100),s=sampleBenPunchSecondary270(i,t/100),f=sampleBenPunchFeet270(i,t/100,0);assert(p.every(Number.isFinite));assert(s.every(Number.isFinite));assert(Object.values(f).every(Number.isFinite));assert.equal(p.length,7);assert.equal(s.length,6);assert(p[1]>=.05&&p[1]<.75);assert(p[3]>=-1.55&&p[3]<0);if(t%10===0){a.push(p);b.push(s)}}unique.add(JSON.stringify(a));other.add(JSON.stringify(b));assert.deepEqual(sampleBenComicPose(i,0),sampleBenComicPose(i,1));assert.deepEqual(sampleBenSecondary(i,0),sampleBenSecondary(i,1));
+const d=createBenAnimationDirector();for(let k=0;k<36;k++)stepBenAnimationDirector(d,1/60,{active:true,index:i,progress:k/36});for(let k=0;k<50;k++)stepBenAnimationDirector(d,1/60,{active:false});assert.equal(d.weight,0)}
+assert.equal(unique.size,10);assert.equal(other.size,10);assert.equal(benPunchIndex270('Stiff arm',0),3);assert.equal(benPunchIndex270('Stiff arm',1),4);console.log('PASS ten distinct authored comic animation tracks, secondary poses, planted support targets, smooth return; separate sweeps');

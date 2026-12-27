@@ -1,3 +1,4 @@
+import {enemyAttackCatalog270,chooseEnemyAttack270,sampleEnemyAttack270} from './enemy-attack-library270.js?v=270';
 import {bindCreatureSkeleton268} from './npc-skeleton268.js?v=268';
 import {refineNpcSurfaces267,applyNpcMaterial267} from './npc-fidelity267.js?v=267';
 // Annual 17 pp. 29–30 (Skrulls), 31–36 (transformed residents).
@@ -58,17 +59,8 @@ const skrulls=[
  ]
 ];
 export function annualEnemyKindCount(mutant){return (mutant?creatures:skrulls).length}
-export function enemyComicClips(mutant,kind){return (mutant?creatures:skrulls)[clamp(kind|0,0,annualEnemyKindCount(mutant)-1)].slice()}
-export function chooseAnnualEnemyClip(e,d){
- const all=enemyComicClips(e.mutant,e.kind),pool=all.filter(c=>c.range>=d);
- if(!pool.length)return null;
- const n=(e.nextComicClip??e.clipIndex??0)%4;
- for(let i=0;i<4;i++){
-   const q=all[(n+i)%4];
-   if(pool.includes(q)&&q!==e.clip){e.nextComicClip=(n+i+1)%4;return q}
- }
- return pool[0];
-}
+export function enemyComicClips(mutant,kind){return enemyAttackCatalog270(mutant,kind);}
+export function chooseAnnualEnemyClip(e,d){return chooseEnemyAttack270(e,d);}
 
 function material(T,c,roughness=.79){return new T.MeshStandardMaterial({color:c,roughness,vertexColors:true})}
 function comicSkin(T,c){
@@ -430,10 +422,12 @@ const stylePoses={
 const poseDamp=(T,v,k,dt)=>T.MathUtils.damp(v,k,13,dt);
 export function applyComicEnemyPose(T,e,c,t,dt,base={}){
  const q=e.visualRig;if(!q)return;
- const phase=clamp(t),w=c?Math.sin(pi*phase)**.75:0,p=c?stylePoses[c.style]??stylePoses.pulse:stylePoses.pulse;
+ const phase=clamp(t),w=c?Math.sin(pi*phase)**.75:0,p=c?(sampleEnemyAttack270(c,phase)??stylePoses[c.style]??stylePoses.pulse):stylePoses.pulse;
  const clock=q.clock=(q.clock??0)+Math.max(0,dt);q.skeletal?.update(dt,clock,1-w*.5);
  const bounce=w*Math.sin(phase*pi*2);
  const a=q.body;
+ // Normalize equivalent full-turn angle before resuming ordinary pose blend.
+ if(q.defenseRoll270&&e.combatDefense270?.kind!=='roll'){a.rotation.z=Math.atan2(Math.sin(a.rotation.z),Math.cos(a.rotation.z));q.defenseRoll270=false;}
  a.rotation.x=poseDamp(T,a.rotation.x,(e.mutant?(e.kind===1?.14:e.kind===2?.10:.035):0)+p[0]*w,dt);
  a.rotation.z=poseDamp(T,a.rotation.z,p[1]*w+(base.roll||0)*(1-w),dt);
  a.rotation.y=poseDamp(T,a.rotation.y,p[1]*.36*w,dt);
@@ -443,6 +437,7 @@ export function applyComicEnemyPose(T,e,c,t,dt,base={}){
  a.scale.set(mix(a.scale.x,1+p[2]*.30*w,scaleK),mix(a.scale.y,1-p[2]*.24*w,scaleK),mix(a.scale.z,1+p[2]*.42*w,scaleK));
  const bodyHeight=-(p[2]>.0?p[2]*.15*w:0)+(.012*Math.sin(clock*2.4))*(1-w)+(q.wings?.length ? .075+.042*Math.sin(clock*4.5)+.032*w : 0);
  a.position.y=mix(a.position.y,bodyHeight,scaleK);
+ a.position.x=mix(a.position.x,0,scaleK);
  e.arms.forEach((o,i)=>{
    o.rotation.x=poseDamp(T,o.rotation.x,mix(base.arms?.[i]||0,p[3+i]+.2*bounce,w),dt);
    o.rotation.z=poseDamp(T,o.rotation.z,(i?1:-1)*mix(.08,p[5],w),dt);
@@ -454,6 +449,29 @@ export function applyComicEnemyPose(T,e,c,t,dt,base={}){
   if(q.wings)for(let i=0;i<q.wings.length;i++){const side=i?1:-1,v=q.wings[i],flutter=Math.sin(clock*5+i*.6)*.055;v.rotation.y=mix(v.rotation.y,side*(.68-.42*w*(p[9]===14?1:.55))+flutter,scaleK);v.rotation.z=mix(v.rotation.z,-side*(.31+w*(p[9]===13?.4:.13)),scaleK);v.rotation.x=mix(v.rotation.x,.12*w*Math.sin(phase*pi*2),scaleK);}
  if(q.tail){q.tail.rotation.y=mix(q.tail.rotation.y,Math.sin(clock*2.6)*.15+w*Math.sin(phase*pi*2)*.47,scaleK);q.tail.rotation.z=mix(q.tail.rotation.z,w*.12,scaleK)}
  for(let i=0;i<q.frills.length;i++)q.frills[i].scale.setScalar(mix(q.frills[i].scale.x,1+w*(p[9]===11?.22:.045),scaleK));
+ // The simulation sets defense age, direction and state; the rig only
+ // renders a reversible silhouette. The roll rotates around a tucked torso
+ // pivot instead of the feet, with the translated mesh remaining supported.
+ const d=e.combatDefense270;
+ if(!c&&d&&d.kind!=='none'&&!(e.stun>0)){
+   const z=clamp(d.progress??0),side=d.side<0?-1:1,v=Math.sin(Math.PI*z),ease=smooth(z);
+   if(d.kind==='roll'){
+    const ang=-side*2*pi*ease,h=.70,arch=.035*v;
+    a.rotation.z=ang;q.defenseRoll270=true;
+    a.position.x=h*Math.sin(ang);a.position.y=h*(1-Math.cos(ang))-.12*v+arch;
+    a.rotation.x=poseDamp(T,a.rotation.x,.42*v,dt);
+    a.scale.y=mix(a.scale.y,1-.21*v,scaleK);
+    for(let i=0;i<2;i++){e.arms[i].rotation.x=poseDamp(T,e.arms[i].rotation.x,-1.12*v,dt);e.arms[i].rotation.z=poseDamp(T,e.arms[i].rotation.z,(i?1:-1)*.18,dt);e.forearms[i].rotation.x=poseDamp(T,e.forearms[i].rotation.x,-1.22*v,dt);e.legs[i].rotation.x=poseDamp(T,e.legs[i].rotation.x,-.58*v,dt);e.knees[i].rotation.x=poseDamp(T,e.knees[i].rotation.x,.8*v,dt);}
+    q.head.rotation.x=poseDamp(T,q.head.rotation.x,.36*v,dt);
+   }else{
+    const pitch=d.kind==='dodge'?-.22:d.kind==='anticipate'?.23:d.kind==='guard'?.16:.11;
+    const crouch=d.kind==='dodge'?.42:d.kind==='guard'?.32:.20;
+    a.rotation.x=poseDamp(T,a.rotation.x,pitch*v,dt);a.rotation.z=poseDamp(T,a.rotation.z,-side*v*(d.kind==='dodge'?.38:.12),dt);
+    a.position.y=mix(a.position.y,-.10*v,scaleK);
+    for(let i=0;i<2;i++){e.arms[i].rotation.x=poseDamp(T,e.arms[i].rotation.x,(d.kind==='guard'?-1.45:-.56)*v,dt);e.arms[i].rotation.z=poseDamp(T,e.arms[i].rotation.z,(i?1:-1)*(.12+(d.kind==='dodge'?.34:.09)*v),dt);e.forearms[i].rotation.x=poseDamp(T,e.forearms[i].rotation.x,-.96*v,dt);e.legs[i].rotation.x=poseDamp(T,e.legs[i].rotation.x,-crouch*.6*v,dt);e.knees[i].rotation.x=poseDamp(T,e.knees[i].rotation.x,crouch*v,dt);}
+    q.head.rotation.x=poseDamp(T,q.head.rotation.x,-pitch*.45*v,dt);
+   }
+ }
  const style=p[9];q.fx.visible=Boolean(c&&w>.05&&e.hp!==0&&!(e.stun>0));q.fx.position.set(0,style===3?.2:style===7?.95:1.21,0);
  q.fx.rotation.y=phase*(style===5?3:style===9?2.1:.7);
  q.rings.forEach((r,i)=>{
@@ -491,7 +509,7 @@ export function poseAnnualEnemy(T,e,dt,enemyP,enemyS){
  if(e.stun>0)e.visualRig.fx.visible=false;
 }
 
-export function clearAnnualEnemyEffects(e){if(e.visualRig?.fx)e.visualRig.fx.visible=false;}
+export function clearAnnualEnemyEffects(e){if(e.visualRig?.fx)e.visualRig.fx.visible=false;e.attackTell270?.hide();}
 
 // Free-roam art catalog, independent of the mission encounter roster. The
 // two additional silhouettes are interpretations of partially visible

@@ -1,3 +1,4 @@
+import {BEN_PUNCH_REELS270,sampleBenPunch270,sampleBenPunchSecondary270} from './ben-punch270.js?v=270';
 import {sampleVisualCurve212} from './ben-presentation212.js?v=212';
 // Render-only comic-book performance and separate virtual scenery input.
 // No hit detection, damage, target selection or real structural simulation.
@@ -16,7 +17,7 @@ export const BEN_COMIC_REELS=Object.freeze([
  {name:'Rocky Beat II',anticipation:.36,open:1.53,curve:.34,tilt:.13,drop:.10,shape:1.18},
  {name:'Boulder Flourish',anticipation:.42,open:1.68,curve:.48,tilt:.15,drop:.12,shape:1.30},
  {name:'Left Granite Sweep',shape:1.24},
- {name:'Right Granite Sweep',shape:1.24}
+ {name:'Right Granite Sweep',shape:1.24},...BEN_PUNCH_REELS270
 ].map(Object.freeze));
 export const getBenReel=i=>BEN_COMIC_REELS[((i%BEN_COMIC_REELS.length)+BEN_COMIC_REELS.length)%BEN_COMIC_REELS.length];
 // The whimsical extremes are silhouette keyframes for a superhuman rock
@@ -32,6 +33,7 @@ const reelKeys=[
  [panel(-.09,.50,.35,-1.22,.40,.10,.13),panel(-1.72,.30,-.43,-.23,-.51,.18,.085),panel(-1.21,.42,-.26,-.49,-.29,.12,.07)]
 ];
 export function sampleBenComicPose(i,t){
+ const authored=sampleBenPunch270(i,t);if(authored)return authored;
  const n=((i%reelKeys.length)+reelKeys.length)%reelKeys.length,[a,b,c]=reelKeys[n];
  // Exaggerated comic silhouette passes for the two fictional bumper gestures.
  // Render keys only; existing virtual contact and displacement are untouched.
@@ -44,6 +46,7 @@ export function sampleBenComicPose(i,t){
  return sampleVisualCurve212(keys,clamp(t));
 }
 export function sampleBenSecondary(i,t){
+ const authored=sampleBenPunchSecondary270(i,t);if(authored)return authored;
  const n=((i%3)+3)%3,phase=Math.sin(Math.PI*clamp(t)),swing=Math.sin(Math.PI*smooth(clamp((t-.11)/.78)));
  const idle=[-.25,.09,-.42,0,0,0],shapes=[
   [-.57,.19,-.82,.07,-.04,.035],

@@ -65,12 +65,12 @@ export function createBenHand211(T,elbow,side,{stone}){
    // Flex around each digit's natural knuckle axes. A broad support pose is
    // closer to open than a narrow grip, and petting stays gently spread.
    const bias=[.91,1.0,1.13,.82][i],bend=curl*bias,petMotion=petMix*.055*(.5+.5*ripple),ordinaryMotion=(!holding?1:0)*.010*ripple;
-   const x=[-(thumb?.60+.13*guard:comicFist?.84:.64+.25*guard)*bend-petMotion*.7+ordinaryMotion,-(thumb?.56+.08*guard:comicFist?1.16:1.04+.12*guard)*bend-petMotion,-(thumb?.34+.08*guard:comicFist?.84:.72+.16*guard)*bend-petMotion*.55];
+   const x=[-(thumb?(comicFist?.95:.60+.13*guard):comicFist?.98:.64+.25*guard)*bend-petMotion*.7+ordinaryMotion,-(thumb?(comicFist?.89:.56+.08*guard):comicFist?1.28:1.04+.12*guard)*bend-petMotion,-(thumb?(comicFist?.60:.34+.08*guard):comicFist?.94:.72+.16*guard)*bend-petMotion*.55];
    for(let j=0;j<3;j++){pose[i][j]=T.MathUtils.damp(pose[i][j],x[j],13,dt);[prox,middle,dist][j].rotation.x=pose[i][j]}
-   prox.rotation.z=-side*(thumb?(ordinary?.30+.12*travelCurl+.04*guard:lerp(pet?.025:.11,.29,curl)):((i-1)*fingerSpread-.020*bend));
-   middle.rotation.z=-side*(thumb?(ordinary?.105+.13*bend:.15*bend):(i-1)*.014*bend);
+   prox.rotation.z=-side*(thumb?(ordinary?.30+.12*travelCurl+.04*guard:(comicFist?lerp(.17,.83,curl):lerp(pet?.025:.11,.29,curl))):((i-1)*fingerSpread-.020*bend));
+   middle.rotation.z=-side*(thumb?(ordinary?.105+.13*bend:comicFist?.27*bend:.15*bend):(i-1)*.014*bend);
    dist.rotation.z=-side*(thumb?.05*bend:0);
-   prox.rotation.y=-side*(thumb?.18*bend:(i-1)*.025);
+   prox.rotation.y=-side*(thumb?(comicFist?.48*bend:.18*bend):(i-1)*.025);
   }
  }
  const lerp=(a,b,t)=>a+(b-a)*t;

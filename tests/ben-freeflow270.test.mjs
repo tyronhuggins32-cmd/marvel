@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {selectBenTarget270,benFlowVelocity270,benFlowTurn270,combatCameraSpread270} from '../ben-freeflow270.js';
+const p={x:0,y:0,z:0},actor=(x,z)=>({hp:100,g:{visible:true,position:{x,y:0,z}}}),a=actor(0,1.5),b=actor(3,0),c=actor(0,-3),d=actor(-2.2,0);
+assert.equal(selectBenTarget270([a,b,c,d],p,0).target,a);
+assert.equal(selectBenTarget270([a,b,c,d],p,0,{x:1,z:0}).target,b);
+assert.equal(selectBenTarget270([a,b,c,d],p,0,{x:0,z:-1}).target,c);
+assert.equal(selectBenTarget270([a,b,c,d],p,0,{x:-1,z:0}).target,d);
+assert.equal(selectBenTarget270([a,b,c,d],p,0,{x:1,z:0},(_p,q)=>q.x<2),null);
+let v=benFlowVelocity270(p,b.g.position,.3,1.7);assert(v.vx>0&&v.vx<=6.6);assert.equal(v.vz,0);
+assert.equal(benFlowVelocity270(p,{x:0,z:1},.4,1.7).vz,0);
+assert.equal(benFlowVelocity270(p,b.g.position,.8,1.7).vx,0);
+let yaw=0;for(let i=0;i<30;i++)yaw=benFlowTurn270(yaw,-Math.PI*.9,1/60);assert(Math.abs(yaw+Math.PI*.9)<.001);
+assert(combatCameraSpread270([a,b,c,d],p)>1);
+console.log('PASS directional multi-actor target selection, obstruction rejection, bounded physics approach and camera spread.');
+const {selectCounter270}=await import('../ben-freeflow270.js');
+const threat=actor(0,1.65);Object.assign(threat,{pending:true,stun:0,attack:.65,clip:{wind:.6,recover:.45}});
+assert.equal(selectCounter270([a,threat],p),threat);assert.equal(selectCounter270([threat],p,{cooldown:.2}),null);assert.equal(selectCounter270([threat],p,{grounded:false}),null);threat.pending=false;assert.equal(selectCounter270([threat],p),null);
+console.log('PASS contextual counter only on visible windup, with cooldown and grounded restriction.');
