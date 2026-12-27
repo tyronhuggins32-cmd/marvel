@@ -1,0 +1,17 @@
+<!doctype html><style>body{margin:0}</style><script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import {createCountyAmbient207} from '../county-ambient207.js';
+import {createCountyBird268,poseCountyBird268} from '../county-birds268.js';
+const scene=new T.Scene(),root=new T.Group(),renderer=new T.WebGLRenderer({antialias:true});scene.add(root);scene.background=new T.Color(0x95b2c2);renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;document.body.append(renderer.domElement);
+scene.add(new T.HemisphereLight(0xfff4e3,0x566477,2.2));const l=new T.DirectionalLight(0xffffff,3);l.position.set(3,5,4);scene.add(l);
+const ground=new T.Mesh(new T.PlaneGeometry(10,10),new T.MeshStandardMaterial({color:0x839b73}));ground.rotation.x=-Math.PI/2;ground.position.y=-.02;scene.add(ground);
+const cat=createCountyAmbient207(T,root,'cat'),dog=createCountyAmbient207(T,root,'dog'),bird=createCountyBird268(T,root);
+const camera=new T.PerspectiveCamera(34,innerWidth/innerHeight,.05,30);
+window.render268=(species,action,angle)=>{
+ for(const a of [cat,dog,bird])a.g.visible=false;
+ const a={cat,dog,bird}[species];a.g.visible=true;
+ for(let i=0;i<50;i++){if(species==='bird')poseCountyBird268(T,a,1/60,{speed:action==='glide'?4:2,bank:action==='bank'?1:0,vertical:action==='climb'?1:0});else a.actor.update(1/60,{animation:action,speed:({stroll:.55,trot:.85,scamper:1.22})[action]||0,alert:.25});}
+ a.g.updateMatrixWorld(true);let h=species==='bird'?.05:species==='cat'?.32:.47,dist=species==='bird'?1.8:species==='cat'?1.58:2.6;
+ camera.position.set(Math.sin(angle)*dist,h+dist*.23,Math.cos(angle)*dist);camera.lookAt(0,h,0);if(species==='bird'){ground.visible=false;camera.position.y=.37;camera.lookAt(0,0,0);}else ground.visible=true;renderer.render(scene,camera);return renderer.info.render.triangles;
+};
+</script>

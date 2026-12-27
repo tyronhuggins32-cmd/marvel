@@ -1,3 +1,4 @@
+import {appendCivilianWrists268,fitCivilianWrists268,createCivilianWristSpring268} from './npc-skeleton268.js?v=268';
 // V214 reference-led King County cast: closed anatomy, true local garment relief, distinct hair and eyes.
 import {COUNTY_PEOPLE_DATA as DATA} from './county-people-data207.js?v=214';
 import {createCountyBody251} from './county-body251.js?v=253';
@@ -5,7 +6,7 @@ import {createCountyFemale252} from './county-female252.js?v=252';
 import {createCountyPortrait250} from './county-anatomy250.js?v=267';
 import {detailHumanSurface249,fitDetailCoordinates249} from './human-surface249.js?v=249';
 import {createCountyWardrobe214} from './county-wardrobe214.js?v=214';
-import {createCivilian249} from './civilian-cast249.js?v=267';
+import {createCivilian249} from './civilian-cast249.js?v=268';
 import {refineNpcGeometry267,npcShoulderFit267,npcShoulderDrop267,applyNpcMaterial267,refineNpcSurfaces267} from './npc-fidelity267.js?v=267';
 import {extraCivilianDesign266,COUNTY_CAST266_ROLES} from './civilian-designs266.js?v=266';
 const STYLES=[
@@ -64,7 +65,7 @@ function commonFragment(s){
 function bodyMaterial(T,i,d){
  const style=STYLES[i],m=new T.MeshStandardMaterial({color:0xffffff,roughness:.86,metalness:0});m.name=style[0]+' fitted period clothing';
  m.onBeforeCompile=s=>{
-  s.vertexShader='varying vec3 cp; varying float ca;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncp=position;vec4 a=step(vec4(1.5),skinIndex)*(1.-step(vec4(5.5),skinIndex));ca=dot(a,skinWeight);');
+  s.vertexShader='varying vec3 cp; varying float ca;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncp=position;vec4 a=step(vec4(1.5),skinIndex)*(1.-step(vec4(5.5),skinIndex))+step(vec4(11.5),skinIndex);ca=dot(a,skinWeight);');
   const source=[
    '#include <color_fragment>',
    'vec3 p=cp; float x=abs(p.x),y=p.y,z=p.z; float front=smoothstep(.025,.104,z),arm=smoothstep(.22,.72,ca);',
@@ -302,10 +303,12 @@ export function createCountyPerson207(T,parent,index=0){
  const arms=[],legs=[],bones=[pivot,head];
  for(let s of [-1,1]){const arm=new T.Bone();arm.position.set(s*d.shoulder,1.36-npcShoulderDrop267(fit),0);pivot.add(arm);arm.rotation.z=s*.49;const elbow=new T.Bone();elbow.position.y=-.266;arm.add(elbow);arms.push({arm,elbow});bones.push(arm,elbow);}
  for(let s of [-1,1]){const leg=new T.Bone();leg.position.set(s*d.hip*.57,.82,0);pivot.add(leg);leg.rotation.z=s*.07;const knee=new T.Bone();knee.position.y=-.39;leg.add(knee);const foot=new T.Bone();foot.position.y=-.38;knee.add(foot);legs.push({leg,knee,foot});bones.push(leg,knee,foot);}
+ appendCivilianWrists268(T,arms,bones);
  const mesh=mark(new T.SkinnedMesh(bodyGeometry,applyNpcMaterial267(t.bodyMat,'surface')),'Connected period body');mesh.frustumCulled=true;mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.89,0),1.35);root.add(mesh);root.updateWorldMatrix(true,true);const skeleton=new T.Skeleton(bones);mesh.bind(skeleton);
  const outline=mark(new T.SkinnedMesh(bodyGeometry,t.skinInk),'Articulated ink silhouette');outline.frustumCulled=true;outline.boundingSphere=new T.Sphere(new T.Vector3(0,.89,0),1.35);outline.castShadow=outline.receiveShadow=false;root.add(outline);root.updateWorldMatrix(true,true);outline.bind(skeleton,mesh.bindMatrix);
  const wardrobe=mark(new T.SkinnedMesh(corrected(t.wardrobe),applyNpcMaterial267(t.wardrobeMat,'cloth')),'Fitted relief collar, tunic and pocket layers');wardrobe.boundingSphere=new T.Sphere(new T.Vector3(0,.89,0),1.35);wardrobe.castShadow=false;root.add(wardrobe);root.updateWorldMatrix(true,true);wardrobe.bind(skeleton,mesh.bindMatrix);
  const garments=[];if(t.tailored){mesh.visible=false;mesh.castShadow=false;outline.visible=false;for(const item of t.tailored.pieces){const g=mark(new T.SkinnedMesh(corrected(item.geometry,item.kind==='blouse'?'shirt':item.kind==='trousers'?'pants':/shoe|boot/.test(item.kind)?'shoe':item.kind),applyNpcMaterial267(item.material,item.kind==='skin'?'skin':/shoe|boot/.test(item.kind)?'shoe':'cloth')),'County 251 '+item.kind);g.boundingSphere=new T.Sphere(new T.Vector3(0,.89,0),1.38);root.add(g);root.updateWorldMatrix(true,true);g.bind(skeleton,mesh.bindMatrix);garments.push(g);}}
+ fitCivilianWrists268(T,[mesh,outline,wardrobe,...garments],skeleton,arms);const wristSpring268=createCivilianWristSpring268(arms,root);
  for(const a of arms)a.arm.rotation.z=0;for(const l of legs)l.leg.rotation.z=0;
  head.scale.set(i===0?.96:.93,.94,i===0?.97:.94);
  const face=mark(new T.Mesh(t.head,applyNpcMaterial267(t.faceMat,'skin')),'Individual face sculpt');head.add(face);
@@ -316,6 +319,6 @@ export function createCountyPerson207(T,parent,index=0){
  if(t.hat){const hat=mark(new T.Mesh(t.hat,t.hatMat),'Period work hat');head.add(hat);if(i===1)hat.scale.set(1.10,1,1.10);if(t.visor)head.add(mark(new T.Mesh(t.visor,t.hatMat),'Curved cap visor'));}
  refineNpcSurfaces267(root,null);root.userData.fittedShoulder267=fit;root.updateWorldMatrix(true,true);skeleton.update();
  let phase=(i+1)*.27,until=2.8+i*.21;
- function updateArt(dt=0){phase+=Math.min(.10,Math.max(0,dt));let q=Math.abs(phase-until);if(phase>until+.20)until=phase+3.5+.8*Math.sin(phase*1.17);let f=1-.91*Math.max(0,1-q/.115);for(const eye of eyes)eye.scale.y=f;face.morphTargetInfluences[0]=1-f;}
+ function updateArt(dt=0){wristSpring268(dt);phase+=Math.min(.10,Math.max(0,dt));let q=Math.abs(phase-until);if(phase>until+.20)until=phase+3.5+.8*Math.sin(phase*1.17);let f=1-.91*Math.max(0,1-q/.115);for(const eye of eyes)eye.scale.y=f;face.morphTargetInfluences[0]=1-f;}
  return {root,head,arms,legs,mesh,wardrobe,garments,skeleton,face,hair,eyes,index:i,role:style[0],updateArt,metrics:()=>({role:style[0],bodyVertices:t.body.attributes.position.count,faceVertices:t.head.attributes.position.count,wardrobeVertices:t.wardrobe.attributes.position.count,bones:bones.length,garments:garments.length,shoulderFit267:fit,fidelity267:root.userData.npcFidelity267,connected:true,cached:true})};
 }

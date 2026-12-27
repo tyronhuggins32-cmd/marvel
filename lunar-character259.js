@@ -2,7 +2,7 @@ import {refineNpcSurfaces267,applyNpcMaterial267} from './npc-fidelity267.js?v=2
 // Annual 18 prologue cast. Reference-led original apparel and alien morphs,
 // using the existing project-licensed connected MakeHuman anatomical rigs.
 // No behavior, damage, weapon, target or movement physics logic.
-import {createCivilian249} from './civilian-cast249.js?v=267';
+import {createCivilian249} from './civilian-cast249.js?v=268';
 import {createPerformance,poseCivilian} from './motion-quality.js?v=215';
 import {reducedHeadGeometry252} from './npc-head-lod252.js?v=252';
 

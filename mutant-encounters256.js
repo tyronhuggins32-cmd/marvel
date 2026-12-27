@@ -1,7 +1,7 @@
 // Occasional fictional creature observations in free roam. No entries in
 // the mission enemy roster, damage, pursuit or attack logic. Travel-time
 // chance, one visible actor, bounded ambient motion, and a field notebook.
-import {ANNUAL17_SIGHTINGS256,createAnnualSighting256} from './annual-enemies.js?v=267';
+import {ANNUAL17_SIGHTINGS256,createAnnualSighting256} from './annual-enemies.js?v=268';
 export const MUTANT_NOTE_KEY256='ff.county.mutationNotes256';
 const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
 const safeRand=r=>clamp(Number(r())||0,0,.999999);
@@ -29,7 +29,7 @@ export function createCountyMutantEncounters256(T,scene,{canPlace=()=>true,groun
  const group=new T.Group();group.name='King County · strange resident sightings';scene.add(group);
  const clock=createSightingClock256(random),seen=readNotes(store);
  let actor=null,lastKind=-1,spawns=0,enabled=false,lingering=0;
- function remove(){if(actor){disposeActor(actor.g);actor=null;}lingering=0;}
+ function remove(){if(actor){actor.rig.skeleton?.dispose();disposeActor(actor.g);actor=null;}lingering=0;}
  function reset(){remove();clock.active=false;clock.elapsed=0;clock.distance=0;clock.last=null;clock.delay=16+safeRand(random)*10;clock.misses=0;enabled=false;}
  function choosePoint(p){
   // Ordinary virtual clearings. Bounded sampling uses the same scene
@@ -57,7 +57,7 @@ export function createCountyMutantEncounters256(T,scene,{canPlace=()=>true,groun
   if(canPlace(x,z,1.35)){a.g.position.set(x,groundAt(x,z),z);}else{a.vx*=Math.exp(-dt*8);a.vz*=Math.exp(-dt*8);}
   const pace=Math.hypot(a.vx,a.vz),w=clamp(pace/.5),damp=(o,key,v)=>{o.rotation[key]+=(v-o.rotation[key])*(1-Math.exp(-dt*7));};
   if(pace>.06){const want=Math.atan2(a.vx,a.vz),delta=Math.atan2(Math.sin(want-a.g.rotation.y),Math.cos(want-a.g.rotation.y));a.g.rotation.y+=delta*(1-Math.exp(-dt*2.5));}
-  q.clock+=dt;const breath=Math.sin(q.clock*1.4+a.phase),gait=q.clock*3.4;
+  q.clock+=dt;q.skeletal?.update(dt,q.clock);const breath=Math.sin(q.clock*1.4+a.phase),gait=q.clock*3.4;
   const hunch=[.055,.20,.13,.02,.10,.15][kind];
   damp(q.body,'x',hunch+.025*breath);damp(q.body,'z',.024*Math.sin(gait)*w);q.body.position.y=kind===3?.025+.025*Math.sin(t*2):.013*breath + .012*Math.abs(Math.sin(gait))*w;
   damp(q.head,'x',-.055*breath);damp(q.head,'y',.13*Math.sin(t*.43+a.phase));damp(q.head,'z',.035*Math.sin(t*.74));

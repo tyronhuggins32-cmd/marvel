@@ -13,6 +13,6 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   for(const r of parts)r.root.visible=false;
   const d=createSharonDread(T,s,{mobile:true});for(let i=0;i<10;i++)d.update(.016,i*16,{mood:'pursuit',beat:11,p:{x:0,z:-24},roomApparitions:true});cam.position.set(0,1.5,-17);cam.lookAt(0,.9,-27);renderer.render(s,cam);const e=renderer.domElement.toDataURL('image/png');return {a,e,stats,afterimage:d.visibleFigures,pressure:d.state.pressure};
  });
- assert.deepEqual(err,[]);assert.ok(result.stats.every(q=>q.connected&&q.bones===12));assert(result.afterimage>0);assert.equal(result.pressure,0);
+ assert.deepEqual(err,[]);assert.ok(result.stats.every(q=>q.connected&&q.bones>=12));assert(result.afterimage>0);assert.equal(result.pressure,0);
  for(const [n,key] of [['connected-residents','a'],['afterimages','e']])fs.writeFileSync(path.join(process.env.SCREENSHOT_DIR,n+'.png'),Buffer.from(result[key].split(',')[1],'base64'));console.log('PASS actual WebGL five reference-inspired civilian rigs and harmless afterimages',result.stats.map(q=>[q.role,q.bones,q.faceVertices]),result.afterimage);
  }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

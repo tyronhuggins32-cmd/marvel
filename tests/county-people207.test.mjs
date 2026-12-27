@@ -18,7 +18,7 @@ for(let i=0;i<6;i++){
  const b=new T.Group(),other=createCountyPerson207(T,b,i);scene.add(b);
  assert.equal(person.mesh.geometry,other.mesh.geometry,'cached template');
  assert.notEqual(person.skeleton,other.skeleton,'independent movement rig');
- assert(person.mesh.isSkinnedMesh&&person.skeleton.bones.length===12);
+ assert(person.mesh.isSkinnedMesh&&person.skeleton.bones.length===14);
  const w=person.mesh.geometry.attributes.skinWeight;
  let mixed=0;for(let j=0;j<w.count;j++){assert(Math.abs(w.getX(j)+w.getY(j)+w.getZ(j)+w.getW(j)-1)<.00002);if(w.getY(j)>.01)mixed++}
  assert(mixed>400);

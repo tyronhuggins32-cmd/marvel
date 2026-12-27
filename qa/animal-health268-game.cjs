@@ -1,0 +1,21 @@
+const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+(async()=>{const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
+ const p=await b.newPage({viewport:{width:720,height:390},deviceScaleFactor:1,isMobile:true,hasTouch:true});p.setDefaultTimeout(100000);
+ const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});p.on('console',m=>{if(m.type()==='error'&&/shader|WebGLProgram/i.test(m.text()))errors.push(m.text())});
+ await p.addInitScript(()=>{localStorage.setItem('ff17.graphics.quality','performance');localStorage.setItem('ff17.art.style','illustrated')});
+ for(const [u,f] of Object.entries({'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js':'three160.mjs','https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js':'three170.mjs','https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.17.3/+esm':'rapier.mjs'}))await p.route(u,r=>r.fulfill({path:path.join(process.env.CDN_VENDOR,f),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
+ const wait=(f,a=null)=>p.waitForFunction(f,a,{timeout:100000}),out=process.env.SCREENSHOT_DIR;fs.mkdirSync(out,{recursive:true});
+ await p.goto(process.env.BASE+'/index.html?qa=1&sampleRender=1',{waitUntil:'domcontentloaded'});await wait(()=>!!window.__chapterOneQA?.npcContacts268);
+ await p.evaluate(()=>document.querySelector('#menuPlay').click());await wait(()=>document.body.classList.contains('benFreeRoam'));
+ await p.evaluate(()=>__chapterOneQA.petPreviewFixture());
+ await wait(()=>__chapterOneQA.petState209().available&&document.querySelector('.vitals-pet268')?.textContent.includes('HEALTH 60/60'));
+ const animals=await p.evaluate(()=>({pets:__chapterOneQA.countyArtState().pets,birds:__chapterOneQA.npcContacts268().birds}));
+ assert(animals.pets.every(q=>q.metrics.bones>=21&&q.health>0&&q.health<=q.maxHealth));
+ assert(animals.birds.length===9&&animals.birds.every(q=>q.bones===9&&q.health===20&&q.position.every(Number.isFinite)));
+ await p.keyboard.press('p');await wait(()=>__chapterOneQA.petState209().active&&__chapterOneQA.petState209().weight>.85);
+ const state=await p.evaluate(()=>__chapterOneQA.petState209());assert(Number.isFinite(state.error)&&state.error<.16);
+ const shot=await p.evaluate(()=>__chapterOneQA.gameplayFrame230());fs.writeFileSync(path.join(out,'pet-health.png'),Buffer.from(shot.split(',')[1],'base64'));
+ await p.screenshot({path:path.join(out,'pet-health-hud.png')});
+ console.log({pets:animals.pets.map(q=>({species:q.species,bones:q.metrics.bones,health:q.health,animation:q.animation})),birds:animals.birds.length,pet:state});
+ assert.deepEqual(errors,[]);console.log('PASS integrated pet health, skeletons, bird records, actual pet interaction and HUD.');
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

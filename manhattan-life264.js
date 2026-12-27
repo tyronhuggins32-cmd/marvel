@@ -1,9 +1,10 @@
 // Ambient period Midtown residents and an optional flight-only river circuit.
 // The citizens have gentle velocity-driven locomotion; no attack AI.
-import {createCountyPerson207} from './county-people207.js?v=267';
+import {createCountyPerson207} from './county-people207.js?v=268';
 import {createPerformance,poseCivilian} from './motion-quality.js?v=250';
 import {steerBody} from './movement-physics.js?v=156';
-import {createAuraGestures266} from './living-county266.js?v=266';
+import {stepCrowd268} from './npc-contact268.js?v=268';
+import {createAuraGestures266} from './living-county266.js?v=268';
 const ROUTES=[
  {x:-13.6,z1:35.0,z2:54.5,kind:7},{x:13.6,z1:9.1,z2:27.7,kind:8},
  {x:-13.7,z1:-13.2,z2:3.0,kind:9},{x:13.6,z1:-33.8,z2:-20.0,kind:3},
@@ -91,6 +92,7 @@ export function createManhattanLife264(T,root,colliders,{mobile=false}={}){
    }
    gestures.update(n,dt,playerPosition,look,people.indexOf(n),move.speed);n.rig.updateArt?.(dt);
   }
+  stepCrowd268(people,playerPosition,dt,{canOccupy:(_,x,z)=>clear(x,z),heightAt:()=>.05,playerContact:!flying});
  }
  return {update,people,circuit,courseRings,metrics:()=>({people:people.length,visible:people.filter(n=>n.group.visible).length,reacting,gestures:gestures.metrics(),circuit:{active:circuit.active,index:circuit.index,time:circuit.time,best:circuit.best,complete:circuit.complete,next:RIVER_CIRCUIT264[circuit.index]?.label}})};
 }

@@ -8,7 +8,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
  await p.goto(process.env.BASE+'/story.html?qa=1&part=3&sampleRender=1',{waitUntil:'commit'});await wait(()=>window.__storyQA?.snapshot().state==='ready'&&__storyQA.snapshot().part===3);console.log('STORY READY');
  assert.equal(await p.evaluate(()=>__storyQA.preparePursuit255()),true);
  await wait(()=>__storyQA.snapshot().chase&&__storyQA.pursuitState255().crowd.length>=8);
- let a=await state();assert.ok(a.crowd.every(n=>n.geometry?.connected&&n.geometry.bones===12&&n.geometry.faceVertices>4000));assert.ok(new Set(a.crowd.map(n=>n.design)).size>=4);
+ let a=await state();assert.ok(a.crowd.every(n=>n.geometry?.connected&&n.geometry.bones>=12&&n.geometry.faceVertices>4000));assert.ok(new Set(a.crowd.map(n=>n.design)).size>=4);
  console.log('CONNECTED CAST',a.crowd.map(n=>({design:n.design,pose:n.pose,bones:n.geometry.bones})));
  await p.evaluate(()=>__storyQA.inspectTownPoint(0,15,0));await p.waitForTimeout(450);await shot('street-forward');
  await p.keyboard.down('v');await wait(()=>__storyQA.pursuitState255().lookWeight>.65);await shot('look-back');console.log('LOOK BACK',await p.evaluate(()=>({pose:document.body.dataset.sharonPursuitPose255,text:document.querySelector('#dangerText').textContent,visible:__storyQA.pursuitState255().visible})));await p.keyboard.up('v');await wait(()=>__storyQA.pursuitState255().lookWeight<.25);

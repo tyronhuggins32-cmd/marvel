@@ -8,7 +8,7 @@ if(process.env.CDN_VENDOR)await page.route('https://cdn.jsdelivr.net/npm/three@0
 if(process.env.PREVIOUS_COUNTY)await page.route('**/kings-crossing.js?v=207',r=>r.fulfill({path:process.env.PREVIOUS_COUNTY,contentType:'application/javascript'}));
 await page.goto((process.env.BASE||'http://127.0.0.1:8765')+'/story.html?qa=1');
 const wait=(f,a=null)=>page.waitForFunction(f,a,{timeout:120000});await wait(()=>window.__storyQA&&document.body.dataset.renderState==='ready');
-const art=()=>page.evaluate(()=>__storyQA.openingArtState());let initial=await art();assert(initial.crops===70&&initial.budInstances>1000&&initial.pets.length===2);assert(initial.pets.every(p=>p.art.skinned));assert(initial.farmer?.bones===12);assert(initial.unease<.10);
+const art=()=>page.evaluate(()=>__storyQA.openingArtState());let initial=await art();assert(initial.crops===70&&initial.budInstances>1000&&initial.pets.length===2);assert(initial.pets.every(p=>p.art.skinned));assert(initial.farmer?.bones>=12);assert(initial.unease<.10);
 const shot=async n=>{if(process.env.SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,n+'.png')});};
 await shot('opening');
 await page.keyboard.down('w');await wait(()=>__storyQA.snapshot().speed>.3);await page.keyboard.up('w');

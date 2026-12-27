@@ -29,3 +29,5 @@
  #teamVitals213 .vitals-community,#teamVitals213 .vitals-quiet{font-size:8px;overflow-wrap:break-word}
  #teamVitals213 .county-progress{font-size:8px;line-height:1.25}
 }
+.vitals-pet268{color:#b8efd9;margin-top:4px;font-size:9px;letter-spacing:.045em}
+.vitals-pet268[hidden]{display:none}

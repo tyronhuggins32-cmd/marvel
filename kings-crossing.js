@@ -1,4 +1,4 @@
-import {createStoryNpc267} from './story-npc267.js?v=267';
+import {createStoryNpc267} from './story-npc267.js?v=268';
 import {refineNpcSurfaces267} from './npc-fidelity267.js?v=267';
 import {createHorrorFlow258,beginHorrorTrial258,chooseHorrorTrial258,stepHorrorFlow258,resetHorrorGrace258,horrorFlowState258,createHorrorTrialUI258,createOptionalHorrorClues258,stepOptionalHorrorClue258} from './horror-play258.js?v=258';
 import {TOWN_EXCHANGES227,JULIE_CALL227,BAXTER_CALL227,renderExchange227} from './comic-dialogue227.js?v=227';
@@ -7,17 +7,18 @@ import {createCrossingPlans225,createCrossingSite225,beginCrossingSite225,curren
 import {createHouseAmbient223} from './house-ambient223.js?v=223';
 import {makeCountyLandscape223,createCountyGrounding223} from './county-landscape223.js?v=223';
 import {createCommunityVitals} from './character-vitals213.js?v=213';
-import {createCountyPerson207} from './county-people207.js?v=267';
-import {createCountyPet207} from './county-pets207.js?v=207';
-import {createCountyAmbient207,stepCountyAmbient207,countyStreetHeight207} from './county-ambient207.js?v=267';
+import {createCountyPerson207} from './county-people207.js?v=268';
+import {createCountyPet207} from './county-pets207.js?v=268';
+import {createCountyAmbient207,stepCountyAmbient207,countyStreetHeight207} from './county-ambient207.js?v=268';
 import {createInkArchitecture} from './ink-architecture200.js?v=266';
 import {createContextPresentation,startContext,stepContext} from './cinematic-motion.js?v=161';
 import {createPerformance,stepPerformance,sampleFoot,solveLeg,poseSecondary} from './motion-quality.js?v=215';
 import {buildTrafficVehicle,buildSharonRoadster,PERIOD_TRAFFIC} from './vehicle-models.js?v=262';
 import {steerBody,clearMotion} from './movement-physics.js?v=156';
+import {stepCrowd268,crowdAllows268} from './npc-contact268.js?v=268';
 import {createHorrorAtmosphere} from './horror-atmosphere.js?v=180';
 import {createSharonDread} from './sharon-dread.js?v=258';
-import {createPursuitResident255,createPursuitReadout255,stepPursuitReadout255,residentPose255} from './pursuit-presentation255.js?v=267';
+import {createPursuitResident255,createPursuitReadout255,stepPursuitReadout255,residentPose255} from './pursuit-presentation255.js?v=268';
 import {createSharedTownWorld,SHARED_TOWN_WORLD_ID,KINGSCROSSING_GARAGE_SITE} from './shared-town-world.js?v=265';
 import {createAdvancedNPCBehavior} from './advanced-npc-behavior.js?v=157';
 // Annual 17, pp. 7–18. Both Sharon's chapters and the hero world use these anchors.
@@ -349,7 +350,7 @@ export function createKingsCrossing(T, scene, {player=new T.Group(), mobile=fals
   // The existing comic transformation keeps exactly the same story timing
   // and movement; only its displayed dog model is replaced. Old art was -Z.
   const dogArt=heroes?null:createCountyPet207(T,'dog',{phase:2.5});
-  if(dogArt){dog.add(dogArt.root);dogArt.root.rotation.y=Math.PI;refineNpcSurfaces267(dogArt.root,'surface');}
+  if(dogArt){dog.userData.vitals={health:60,maxHealth:60,stamina:100};dog.add(dogArt.root);dogArt.root.rotation.y=Math.PI;refineNpcSurfaces267(dogArt.root,'surface');}
   const ambientAnimals=[];
   if(!heroes){
     for(const [species,phase,candidates] of [['cat',1.7,[[9.1,-9.3],[7.4,-4],[7.4,-13],[6.3,-12]]],['dog',3.5,[[-12.1,-23.2],[-7.4,-20],[-7.4,-12],[-6.3,-25]]]]){
@@ -552,6 +553,7 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     roomLamp.intensity=night&&Math.hypot(p.x-room.x,p.z-room.z)<11?(mood==='dream'?4.2:8)*flicker:0;
     alleyLamp.intensity=night&&Math.hypot(p.x-22.1,p.z-windowZ)<13?9*flicker:0;
     boothLamp.intensity=night?(mood==='call'?3:10)*flicker:0;
+    if(!responseOpen&&!transition&&!chase&&!horrorFlow258.trial)stepCrowd268(actors.map(actor=>({actor,mobile:actor.name==='Resident',radius:actor.root.scale.x<.8?.23:.33})),p,dt,{canOccupy:(_,x,z,r)=>fits(x,z,r),heightAt:countyStreetHeight207,playerRadius:.36});
     const pace=p.distanceTo(previousPosition)/Math.max(dt,.001);previousPosition.copy(p);
     if(part3&&beat<11){const side=stepOptionalHorrorClue258(horrorFlow258,optionalHorror258,dt,{x:p.x,z:p.z,speed:pace,paused:responseOpen||!!transition||!!horrorFlow258.trial});if(side){sound.cue('cut');onObservation?.(side.note);}}
     function animateResident(a,speed){a.countyRig?.updateArt?.(dt);const p=stepPerformance(a.performance,dt,speed),b=poseSecondary(p),context=stepContext(a.context,dt,speed<.30),d=(o,k,v)=>{if(o)o.rotation[k]=T.MathUtils.damp(o.rotation[k],v,13,dt)};
@@ -666,5 +668,5 @@ for(let k=0;k<5;k++)box(town,.08,.75,.08,bedHead,bedX-.7+k*.35,.54,bedZ-1.39);
     return {...safe};
   }
   if(!deferStart){started=false;beginStory();}
-  return {streetSurfaces260:baseWorld.streetSurfaces||[],lampAnchors260:streetLamps.map(l=>({x:l.x,y:4.15,z:l.z})),fits,update,reportPursuitFrame255,get pursuitReadout255(){return pursuitReadout255},pursuitState255:()=>({...pursuitReadout255,crowd:crowd.filter(a=>a.root.visible).map(a=>({name:a.root.name,design:a.countyRig?.index,position:a.root.position.toArray(),pose:a.root.userData.pursuitPose255||'still',geometry:a.countyRig?.metrics()})),afterimages:dread.visibleFigures}),preparePursuit255(){if(typeof location==='undefined'||!new URLSearchParams(location.search).has('qa'))return false;beginStory({preservePosition:true});cancelCrossingSite225(crossingSite225);crossingFinish225=null;beat=11;part3=true;onPart3?.();moveTo(22.2,9.7,-Math.PI/2);beginPursuit();objective();return true;},npcBehavior,sharonGroundHeight229,updateScenery,houseAmbience223:houseAmbience223.metrics,communityState:()=>storyCommunity.summary("story:"),countyArtState:()=>({actors:actors.filter(a=>Number.isInteger(a.root.userData.countyDesign)).map(a=>({name:a.name,design:a.root.userData.countyDesign,position:a.root.position.toArray(),visible:a.root.visible})),pets:ambientAnimals.map(q=>({species:q.species,visible:q.g.visible,position:q.g.position.toArray(),metrics:q.actor.metrics()}))}),landmarks:L,solids,sharedSolids:baseSolids,sharedWorldId:baseWorld.id,sharedHomes:baseWorld.townHomes.length,encounterSites:events.map(e=>({name:e.name,x:e.x,z:e.z,radius:e.name==='Public telephone'?1.05:1.60})),beginStory,beginPartThree,recoverAtHotel,get started(){return started},get threatPressure(){return threatPressure},get dreadState(){return {visibleFigures:dread.visibleFigures,age:dread.age,...dread.state}},setPaused:sound.setPaused,setMuted:sound.setMuted,get muted(){return sound.muted},get talking(){return responseOpen||!!transition||!!horrorFlow258.trial},get dialogueOpen(){return responseOpen||!!horrorFlow258.trial},part3Flow258:()=>horrorFlowState258(horrorFlow258),get dialogueActor(){return responseOpen?events[beat]?.actor?.root||null:null},get beat(){return beat},get finished(){return finish},get part(){return beat>=5?3:2},get mood(){return mood},get chase(){return chase},get target(){return currentCrossingPoint225(crossingSite225)||events[beat]},indoorAt225(x,z){return interiors.some(it=>Math.abs(x-it.x)<it.d/2-.13&&Math.abs(z-it.z)<it.w/2-.13);},indoorBounds225(x,z){const it=interiors.find(b=>Math.abs(x-b.x)<b.d/2-.13&&Math.abs(z-b.z)<b.w/2-.13);return it?{minX:it.x-it.d/2+.42,maxX:it.x+it.d/2-.42,minZ:it.z-it.w/2+.42,maxZ:it.z+it.w/2-.42}:null;},crossingState225:()=>({...crossingSiteState225(crossingSite225),art:crossingArt225.metrics(),horror:horrorArt226.metrics(),morph}),town};
+  return {canWalk268(from,x,z){return crowdAllows268([...actors.filter(a=>a.name!=='Silent resident'),...ambientAnimals.map(actor=>({actor,radius:actor.radius,height:.50}))],from,x,z,{radius:.30,height:1.54});},streetSurfaces260:baseWorld.streetSurfaces||[],lampAnchors260:streetLamps.map(l=>({x:l.x,y:4.15,z:l.z})),fits,update,reportPursuitFrame255,get pursuitReadout255(){return pursuitReadout255},pursuitState255:()=>({...pursuitReadout255,crowd:crowd.filter(a=>a.root.visible).map(a=>({name:a.root.name,design:a.countyRig?.index,position:a.root.position.toArray(),pose:a.root.userData.pursuitPose255||'still',geometry:a.countyRig?.metrics()})),afterimages:dread.visibleFigures}),preparePursuit255(){if(typeof location==='undefined'||!new URLSearchParams(location.search).has('qa'))return false;beginStory({preservePosition:true});cancelCrossingSite225(crossingSite225);crossingFinish225=null;beat=11;part3=true;onPart3?.();moveTo(22.2,9.7,-Math.PI/2);beginPursuit();objective();return true;},npcBehavior,sharonGroundHeight229,updateScenery,houseAmbience223:houseAmbience223.metrics,communityState:()=>storyCommunity.summary("story:"),countyArtState:()=>({actors:actors.filter(a=>Number.isInteger(a.root.userData.countyDesign)).map(a=>({name:a.name,design:a.root.userData.countyDesign,position:a.root.position.toArray(),visible:a.root.visible})),pets:ambientAnimals.map(q=>({species:q.species,visible:q.g.visible,position:q.g.position.toArray(),health:q.health,maxHealth:q.maxHealth,stamina:q.stamina,animation:q.animation,metrics:q.actor.metrics()}))}),landmarks:L,solids,sharedSolids:baseSolids,sharedWorldId:baseWorld.id,sharedHomes:baseWorld.townHomes.length,encounterSites:events.map(e=>({name:e.name,x:e.x,z:e.z,radius:e.name==='Public telephone'?1.05:1.60})),beginStory,beginPartThree,recoverAtHotel,get started(){return started},get threatPressure(){return threatPressure},get dreadState(){return {visibleFigures:dread.visibleFigures,age:dread.age,...dread.state}},setPaused:sound.setPaused,setMuted:sound.setMuted,get muted(){return sound.muted},get talking(){return responseOpen||!!transition||!!horrorFlow258.trial},get dialogueOpen(){return responseOpen||!!horrorFlow258.trial},part3Flow258:()=>horrorFlowState258(horrorFlow258),get dialogueActor(){return responseOpen?events[beat]?.actor?.root||null:null},get beat(){return beat},get finished(){return finish},get part(){return beat>=5?3:2},get mood(){return mood},get chase(){return chase},get target(){return currentCrossingPoint225(crossingSite225)||events[beat]},indoorAt225(x,z){return interiors.some(it=>Math.abs(x-it.x)<it.d/2-.13&&Math.abs(z-it.z)<it.w/2-.13);},indoorBounds225(x,z){const it=interiors.find(b=>Math.abs(x-b.x)<b.d/2-.13&&Math.abs(z-b.z)<b.w/2-.13);return it?{minX:it.x-it.d/2+.42,maxX:it.x+it.d/2-.42,minZ:it.z-it.w/2+.42,maxZ:it.z+it.w/2-.42}:null;},crossingState225:()=>({...crossingSiteState225(crossingSite225),art:crossingArt225.metrics(),horror:horrorArt226.metrics(),morph}),town};
 }

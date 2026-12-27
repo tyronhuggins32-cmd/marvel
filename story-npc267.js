@@ -1,7 +1,7 @@
 // Remaining Annual 17 encounter models: replace the old isolated primitive
 // bodies with the shared licensed, connected anatomical rig. Both remain
 // fully clothed and preserve original story dimensions and interaction roles.
-import {createCivilian249} from './civilian-cast249.js?v=267';
+import {createCivilian249} from './civilian-cast249.js?v=268';
 import {applyNpcMaterial267} from './npc-fidelity267.js?v=267';
 export function createStoryNpc267(T,parent,kind){
  const cook=kind==='cook',d=cook?

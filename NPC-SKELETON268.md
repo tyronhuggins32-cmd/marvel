@@ -1,0 +1,9 @@
+# NPC skeleton and secondary articulation
+
+- Shared County/generic civilian factory (including pursuit, named cook/child, restored residents, lunar cast): original twelve weighted bones retained at their original indices, two weighted wrist/palm bones appended. Preserve authored geometry, rest silhouette, material masks, and arm/leg pose controllers. Cached geometry uses four normalized skin influences, moves only existing elbow weight into the matching wrist where rest-space hand distance warrants it; wrists have constrained spring response to elbow motion and contact bracing. This is secondary motion, not movement authority.
+- Seven Annual 17/18 enemies and six optional sighting creature forms: original procedural joint meshes now use a real hierarchical set of bones with one skeleton per actor. Elbow/knee neighborhood vertices blend between both joint influences, including associated ink contours. Additional rigid facial details and fins follow bone attachments. The separately authored overlapping loft segments remain visible in some extreme poses; this is not a new watertight creature sculpt.
+- Julie and seven court roles already use connected weighted wrist/leg skeletons; existing choreography is preserved. Their rig architecture is not replaced here.
+- No combat logic, NPC damage, AI decisions, or movement changes in this isolated rig pass.
+
+## Verification
+15 County variant wrist weights, finite skin vertices in 13 creature forms, original 28 enemy presentation clips, cache/material and authored gait assertions. WebGL renders in 33 representative models at front, rear, posed three-quarter, human portraits. Render inspection shows hands remain attached and posed creatures remain recognizable; existing procedural segmentation remains visible at some joint extremes. No physical hardware or full campaign performance guarantee.

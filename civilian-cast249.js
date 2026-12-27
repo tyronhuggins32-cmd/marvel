@@ -1,3 +1,4 @@
+import {appendCivilianWrists268,fitCivilianWrists268,createCivilianWristSpring268} from './npc-skeleton268.js?v=268';
 // Five generic civilian archetypes, connected anatomical skinning and fitted
 // costume relief. Reuses the existing authorized sculpt library; no new
 // collision, AI, animation controller or prop/gameplay behaviour.
@@ -87,7 +88,7 @@ function smoothHair249(v){const t=clamp01((v-.50)/.32);return t*t*(3-2*t);}
 function bodyMaterial(T,i,d,style,attilan){
  const m=new T.MeshStandardMaterial({color:0xffffff,roughness:.84,metalness:0});m.name=style[0]+' tailored fabric and skin';
  m.onBeforeCompile=s=>{
-  s.vertexShader='varying vec3 cp; varying float ca;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncp=position;vec4 a=step(vec4(1.5),skinIndex)*(1.-step(vec4(5.5),skinIndex));ca=dot(a,skinWeight);');
+  s.vertexShader='varying vec3 cp; varying float ca;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncp=position;vec4 a=step(vec4(1.5),skinIndex)*(1.-step(vec4(5.5),skinIndex))+step(vec4(11.5),skinIndex);ca=dot(a,skinWeight);');
   const ls=[
    '#include <color_fragment>',
    'vec3 p=cp;float x=abs(p.x),y=p.y,z=p.z,front=smoothstep(.024,.105,z),arm=smoothstep(.22,.72,ca);',
@@ -187,11 +188,13 @@ export function createCivilian249(T,parent,d,attilan=false){
  const arms=[],legs=[],bones=[pivot,head];
  for(let s of [-1,1]){const arm=new T.Bone();arm.position.set(s*shape.shoulder,1.36-npcShoulderDrop267(fit),0);pivot.add(arm);arm.rotation.z=s*.49;const elbow=new T.Bone();elbow.position.y=-(t.pilot?CIVILIAN_BODY251_RIG.upper:.266);arm.add(elbow);arms.push({arm,elbow});bones.push(arm,elbow);}
  for(let s of [-1,1]){const leg=new T.Bone();leg.position.set(s*shape.hip*.57,.82,0);pivot.add(leg);leg.rotation.z=s*.07;const knee=new T.Bone();knee.position.y=-.39;leg.add(knee);const foot=new T.Bone();foot.position.y=-.38;knee.add(foot);legs.push({leg,knee,foot});bones.push(leg,knee,foot);}
+ appendCivilianWrists268(T,arms,bones);
  const mesh=mark(new T.SkinnedMesh(bodyGeometry,applyNpcMaterial267(t.bodyMat,'surface')),'Connected civilian sculpt');mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),1.35);root.add(mesh);root.updateWorldMatrix(true,true);const skeleton=new T.Skeleton(bones);mesh.bind(skeleton);
  const outline=mark(new T.SkinnedMesh(bodyGeometry,t.skinInk),'Articulated silhouette');outline.boundingSphere=new T.Sphere(new T.Vector3(0,.90,0),1.35);outline.castShadow=outline.receiveShadow=false;root.add(outline);root.updateWorldMatrix(true,true);outline.bind(skeleton,mesh.bindMatrix);
  if(t.male){mesh.visible=false;mesh.castShadow=false;outline.visible=false;}
  const garments=t.garments.map(({g,mat,kind})=>{const m=mark(new T.SkinnedMesh(corrected(g,kind==='boots'?'shoe':kind),applyNpcMaterial267(mat,kind==='skin'?'skin':kind==='boots'?'shoe':'cloth')),g.userData.layer||mat.name||kind);m.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),1.40);m.castShadow=!!t.male;root.add(m);root.updateWorldMatrix(true,true);m.bind(skeleton,mesh.bindMatrix);return m;});
  const wardrobe=mark(new T.SkinnedMesh(corrected(t.wardrobe),applyNpcMaterial267(t.wardrobeMat,'cloth')),'Fitted collar and cloth relief');wardrobe.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),1.35);wardrobe.castShadow=false;root.add(wardrobe);root.updateWorldMatrix(true,true);wardrobe.bind(skeleton,mesh.bindMatrix);
+ fitCivilianWrists268(T,[mesh,outline,wardrobe,...garments],skeleton,arms);const wristSpring268=createCivilianWristSpring268(arms,root);
  for(const a of arms)a.arm.rotation.z=0;for(const l of legs)l.leg.rotation.z=0;
  head.scale.set(i===0?.96:.93,.94,i===0?.97:.94);
  const face=mark(new T.Mesh(t.head,applyNpcMaterial267(t.faceMat,'skin')),'Textured individualized anatomical face with eyelids and ears');head.add(face);
@@ -201,7 +204,7 @@ export function createCivilian249(T,parent,d,attilan=false){
  const accessories=attachPortraitDetails266(T,head,t);refineNpcSurfaces267(root,null);
  root.updateWorldMatrix(true,true);skeleton.update();
  let age=(i+1)*.27,next=2.8+i*.21;
- function updateArt(dt=0){age+=Math.min(.10,Math.max(0,dt));const q=Math.abs(age-next);if(age>next+.20)next=age+3.5+.8*Math.sin(age*1.17);const blink=Math.max(0,1-q/.115),f=1-.91*blink;face.morphTargetInfluences[0]=blink;face.morphTargetInfluences[1]=.12+.14*Math.sin(age*.42+i);face.morphTargetInfluences[2]=.16+.13*Math.cos(age*.56+i*.4);for(const eye of eyes){eye.scale.y=f;eye.rotation.y=.075*Math.sin(age*.53+i);eye.rotation.x=.035*Math.cos(age*.63+i);}}
+ function updateArt(dt=0){wristSpring268(dt);age+=Math.min(.10,Math.max(0,dt));const q=Math.abs(age-next);if(age>next+.20)next=age+3.5+.8*Math.sin(age*1.17);const blink=Math.max(0,1-q/.115),f=1-.91*blink;face.morphTargetInfluences[0]=blink;face.morphTargetInfluences[1]=.12+.14*Math.sin(age*.42+i);face.morphTargetInfluences[2]=.16+.13*Math.cos(age*.56+i*.4);for(const eye of eyes){eye.scale.y=f;eye.rotation.y=.075*Math.sin(age*.53+i);eye.rotation.x=.035*Math.cos(age*.63+i);}}
  return {root,head,arms,legs,mesh,wardrobe,garments,skeleton,face,hair,eyes,index:t.faceId,role:style[0],updateArt,metrics:()=>({role:style[0],style:t.faceId,baseStyle:i,wardrobe266:t.variant?.wardrobe||'legacy',portraitAccessories:accessories.length,shoulderFit267:fit,fidelity267:root.userData.npcFidelity267,attilan,palette:[d.shirt,d.pants,d.hair,d.skin],bodyVertices:t.body.attributes.position.count,anatomy251:t.pilot,anatomy253:!!t.male,sourceRole253:t.male?.sourceRole??null,garmentVertices:garments.map(m=>m.geometry.attributes.position.count),faceVertices:t.head.attributes.position.count,wardrobeVertices:t.wardrobe.attributes.position.count,bones:bones.length,connected:true,finite:bones.every(b=>b.matrixWorld.elements.every(Number.isFinite)),eyes:eyes.map(e=>e.scale.y)})};
 }
 

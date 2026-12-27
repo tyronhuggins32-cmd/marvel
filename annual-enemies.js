@@ -1,3 +1,4 @@
+import {bindCreatureSkeleton268} from './npc-skeleton268.js?v=268';
 import {refineNpcSurfaces267,applyNpcMaterial267} from './npc-fidelity267.js?v=267';
 // Annual 17 pp. 29–30 (Skrulls), 31–36 (transformed residents).
 // Original comic-inspired, articulated visual assets; no comic scans are bundled.
@@ -127,7 +128,7 @@ function loft(T,root,profile,mat,{detail=32,fold=0,grain=0,scales=false}={}){
 function mesh(T,root,geo,mat,x=0,y=0,z=0,sx=1,sy=1,sz=1){const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;root.add(o);return o}
 function ell(T,root,mat,x,y,z,sx,sy,sz){const g=new T.SphereGeometry(1,24,16);if(mat.vertexColors){const colors=new Float32Array(g.attributes.position.count*3).fill(1);g.setAttribute('color',new T.BufferAttribute(colors,3))}return mesh(T,root,g,mat,x,y,z,sx,sy,sz)}
 function line(T,root,mat,points,rad=.008){const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));const o=mesh(T,root,new T.TubeGeometry(curve,18,rad,5,false),mat);return o}
-function joint(T,root,x,y,z){let g=new T.Group();g.position.set(x,y,z);root.add(g);return g}
+function joint(T,root,x,y,z){let g=new T.Bone();g.position.set(x,y,z);root.add(g);return g}
 function profile(T,root,mat,rings,kind,detail=32){return loft(T,root,rings,mat,{detail,fold:kind===0?.028:kind===1?.023:.013,grain:kind===2?.017:.008,scales:kind===2})}
 
 function makeMutant(T,body,kind){
@@ -383,12 +384,12 @@ function createFX(T,root,color){
 export function createAnnualEnemy(T,{mutant=true,kind=0}={}){
  kind=clamp(kind|0,0,annualEnemyKindCount(mutant)-1);
  const g=new T.Group();g.name=mutant?['Azure transformed resident','Violet transformed resident','Olive transformed resident','Crimson winged transformed resident'][kind]:['Violet Skrull','Amber Skrull','Azure Skrull'][kind];
- const body=new T.Group();g.add(body);
+ const body=new T.Bone();body.name="Creature root bone";g.add(body);
  const rig=mutant?(kind===3?makeCrimson(T,body):makeMutant(T,body,kind)):makeSkrull(T,body,kind);
- g.scale.set(...rig.scale);refineNpcSurfaces267(body,'surface');
+ g.scale.set(...rig.scale);refineNpcSurfaces267(body,'surface');const skeletal=bindCreatureSkeleton268(T,body,rig);
  const fx=createFX(T,g,rig.light);
  const {arms,forearms,legs,knees}=rig;
- return {g,arms,forearms,legs,knees,mutant,kind,visualRig:{...rig,...fx,body,clock:0}};
+ return {g,arms,forearms,legs,knees,mutant,kind,visualRig:{...rig,...fx,body,skeletal,skeleton:skeletal.skeleton,clock:0}};
 }
 export const createComicEnemy=createAnnualEnemy;
 
@@ -430,7 +431,7 @@ const poseDamp=(T,v,k,dt)=>T.MathUtils.damp(v,k,13,dt);
 export function applyComicEnemyPose(T,e,c,t,dt,base={}){
  const q=e.visualRig;if(!q)return;
  const phase=clamp(t),w=c?Math.sin(pi*phase)**.75:0,p=c?stylePoses[c.style]??stylePoses.pulse:stylePoses.pulse;
- const clock=q.clock=(q.clock??0)+Math.max(0,dt);
+ const clock=q.clock=(q.clock??0)+Math.max(0,dt);q.skeletal?.update(dt,clock,1-w*.5);
  const bounce=w*Math.sin(phase*pi*2);
  const a=q.body;
  a.rotation.x=poseDamp(T,a.rotation.x,(e.mutant?(e.kind===1?.14:e.kind===2?.10:.035):0)+p[0]*w,dt);
@@ -595,7 +596,7 @@ function sightingInk256(T,body,kind){
 // Draw-call consolidation stays inside the same articulated joint. Skin
 // surfaces and ink outlines retain their separate original local coordinates.
 function batchSightingArt256(T,root){
- for(const child of [...root.children])if(child.isGroup)batchSightingArt256(T,child);
+ for(const child of [...root.children])if(child.isGroup||child.isBone)batchSightingArt256(T,child);
  const bins=new Map();
  for(const m of root.children){if(!m.isMesh||m.children.length||Array.isArray(m.material)||m.material?.vertexColors||m.material?.transparent||!m.geometry.attributes.normal)continue;const key=m.material.uuid;if(!bins.has(key))bins.set(key,[]);bins.get(key).push(m);}
  for(const list of bins.values()){
@@ -607,9 +608,9 @@ function batchSightingArt256(T,root){
  }
 }
 export function createAnnualSighting256(T,index=0){
- const kind=clamp(index|0,0,ANNUAL17_SIGHTINGS256.length-1),g=new T.Group(),body=new T.Group();
+ const kind=clamp(index|0,0,ANNUAL17_SIGHTINGS256.length-1),g=new T.Group(),body=new T.Bone();body.name="Creature root bone";
  g.name='Annual 17 sighting · '+ANNUAL17_SIGHTINGS256[kind].name;g.add(body);
  const base=kind===4?0:kind===5?1:kind,rig=base===3?makeCrimson(T,body):makeMutant(T,body,base);
- refineSighting256(T,body,rig,kind);sightingInk256(T,body,kind);batchSightingArt256(T,body);g.scale.set(...rig.scale);refineNpcSurfaces267(body,'surface');
- return {g,kind,rig:{...rig,body,clock:0},profile:ANNUAL17_SIGHTINGS256[kind]};
+ refineSighting256(T,body,rig,kind);sightingInk256(T,body,kind);batchSightingArt256(T,body);g.scale.set(...rig.scale);refineNpcSurfaces267(body,'surface');const skeletal=bindCreatureSkeleton268(T,body,rig);
+ return {g,kind,rig:{...rig,body,skeletal,skeleton:skeletal.skeleton,clock:0},profile:ANNUAL17_SIGHTINGS256[kind]};
 }
