@@ -116,10 +116,13 @@ import {streetMaterial223} from './street-surface223.js?v=264';
 import {createOpeningLandscape,nearbyStrandedNote,recordStrandedNote} from './opening-landscape207.js?v=207';
 import {createInvestigationDirector} from './sharon-investigation.js?v=262';
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import {createGpuPacer271} from './gpu-pacing271.js?v=271';
-import {createRenderBudget271} from './render-budget271.js?v=271';
+import {createScreenLod272} from './screen-lod272.js?v=272';
+import {createMaterialAtlas272} from './material-atlas272.js?v=272';
+import {createRigidBatches272} from './rigid-batches272.js?v=272';
+import {createGpuPacer271} from './gpu-pacing271.js?v=272';
+import {createRenderBudget271} from './render-budget271.js?v=272';
 import {createStaticBatches271} from './static-batches271.js?v=271';
-import {createAnnualComicRenderer,readComicStyle,saveComicStyle,COMIC_STYLES} from './annual-comic-render.js?v=271';
+import {createAnnualComicRenderer,readComicStyle,saveComicStyle,COMIC_STYLES} from './annual-comic-render.js?v=272';
 import {createSharonSculpt} from './sharon-model.js?v=243';
 import {sampleFence244,fenceAngle244,captureFencePose244} from './sharon-fence244.js?v=244';
 import {GATE_DURATION262,gatePath262,gateBody262,gateContact262,solveContact262,gateCamera262} from './sharon-gate262.js?v=262';
@@ -128,7 +131,7 @@ import {createHorrorAtmosphere} from './horror-atmosphere.js?v=180';
 import {createOpeningProgress,nextOpeningAction,nearbyOpeningAction,advanceOpening,finishTruck,createShovePresentation,startShove,stepShove} from './opening-play.js?v=163';
 import {createContextPresentation,startContext,stepContext} from './cinematic-motion.js?v=161';
 import {createTownTree,createRoadsideMeadow} from './environment-polish.js?v=178';
-import {readQuality,QUALITY_PRESETS,applyVisualQuality,qualityFrame262,qualityPixelBudget} from './visual-quality.js?v=271';
+import {readQuality,QUALITY_PRESETS,applyVisualQuality,qualityFrame262,qualityPixelBudget} from './visual-quality.js?v=272';
 import {createSceneryVFX260} from './scenery-vfx260.js?v=260';
 import {createInkArchitecture} from './ink-architecture200.js?v=200';
 import {VoiceDirector} from './voice-director.js?v=227';
@@ -139,7 +142,7 @@ import {poseSharonPursuit255} from './pursuit-presentation255.js?v=267';
 import {buildSharonRoadster,buildFarmTruck} from './vehicle-models.js?v=262';
 import {buildSharonHead,createStoryCharacterShell} from './annual-models.js?v=215';
 import {createPerformance,stepPerformance,sampleFoot,poseSecondary,solveLeg,plantedFoot} from './motion-quality.js?v=217';
-const mobileGPU=matchMedia('(pointer:coarse)').matches||/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);let firstFrameRendered=false,graphicsMode=readQuality();
+const mobileGPU=matchMedia('(pointer:coarse)').matches||/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);let firstFrameRendered=false,graphicsMode=readQuality(undefined,mobileGPU);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab2bd);scene.fog=new THREE.FogExp2(0x9ab2bd,.0075);
 const camera=new THREE.PerspectiveCamera(mobileGPU?64:60,innerWidth/innerHeight,.1,200);let renderer;
 try{renderer=new THREE.WebGLRenderer({antialias:!mobileGPU&&graphicsMode!=='performance',powerPreference:'high-performance',alpha:false,stencil:false,depth:true});}catch(err){document.body.dataset.renderState='webgl-init-failed';throw err}
@@ -671,7 +674,7 @@ function progressSurvival(dt,t){
  const pursuit255=townChapter?.pursuitReadout255;const flow=townChapter?.part3Flow258?.();horrorHUD258.hidden=townChapter?.part!==3||!!flow?.trial||townFinished||notesOpen;if(!horrorHUD258.hidden&&flow){horrorHUD258.querySelector('i').style.width=Math.round(flow.composure*100)+'%';const target=townChapter.target;const meters=target?Math.round(Math.hypot(bean.position.x-target.x,bean.position.z-target.z)):0;horrorHUD258.querySelector('span').textContent=(target?(meters>3?'Next clue · '+meters+' m':'Clue nearby'):'Stay on the line')+' · Notes '+flow.optional.length+'/3';} dangerText.dataset.warning=String(!!pursuit255?.warning);dangerText.textContent=survival.phase!=='alive'?'':survival.grace>0?'RECOVERING · LORD’S HOTEL':townChapter?.chase&&flow?.grace>0?'TAKE A BREATH · KEEP MOVING':townChapter?.chase&&pursuit255?.text?(flow?.damagePressure>0?'COMPOSURE LOW · KEEP GOING':pursuit255.text):pressure>.20?'SOMETHING IS HERE · LEAVE THE DISTORTION':!townChapter&&opening.truck?'TRUCK APPROACHING · STAY CLEAR':survival.health<35?'HEALTH LOW':'';
  updateSurvivalHUD();
 }
-const storyGpuPacer271=createGpuPacer271(renderer,mobileGPU);
+const storyGpuPacer271=createGpuPacer271(renderer,mobileGPU);const ruralAtlas272=createMaterialAtlas272(THREE,scene,renderer),townAtlas272=createMaterialAtlas272(THREE,scene,renderer),storyRigid272=createRigidBatches272(THREE,renderer),storyLod272=createScreenLod272(THREE);if(mobileGPU)storyLod272.prefetch([bean,farmer]);comicRenderer.setSceneScale(visualQuality.ratio/Math.max(.01,renderer.getPixelRatio()));
 const storyRenderBudget271=createRenderBudget271(THREE,{mobile:mobileGPU});
 storyRenderBudget271.register(scene.children.filter(o=>o.isMesh||o===roadsideRoot));
 storyRenderBudget271.protect([ruralGround,bean,car,truck,farmer,...ruralPets.map(p=>p.g)]);
@@ -679,8 +682,8 @@ const storyBatches271=createStaticBatches271(THREE,scene),drawStory271=comicRend
 comicRenderer.render=(sc,cam)=>{
  sc.updateWorldMatrix(false,false);for(const child of sc.children)if(child.visible)child.updateMatrixWorld(true);
  const auto=sc.matrixWorldAutoUpdate;sc.matrixWorldAutoUpdate=false;
- try{if(townChapter?.town)storyRenderBudget271.register([townChapter.town]);storyRenderBudget271.prepare();storyBatches271.begin(storyRenderBudget271.entries);storyRenderBudget271.begin(sc,cam,{mode:graphicsMode,pressure:visualQuality.avg,viewportHeight:innerHeight});return drawStory271(sc,cam);}
- finally{storyRenderBudget271.end();storyBatches271.end();sc.matrixWorldAutoUpdate=auto;}
+ try{if(townChapter?.town)storyRenderBudget271.register([townChapter.town]);storyRenderBudget271.prepare();if(mobileGPU)(townChapter?townAtlas272:ruralAtlas272).begin(storyRenderBudget271.entries);if(mobileGPU)storyLod272.prepare(cam,innerHeight*visualQuality.ratio);if(mobileGPU)storyRigid272.begin([bean,farmer,car,truck],cam,m=>storyLod272.choose(m));if(mobileGPU)storyLod272.begin([bean,farmer],cam,{sceneHeight:innerHeight*visualQuality.ratio,mobile:true,prepared:true});storyBatches271.begin(storyRenderBudget271.entries);storyRenderBudget271.begin(sc,cam,{mode:graphicsMode,pressure:visualQuality.avg,viewportHeight:innerHeight});return drawStory271(sc,cam);}
+ finally{storyRenderBudget271.end();storyLod272.end();storyRigid272.end();storyBatches271.end();ruralAtlas272.end();townAtlas272.end();sc.matrixWorldAutoUpdate=auto;}
 };
 camera.position.set(-5.25,3.1,-7.60+ruralOffset);camera.lookAt(bean.position.x,1.6,bean.position.z);comicRenderer.render(scene,camera);presentPanel(0,2600);const sharonPerformance=createPerformance('Sharon'),sharonContext=createContextPresentation(),storyCamFocus=bean.position.clone().add(new THREE.Vector3(0,1.25,0));
 function commitOpeningAction(q){
@@ -735,7 +738,7 @@ function beginTownInvestigation(event,done){
 }
 
 const qaSampleRender255=new URLSearchParams(location.search).has('qa')&&new URLSearchParams(location.search).get('sampleRender')==='1';
-function animate(t){requestAnimationFrame(animate);const rawDt=(t-prev)/1000,dt=Math.max(0,Math.min(.05,rawDt));prev=Math.max(prev,t);if(paused)return;wakeClock=Math.max(0,wakeClock-dt);meadow.wind.value=t*.001;qualityFrame262(visualQuality,rawDt,renderer,comicRenderer);if(fieldAwake){farmerModel.updateArt?.(dt);farmer.rotation.y=Math.atan2(farmer.position.x-bean.position.x,farmer.position.z+ruralOffset-bean.position.z);farmerChest.scale.y=1+Math.sin(t*.0017)*.008;for(const [i,arm] of farmerArms.entries())arm.rotation.x=Math.sin(t*.0018+i)*.055;for(let i=0;i<crops.length;i++){const q=crops[i];q.rotation.z=Math.sin(t*.004+i*.91)*.08;q.rotation.x=Math.cos(t*.003+i*.47)*.045}}let pad;try{pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p&&p.connected)}catch{}if(!investigation.active){if(!townChapter&&!climb&&(opening.index===5||opening.index===6)){yaw+=(Number(keys.has('KeyH'))-Number(keys.has('KeyL')))*dt*1.8;pitch=THREE.MathUtils.clamp(pitch+(Number(keys.has('KeyK'))-Number(keys.has('KeyI')))*dt,-.15,1.23);}yaw-=(Math.abs(pad?.axes[2]||0)>.15?pad.axes[2]:0)*dt*2;pitch=THREE.MathUtils.clamp(pitch+(Math.abs(pad?.axes[3]||0)>.15?pad.axes[3]:0)*dt,-.15,!townChapter&&(opening.index===5||opening.index===6)?1.23:.9);}let forward=(keys.has('KeyW')||keys.has('ArrowUp')||touch.has('forward')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')||touch.has('back')?1:0)-(Math.abs(pad?.axes[1]||0)>.15?pad.axes[1]:0),right=(keys.has('KeyD')||keys.has('ArrowRight')||touch.has('right')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')||touch.has('left')?1:0)+(Math.abs(pad?.axes[0]||0)>.15?pad.axes[0]:0);// A grounded, stylized human locomotion model: finite acceleration, braking, traction,
+function animate(t){requestAnimationFrame(animate);const rawDt=(t-prev)/1000,dt=Math.max(0,Math.min(.05,rawDt));prev=Math.max(prev,t);if(paused)return;wakeClock=Math.max(0,wakeClock-dt);meadow.wind.value=t*.001;qualityFrame262(visualQuality,Math.max(rawDt,storyGpuPacer271.pressure()),renderer,comicRenderer);if(fieldAwake){farmerModel.updateArt?.(dt);farmer.rotation.y=Math.atan2(farmer.position.x-bean.position.x,farmer.position.z+ruralOffset-bean.position.z);farmerChest.scale.y=1+Math.sin(t*.0017)*.008;for(const [i,arm] of farmerArms.entries())arm.rotation.x=Math.sin(t*.0018+i)*.055;for(let i=0;i<crops.length;i++){const q=crops[i];q.rotation.z=Math.sin(t*.004+i*.91)*.08;q.rotation.x=Math.cos(t*.003+i*.47)*.045}}let pad;try{pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p&&p.connected)}catch{}if(!investigation.active){if(!townChapter&&!climb&&(opening.index===5||opening.index===6)){yaw+=(Number(keys.has('KeyH'))-Number(keys.has('KeyL')))*dt*1.8;pitch=THREE.MathUtils.clamp(pitch+(Number(keys.has('KeyK'))-Number(keys.has('KeyI')))*dt,-.15,1.23);}yaw-=(Math.abs(pad?.axes[2]||0)>.15?pad.axes[2]:0)*dt*2;pitch=THREE.MathUtils.clamp(pitch+(Math.abs(pad?.axes[3]||0)>.15?pad.axes[3]:0)*dt,-.15,!townChapter&&(opening.index===5||opening.index===6)?1.23:.9);}let forward=(keys.has('KeyW')||keys.has('ArrowUp')||touch.has('forward')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')||touch.has('back')?1:0)-(Math.abs(pad?.axes[1]||0)>.15?pad.axes[1]:0),right=(keys.has('KeyD')||keys.has('ArrowRight')||touch.has('right')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')||touch.has('left')?1:0)+(Math.abs(pad?.axes[0]||0)>.15?pad.axes[0]:0);// A grounded, stylized human locomotion model: finite acceleration, braking, traction,
 // body inertia, turning, gravity, jumping and compression on landing.
 if(investigation.active){investigation.update(Math.min(.12,rawDt),{pad,keys,confirm:clicked});clicked=false;}
 const padActivity=pad&&(pad.axes.some(a=>Math.abs(a)>.18)||pad.buttons.some(b=>b.pressed));if(padActivity)document.body.dataset.controller='true';

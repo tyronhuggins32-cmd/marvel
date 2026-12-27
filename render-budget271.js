@@ -32,7 +32,7 @@ export function createRenderBudget271(T,{mobile=false}={}){
   const hard=mode==='performance'||pressure>.034;
   const near=hard?7:9,far=hard?46:63,small=hard?8:5,limit=hard?340:600;
   for(const m of entries){
-   if(!active(m,scene)||m.layers.mask===0)continue;
+   if(m.layers.mask===0||!active(m,scene))continue;
    // matrixWorld was refreshed by the game on the previous render. Static
    // meshes do not move, but rotating door/ownership transforms remain valid.
    sphere.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld);
