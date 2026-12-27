@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import {createStaticBatches271} from '../static-batches271.js';
+import {createRenderBudget271} from '../render-budget271.js';
+import {createActorRender271} from '../actor-render271.js';
+const T=await import(process.env.THREE_MODULE_PATH||'three');
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,120);
+camera.position.set(0,3,12);camera.lookAt(0,1,0);
+const group=new T.Group();scene.add(group);
+const mat=new T.MeshStandardMaterial({color:0x97775a}),meshes=[];
+for(let i=0;i<12;i++){const m=new T.Mesh(new T.BoxGeometry(1,1,1),mat);m.position.set(i%4+1,0,Math.floor(i/4)+1);group.add(m);meshes.push(m);}
+scene.updateMatrixWorld(true);
+const batch=createStaticBatches271(T,scene),budget=createRenderBudget271(T,{mobile:true});
+budget.register([group]);budget.prepare();batch.begin(budget.entries);
+assert.equal(batch.metrics().submitted,12);assert.equal(batch.metrics().batches,1);
+assert(meshes.every(m=>m.layers.mask===0));batch.end();assert(meshes.every(m=>m.layers.mask===1));
+meshes[0].removeFromParent();meshes[1].visible=false;meshes[2].position.x+=1;scene.updateMatrixWorld(true);
+batch.begin(budget.entries);assert.equal(batch.metrics().submitted,9);assert.equal(meshes[0].layers.mask,1);assert.equal(meshes[1].layers.mask,1);assert.equal(meshes[2].layers.mask,1);batch.end();
+const far=new T.Group();far.position.z=100;scene.add(far);scene.updateMatrixWorld(true);
+const actor=createActorRender271(T);actor.begin(camera,[{root:far,radius:1}],{mobile:true});assert.equal(far.visible,false);actor.end();assert.equal(far.visible,true);
+const q=new T.Mesh(new T.BoxGeometry(.02,.02,.02),mat);q.position.set(0,0,-30);group.add(q);scene.updateMatrixWorld(true);const second=createRenderBudget271(T,{mobile:true});second.register([group]);second.begin(scene,camera,{mode:'performance'});assert.equal(q.layers.mask,0);second.end();assert.equal(q.layers.mask,1);
+console.log('PASS exact render batching, moved/hidden/removed sources, actor/frustum and distant detail mask restoration');
+const {createGpuPacer271}=await import('../gpu-pacing271.js');let signaled=false,deleted=0,submitted=0;
+const gl={SYNC_GPU_COMMANDS_COMPLETE:1,TIMEOUT_EXPIRED:2,WAIT_FAILED:3,CONDITION_SATISFIED:4,fenceSync(){submitted++;return {}},clientWaitSync(){return signaled?4:2},deleteSync(){deleted++},flush(){}};
+const pacer=createGpuPacer271({getContext:()=>gl},true);assert(pacer.ready());pacer.afterDraw();assert(!pacer.ready());assert(!pacer.ready());assert.equal(submitted,1);signaled=true;assert(pacer.ready());assert.equal(deleted,1);pacer.afterDraw();assert.equal(submitted,2);pacer.clear();assert.equal(deleted,2);console.log('PASS GPU backpressure never queues stale frames and safely clears prior fence');

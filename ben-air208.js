@@ -310,8 +310,22 @@ export function measureBenLowerSkin224(T,mesh,surfaceAt){
   data={ids,point:new T.Vector3()};benSoleGauge224.set(mesh,data);
  }
  mesh.updateMatrixWorld(true);let min=Infinity;const cellHeights=new Map();
+ // Calculate the exact affine skin palette once, rather than multiplying
+ // the same bone-world and inverse matrices for every sampled sole vertex.
+ const g=mesh.geometry,skin=g.attributes.skinIndex,weights=g.attributes.skinWeight,position=g.attributes.position;
+ const fast=mesh.isSkinnedMesh&&skin&&weights&&!skin.normalized&&!weights.normalized&&!skin.isInterleavedBufferAttribute&&!weights.isInterleavedBufferAttribute&&!(g.morphAttributes.position?.length);
+ if(fast){
+  const bones=mesh.skeleton.bones;data.palette??=bones.map(()=>new T.Matrix4());
+  data.base??=new T.Vector3();data.scratch??=new T.Vector3();data.tail??=new T.Matrix4();
+  data.tail.multiplyMatrices(mesh.matrixWorld,mesh.bindMatrixInverse);
+  for(let j=0;j<bones.length;j++)data.palette[j].multiplyMatrices(bones[j].matrixWorld,mesh.skeleton.boneInverses[j]).multiply(mesh.bindMatrix);
+ }
  for(const i of data.ids){
-  mesh.getVertexPosition(i,data.point);data.point.applyMatrix4(mesh.matrixWorld);
+  if(fast){
+   data.base.fromBufferAttribute(position,i);data.point.set(0,0,0);
+   for(let j=0;j<4;j++){const w=weights.array[i*weights.itemSize+j];if(w)data.point.addScaledVector(data.scratch.copy(data.base).applyMatrix4(data.palette[skin.array[i*skin.itemSize+j]]),w);}
+   data.point.applyMatrix4(data.tail);
+  }else{mesh.getVertexPosition(i,data.point);data.point.applyMatrix4(mesh.matrixWorld);}
   const x=data.point.x,z=data.point.z,key=Math.floor(x*10)+':'+Math.floor(z*10);
   if(!cellHeights.has(key))cellHeights.set(key,surfaceAt(x,z).y);
   min=Math.min(min,data.point.y-cellHeights.get(key));

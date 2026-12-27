@@ -9,3 +9,6 @@ actor.position.y=.5;actor.updateMatrixWorld(true);assert(Math.abs(measureBenLowe
 actor.position.y=-.15;actor.updateMatrixWorld(true);assert(Math.abs(measureBenLowerSkin224(T,mesh,floor)+.15)<1e-6,'skin penetration detected');
 actor.position.y-=measureBenLowerSkin224(T,mesh,floor);actor.updateMatrixWorld(true);assert(Math.abs(measureBenLowerSkin224(T,mesh,floor))<1e-6);
 console.log('PASS measured skin contact and render-child correction avoid double transform');
+bone.rotation.z=.42;actor.position.set(.31,.12,-.26);scene.updateMatrixWorld(true);
+let expected=Infinity;for(let i=0;i<g.attributes.position.count;i++){const point=mesh.getVertexPosition(i,new T.Vector3()).applyMatrix4(mesh.matrixWorld);expected=Math.min(expected,point.y);}
+assert(Math.abs(measureBenLowerSkin224(T,mesh,floor)-expected)<1e-6);console.log('PASS cached skin palette matches Three.js vertex transform under rotation');
