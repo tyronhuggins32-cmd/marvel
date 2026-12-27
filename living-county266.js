@@ -3,6 +3,12 @@
 // resolve them without violence; neither citizens nor players take damage.
 import {steerBody} from './movement-physics.js?v=156';
 import {createPerformance,poseCivilian} from './motion-quality.js?v=250';
+import {CRIMINAL_INCIDENTS269} from './county-crime-incidents269.js?v=269';
+import {MUTANT_INCIDENTS269,createMutantIncidentActor269,stepMutantIncidentActor269,disposeMutantIncidentActor269} from './county-mutant-incidents269.js?v=269';
+import {ACTIVITY269,newSupport269,stepSupport269,makeSupportPoints269} from './county-incident-support269.js?v=269';
+import {createIncidentArt269} from './county-incident-art269.js?v=269';
+export const INCIDENTS269=Object.freeze(CRIMINAL_INCIDENTS269.flatMap((crime,i)=>[crime,MUTANT_INCIDENTS269[(i%6)*5+Math.floor(i/6)]]));
+
 export const INCIDENTS266=Object.freeze([
  {title:'Missing parcel',reported:'A resident reports a missing parcel.',resolved:'Parcel returned · police escort',model:12},
  {title:'Public disturbance',reported:'Residents have asked for help at the square.',resolved:'Disturbance resolved · police escort',model:13},
@@ -11,7 +17,7 @@ export const INCIDENTS266=Object.freeze([
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const length=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function newCivicState266(){return {phase:'waiting',age:0,waiting:0,index:0,completed:0,seen:[],serial:0,reported:0,witnessAge:0};}
-export function stepCivicState266(s,dt,{enabled=true,site=false,officerPresent=false,escortDone=false,witnessRequired=false,witnessReady=false}={}){
+export function stepCivicState266(s,dt,{enabled=true,site=false,officerPresent=false,escortDone=false,witnessRequired=false,witnessReady=false,incidentCount=INCIDENTS266.length,conversationDuration=5.5,escortTimeout=22}={}){
  if(!enabled)return s;dt=clamp(dt,0,.1);s.age+=dt;
  const next=phase=>{s.phase=phase;s.age=0;s.witnessAge=0;s.serial++};
  if(s.phase==='waiting'){s.waiting+=dt;if(s.waiting>12&&site){s.waiting=0;next(witnessRequired?'observed':'reported');if(!witnessRequired)s.reported++;}}
@@ -19,10 +25,10 @@ export function stepCivicState266(s,dt,{enabled=true,site=false,officerPresent=f
  else if(s.phase==='reported'&&s.age>4)next('response');
  else if(s.phase==='response'&&s.age>1&&officerPresent)next('conversation');
  else if(s.phase==='response'&&s.age>22){s.waiting=0;next('waiting');}
- else if(s.phase==='conversation'&&s.age>5.5)next('escort');
+ else if(s.phase==='conversation'&&s.age>conversationDuration)next('escort');
  else if(s.phase==='escort'&&escortDone){s.completed++;if(!s.seen.includes(s.index))s.seen.push(s.index);next('custody');}
- else if(s.phase==='escort'&&s.age>22){s.waiting=0;next('waiting');}
- else if(s.phase==='custody'&&s.age>5){s.index=(s.index+1)%INCIDENTS266.length;next('waiting');}
+ else if(s.phase==='escort'&&s.age>escortTimeout){s.waiting=0;next('waiting');}
+ else if(s.phase==='custody'&&s.age>5){s.index=(s.index+1)%incidentCount;next('waiting');}
  return s;
 }
 // Different poses for onlookers responding to the Torch's bright superhero
@@ -92,55 +98,99 @@ export function chooseWitness268(people,site,clear){
   return true;
  }).sort((a,b)=>a.d-b.d)[0]?.n??null;
 }
-export function createCivicDirector266(T,scene,{model,officerModel,clear,heightAt=()=>0,holdingRoom=null,witnesses=null,document:doc=globalThis.document}){
+export function createCivicDirector266(T,scene,{model,officerModel,clear,heightAt=()=>0,holdingRoom=null,witnesses=null,incidents=INCIDENTS266,storage=null,document:doc=globalThis.document}){
  const s=newCivicState266(),root=new T.Group();root.name='King County community events';scene.add(root);root.visible=false;
- // Only one pair is allocated at a time; scene transitions and phase changes
- // never leak extra actors into story cutscenes or collision maps.
- let subject=null,officer=null,held=null,site=null,lastPhase='waiting',lastNews='',paused=false,witness=null,relay=null,relayCount=0;
+ const expanded=incidents===INCIDENTS269||incidents.some(q=>q.id);
+ const saveKey='ff.county.incidents269';
+ let journal=[],assistanceCount=0;
+ if(expanded&&storage)try{const saved=JSON.parse(storage.getItem(saveKey)||'{}');if(Number.isInteger(saved.next)&&saved.next>=0&&saved.next<incidents.length)s.index=saved.next;if(Number.isInteger(saved.completed)&&saved.completed>=0)s.completed=Math.min(100000,saved.completed);if(Array.isArray(saved.journal))journal=saved.journal.filter(x=>typeof x.id==='string'&&incidents.some(q=>q.id===x.id)).slice(-60);assistanceCount=Math.max(0,Math.min(s.completed,Number(saved.assisted)||0));s.seen=journal.map(x=>incidents.findIndex(q=>q.id===x.id)).filter(x=>x>=0);}catch{}
+ const entry=()=>incidents[s.index];
+ let subject=null,officer=null,held=null,site=null,lastPhase='waiting',lastNews='',paused=false,witness=null,relay=null,relayCount=0,art=null,support=null;
  const hud=doc.createElement('aside');hud.id='civicDispatch266';hud.hidden=true;
- hud.innerHTML='<span>COUNTY DISPATCH</span><b></b><small></small><div class="reedRelay268" hidden><strong>4 · TEAM COMMS</strong><div class="dispatchRadar268" aria-hidden="true"><i></i><em>◆</em></div><p></p><footer>REED · SUE · JOHNNY · BEN</footer></div>';doc.body.appendChild(hud);const hudTitle=hud.querySelector('b'),hudText=hud.querySelector('small'),relayPanel=hud.querySelector('.reedRelay268'),relayText=hud.querySelector('.reedRelay268 p'),radarDot=hud.querySelector('.dispatchRadar268 em');
+ hud.innerHTML='<span>COUNTY DISPATCH</span><b></b><small></small><div class="incidentActivity269" hidden><strong></strong><em></em><div class="activityProgress269"><i></i></div><footer></footer></div><div class="reedRelay268" hidden><strong>4 · TEAM COMMS</strong><div class="dispatchRadar268" aria-hidden="true"><i></i><em>◆</em></div><p></p><footer>REED · SUE · JOHNNY · BEN</footer></div>';doc.body.appendChild(hud);
+ const hudTitle=hud.querySelector('b'),hudText=hud.querySelector('small'),relayPanel=hud.querySelector('.reedRelay268'),relayText=hud.querySelector('.reedRelay268 p'),radarDot=hud.querySelector('.dispatchRadar268 em'),modeLabel=hud.querySelector('span'),activityPanel=hud.querySelector('.incidentActivity269'),activityTitle=hud.querySelector('.incidentActivity269 strong'),activityHint=hud.querySelector('.incidentActivity269 em'),activityFill=hud.querySelector('.incidentActivity269 i'),activityCount=hud.querySelector('.incidentActivity269 footer');
  const badge=new T.Group();root.add(badge);const ring=new T.Mesh(new T.TorusGeometry(.36,.028,6,24),new T.MeshBasicMaterial({color:0x73d9e0}));ring.rotation.x=-Math.PI/2;badge.add(ring);
  const diamond=new T.Mesh(new T.OctahedronGeometry(.14),new T.MeshBasicMaterial({color:0xf3dca0}));diamond.position.y=2.23;badge.add(diamond);badge.visible=false;
  const sites=[[-5.35,-24],[5.35,-14],[-5.35,-5],[5.35,6],[-5.35,14]];
  const open=(x,z)=>clear(x,z);
- function findSite(p){return sites.map(([x,z])=>({x,z,dist:Math.hypot(p.x-x,p.z-z)})).filter(q=>q.dist<24&&q.dist>3.5&&[-3,-1,0,1,3].every(d=>open(q.x,q.z+d))).sort((a,b)=>a.dist-b.dist).find(q=>!witnesses||chooseWitness268(witnesses(),q,open))||null;}
- function removeActors(){subject?.g.removeFromParent();officer?.g.removeFromParent();subject=null;officer=null;badge.visible=false;site=null;witness=null;relay=null;}
+ function findSite(p){const prefs=entry().sites||[];return sites.map(([x,z],i)=>({x,z,i,dist:Math.hypot(p.x-x,p.z-z),preference:prefs.includes(i)?prefs.indexOf(i):5})).filter(q=>q.dist<25&&q.dist>3.5&&[-3,-1,0,1,3].every(d=>open(q.x,q.z+d))).sort((a,b)=>expanded?a.preference-b.preference||a.dist-b.dist:a.dist-b.dist).find(q=>!witnesses||chooseWitness268(witnesses(),q,open))||null;}
+ function removeActors(){if(subject?.entry?.category==='mutant')disposeMutantIncidentActor269(subject);else subject?.g.removeFromParent();officer?.g.removeFromParent();subject=null;officer=null;art?.dispose();art=null;support=null;badge.visible=false;site=null;witness=null;relay=null;}
  function addActor(id,position,make){const g=new T.Group();root.add(g);g.position.set(position.x,heightAt(position.x,position.z),position.z);const rig=make(g,id),motion=createPerformance('Civilian',id);return {g,rig,motion};}
- function start(q){site=q;witness=witnesses?chooseWitness268(witnesses(),q,open):null;subject=addActor(INCIDENTS266[s.index].model,site,model);officer=addActor(2,{x:site.x,z:site.z-3},officerModel);officer.g.visible=false;badge.position.set(site.x,heightAt(site.x,site.z),site.z);badge.visible=!witnesses;}
+ function start(q){
+  if(!q)return;
+  const e=entry();site=q;witness=witnesses?chooseWitness268(witnesses(),q,open):null;
+  if(e.category==='mutant'){subject=createMutantIncidentActor269(T,root,e,{x:site.x,y:heightAt(site.x,site.z),z:site.z});subject.radius=.67;subject.health=subject.maxHealth=[100,135,110,95,125,150][e.kind];subject.g.userData.vitals={health:subject.health,maxHealth:subject.maxHealth};}
+  else subject=addActor(e.model,site,model);
+  officer=addActor(2,{x:site.x,z:site.z-3},officerModel);officer.g.visible=false;
+  badge.position.set(site.x,heightAt(site.x,site.z),site.z);badge.visible=!witnesses;ring.material.color.setHex(e.category==='mutant'?0x85d8a6:0x73d9e0);diamond.material.color.setHex(e.category==='mutant'?0xb6ffdc:0xf3dca0);
+  if(expanded){const points=makeSupportPoints269(site,e,open);support=newSupport269(e,points);art=createIncidentArt269(T,root,e,points,heightAt);}
+ }
  function walk(a,goal,dt,pace=1.15,stop=.32){
   if(!a)return false;const v=steerBody(a.g,dt,goal.x,goal.z,pace,stop,open,{acceleration:3.6,braking:6,turnRate:5.5});a.g.position.y=heightAt(a.g.position.x,a.g.position.z);poseCivilian(T,a.rig,a.motion,dt,v.speed);a.rig.updateArt?.(dt);return length(a.g.position,goal)<stop+.22;
  }
  function face(a,b,dt){const target=Math.atan2(b.g.position.x-a.g.position.x,b.g.position.z-a.g.position.z);const d=Math.atan2(Math.sin(target-a.g.rotation.y),Math.cos(target-a.g.rotation.y));a.g.rotation.y+=clamp(d,-dt*4,dt*4);}
- function update(dt,p,enabled,activeHero='Ben'){
-  root.visible=!!enabled;hud.hidden=!enabled;if(!enabled){if(!paused&&s.phase!=='waiting'){removeActors();s.phase='waiting';lastPhase='waiting';s.age=0;s.waiting=6;}paused=true;return;}
-  paused=false;const q=s.phase==='waiting'&&s.waiting>=11.9?findSite(p):null;let officerPresent=false,escortDone=false,witnessReady=false;
+ function civilScene(dt,e){
+  if(!subject)return;const f=Math.sin(s.age*(e.pattern==='pace'?2.2:1.6));
+  if(e.pattern==='pace'){const q={x:site.x,z:site.z+.27*Math.sin(s.age*.6)};walk(subject,q,dt,.42,.08);}
+  else walk(subject,site,dt,0);
+  if(!e.pattern)return;
+  const rig=subject.rig;const arms=rig.arms;
+  if(e.pattern==='explain'){arms[0].arm.rotation.x=-.30-.14*f;arms[0].elbow.rotation.x=-.56;}
+  if(e.pattern==='look')rig.head.rotation.y=.42*f;
+  if(e.pattern==='notice'){arms[1].arm.rotation.x=-.44;arms[1].elbow.rotation.x=-.76;}
+  if(e.pattern==='settle')rig.head.rotation.x=.07*f;
+ }
+ function recordResolution(e){
+   if(!expanded)return;
+   const note={id:e.id,category:e.category,title:e.title,resolved:e.resolved,assisted:!!support?.assisted,site:site?{x:site.x,z:site.z}:null};journal=journal.filter(q=>q.id!==e.id);journal.push(note);journal=journal.slice(-60);
+   if(support?.assisted)assistanceCount++;
+   if(storage)try{storage.setItem(saveKey,JSON.stringify({next:(s.index+1)%incidents.length,completed:s.completed,assisted:assistanceCount,journal}));}catch{}
+ }
+ function update(dt,p,enabled,activeHero='Ben',viewOptions={}){
+  root.visible=!!enabled;hud.hidden=!enabled;if(!enabled){if(!paused&&s.phase!=='waiting'){// resolved entries resume at the next scenario even after exiting free roam.
+   if(s.phase==='custody')s.index=(s.index+1)%incidents.length;
+   removeActors();s.phase='waiting';lastPhase='waiting';s.age=0;s.waiting=6;}paused=true;return;}
+  paused=false;const e=entry(),isMutant=e.category==='mutant';const q=s.phase==='waiting'&&s.waiting>=11.9?findSite(p):null;let officerPresent=false,escortDone=false,witnessReady=false;
   if(held&&held.g.visible&&length(held.g.position,p)<18){poseCivilian(T,held.rig,held.motion,dt,0);held.rig.updateArt?.(dt);}
   if(subject){
+   let mutantMotion=null;if(isMutant)mutantMotion=stepMutantIncidentActor269(subject,dt,{phase:s.phase,site,clear:open,heightAt,player:p});
    if(s.phase==='observed'){
-    walk(subject,site,dt,0);witnessReady=!!witness&&chooseWitness268([witness],site,open)===witness;
-    if(!witnessReady){s.witnessAge=0;witness=chooseWitness268(witnesses?.()??[],site,open);witnessReady=!!witness;}
-    if(witnessReady){const w=witness.rig;const angle=Math.atan2(site.x-witness.g.position.x,site.z-witness.g.position.z)-witness.g.rotation.y;w.head.rotation.y=clamp(Math.atan2(Math.sin(angle),Math.cos(angle)),-.85,.85);w.arms[1].arm.rotation.x=-.52;w.arms[1].elbow.rotation.x=-.8;}
+    if(!isMutant)civilScene(dt,e);witnessReady=!!witness&&chooseWitness268([witness],subject.g.position,open)===witness;
+    if(!witnessReady){s.witnessAge=0;witness=chooseWitness268(witnesses?.()??[],subject.g.position,open);witnessReady=!!witness;}
+    if(witnessReady){const w=witness.rig;const angle=Math.atan2(subject.g.position.x-witness.g.position.x,subject.g.position.z-witness.g.position.z)-witness.g.rotation.y;w.head.rotation.y=clamp(Math.atan2(Math.sin(angle),Math.cos(angle)),-.85,.85);w.arms[1].arm.rotation.x=-.52;w.arms[1].elbow.rotation.x=-.8;}
    }
-   if(s.phase==='reported'){walk(subject,site,dt,0);}
-   if(s.phase==='response'){officer.g.visible=true;officerPresent=walk(officer,{x:site.x,z:site.z-1.1},dt);walk(subject,site,dt,0);face(subject,officer,dt);}
-   if(s.phase==='conversation'){walk(officer,officer.g.position,dt,0);walk(subject,subject.g.position,dt,0);face(officer,subject,dt);face(subject,officer,dt);const f=Math.sin(s.age*2)*.16;officer.rig.arms[1].arm.rotation.x=-.38+f;officer.rig.arms[1].elbow.rotation.x=-.60;}
-   if(s.phase==='escort'){const end={x:site.x,z:site.z-3};const a=walk(officer,end,dt,1.1,.2),b=walk(subject,{x:site.x,z:site.z-2},dt,.98,.2);escortDone=a&&b;}
-   if(s.phase==='custody'){subject.g.visible=false;officer.g.visible=false;badge.visible=false;}
-   diamond.rotation.y+=dt*1.5;diamond.position.y=2.22+Math.sin(s.age*2)*.09;
+   if(s.phase==='reported'&&!isMutant)civilScene(dt,e);
+   if(s.phase==='response'){
+    officer.g.visible=true;officerPresent=walk(officer,{x:site.x,z:site.z-(isMutant?1.65:1.1)},dt);
+    if(!isMutant){civilScene(dt,e);face(subject,officer,dt);}face(officer,subject,dt);
+   }
+   if(s.phase==='conversation'){
+    walk(officer,officer.g.position,dt,0);face(officer,subject,dt);
+    if(!isMutant){walk(subject,subject.g.position,dt,0);face(subject,officer,dt);}
+    const f=Math.sin(s.age*2)*.16;officer.rig.arms[1].arm.rotation.x=-.38+f;officer.rig.arms[1].elbow.rotation.x=-.60;
+   }
+   if(s.phase==='escort'){
+    const end={x:site.x,z:site.z-3};const a=walk(officer,end,dt,1.1,.2),b=isMutant?!!mutantMotion?.done:walk(subject,{x:site.x,z:site.z-2},dt,.98,.2);escortDone=a&&b;
+   }
+   if(s.phase==='custody'){if(!isMutant)subject.g.visible=false;if(officer)officer.g.visible=false;badge.visible=false;}
+   badge.position.x=subject.g.position.x;badge.position.z=subject.g.position.z;badge.position.y=heightAt(badge.position.x,badge.position.z);diamond.rotation.y+=dt*1.5;diamond.position.y=(isMutant?2.9:2.22)+Math.sin(s.age*2)*.09;
+   if(support){let view=null;if(viewOptions.camera){view=new T.Vector3();viewOptions.camera.getWorldDirection(view);}stepSupport269(support,dt,{player:p,subject:subject.g.position,officer:officer?.g.position,witness:witness?.g.position,view,speed:viewOptions.speed??0,role:activeHero,phase:s.phase});art?.update(support,s.phase);}
   }
-  stepCivicState266(s,dt,{site:!!q,officerPresent,escortDone,witnessRequired:!!witnesses,witnessReady});
+  stepCivicState266(s,dt,{site:!!q,officerPresent,escortDone,witnessRequired:!!witnesses,witnessReady,incidentCount:incidents.length,conversationDuration:expanded?Math.max(3.5,(e.seconds??e.duration??6.5)-(support?.assisted?2:0)):5.5,escortTimeout:isMutant?Math.max(22,(e.duration??8)+10):22});
   if(lastPhase!==s.phase){lastPhase=s.phase;if(s.phase==='observed'||(s.phase==='reported'&&!witnesses))start(q);
    if(s.phase==='reported'){badge.visible=true;lastNews='Witness report received by police';}
-   if(s.phase==='response'&&site){relay={id:++relayCount,x:site.x,z:site.z,title:INCIDENTS266[s.index].title,witness:witness?.name??'County pedestrian',recipients:[...TEAM268]};}
-   if(s.phase==='custody')relay=null;if(s.phase==='custody'&&holdingRoom&&subject){
-    // The departure is represented by a comic cut to the precinct interior.
-    // The actor is not moved through walls or teleported during locomotion.
+   if(s.phase==='response'&&site){relay={id:++relayCount,x:site.x,z:site.z,title:e.title,witness:witness?.name??'County pedestrian',recipients:[...TEAM268],...(expanded?{category:e.category,scenario:e.id}: {})};}
+   if(s.phase==='custody'){relay=null;recordResolution(e);if(art)art.group.visible=false;}
+   if(s.phase==='custody'&&holdingRoom&&subject&&!isMutant){
     held?.g.removeFromParent();held=subject;subject=null;held.g.position.set(holdingRoom.anchor.x,.19,holdingRoom.anchor.z);held.g.rotation.y=Math.PI;held.g.visible=true;officer?.g.removeFromParent();officer=null;badge.visible=false;
-   }if(s.phase==='waiting')removeActors();lastNews=s.phase==='custody'?INCIDENTS266[s.index].resolved:s.phase==='reported'?'Witness report received by police':s.phase==='response'?'Reed relayed incident to all four heroes':'';}
-  const near=site&&length(site,p)<24;hud.hidden=!(near||relay||s.phase==='custody');if(hudTitle.textContent!==INCIDENTS266[s.index].title)hudTitle.textContent=INCIDENTS266[s.index].title;
-  const line=({waiting:'On patrol',observed:'A witness notices the incident',reported:'Witness → police · report received',response:'Police responding · Reed notified',conversation:'Officer speaking with resident',escort:'Peaceful police escort',custody:INCIDENTS266[s.index].resolved})[s.phase]+' · '+s.completed+' resolved';if(hudText.textContent!==line)hudText.textContent=line;
+   }
+   if(s.phase==='waiting')removeActors();lastNews=s.phase==='custody'?e.resolved:s.phase==='reported'?'Witness report received by police':s.phase==='response'?'Reed relayed incident to all four heroes':'';
+  }
+  const current=entry(),near=site&&length(site,p)<24;hud.hidden=!(near||relay||s.phase==='custody');if(hudTitle.textContent!==current.title)hudTitle.textContent=current.title;
+  if(modeLabel)modeLabel.textContent='COUNTY DISPATCH'+(expanded?' · '+(current.category==='mutant'?'MUTATION':'CRIME'):'');
+  const line=({waiting:'On patrol',observed:'A witness notices the incident',reported:'Witness → police · '+(current.report||'report received'),response:'Police responding · Reed notified',conversation:current.category==='mutant'?'Team assessing transformed resident':'Officer speaking with resident',escort:current.category==='mutant'?'Guiding resident to assistance':'Peaceful police escort',custody:current.resolved})[s.phase]+' · '+s.completed+' resolved';if(hudText.textContent!==line)hudText.textContent=line;
+  if(activityPanel){activityPanel.hidden=!support||!['response','conversation','escort','custody'].includes(s.phase);if(support){if(activityTitle)activityTitle.textContent=support.assisted?'ASSISTANCE COMPLETE':'OPTIONAL HERO ASSIST';if(activityHint)activityHint.textContent=support.assisted?'Reed has logged your support.':ACTIVITY269[support.activity]||'';if(activityFill?.style)activityFill.style.width=(support.progress*100).toFixed(0)+'%';if(activityCount)activityCount.textContent='Casebook '+journal.length+'/'+incidents.length+' · '+assistanceCount+' assisted';}}
   if(relayPanel){relayPanel.hidden=!relay;if(relay){const dx=relay.x-p.x,dz=relay.z-p.z,dist=Math.hypot(dx,dz),range=Math.max(18,dist),bearing=Math.atan2(dx,-dz),cardinal=['N','NE','E','SE','S','SW','W','NW'][((Math.round(bearing/(Math.PI/4))%8)+8)%8];if(relayText)relayText.textContent='Reed: Location sent. '+activeHero+' · '+Math.round(dist)+' m '+cardinal+' · '+relay.x.toFixed(1)+', '+relay.z.toFixed(1);if(radarDot?.style){radarDot.style.left=(50+38*dx/range)+'%';radarDot.style.top=(50+38*dz/range)+'%';}}}
-
  }
- return {update,actors268:()=>[subject,officer,held].filter(Boolean),metrics:()=>({...s,seen:[...s.seen],site,subject:subject?.g.position.toArray()??null,subjectModel:subject?.rig.index??null,holdingModel:held?.rig.index??null,holding:held?.g.position.toArray()??null,officer:officer?.g.position.toArray()??null,visible:root.visible,news:lastNews,witness:witness?.name??(witness?'County pedestrian':null),relay:relay?{...relay,recipients:[...relay.recipients]}:null,relayCount}),root};
+ return {update,mutationActive269:()=>!!subject&&entry().category==='mutant'&&s.phase!=='waiting',actors268:()=>[subject,officer,held].filter(Boolean),journal269:()=>journal.map(x=>({...x})),metrics:()=>({...s,seen:[...s.seen],site,subject:subject?.g.position.toArray()??null,subjectModel:subject?.rig.index??null,holdingModel:held?.rig.index??null,holding:held?.g.position.toArray()??null,officer:officer?.g.position.toArray()??null,visible:root.visible,news:lastNews,witness:witness?.name??(witness?'County pedestrian':null),relay:relay?{...relay,recipients:[...relay.recipients]}:null,relayCount,category:entry().category||'criminal',scenario:entry().id??null,catalogSize:incidents.length,categoryCounts:{criminal:journal.filter(x=>x.category==='criminal').length,mutant:journal.filter(x=>x.category==='mutant').length},assistanceCount,support:support?{...support,points:support.points.map(x=>({...x}))}:null,subjectHealth:subject?.health??null}),root};
 }
