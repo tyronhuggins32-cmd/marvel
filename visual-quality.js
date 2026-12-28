@@ -42,17 +42,22 @@ export function adjustQuality(state,rawDt){
  // Avoid reallocation for fractional DPI noise.
  state.ratio=next;return next;
 }
-export function qualityFrame262(state,rawDt,renderer,comicRenderer,{shadowMotion=true}={}){
+export function qualityFrame262(state,rawDt,renderer,comicRenderer,{shadowMotion=true,framePolicy=null}={}){
  const stalled=rawDt>1.5;
  state.longFrames=stalled?(state.longFrames||0)+1:0;
- const ratio=adjustQuality(state,stalled&&state.longFrames>=2?.25:rawDt);
+ const actualDt=stalled&&state.longFrames>=2?.25:rawDt;
+ const ratio=adjustQuality(state,framePolicy&&state.mobile?actualDt*(16.67/(framePolicy.targetFrameMs||16.67)):actualDt);
  // Canvas density stays crisp; only the scene target follows GPU pressure.
- const output=state.mobile?Math.max(state.outputRatio,state.ratio):state.ratio;
+ // Give both the geometry and fill-rate budget a chance to recover; keep
+ // the presentation canvas at the chosen output density, and lower only
+ // the internal scene while actual frame delivery is struggling.
+ const chosen=state.mobile&&framePolicy?Math.min(state.ratio,framePolicy.maxRatio):state.ratio;
+ state.effectiveRatio=chosen;const output=state.mobile?Math.max(state.outputRatio,chosen):state.ratio;
  if(ratio!==null&&(!renderer.getPixelRatio||Math.abs(renderer.getPixelRatio()-output)>.015))renderer.setPixelRatio(output);
- comicRenderer.setSceneScale?.(state.ratio/Math.max(.01,output));
+ comicRenderer.setSceneScale?.(chosen/Math.max(.01,output));
  // Preserve depth ink when there is headroom, use the cheaper illustrated
  // contour pass only during sustained pressure. Hysteresis avoids flicker.
- const stressed=state.avg>.043&&state.ratio<=state.config.min+.07;
+ const stressed=(state.mobile&&framePolicy?.tier>=3)||state.avg>.043&&state.ratio<=state.config.min+.07;
  const direct=state.mobile&&state.mode==='performance';
  if(state.directInk===undefined||direct!==state.directInk){state.directInk=direct;comicRenderer.setBypass?.(direct);}
  if(stressed&&!state.lightInk){state.lightInk=true;comicRenderer.setDetail(false);}
@@ -71,7 +76,7 @@ export function qualityFrame262(state,rawDt,renderer,comicRenderer,{shadowMotion
  }
  renderer.shadowMap.autoUpdate=false;
  state.shadowTime+=Math.min(.25,Math.max(0,rawDt||0));
- const interval=state.mobile&&state.config.shadow?(!shadowMotion?.65:state.avg>.043?.33:state.avg>.030?.20:.125):state.mobile?.125:(state.avg>.033?.12:.05);
+ const interval=state.mobile&&state.config.shadow?Math.max(framePolicy?.shadowInterval||0,(!shadowMotion?.65:state.avg>.043?.33:state.avg>.030?.20:.125)):state.mobile?.125:(state.avg>.033?.12:.05);
  if(state.shadowTime>=interval){renderer.shadowMap.needsUpdate=true;state.shadowTime=0;}
  return ratio;
 }

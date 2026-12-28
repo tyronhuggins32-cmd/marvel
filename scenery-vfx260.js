@@ -101,18 +101,25 @@ function batch(T,parent,capacity,ground){
 }
 function valid(v){return v&&Number.isFinite(v.x)&&Number.isFinite(v.z);}
 function contains(o,x,z,pad=0){return valid(o)&&Number.isFinite(o.w)&&Number.isFinite(o.d)&&Math.abs(x-o.x)<o.w*.5+pad&&Math.abs(z-o.z)<o.d*.5+pad;}
+// Broadphase for cosmetic surface queries. The precise contains predicate
+// is unchanged; only candidate lookup is spatially indexed.
+export function makeSceneryGrid275(list,cell=8){const bins=new Map();for(const o of list){if(!valid(o)||!Number.isFinite(o.w)||!Number.isFinite(o.d))continue;
+ const a=Math.floor((o.x-o.w*.5-.5)/cell),b=Math.floor((o.x+o.w*.5+.5)/cell),c=Math.floor((o.z-o.d*.5-.5)/cell),d=Math.floor((o.z+o.d*.5+.5)/cell);
+ for(let x=a;x<=b;x++)for(let z=c;z<=d;z++){const k=x*65536+z;let arr=bins.get(k);if(!arr)bins.set(k,arr=[]);arr.push(o);}}
+ return {some(x,z,pad=0,height=null){const list=bins.get(Math.floor(x/cell)*65536+Math.floor(z/cell));if(!list)return false;for(const o of list)if(contains(o,x,z,pad)&&(height===null||height<(o.h||0)))return true;return false;}};
+}
 function distance(x,y,z,p){return Math.hypot(x-p.x,y-(p.y||0),z-p.z);}
 const EMPTY=Object.freeze([]);
 const tintWarm=[0.95,0.79,0.38],tintSky=[0.71,0.83,0.94];
 export function createSceneryVFX260(T,scene,{mobile=false,seed=260}={}){
  const group=new T.Group();group.name='Scenery VFX 260';scene.add(group);
  const air=batch(T,group,340,false),road=batch(T,group,64,true);
- const nearObstacles=[];let time=0,last={theme:null,air:0,ground:0,steam:0,nightInsects:0,layers:0,budget:0},lastZone='';const contactPool=Array.from({length:12},()=>({age:9,x:0,y:0,z:0,vx:0,vz:0,weight:1,road:false}));let contactCursor=0,travel=0;
- function update(dt,{zone='town',position,camera,quality='balanced',night=false,indoors=false,anchors={},wetness=0,active=true,isOpen=null,motion=null}={}){
+ const nearObstacles=[];let deferred275=0,lastRoads275=null,roadGrid275=null;let time=0,last={theme:null,air:0,ground:0,steam:0,nightInsects:0,layers:0,budget:0},lastZone='';const contactPool=Array.from({length:12},()=>({age:9,x:0,y:0,z:0,vx:0,vz:0,weight:1,road:false}));let contactCursor=0,travel=0;
+ function update(dt,{zone='town',position,camera,quality='balanced',night=false,indoors=false,anchors={},wetness=0,active=true,isOpen=null,motion=null,interval=0}={}){
   if(!active||!position||!camera){group.visible=false;return last;}
-  group.visible=true;const delta=clamp(Number(dt)||0,0,.1);time=(time+delta)%4096;if(zone!==lastZone){for(const c of contactPool)c.age=9;travel=0;}
+  group.visible=true;deferred275+=Math.max(0,Number(dt)||0);if(zone===lastZone&&deferred275<interval)return last;const delta=clamp(deferred275,0,.1);deferred275=0;time=(time+delta)%4096;if(zone!==lastZone){for(const c of contactPool)c.age=9;travel=0;}
   const theme=sceneryTheme260(zone,indoors),p=position,themeColors=THEMES[theme],budget=sceneryBudget260(quality,mobile);indoors=theme==='indoors';
-  const roadList=anchors.roads||EMPTY,vents=anchors.vents||EMPTY,lamps=anchors.lamps||EMPTY,allObstacles=anchors.obstacles||EMPTY;nearObstacles.length=0;for(const o of allObstacles){if(!valid(o))continue;if(Math.abs(o.x-p.x)<32+(o.w||0)*.5&&Math.abs(o.z-p.z)<32+(o.d||0)*.5)nearObstacles.push(o);}const obstacles=nearObstacles;
+  const roadList=anchors.roads||EMPTY,vents=anchors.vents||EMPTY,lamps=anchors.lamps||EMPTY,allObstacles=anchors.obstacles||EMPTY;nearObstacles.length=0;for(const o of allObstacles){if(!valid(o))continue;if(Math.abs(o.x-p.x)<32+(o.w||0)*.5&&Math.abs(o.z-p.z)<32+(o.d||0)*.5)nearObstacles.push(o);}const obstacles=nearObstacles,obstacleGrid275=makeSceneryGrid275(obstacles);if(roadList!==lastRoads275){lastRoads275=roadList;roadGrid275=makeSceneryGrid275(roadList);}
   let windX=theme==='indoors'?.05:theme==='lunar'?.12:.52,windZ=theme==='indoors'?.03:theme==='lunar'?.09:.37;
   windX*=.82+.18*Math.sin(time*.59);windZ*=.86+.14*Math.sin(time*.47);
   let airN=0,steamN=0,insectN=0,groundN=0,hazeN=0,glowN=0;const open=(x,y,z)=>!isOpen||isOpen(x,y,z);
@@ -131,8 +138,8 @@ export function createSceneryVFX260(T,scene,{mobile=false,seed=260}={}){
     y+=Math.sin(time*.7+r*10)*.17;
     let dist=distance(x,y,z,p),fade=1-clamp((dist-(theme==='indoors'?2.1:13))/(theme==='indoors'?2.4:13));
     if(fade<=.05||!open(x,y,z))continue;
-    if(theme==='county'&&py<8&&((y<.66&&roadList.some(o=>contains(o,x,z,.1)))||obstacles.some(o=>contains(o,x,z,-.1)&&y<(o.h||0))))continue;
-    if(theme==='manhattan'&&obstacles.some(o=>contains(o,x,z,-.06)&&y<(o.h||0)))continue;
+    if(theme==='county'&&py<8&&((y<.66&&roadGrid275.some(x,z,.1))||obstacleGrid275.some(x,z,-.1,y)))continue;
+    if(theme==='manhattan'&&obstacleGrid275.some(x,z,-.06,y))continue;
     const envelope=Math.sin(phase*Math.PI),kind=theme==='lunar'?4:r>.66&&theme!=='indoors'?1:0;
     const s=theme==='indoors'?.023+r*.038:theme==='lunar'?.032+r*.055:kind===1?.055+r*.085:.034+r*.067;
     air.push(x,y,z,s*(kind===1?2.6:1),s*(kind===1?.48:1),kind,time*.24+r*tau,fade*envelope*(night?.65:.79),kind===1?themeColors.fleck:themeColors.air,r*37);airN++;
@@ -195,7 +202,7 @@ export function createSceneryVFX260(T,scene,{mobile=false,seed=260}={}){
     for(let k=first;k<=lastIndex&&used<limit;k++){
      const r=hash(i*997+k,37),r2=hash(i*997+k,41),a=k*2.7+.9*r2,b=(r-.5)*short*.62;
      const x=wide?v.x+a:v.x+b,z=wide?v.z+b:v.z+a;
-     if(!contains(v,x,z,-.10)||obstacles.some(o=>contains(o,x,z,.15)))continue;
+     if(!contains(v,x,z,-.10)||obstacleGrid275.some(x,z,.15))continue;
      const d=distance(x,0,z,p),fade=1-clamp((d-8)/17);
      if(fade<.03)continue;
      road.push(x,Number.isFinite(v.y)?v.y+.023:(theme==='county'?.080:.052),z,1.1+r2*2.0,.20+r*.49,0,wide?0:Math.PI/2,fade*mix(.10,.35,clamp(wetness)),tintSky,r*23);used++;groundN++;
@@ -208,7 +215,7 @@ export function createSceneryVFX260(T,scene,{mobile=false,seed=260}={}){
   if(!indoors&&motion?.grounded&&Number.isFinite(motion.speed)&&motion.speed>1.35&&motion.speed<22){
    travel+=motion.speed*delta;const stride=motion.speed>4?.95:1.35;
    if(travel>=stride){travel%=stride;const c=contactPool[contactCursor++%contactPool.length],len=Math.hypot(motion.vx||0,motion.vz||0)||1;
-    c.age=0;c.x=p.x-(motion.vx||0)/len*.18;c.y=py+.09;c.z=p.z-(motion.vz||0)/len*.18;c.vx=-(motion.vx||0)/len*.25;c.vz=-(motion.vz||0)/len*.25;c.weight=clamp(motion.weight||1,.55,1.4);c.road=roadList.some(o=>contains(o,c.x,c.z,.04));}
+    c.age=0;c.x=p.x-(motion.vx||0)/len*.18;c.y=py+.09;c.z=p.z-(motion.vz||0)/len*.18;c.vx=-(motion.vx||0)/len*.25;c.vz=-(motion.vz||0)/len*.25;c.weight=clamp(motion.weight||1,.55,1.4);c.road=roadGrid275.some(c.x,c.z,.04);}
   }else travel=0;
   for(const c of contactPool){c.age+=delta;if(indoors||c.age>=.78)continue;const f=c.age/.78,alpha=Math.sin(Math.PI*f)*(1-f)*(c.road?.20:.46)*c.weight;if(alpha<.015)continue;
    air.push(c.x+c.vx*c.age,c.y+f*.12,c.z+c.vz*c.age,(.28+f*.62)*c.weight,(.10+f*.22)*c.weight,2,0,alpha,c.road?tintSky:themeColors.mist,c.x*19+c.z*3);contactN++;

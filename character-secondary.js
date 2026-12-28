@@ -1,3 +1,4 @@
+import {bindGpuSecondary275} from './gpu-secondary275.js?v=275';
 // Cosmetic secondary motion. Existing skeleton and gameplay colliders remain authoritative.
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),sat=x=>clamp(x,0,1);
 const smooth=(a,b,x)=>{const t=sat((x-a)/(b-a||1));return t*t*(3-2*t)};
@@ -18,9 +19,9 @@ export function constrainDisplacement(dx,dy,dz,nx,ny,nz,max){
  return [dx,dy,dz];
 }
 export function createMotionTracker(T,root){
- let ready=false,orientation=new T.Quaternion(),position=new T.Vector3(),previous=new T.Vector3(),velocity=new T.Vector3(),lastVelocity=new T.Vector3(),acceleration=new T.Vector3(),oldRotation=new T.Quaternion(),relative=new T.Quaternion(),angular=new T.Vector3(),localVel=new T.Vector3(),localAcc=new T.Vector3();
+ let ready=false,orientation=new T.Quaternion(),position=new T.Vector3(),previous=new T.Vector3(),velocity=new T.Vector3(),lastVelocity=new T.Vector3(),acceleration=new T.Vector3(),oldRotation=new T.Quaternion(),relative=new T.Quaternion(),angular=new T.Vector3(),localVel=new T.Vector3(),localAcc=new T.Vector3(),worldScale=new T.Vector3();
  return {sample(dt){
-  root.updateWorldMatrix(true,false);root.getWorldPosition(position);root.getWorldQuaternion(orientation);const elapsed=clamp(dt||1/60,.008,.10);
+  root.updateWorldMatrix(true,false);root.matrixWorld.decompose(position,orientation,worldScale);const elapsed=clamp(dt||1/60,.008,.10);
   if(!ready||position.distanceTo(previous)>2.5){ready=true;previous.copy(position);oldRotation.copy(orientation);lastVelocity.set(0,0,0);velocity.set(0,0,0);angular.set(0,0,0);acceleration.set(0,0,0);}
   else{
    velocity.copy(position).sub(previous).multiplyScalar(1/elapsed);if(velocity.length()>40)velocity.setLength(40);
@@ -54,7 +55,8 @@ export function bindSecondarySurface(T,mesh,{kind='cloth',max,...config}={}){
  const main=prepareGeometry(T,mesh,options);if(!main)return null;
  const outlines=mesh.children.filter(c=>c.isMesh&&c.name==='comic ink').map(c=>prepareGeometry(T,c,options)).filter(Boolean);
  const tracker=createMotionTracker(T,mesh.parent||mesh),num=settings.groom?8:4,springs=Array.from({length:num},(_,i)=>makeSecondarySpring({...settings,stiffness:settings.stiffness*(settings.groom?(.82+.29*Math.abs(Math.sin(i*Math.PI/4))):1+(i-1.5)*.075),damping:settings.damping*(1+(i%2)*.055)}));
- let peak=0,minDot=0,changed=0,energy=0,lastMode=null,lastEnabled=null,age=0,deformAge=0;const last=Array.from({length:num},()=>[Infinity,Infinity,Infinity]);
+ const gpuMain=settings.gpu?bindGpuSecondary275(T,main,{kind,groom:settings.groom,neckGuard:settings.neckGuard,max:settings.max,springs}):null;
+ const gpuOutlines=gpuMain?outlines.map(o=>bindGpuSecondary275(T,o,{kind,groom:settings.groom,neckGuard:settings.neckGuard,max:settings.max,springs})):[]; let peak=0,minDot=0,changed=0,energy=0,lastMode=null,lastEnabled=null,age=0,deformAge=0;const last=Array.from({length:num},()=>[Infinity,Infinity,Infinity]);
  function deform(g,mode){
   const {p,rest,normal,weights,zone,zoneNext,zoneBlend,pattern,variants}=g,mask=variants?.[mode]||weights,a=p.array;
   for(let i=0;i<p.count;i++){
@@ -92,14 +94,14 @@ export function bindSecondarySurface(T,mesh,{kind='cloth',max,...config}={}){
    }else stepSecondarySpring(s,dt,enabled?[sx,sy,sz]:[0,0,0]);energy+=mag(s.x)+mag(s.v)*.04;
    if(s.x.some((n,k)=>Math.abs(n-last[i][k])>2e-5))modified=true;
   }
-  if(modified&&(deformAge>=renderInterval||mode!==lastMode||enabled!==lastEnabled)){deformAge=0;peak=0;minDot=0;changed=0;deform(main,mode);for(const o of outlines)deform(o,mode);springs.forEach((s,i)=>last[i]=s.x.slice());lastMode=mode;lastEnabled=enabled;}
- },metrics(){return {name:mesh.name,kind,vertices:main.p.count,peak:+peak.toFixed(6),changed,minDot:+minDot.toFixed(7),energy:+energy.toFixed(6),max:settings.max}}};
+  if(modified&&(deformAge>=renderInterval||mode!==lastMode||enabled!==lastEnabled)){deformAge=0;peak=0;minDot=0;changed=0;if(gpuMain){gpuMain.update(mode);const gm=gpuMain.metrics();peak=gm.peak;changed=gm.changed;for(let i=0;i<outlines.length;i++){if(gpuOutlines[i])gpuOutlines[i].update(mode);else deform(outlines[i],mode);}}else{deform(main,mode);for(const o of outlines)deform(o,mode);}springs.forEach((s,i)=>last[i]=s.x.slice());lastMode=mode;lastEnabled=enabled;}
+ },metrics(){return {name:mesh.name,kind,vertices:main.p.count,peak:+peak.toFixed(6),changed,minDot:+minDot.toFixed(7),energy:+energy.toFixed(6),max:settings.max,backend:gpuMain?'gpu':'cpu'}}};
 }
 function shown(o){for(let p=o;p;p=p.parent)if(!p.visible)return false;return true;}
 function descendants(root,predicate){const list=[];root?.traverse(o=>{if(o.isMesh&&o.name!=='comic ink'&&predicate(o))list.push(o)});return list;}
-export function createHeroSecondaryPhysics(T,{ben,benCompanion,johnny,reed,sue,benMaterial}){
+export function createHeroSecondaryPhysics(T,{ben,benCompanion,johnny,reed,sue,benMaterial,gpu=false}){
  const sets={Ben:[],BenCompanion:[],Johnny:[],Reed:[],Sue:[]};
- function attach(name,mesh,opts){const surface=bindSecondarySurface(T,mesh,opts);if(surface)sets[name].push(surface);}
+ function attach(name,mesh,opts){const surface=bindSecondarySurface(T,mesh,{...opts,gpu});if(surface)sets[name].push(surface);}
  for(const [name,root] of [['Ben',ben],['BenCompanion',benCompanion]])for(const o of descendants(root,o=>o.material===benMaterial))attach(name,o,{kind:'cloth',max:.018,stiffness:125,mask:({t})=>Math.sin(Math.PI*t)**2});
  const johnnyBody=descendants(johnny,o=>o.name==='Johnny continuous skinned costume mesh')[0];
  for(const o of descendants(johnny,o=>o.userData.garment))attach('Johnny',o,{kind:'cloth',max:.016,stiffness:118,damping:18,collisionGeometry:johnnyBody?.geometry,mask:({x,y,z})=>{
@@ -154,8 +156,8 @@ export function bindAccessoryPendulum(T,group,{name='Suspended accessory',pivot=
  }p.needsUpdate=true;}
  },metrics(){return {name,kind:'accessory',vertices:pieces.reduce((n,g)=>n+g.p.count,0),peak:+peak.toFixed(6),changed,minDot:+minDot.toFixed(7),energy:+energy.toFixed(6),max};}};
 }
-export function createSharonSecondaryPhysics(T,{model,facial,bagGroup,carriedJacket}){
- const surfaces=[];function add(mesh,opts){const s=bindSecondarySurface(T,mesh,opts);if(s)surfaces.push(s);}
+export function createSharonSecondaryPhysics(T,{model,facial,bagGroup,carriedJacket,gpu=false}){
+ const surfaces=[];function add(mesh,opts){const s=bindSecondarySurface(T,mesh,{...opts,gpu});if(s)surfaces.push(s);}
  const variants=sharonMasks();add(model,{kind:'cloth',max:.015,stiffness:112,damping:16,variants,mask:variants.roadside,restAttribute:'secondaryRestPosition'});
  // Sharon's articulated hair skeleton owns groom deformation. Preserve rest coordinates for the strand shader.
  const groom=facial.hair.geometry;groom.setAttribute('secondaryRestPosition',new T.BufferAttribute(groom.attributes.position.array.slice(),3));

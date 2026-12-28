@@ -3,10 +3,10 @@
 // morphing meshes and shader-specialized surfaces keep their existing path.
 export function createRigidBatches272(T,renderer){
  const supported=!!renderer.capabilities?.isWebGL2,cache=new WeakMap(),masks=[],shown=[];
- const inverse=new T.Matrix4(),local=new T.Matrix4(),normal=new T.Matrix3(),worldPos=new T.Vector3();
+ const frustum275=new T.Frustum(),pv275=new T.Matrix4(),sphere275=new T.Sphere();const inverse=new T.Matrix4(),local=new T.Matrix4(),normal=new T.Matrix3(),worldPos=new T.Vector3();
  const stats={supported,batches:0,parts:0,submitted:0,trianglesSaved:0};
  function key(m){
-  if(!m||Array.isArray(m)||!(m.isMeshStandardMaterial||m.isMeshBasicMaterial||m.isMeshToonMaterial)||m.isMeshPhysicalMaterial||m.transparent||m.opacity!==1||m.alphaHash||m.alphaTest||m.onBeforeCompile!==T.Material.prototype.onBeforeCompile||m.wireframe||m.flatShading||!m.depthWrite||!m.depthTest||!m.colorWrite||m.displacementMap||m.normalMap||m.bumpMap||m.roughnessMap||m.metalnessMap||m.alphaMap||m.lightMap||m.aoMap||m.emissiveMap||m.envMap||m.emissive?.getHex()||m.polygonOffset)return null;
+  if(!m||Array.isArray(m)||!(m.isMeshStandardMaterial||m.isMeshBasicMaterial||m.isMeshToonMaterial)||m.isMeshPhysicalMaterial||m.transparent||m.opacity!==1||m.alphaHash||m.alphaTest||(m.onBeforeCompile!==T.Material.prototype.onBeforeCompile&&!m.userData.fastLight275Plain)||m.wireframe||m.flatShading||!m.depthWrite||!m.depthTest||!m.colorWrite||m.displacementMap||m.normalMap||m.bumpMap||m.roughnessMap||m.metalnessMap||m.alphaMap||m.lightMap||m.aoMap||m.emissiveMap||m.envMap||m.emissive?.getHex()||m.polygonOffset)return null;
   return [m.type,m.side,m.map?.uuid||'',m.gradientMap?.uuid||'',m.roughness,m.metalness,m.toneMapped,m.fog,m.vertexColors,m.blending].join('/');
  }
  function allowed(o){
@@ -49,15 +49,15 @@ mat4 shadowPart274(){int row=int(part272+.5);return mat4(texelFetch(parts272,ive
   }
   stats.batches+=batches.length;cache.set(root,batches);return batches;
  }
- function begin(roots,camera,lodPolicy=null){stats.submitted=0;stats.trianglesSaved=0;if(!supported)return;
+ function begin(roots,camera,lodPolicy=null){stats.submitted=0;stats.trianglesSaved=0;if(!supported)return;camera.updateMatrixWorld();pv275.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum275.setFromProjectionMatrix(pv275);const shadowPass275=renderer.shadowMap.enabled&&(renderer.shadowMap.autoUpdate||renderer.shadowMap.needsUpdate);
   for(const root of roots){if(!root?.visible||!root.parent||worldPos.setFromMatrixPosition(root.matrixWorld).distanceTo(camera.position)>26)continue;
    // The custom depth shader uses the same exact transform palette.
    const bins=cache.get(root)??setup(root);inverse.copy(root.matrixWorld).invert();
    for(const batch of bins){let count=0,changed=false;const a=batch.transforms;for(let j=0;j<batch.records.length;j++){const r=batch.records[j],o=r.o,k=j*28,m=o.material;
      const ok=o.layers.mask===1&&o.geometry===r.g&&m===r.m&&m.color.r===r.r&&m.color.g===r.gc&&m.color.b===r.b&&r.g.attributes.position.version===r.version&&r.g.attributes.normal.version===r.normalVersion&&descendantVisible(o,root)&&o.matrixWorld.determinant()>0;
-     const lod=ok&&lodPolicy?lodPolicy(o):null;if(lod!==r.lod){r.lod=lod;changed=true;}if(lod)stats.trianglesSaved+=(r.end-r.begin-lod.index.count)/3;
-     if(ok){local.multiplyMatrices(inverse,o.matrixWorld);normal.getNormalMatrix(local);a.set(local.elements,k);const e=normal.elements;for(let q=0;q<3;q++){a[k+16+q*4]=e[q*3];a[k+17+q*4]=e[q*3+1];a[k+18+q*4]=e[q*3+2];a[k+19+q*4]=0;}masks.push(o);o.layers.mask=0;count++;}
-     else{a.fill(0,k,k+28);a[k+12]=10000;a[k+13]=10000;a[k+14]=10000;a[k+15]=1;}if(ok!==r.state){r.state=ok;changed=true;}
+     let visible=ok;if(ok&&!shadowPass275){if(!r.g.boundingSphere)r.g.computeBoundingSphere();if(r.g.boundingSphere){sphere275.copy(r.g.boundingSphere).applyMatrix4(o.matrixWorld);sphere275.radius+=.15;sphere275.radius*=1.12;visible=frustum275.intersectsSphere(sphere275);}}const lod=visible&&lodPolicy?lodPolicy(o):null;if(lod!==r.lod){r.lod=lod;changed=true;}if(lod)stats.trianglesSaved+=(r.end-r.begin-lod.index.count)/3;
+     if(ok){masks.push(o);o.layers.mask=0;}if(visible){local.multiplyMatrices(inverse,o.matrixWorld);normal.getNormalMatrix(local);a.set(local.elements,k);const e=normal.elements;for(let q=0;q<3;q++){a[k+16+q*4]=e[q*3];a[k+17+q*4]=e[q*3+1];a[k+18+q*4]=e[q*3+2];a[k+19+q*4]=0;}count++;}
+     else{a.fill(0,k,k+28);a[k+12]=10000;a[k+13]=10000;a[k+14]=10000;a[k+15]=1;}if(visible!==r.state){r.state=visible;changed=true;}
     }
     if(changed){const g=batch.mesh.geometry;let offset=0;for(const r of batch.records)if(r.state){if(r.lod){const idx=r.lod.index.array;for(let i=0;i<idx.length;i++)g.index.array[offset++]=r.vertexBase+idx[i];}else{const part=batch.ix.subarray(r.begin,r.end);g.index.array.set(part,offset);offset+=part.length;}}g.setDrawRange(0,offset);g.index.clearUpdateRanges?.();g.index.addUpdateRange?.(0,offset);g.index.needsUpdate=offset>0;batch.count=offset;}
     if(count){batch.tex.needsUpdate=true;batch.mesh.visible=true;batch.mesh.updateMatrixWorld(true);shown.push(batch.mesh);stats.submitted+=count;}

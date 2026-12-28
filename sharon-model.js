@@ -1,6 +1,6 @@
 // Sharon Selleck: original skinned anatomical asset, Annual 17 pp.2–4,8,12–13.
 // The story's existing physical movement and contact pose solve remain authoritative.
-import {createSharonSecondaryPhysics} from './character-secondary.js?v=187';
+import {createSharonSecondaryPhysics} from './character-secondary.js?v=275';
 import {createSharonHair243} from './sharon-hair243.js?v=243';
 import {SHARON_GROOM229} from './sharon-groom229.js?v=229';
 import {SHARON_REST230,SHARON_ARM230,SHARON_LEG230,sharonBodyPoint230} from './sharon-anatomy230.js?v=230';
@@ -342,7 +342,7 @@ export function createSharonSculpt(T,bean,handles){
   const i=value==='town'?1:value==='part3-day'?2:value==='part3-night'?3:0;
   mode.value=i;model.morphTargetInfluences[0]=i===2?1:0;model.morphTargetInfluences[1]=i===1?1:0;model.morphTargetInfluences[2]=i===3?1:0;model.morphTargetInfluences[3]=i===0?1:0;
  }
- const physics=createSharonSecondaryPhysics(T,{model,facial,bagGroup:handles.bagGroup,carriedJacket:handles.carriedJacket});
+ const physics=createSharonSecondaryPhysics(T,{model,facial,bagGroup:handles.bagGroup,carriedJacket:handles.carriedJacket,gpu:!!handles.gpuSecondary});
  // Distinct fitted garment shells using the anatomical object's same live
  // deformation and heat weights, rather than offsets on a legacy capsule.
  const garmentShells=[];

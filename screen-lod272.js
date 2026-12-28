@@ -1,3 +1,4 @@
+import {sphereLod275} from './primitive-lod275.js?v=275';
 import {lodKey274,decodeLod274} from './lod-key274.js?v=274';
 import {reducedHeadGeometry252} from './npc-head-lod252.js?v=252';
 // Pixel-error driven detail selection. A 0.38% bounded near mesh error is
@@ -8,7 +9,7 @@ import {reducedHeadGeometry252} from './npc-head-lod252.js?v=252';
 import baked274 from './assets/lod-pack274.js?v=274';
 export function createScreenLod272(T){
  const cache=new WeakMap(),pending=new Map(),queue=[],swaps=[],center=new T.Vector3(),eye=new T.Vector3(),sphere=new T.Sphere();
- const immediate=new WeakMap();let worker=null,serial=0,running=0,disabled=false,scheduled=false;
+ const immediate=new WeakMap(),primitiveCache275=new WeakMap();let worker=null,serial=0,running=0,disabled=false,scheduled=false;
  const stats={queued:0,ready:0,cached:0,baked:0,swaps:0,savedTriangles:0,near:0,far:0,micro:0};
  function geometry(source,result){if(!result?.index||result.index.length>=source.index.count*.90)return null;
   const g=new T.BufferGeometry();for(const [k,a] of Object.entries(source.attributes))g.setAttribute(k,a);g.morphAttributes=source.morphAttributes;g.morphTargetsRelative=source.morphTargetsRelative;g.setIndex(new T.BufferAttribute(source.attributes.position.count>65535?result.index:Uint16Array.from(result.index),1));g.boundingSphere=source.boundingSphere?.clone()??null;g.boundingBox=source.boundingBox?.clone()??null;g.userData={...source.userData,lod272:true,error:result.error};return g;}
@@ -39,14 +40,17 @@ export function createScreenLod272(T){
   for(const {o,score} of [...candidates.values()].sort((a,b)=>b.score-a.score).slice(0,24)){const item=request(o);if(item)item.priority=score;}
   queue.sort((a,b)=>(b.priority||0)+b.source.index.count-((a.priority||0)+a.source.index.count));
  }
- let focal=1;
- function prepare(camera,sceneHeight){stats.swaps=stats.savedTriangles=stats.near=stats.far=stats.micro=0;camera.getWorldPosition(eye);focal=sceneHeight*.5/Math.tan(camera.fov*Math.PI/360);}
- function choose(m){if(!eligible(m))return null;const g=m.geometry;if(!g.boundingSphere)g.computeBoundingSphere();if(!g.boundingSphere)return null;
-  sphere.copy(g.boundingSphere).applyMatrix4(m.matrixWorld);const depth=Math.max(.15,sphere.center.distanceTo(eye)-sphere.radius),diameter=2*sphere.radius*focal/depth;// Use the already-authored quad-corner head reduction immediately when
+ let focal=1,pixelError=1.15,closePixels=360;
+ function prepare(camera,sceneHeight,policy={}){pixelError=policy.pixelError??1.15;closePixels=policy.closePixels??360;stats.swaps=stats.savedTriangles=stats.near=stats.far=stats.micro=0;camera.getWorldPosition(eye);focal=sceneHeight*.5/Math.tan(camera.fov*Math.PI/360);}
+ function choose(m){const primitive=m.isMesh&&!m.isInstancedMesh&&!m.isSkinnedMesh&&!m.material?.transparent&&!Array.isArray(m.material)&&m.geometry?.type==='SphereGeometry'&&!m.geometry.userData.lod272&&m.geometry.drawRange.count===Infinity&&m.geometry.drawRange.start===0;if(!eligible(m)&&!primitive)return null;const g=m.geometry;if(!g.boundingSphere)g.computeBoundingSphere();if(!g.boundingSphere)return null;
+  sphere.copy(g.boundingSphere).applyMatrix4(m.matrixWorld);const depth=Math.max(.15,sphere.center.distanceTo(eye)-sphere.radius),diameter=2*sphere.radius*focal/depth;if(primitive&&diameter<=92&&depth>=1.8){let tiers=primitiveCache275.get(g);if(!tiers){tiers=sphereLod275(g).map(r=>geometry(g,r)).filter(Boolean);primitiveCache275.set(g,tiers);}for(const lod of tiers)if(lod.userData.error*diameter<=pixelError)return lod;}
+  if(!eligible(m))return null;
+  // Use the already-authored quad-corner head reduction immediately when
   // the original topology is verified, rather than waiting for the worker.
   if(diameter<=72&&g.attributes.position.count>=16000&&!g.userData.npcHeadDetail252&&/face|head|ears/i.test(m.name)){let low=immediate.get(g);if(low===undefined){const check=reducedHeadGeometry252(T,g);low=null;if(check){const ix=g.index.array,compact=new Uint32Array(ix.length/4);let j=0;for(let k=0;k<ix.length;k+=24){const a=ix[k],b=ix[k+6],c=ix[k+12],d=ix[k+18];compact.set([a,b,c,a,c,d],j);j+=6;}low=geometry(g,{index:compact,error:0});}immediate.set(g,low);}if(low)return low;}
   const item=request(m);
-  if(!item||diameter>260||depth<2.5)return null;return diameter<=42?(item.micro||item.far||item.near):diameter<=96?(item.far||item.near):item.near;
+  if(!item||diameter>closePixels||depth<1.8)return null;
+  for(const tier of ['micro','far','near']){const lod=item[tier];if(lod&&Number.isFinite(lod.userData.error)&&lod.userData.error*diameter<=pixelError)return lod;}return null;
  }
  function begin(roots,camera,{sceneHeight=390,mobile=false,prepared=false}={}){
   if(!mobile)return;if(!prepared)prepare(camera,sceneHeight);

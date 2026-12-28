@@ -11,7 +11,7 @@ export function createStaticBatches271(T,scene){
   if(keys.has(m))return keys.get(m);
   // No custom shaders, transparency, lightmap/displacement or special UV
   // channels: these keep their original draw path.
-  if(!m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.transparent||m.onBeforeCompile!==T.Material.prototype.onBeforeCompile||m.alphaHash||m.alphaTest||m.displacementMap||m.lightMap||m.aoMap||m.wireframe)return null;
+  if(!m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.transparent||(m.onBeforeCompile!==T.Material.prototype.onBeforeCompile&&!m.userData.fastLight275Plain)||m.alphaHash||m.alphaTest||m.displacementMap||m.lightMap||m.aoMap||m.wireframe)return null;
   const props=['type','roughness','metalness','side','depthTest','depthWrite','depthFunc','colorWrite','opacity','polygonOffset','polygonOffsetFactor','polygonOffsetUnits','toneMapped','fog','flatShading','blending','premultipliedAlpha','dithering','emissiveIntensity','envMapIntensity','normalMapType','bumpScale','vertexColors'];
   const maps=['map','normalMap','bumpMap','roughnessMap','metalnessMap','emissiveMap','alphaMap','envMap'];
   const k=JSON.stringify([props.map(p=>m[p]),maps.map(p=>m[p]?.uuid||''),m.emissive?.getHex(),m.normalScale?.toArray()]);keys.set(m,k);return k;
