@@ -1,4 +1,4 @@
-import {createRenderClip274} from './render-clip274.js?v=274';
+import {createRenderClip274} from './render-clip274.js?v=276';
 // Indexed spatial megabatches. Original meshes remain authoritative for
 // collision, destruction, interactions, and visibility. Texture-array layers
 // preserve the source diffuse texture, UV transform, roughness, metalness,
@@ -102,7 +102,7 @@ if(vSurface272.w>.0001){
   }
   stats.batches=groups.length;
  }
- function begin(entries,camera=null){if(!supported)return;build(entries);root.visible=true;stats.submitted=stats.offscreen=stats.skippedTriangles=0;clip.prepare(camera,renderer.shadowMap.enabled&&(renderer.shadowMap.autoUpdate||renderer.shadowMap.needsUpdate));
+ function begin(entries,camera=null,shadowFrusta=null){if(!supported)return;build(entries);root.visible=true;stats.submitted=stats.offscreen=stats.skippedTriangles=0;clip.prepare(camera,renderer.shadowMap.enabled&&(renderer.shadowMap.autoUpdate||renderer.shadowMap.needsUpdate),shadowFrusta);
   for(const batch of groups){let changed=false;for(const r of batch.records){const o=r.o,ok=o.layers.mask===1&&o.geometry===r.g&&o.material===r.material&&r.mats.every((q,i)=>{const m=Array.isArray(o.material)?o.material[i]:o.material;return m===q.m&&m.map===q.map&&m.color.r===q.r&&m.color.g===q.gc&&m.color.b===q.b&&m.roughness===q.rough&&m.metalness===q.metal&&m.bumpScale===q.bump})&&o.matrixWorld.equals(r.world)&&active(o);
    const draw=ok&&clip.visible(r);if(ok){masks.push(o);o.layers.mask=0;stats.submitted++;if(!draw){stats.offscreen++;stats.skippedTriangles+=(r.end-r.begin)/3;}}if(draw!==r.state){r.state=draw;changed=true;}}
    if(changed){let count=0;const g=batch.mesh.geometry;for(const r of batch.records)if(r.state){const part=batch.ix.subarray(r.begin,r.end);g.index.array.set(part,count);count+=part.length;}g.setDrawRange(0,count);g.index.clearUpdateRanges?.();g.index.addUpdateRange?.(0,count);g.index.needsUpdate=count>0;batch.count=count;}batch.mesh.visible=batch.count>0;

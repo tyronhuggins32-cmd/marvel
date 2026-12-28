@@ -1,0 +1,14 @@
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
+(async()=>{const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
+ const p=await b.newPage({viewport:{width:440,height:748},deviceScaleFactor:3,isMobile:true,hasTouch:true});p.setDefaultTimeout(180000);
+ const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&/shader|WebGLProgram|GL_INVALID/i.test(m.text()))errors.push(m.text())});
+ await p.addInitScript(()=>{localStorage.setItem('ff17.graphics.quality','cinematic');localStorage.setItem('ff17.graphics.clarity272','1');});
+ for(const [u,f] of Object.entries({'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js':'three160.mjs','https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js':'three170.mjs','https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.17.3/+esm':'rapier.mjs'}))await p.route(u,r=>r.fulfill({path:path.join(process.env.CDN_VENDOR,f),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
+ await p.route('**/upscale-plan276.js*',r=>r.fulfill({body:fs.readFileSync('upscale-plan276.js','utf8').replace('split:scenePixels<=outputPixels*.52','split:!globalThis.qaNoSplit276&&scenePixels<=outputPixels*.52'),contentType:'application/javascript'}));
+ await p.goto(process.env.BASE+'/index.html?qa=1&sampleRender=1',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>!!window.__chapterOneQA?.perf271);await p.evaluate(()=>document.querySelector('#menuPlay').click());await p.waitForFunction(()=>document.body.classList.contains('benFreeRoam'));
+ await p.evaluate(()=>__chapterOneQA.goToObjective(0,5,0,0));await p.waitForTimeout(2400);
+ let warm=await p.evaluate(()=>__chapterOneQA.perf271());console.log('WARM',JSON.stringify(warm));assert(warm.draws.post276?.split);
+ const metrics=await p.evaluate(()=>{const qa=__chapterOneQA;let result={frames:[]};for(const flag of [true,false,true,false,true,false]){window.qaNoSplit276=flag;const q=qa.perf271();result.frames.push({split:q.draws.post276?.split,ms:q.ms,draws:q.draws});}return result;});console.log('MATCHED',JSON.stringify(metrics));assert(metrics.frames.every(q=>q.draws.calls>0));
+ for(const flag of [true,false]){const image=await p.evaluate(v=>{window.qaNoSplit276=v;return __chapterOneQA.gameplayFrame230()},flag);fs.writeFileSync(path.join(process.env.SCREENSHOT_DIR,flag?'old-resolve.png':'split-resolve.png'),Buffer.from(image.split(',')[1],'base64'));}
+ assert.deepEqual(errors,[]);fs.writeFileSync(process.env.REPORT,JSON.stringify({warm,metrics,errors},null,2));console.log('PASS both post shaders and matched scale captures');
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

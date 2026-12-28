@@ -53,8 +53,12 @@ export function qualityFrame262(state,rawDt,renderer,comicRenderer,{shadowMotion
  // the internal scene while actual frame delivery is struggling.
  const chosen=state.mobile&&framePolicy?Math.min(state.ratio,framePolicy.maxRatio):state.ratio;
  state.effectiveRatio=chosen;const output=state.mobile?Math.max(state.outputRatio,chosen):state.ratio;
- if(ratio!==null&&(!renderer.getPixelRatio||Math.abs(renderer.getPixelRatio()-output)>.015))renderer.setPixelRatio(output);
- comicRenderer.setSceneScale?.(chosen/Math.max(.01,output));
+ // The render budget may change independently of the old ratio ramp.
+ // Keep output density and internal target in sync through every tier.
+ const outputChanged=renderer.getPixelRatio?Math.abs(renderer.getPixelRatio()-output)>.035:ratio!==null;
+ if(outputChanged)renderer.setPixelRatio(output);
+ const actualOutput=renderer.getPixelRatio?.()||output;
+ comicRenderer.setSceneScale?.(chosen/Math.max(.01,actualOutput));
  // Preserve depth ink when there is headroom, use the cheaper illustrated
  // contour pass only during sustained pressure. Hysteresis avoids flicker.
  const stressed=(state.mobile&&framePolicy?.tier>=3)||state.avg>.043&&state.ratio<=state.config.min+.07;
@@ -78,7 +82,7 @@ export function qualityFrame262(state,rawDt,renderer,comicRenderer,{shadowMotion
  state.shadowTime+=Math.min(.25,Math.max(0,rawDt||0));
  const interval=state.mobile&&state.config.shadow?Math.max(framePolicy?.shadowInterval||0,(!shadowMotion?.65:state.avg>.043?.33:state.avg>.030?.20:.125)):state.mobile?.125:(state.avg>.033?.12:.05);
  if(state.shadowTime>=interval){renderer.shadowMap.needsUpdate=true;state.shadowTime=0;}
- return ratio;
+ return ratio!==null?ratio:outputChanged?state.ratio:null;
 }
 export function applyVisualQuality(renderer,sun,mode,mobile,dpr=1){
  const target={width:globalThis.innerWidth||renderer.domElement?.clientWidth||1920,height:globalThis.innerHeight||renderer.domElement?.clientHeight||1080,maxDimension:Math.min(4096,renderer.capabilities?.maxTextureSize||4096)};

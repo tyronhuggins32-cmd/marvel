@@ -24,17 +24,31 @@ export function createBenHandClearance247(T,rig){
   }
  }
  const torso=torsoMaps.map(m=>Array.from(m.values(),r=>r.i)),hands=handMaps.map(m=>Array.from(m.values(),r=>r.i));
- const v=new T.Vector3(),bins=[new Map(),new Map()];
- const posed=(i)=>mesh.applyBoneTransform(i,v.fromBufferAttribute(p,i));
- function prepare(){mesh.parent.updateMatrixWorld(true);mesh.updateMatrixWorld(true);for(let side=0;side<2;side++){
-  const map=bins[side];map.clear();const s=side?1:-1;for(const i of torso[side]){posed(i);const x=s*v.x,y=v.y,z=v.z,h=hash(cell(y),cell(z)),old=map.get(h);if(!old||x>old.x)map.set(h,{x,y,z});}
+ // Same four weighted bone transforms as Three's applyBoneTransform,
+ // computed once per pose instead of once per sampled vertex.
+ const v=new T.Vector3(),base=new T.Vector3(),temp=new T.Vector3();
+ const matrices=mesh.skeleton.bones.map(()=>new T.Matrix4()),n=32768;
+ const bins=[0,1].map(()=>({stamp:new Uint32Array(n),x:new Float64Array(n),y:new Float64Array(n),z:new Float64Array(n),outside:new Map(),epoch:0}));
+ const samples=new Map();for(const i of [...torso[0],...torso[1],...hands[0],...hands[1]])if(!samples.has(i)){
+  samples.set(i,{base:new T.Vector3().fromBufferAttribute(p,i),ids:[si.getX(i),si.getY(i),si.getZ(i),si.getW(i)],weights:[sw.getX(i),sw.getY(i),sw.getZ(i),sw.getW(i)]});
+ }
+ function palette(){const sk=mesh.skeleton;for(let i=0;i<matrices.length;i++)matrices[i].multiplyMatrices(sk.bones[i].matrixWorld,sk.boneInverses[i]);}
+ const posed=i=>{const q=samples.get(i);base.copy(q.base).applyMatrix4(mesh.bindMatrix);v.set(0,0,0);for(let k=0;k<4;k++)if(q.weights[k]!==0)v.addScaledVector(temp.copy(base).applyMatrix4(matrices[q.ids[k]]),q.weights[k]);return v.applyMatrix4(mesh.bindMatrixInverse);};
+ function prepare(){mesh.parent.updateMatrixWorld(true);mesh.updateMatrixWorld(true);palette();for(let side=0;side<2;side++){
+  const map=bins[side];if(++map.epoch===0xffffffff){map.stamp.fill(0);map.epoch=1;}map.outside.clear();const s=side?1:-1;
+  for(const i of torso[side]){posed(i);const x=s*v.x,y=v.y,z=v.z,h=hash(cell(y),cell(z));
+   if(h<0||h>=n){const old=map.outside.get(h);if(!old||x>old.x)map.outside.set(h,{x,y,z});}
+   else if(map.stamp[h]!==map.epoch||x>map.x[h]){map.stamp[h]=map.epoch;map.x[h]=x;map.y[h]=y;map.z[h]=z;}
+  }
  }}
  function gap(side){let minimum=Infinity,comparisons=0;const s=side?1:-1,map=bins[side];for(const i of hands[side]){
   posed(i);const y=v.y,z=v.z,x=s*v.x,cy=cell(y),cz=cell(z);
-  for(let by=-2;by<=2;by++)for(let bz=-2;bz<=2;bz++){const q=map.get(hash(cy+by,cz+bz));if(!q)continue;const d2=(q.y-y)**2+(q.z-z)**2;if(d2>NEAR*NEAR)continue;
-   // The outer contour is padded conservatively for the cloth and the
-   // small sampling cells, while near-miss front/back arcs stay natural.
-   const pad=MARGIN*(1-.45*Math.sqrt(d2)/NEAR);minimum=Math.min(minimum,x-q.x-pad);comparisons++;
+  for(let by=-2;by<=2;by++)for(let bz=-2;bz<=2;bz++){
+   const h=hash(cy+by,cz+bz);let qx,qy,qz;
+   if(h>=0&&h<n){if(map.stamp[h]!==map.epoch)continue;qx=map.x[h];qy=map.y[h];qz=map.z[h];}
+   else{const q=map.outside.get(h);if(!q)continue;qx=q.x;qy=q.y;qz=q.z;}
+   const dy=qy-y,dz=qz-z,d2=dy*dy+dz*dz;if(d2>NEAR*NEAR)continue;
+   const pad=MARGIN*(1-.45*Math.sqrt(d2)/NEAR);minimum=Math.min(minimum,x-qx-pad);comparisons++;
   }
  }return {gap:Number.isFinite(minimum)?minimum:null,comparisons};}
  function measure(){prepare();return [gap(0),gap(1)];}
@@ -48,7 +62,7 @@ export function createBenHandClearance247(T,rig){
     // small passes rather than a fixed exaggerated spread in all poses.
     for(let pass=0;pass<3&&result.gap!==null&&result.gap<-.001;pass++){
      const amount=clamp(-result.gap/.56+.012,.012,.18),next=Math.min(MAX,s*arm.rotation.z+amount);if(next<=s*arm.rotation.z+.0001)break;
-     arm.rotation.z=s*next;arm.updateWorldMatrix(true,true);result=gap(i);
+     arm.rotation.z=s*next;arm.updateWorldMatrix(true,true);palette();result=gap(i);
     }
    }
    sides.push({before:before.gap,after:result.gap,comparisons:result.comparisons,correction:s*arm.rotation.z-original});

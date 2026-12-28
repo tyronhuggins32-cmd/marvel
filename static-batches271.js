@@ -1,4 +1,4 @@
-import {createRenderClip274} from './render-clip274.js?v=274';
+import {createRenderClip274} from './render-clip274.js?v=276';
 // Exact indexed scenery batching with per-source ownership. Meshes retain
 // their original geometry, material, collision record and parent. Only the
 // render submission is replaced. A moved, replaced, or detached source
@@ -54,8 +54,8 @@ export function createStaticBatches271(T,scene){
   }
   stats.batches=groups.length;
  }
- function begin(entries,camera=null,shadowPass=false){
-  build(entries);root.visible=true;stats.submitted=stats.offscreen=stats.skippedTriangles=0;clip.prepare(camera,shadowPass);
+ function begin(entries,camera=null,shadowPass=false,shadowFrusta=null){
+  build(entries);root.visible=true;stats.submitted=stats.offscreen=stats.skippedTriangles=0;clip.prepare(camera,shadowPass,shadowFrusta);
   for(const batch of groups){let changed=false;
    for(const r of batch.records){
     const {o}=r,ok=o.layers.mask===1&&o.geometry===r.g&&o.material===r.m&&o.material.color.r===r.rgb[0]&&o.material.color.g===r.rgb[1]&&o.material.color.b===r.rgb[2]&&o.matrixWorld.equals(r.world)&&attached(o);

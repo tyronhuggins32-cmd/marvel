@@ -116,16 +116,17 @@ import {streetMaterial223} from './street-surface223.js?v=264';
 import {createOpeningLandscape,nearbyStrandedNote,recordStrandedNote} from './opening-landscape207.js?v=207';
 import {createInvestigationDirector} from './sharon-investigation.js?v=262';
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import {createAdaptiveFrame275} from './adaptive-frame275.js?v=275';
+import {createAdaptiveFrame275} from './adaptive-frame275.js?v=276';
 import {createMobileLight275} from './mobile-light275.js?v=275';
 import {createScreenLod272} from './screen-lod272.js?v=275';
-import {createMaterialAtlas272} from './material-atlas272.js?v=275';
+import {createMaterialAtlas272} from './material-atlas272.js?v=276';
 import {createRigidBatches272} from './rigid-batches272.js?v=275';
 import {createBrowserPacer275} from './browser-pacing275.js?v=275';
+import {directionalShadowFrusta276} from './shadow-frustum276.js?v=276';
 import {createGpuPacer271} from './gpu-pacing271.js?v=272';
 import {createRenderBudget271} from './render-budget271.js?v=272';
-import {createStaticBatches271} from './static-batches271.js?v=275';
-import {createAnnualComicRenderer,readComicStyle,saveComicStyle,COMIC_STYLES} from './annual-comic-render.js?v=272';
+import {createStaticBatches271} from './static-batches271.js?v=276';
+import {createAnnualComicRenderer,readComicStyle,saveComicStyle,COMIC_STYLES} from './annual-comic-render.js?v=276';
 import {createSharonSculpt} from './sharon-model.js?v=275';
 import {sampleFence244,fenceAngle244,captureFencePose244} from './sharon-fence244.js?v=244';
 import {GATE_DURATION262,gatePath262,gateBody262,gateContact262,solveContact262,gateCamera262} from './sharon-gate262.js?v=262';
@@ -134,7 +135,7 @@ import {createHorrorAtmosphere} from './horror-atmosphere.js?v=180';
 import {createOpeningProgress,nextOpeningAction,nearbyOpeningAction,advanceOpening,finishTruck,createShovePresentation,startShove,stepShove} from './opening-play.js?v=163';
 import {createContextPresentation,startContext,stepContext} from './cinematic-motion.js?v=161';
 import {createTownTree,createRoadsideMeadow} from './environment-polish.js?v=178';
-import {readQuality,QUALITY_PRESETS,applyVisualQuality,qualityFrame262,qualityPixelBudget} from './visual-quality.js?v=275';
+import {readQuality,QUALITY_PRESETS,applyVisualQuality,qualityFrame262,qualityPixelBudget} from './visual-quality.js?v=276';
 import {createSceneryVFX260} from './scenery-vfx260.js?v=275';
 import {createInkArchitecture} from './ink-architecture200.js?v=200';
 import {VoiceDirector} from './voice-director.js?v=227';
@@ -684,9 +685,9 @@ storyRenderBudget271.register(scene.children.filter(o=>o.isMesh||o===roadsideRoo
 storyRenderBudget271.protect([ruralGround,bean,car,truck,farmer,...ruralPets.map(p=>p.g)]);
 const storyBatches271=createStaticBatches271(THREE,scene),drawStory271=comicRenderer.render.bind(comicRenderer);
 comicRenderer.render=(sc,cam)=>{
- sc.updateWorldMatrix(false,false);for(const child of sc.children)if(child.visible)child.updateMatrixWorld(true);
+ sc.updateWorldMatrix(false,false);for(const child of sc.children)if(child.visible)child.updateMatrixWorld(true);const casterFrusta276=directionalShadowFrusta276(THREE,sc,renderer);
  const auto=sc.matrixWorldAutoUpdate;sc.matrixWorldAutoUpdate=false;
- try{if(townChapter?.town)storyRenderBudget271.register([townChapter.town]);storyRenderBudget271.prepare();if(mobileGPU)(townChapter?townAtlas272:ruralAtlas272).begin(storyRenderBudget271.entries,cam);if(mobileGPU)storyLod272.prepare(cam,innerHeight*(visualQuality.effectiveRatio??visualQuality.ratio),storyPolicy275);if(mobileGPU)storyRigid272.begin([bean,farmer,car,truck],cam,m=>storyLod272.choose(m));if(mobileGPU)storyLod272.begin([bean,farmer],cam,{sceneHeight:innerHeight*(visualQuality.effectiveRatio??visualQuality.ratio),mobile:true,prepared:true});storyBatches271.begin(storyRenderBudget271.entries,cam,renderer.shadowMap.enabled&&(renderer.shadowMap.autoUpdate||renderer.shadowMap.needsUpdate));storyRenderBudget271.begin(sc,cam,{mode:graphicsMode,pressure:visualQuality.avg,viewportHeight:innerHeight});return drawStory271(sc,cam);}
+ try{if(townChapter?.town)storyRenderBudget271.register([townChapter.town]);storyRenderBudget271.prepare();if(mobileGPU)(townChapter?townAtlas272:ruralAtlas272).begin(storyRenderBudget271.entries,cam,casterFrusta276);if(mobileGPU)storyLod272.prepare(cam,innerHeight*(visualQuality.effectiveRatio??visualQuality.ratio),storyPolicy275);if(mobileGPU)storyRigid272.begin([bean,farmer,car,truck],cam,m=>storyLod272.choose(m));if(mobileGPU)storyLod272.begin([bean,farmer],cam,{sceneHeight:innerHeight*(visualQuality.effectiveRatio??visualQuality.ratio),mobile:true,prepared:true});storyBatches271.begin(storyRenderBudget271.entries,cam,renderer.shadowMap.enabled&&(renderer.shadowMap.autoUpdate||renderer.shadowMap.needsUpdate),casterFrusta276);storyRenderBudget271.begin(sc,cam,{mode:graphicsMode,pressure:visualQuality.avg,viewportHeight:innerHeight});return drawStory271(sc,cam);}
  finally{storyRenderBudget271.end();storyLod272.end();storyRigid272.end();storyBatches271.end();ruralAtlas272.end();townAtlas272.end();sc.matrixWorldAutoUpdate=auto;}
 };
 camera.position.set(-5.25,3.1,-7.60+ruralOffset);camera.lookAt(bean.position.x,1.6,bean.position.z);comicRenderer.render(scene,camera);presentPanel(0,2600);const sharonPerformance=createPerformance('Sharon'),sharonContext=createContextPresentation(),storyCamFocus=bean.position.clone().add(new THREE.Vector3(0,1.25,0));
